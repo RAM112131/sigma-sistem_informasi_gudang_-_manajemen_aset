@@ -3,6 +3,29 @@
 use Illuminate\Support\Str;
 
 $isLocalEnv = env('APP_ENV', 'production') === 'local';
+$isVercel = filter_var(env('VERCEL', false), FILTER_VALIDATE_BOOLEAN);
+
+// Transaction-mode poolers (Supabase Supavisor / pgbouncer port 6543) do not
+// keep server-side prepared statements between transactions. Emulating them
+// keeps PDO compatible with the pooler without changing application code.
+$isPooled = filter_var(env('DB_POOLED', (string) env('DB_PORT') === '6543'), FILTER_VALIDATE_BOOLEAN);
+$emulatePrepares = env('DB_EMULATE_PREPARES');
+$emulatePrepares = $emulatePrepares === null
+    ? $isPooled
+    : filter_var($emulatePrepares, FILTER_VALIDATE_BOOLEAN);
+
+// Persistent PDO connections only reuse a connection inside one PHP process.
+// They are unsafe on serverless platforms because a frozen instance can hand a
+// connection with unfinished transaction state to the next invocation.
+$usePersistentConnection = $isLocalEnv
+    && ! $isVercel
+    && filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOLEAN);
+
+$pgsqlOptions = array_filter([
+    PDO::ATTR_PERSISTENT => $usePersistentConnection ?: null,
+    PDO::ATTR_EMULATE_PREPARES => $emulatePrepares ? true : null,
+    PDO::ATTR_TIMEOUT => (int) env('DB_TIMEOUT', 5),
+], static fn (mixed $value): bool => $value !== null);
 
 return [
 
@@ -98,24 +121,28 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'application_name' => env('DB_APPLICATION_NAME', env('APP_NAME', 'laravel')),
+            'options' => $pgsqlOptions,
+        ],
 
-            'pooled' => env('DB_POOLED', false),
-
-            'options' => extension_loaded('pdo_mysql') || extension_loaded('pdo_pgsql') ? array_filter([
-                PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOLEAN) ?: null,
-            ]) : [],
-
-            'options' => extension_loaded('pdo_mysql') || extension_loaded('pdo_pgsql') ? array_filter([
-                PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOLEAN) ?: null,
-            ]) : [],
-
-            'direct' => array_filter([
-                'host' => env('DB_DIRECT_HOST'),
-                'port' => env('DB_DIRECT_PORT'),
-                'username' => env('DB_DIRECT_USERNAME'),
-                'password' => env('DB_DIRECT_PASSWORD'),
-                'sslmode' => env('DB_DIRECT_SSLMODE'),
-            ]),
+        // Session/direct connection used by migrations, seeders, and schema
+        // commands. DDL, advisory locks, and session settings are not safe to
+        // run through a transaction-mode pooler.
+        'pgsql_direct' => [
+            'driver' => 'pgsql',
+            'configured' => env('DB_DIRECT_HOST') !== null && env('DB_DIRECT_HOST') !== '',
+            'host' => env('DB_DIRECT_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_DIRECT_PORT', env('DB_PORT', '5432')),
+            'database' => env('DB_DIRECT_DATABASE', env('DB_DATABASE', 'laravel')),
+            'username' => env('DB_DIRECT_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_DIRECT_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_DIRECT_SSLMODE', env('DB_SSLMODE', 'prefer')),
+            'application_name' => env('DB_APPLICATION_NAME', env('APP_NAME', 'laravel')),
+            'options' => [PDO::ATTR_TIMEOUT => (int) env('DB_TIMEOUT', 5)],
         ],
 
         'sqlsrv' => [
