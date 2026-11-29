@@ -1,5 +1,7 @@
 {
     "agents": [
+        "antigravity",
+        "opencode",
         "copilot"
     ],
     "mcp": true,
