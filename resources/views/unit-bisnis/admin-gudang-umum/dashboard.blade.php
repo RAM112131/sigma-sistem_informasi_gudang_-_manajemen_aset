@@ -8,7 +8,7 @@
             <h1>Dashboard</h1>
             <p>Pantau ringkasan stok, transaksi, dan aktivitas gudang umum.</p>
         </header>
-        <script type="application/json" data-admin-gu-chart-data>@json([$chartData, $poStats], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
+        <script type="application/json" data-admin-gu-chart-data>@json($chartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
 
         @if (!$activeGudang)
             <div class="gu-alert" role="alert">
@@ -102,8 +102,6 @@
                     </span>
                 </div>
             </article>
-
-            @endif
         </section>
 
         <section class="gu-analytics-grid" aria-label="Grafik transaksi dan divisi">
@@ -151,11 +149,6 @@
                     @if (!$activeGudang || !$chartData['movements']['has_data']) hidden @endif>
                     <canvas data-admin-gu-movement-chart role="img"
                         aria-label="Grafik jumlah transaksi masuk dan keluar untuk periode terpilih"></canvas>
-                </div>
-                <div class="gu-chart-frame gu-chart-frame-wide" data-po-status-chart
-                    @if (!$activeGudang) hidden @endif>
-                    <canvas data-admin-gu-po-status-chart role="img"
-                        aria-label="Pie chart distribusi status Permintaan Barang"></canvas>
                 </div>
                 <div class="gu-chart-footer" data-movement-chart-footer @if (!$activeGudang || !$chartData['movements']['has_data']) hidden @endif>
                     <div class="gu-chart-average">
