@@ -76,6 +76,12 @@ function createDivisionChart(canvas, divisions) {
             color: '#5B6B79',
             precision: 0,
             font: { size: 9 },
+            callback: (value) => {
+              const num = Number(value);
+              return Number.isInteger(num)
+                ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num)
+                : '';
+            },
           },
           grid: { color: 'rgba(91, 107, 121, 0.16)', borderDash: [2, 4] },
         },
@@ -157,10 +163,14 @@ function createMovementChart(canvas, movements) {
           beginAtZero: true,
           ticks: {
             color: '#5B6B79',
-            stepSize: 1,
             precision: 0,
             font: { size: 9 },
-            callback: (value) => Number.isInteger(value) ? value : Math.round(value),
+            callback: (value) => {
+              const num = Number(value);
+              return Number.isInteger(num)
+                ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num)
+                : '';
+            },
           },
           grid: { color: 'rgba(91, 107, 121, 0.16)', borderDash: [2, 4] },
         },
