@@ -129,6 +129,18 @@
             --kpi-accent: var(--brand-primary);
         }
 
+        .gu-kpi-info {
+            --kpi-accent: var(--brand-info, var(--brand-primary));
+        }
+
+        .gu-kpi-success {
+            --kpi-accent: var(--status-success);
+        }
+
+        .gu-kpi-danger {
+            --kpi-accent: var(--status-critical);
+        }
+
         .gu-kpi-card>div {
             display: flex;
             min-width: 0;
@@ -157,6 +169,18 @@
 
         .gu-kpi-value-money {
             font-size: 22px;
+        }
+
+        .gu-kpi-value-pending {
+            color: var(--status-warning);
+        }
+
+        .gu-kpi-value-approved {
+            color: var(--status-success);
+        }
+
+        .gu-kpi-value-rejected {
+            color: var(--status-critical);
         }
 
         .gu-kpi-foot {

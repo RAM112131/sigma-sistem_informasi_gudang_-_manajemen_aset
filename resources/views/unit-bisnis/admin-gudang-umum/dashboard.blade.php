@@ -102,6 +102,54 @@
                     </span>
                 </div>
             </article>
+
+            @if ($activeGudang)
+            <article class="gu-kpi-card gu-kpi-info">
+                <span class="gu-kpi-icon gu-kpi-icon-info" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 6v6l4 2v6h-8v-6L4 14v-4h4zm0 5c1.1 0 2 .9 2 2h-4v-2h4c1 0 2 .9 2 2v2h-8v-2h4c1 0 2-.9 2-2v-2h-8v-2h4c1 0 2-.9 2-2v-4h-4v2h4z" />
+                    </svg>
+                </span>
+                <div>
+                    <span class="gu-kpi-label">PO Menunggu Approval</span>
+                    <strong class="gu-kpi-value gu-kpi-value-pending">
+                        {{ number_format($stats['po_pending_count']) }}
+                    </strong>
+                    <span class="gu-kpi-foot">Permintaan Barang menunggu persetujuan SVP</span>
+                </div>
+            </article>
+
+            <article class="gu-kpi-card gu-kpi-success">
+                <span class="gu-kpi-icon gu-kpi-icon-success" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 3 9 5-9 5-9-5 9-5Z" />
+                        <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+                    </svg>
+                </span>
+                <div>
+                    <span class="gu-kpi-label">PO Disetujui</span>
+                    <strong class="gu-kpi-value gu-kpi-value-approved">
+                        {{ number_format($stats['po_approved_count']) }}
+                    </strong>
+                    <span class="gu-kpi-foot">Persetujuan SVP telah diberikan</span>
+                </div>
+            </article>
+
+            <article class="gu-kpi-card gu-kpi-danger">
+                <span class="gu-kpi-icon gu-kpi-icon-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </span>
+                <div>
+                    <span class="gu-kpi-label">PO Ditolak</span>
+                    <strong class="gu-kpi-value gu-kpi-value-rejected">
+                        {{ number_format($stats['po_rejected_count']) }}
+                    </strong>
+                    <span class="gu-kpi-foot">Persetujuan SVP telah ditolak</span>
+                </div>
+            </article>
+            @endif
         </section>
 
         <section class="gu-analytics-grid" aria-label="Grafik transaksi dan divisi">

@@ -81,6 +81,9 @@ final class AdminGudangUmumService
                     'received_today_count' => 0,
                     'estimated_inventory_value' => null,
                     'unpriced_sku_count' => 0,
+                    'po_pending_count' => 0,
+                    'po_approved_count' => 0,
+                    'po_rejected_count' => 0,
                 ],
                 'verificationQueue' => [],
                 'lowStockItems' => [],
@@ -149,6 +152,19 @@ final class AdminGudangUmumService
                 ?: ($second['minimum_stok'] <=> $first['minimum_stok'])
                 ?: strcmp($first['nama'], $second['nama']));
 
+            $poPendingCount = PermintaanBarang::query()
+                ->where('gudang_peminta_id', $gudang->getKey())
+                ->where('status', 'baru')
+                ->count();
+            $poApprovedCount = PermintaanBarang::query()
+                ->where('gudang_peminta_id', $gudang->getKey())
+                ->where('status', 'diproses')
+                ->count();
+            $poRejectedCount = PermintaanBarang::query()
+                ->where('gudang_peminta_id', $gudang->getKey())
+                ->where('status', 'ditolak')
+                ->count();
+
             $pendingTransferQuery = TransferBarang::query()
                 ->where('gudang_tujuan_id', $gudang->getKey())
                 ->where('status', 'dikirim');
@@ -168,6 +184,9 @@ final class AdminGudangUmumService
                         ? round($estimatedInventoryValue, 2)
                         : null,
                     'unpriced_sku_count' => $unpricedSkuCount,
+                    'po_pending_count' => $poPendingCount,
+                    'po_approved_count' => $poApprovedCount,
+                    'po_rejected_count' => $poRejectedCount,
                 ],
                 'verificationQueue' => $this->getVerificationQueue($gudang),
                 'lowStockItems' => $lowStockItems,
