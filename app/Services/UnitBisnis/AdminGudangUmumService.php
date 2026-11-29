@@ -184,9 +184,11 @@ final class AdminGudangUmumService
                         ? round($estimatedInventoryValue, 2)
                         : null,
                     'unpriced_sku_count' => $unpricedSkuCount,
-                    'po_pending_count' => $poPendingCount,
-                    'po_approved_count' => $poApprovedCount,
-                    'po_rejected_count' => $poRejectedCount,
+                ],
+                'poStats' => [
+                    'pending' => $poPendingCount,
+                    'approved' => $poApprovedCount,
+                    'rejected' => $poRejectedCount,
                 ],
                 'verificationQueue' => $this->getVerificationQueue($gudang),
                 'lowStockItems' => $lowStockItems,

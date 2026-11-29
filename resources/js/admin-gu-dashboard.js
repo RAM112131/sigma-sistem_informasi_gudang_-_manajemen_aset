@@ -19,8 +19,15 @@ export function mountAdminGUDashboard() {
   let chartData = JSON.parse(dataElement.textContent || '{}');
   const movementCanvas = dashboard.querySelector('[data-admin-gu-movement-chart]');
 
-  if (movementCanvas && chartData.movements?.has_data) {
-    movementChart = createMovementChart(movementCanvas, chartData.movements);
+  if (movementCanvas && chartData[0].movements?.has_data) {
+    movementChart = createMovementChart(movementCanvas, chartData[0].movements);
+  }
+
+  const poStatusCanvas = dashboard.querySelector('[data-admin-gu-po-status-chart]');
+
+  if (poStatusCanvas && chartData[1]?.pending !== undefined) {
+    const poChart = createPoStatusChart(poStatusCanvas, chartData[1]);
+    chartInstances.push(poChart);
   }
 
   const chartForm = dashboard.querySelector('[data-admin-gu-chart-form]');
@@ -33,8 +40,8 @@ export function mountAdminGUDashboard() {
 
   const divisionCanvas = dashboard.querySelector('[data-admin-gu-division-chart]');
 
-  if (divisionCanvas && chartData.divisions?.has_data) {
-    chartInstances.push(createDivisionChart(divisionCanvas, chartData.divisions));
+  if (divisionCanvas && chartData[0].divisions?.has_data) {
+    chartInstances.push(createDivisionChart(divisionCanvas, chartData[0].divisions));
   }
 }
 
@@ -90,6 +97,61 @@ function createDivisionChart(canvas, divisions) {
           ticks: {
             color: '#5B6B79',
             font: { size: 9 },
+          },
+        },
+      },
+    },
+  });
+}
+
+function createPoStatusChart(canvas, poStats) {
+  const total = (poStats.pending ?? 0) + (poStats.approved ?? 0) + (poStats.rejected ?? 0);
+  const pendingPercent = total > 0 ? ((poStats.pending ?? 0) / total * 100).toFixed(1) : 0;
+  const approvedPercent = total > 0 ? ((poStats.approved ?? 0) / total * 100).toFixed(1) : 0;
+  const rejectedPercent = total > 0 ? ((poStats.rejected ?? 0) / total * 100).toFixed(1) : 0;
+
+  return new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: ['Menunggu Approval', 'Disetujui', 'Ditolak'],
+      datasets: [{
+        data: [poStats.pending ?? 0, poStats.approved ?? 0, poStats.rejected ?? 0],
+        backgroundColor: [
+          'rgba(184, 121, 26, 0.8)',
+          'rgba(20, 92, 84, 0.8)',
+          'rgba(193, 68, 60, 0.8)',
+        ],
+        borderColor: [
+          'rgba(184, 121, 26, 1)',
+          'rgba(20, 92, 84, 1)',
+          'rgba(193, 68, 60, 1)',
+        ],
+        borderWidth: 2,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutoutPercentage: 70,
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: {
+            font: {
+              size: 10,
+            },
+          },
+        },
+        tooltip: {
+          callbacks: {
+            label: (context) => {
+              const label = context.label || '';
+              const value = context.parsed?.raw || 0;
+              const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0';
+              return `${label}: ${new Intl.NumberFormat('id-ID').format(value)} (${percentage}%)`;
+            },
+            title: (context) => `Distribusi Status PO`,
           },
         },
       },
