@@ -44,14 +44,8 @@ final class LandingModuleCatalog
                 'route' => 'store.penerimaan.index',
             ],
             [
-                'nama' => 'Permintaan Barang',
-                'deskripsi' => 'Kelola permintaan barang dari unit bisnis, status proses, dan pemenuhan permintaan.',
-                'ikon' => 'shopping-cart',
-                'route' => 'store.permintaan.index',
-            ],
-            [
-                'nama' => 'Pengeluaran Barang',
-                'deskripsi' => 'Kelola pemindahan dan pengiriman barang keluar dari Gudang Store.',
+                'nama' => 'Distribusi Barang',
+                'deskripsi' => 'Kelola permintaan unit, pengeluaran stok, dan histori pengiriman dari Gudang Store.',
                 'ikon' => 'truck-outgoing',
                 'route' => 'store.pengeluaran.index',
             ],

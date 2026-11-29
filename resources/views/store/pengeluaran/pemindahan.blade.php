@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Form Pengeluaran Barang — SIGMA Store')
+@section('title', 'Buat Pengeluaran — SIGMA Store')
 
 @section('content')
     @include('store.pengeluaran.partials.print_script')
@@ -55,7 +55,7 @@
     }">
         <div class="page-header mb-4">
             <div>
-                <h1 class="page-title">Form Pengeluaran Barang</h1>
+                <h1 class="page-title">Buat Pengeluaran</h1>
                 <p class="page-subtitle">Proses dokumen pengeluaran dan alokasi stok barang keluar dari Gudang Store.</p>
             </div>
         </div>
@@ -73,22 +73,20 @@
 
         <!-- Navigation Tab Switcher -->
         @push('styles')
-    @vite('resources/css/pages/store/pengeluaran/pemindahan.css')
-@endpush
-        <div class="expense-tabs" role="tablist">
+            @vite('resources/css/pages/store/pengeluaran/pemindahan.css')
+        @endpush
+        @include('store.pengeluaran.partials.tabs')
+
+        <div class="expense-tabs" role="tablist" aria-label="Sumber pengeluaran">
             <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan']) }}" class="btn" role="tab"
                 :class="mode === 'permintaan' ? 'btn-primary' : 'btn-outline'" :aria-selected="mode === 'permintaan'"
                 @click.prevent="mode = 'permintaan'; const u = new URL(window.location.href); u.searchParams.set('tab', 'pemindahan'); window.history.replaceState({}, '', u.toString());">
-                <span aria-hidden="true">▤</span> Berdasarkan Permintaan
+                <span aria-hidden="true">▤</span> Dari Permintaan
             </a>
             <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}" class="btn" role="tab"
                 :class="mode === 'langsung' ? 'btn-primary' : 'btn-outline'" :aria-selected="mode === 'langsung'"
                 @click.prevent="mode = 'langsung'; const u = new URL(window.location.href); u.searchParams.set('tab', 'langsung'); window.history.replaceState({}, '', u.toString());">
-                <span aria-hidden="true">➜</span> Pemindahan tanpa Permintaan
-            </a>
-            <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}" class="btn btn-outline" role="tab"
-                aria-selected="false">
-                <span aria-hidden="true">🕒</span> Histori Pengeluaran
+                <span aria-hidden="true">➜</span> Tanpa Permintaan
             </a>
         </div>
 
@@ -101,6 +99,7 @@
                         <input type="hidden" name="mode" value="permintaan">
                     @else
                         <form action="{{ route('store.pengeluaran.index') }}" method="GET">
+                            <input type="hidden" name="tab" value="{{ $tab }}">
                 @endif
 
                 <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:16px; margin-bottom:20px;">
@@ -356,7 +355,7 @@
                     <input type="hidden" name="mode" value="langsung">
 
                     <!-- Document Metadata Header (Rasio Lebar Custom di Desktop) -->
-                    
+
 
                     <div class="meta-row-desktop">
                         <!-- No. Dokumen Keluar (Lebar) -->

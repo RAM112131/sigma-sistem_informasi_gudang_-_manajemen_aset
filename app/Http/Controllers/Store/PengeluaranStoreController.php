@@ -42,30 +42,11 @@ final class PengeluaranStoreController extends Controller
         ]);
         $filters = $request->validated();
 
-        $status = $filters['status'] ?? '';
-        $search = trim($filters['search'] ?? '');
-
-        $countMenunggu = 0;
-        $countSiapProses = 0;
-
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
 
-        $permintaans = $this->pengeluaranService->getPermintaanListing(
-            (int) $gudangStore->id,
-            compact('status', 'search')
-        );
-
-        return view('store.permintaan.index', compact(
-            'gudangStore',
-            'status',
-            'search',
-            'countMenunggu',
-            'countSiapProses',
-            'permintaans',
-            'canCreatePengeluaran'
-        ));
+        return $this->renderPermintaanTab($gudangStore, $filters, $canCreatePengeluaran);
     }
 
     public function index(FilterPengeluaranStoreRequest $request): View
@@ -77,23 +58,26 @@ final class PengeluaranStoreController extends Controller
         ]);
         $filters = $request->validated();
 
-        $tab = $filters['tab'] ?? 'pemindahan';
+        $tab = $filters['tab'] ?? 'permintaan';
         if (! in_array($tab, ['pemindahan', 'permintaan', 'langsung', 'histori'], true)) {
-            $tab = 'pemindahan';
+            $tab = 'permintaan';
         }
         $status = $filters['status'] ?? '';
         $search = trim($filters['search'] ?? ($filters['q'] ?? ''));
-
-        $countMenunggu = 0;
-        $countSiapProses = 0;
 
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
 
-        if (in_array($tab, ['pemindahan', 'permintaan', 'langsung'], true) && ! $canCreatePengeluaran) {
-            $tab = 'histori';
+        if (in_array($tab, ['pemindahan', 'langsung'], true) && ! $canCreatePengeluaran) {
+            $tab = 'permintaan';
         }
+
+        if ($tab === 'permintaan') {
+            return $this->renderPermintaanTab($gudangStore, $filters, $canCreatePengeluaran);
+        }
+
+        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters((int) $gudangStore->id);
 
         $printDoc = null;
         if (session('print_sj')) {
@@ -152,6 +136,33 @@ final class PengeluaranStoreController extends Controller
             'nomorReqLangsung' => $formData['nomorReqLangsung'],
             'transfers' => null,
             'printDoc' => $printDoc,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function renderPermintaanTab(Gudang $gudangStore, array $filters, bool $canCreatePengeluaran): View
+    {
+        $status = $filters['status'] ?? '';
+        $search = trim($filters['search'] ?? ($filters['q'] ?? ''));
+
+        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters((int) $gudangStore->id);
+
+        $permintaans = $this->pengeluaranService->getPermintaanListing(
+            (int) $gudangStore->id,
+            compact('status', 'search')
+        );
+
+        return view('store.permintaan.index', [
+            'gudangStore' => $gudangStore,
+            'tab' => 'permintaan',
+            'status' => $status,
+            'search' => $search,
+            'countMenunggu' => $countMenunggu,
+            'countSiapProses' => $countSiapProses,
+            'permintaans' => $permintaans,
+            'canCreatePengeluaran' => $canCreatePengeluaran,
         ]);
     }
 

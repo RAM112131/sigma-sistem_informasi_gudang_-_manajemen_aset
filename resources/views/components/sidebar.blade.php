@@ -20,9 +20,12 @@
         $u = Auth::user();
         $isSuperAdmin =
             $u && method_exists($u, 'hasRole') && ($u->hasRole('Super Admin') || $u->hasRole('super_admin'));
-        $userGudangs = $u && !$isSuperAdmin
-            ? ($u->relationLoaded('gudang') ? $u->gudang->sortBy('nama') : $u->gudang()->orderBy('nama')->get())
-            : collect();
+        $userGudangs =
+            $u && !$isSuperAdmin
+                ? ($u->relationLoaded('gudang')
+                    ? $u->gudang->sortBy('nama')
+                    : $u->gudang()->orderBy('nama')->get())
+                : collect();
 
         if ($u && !$u->relationLoaded('gudang') && $userGudangs->isNotEmpty()) {
             $u->setRelation('gudang', $userGudangs);
@@ -91,11 +94,6 @@
             $u?->can('store.create') ||
             $u?->can('store.penerimaan');
         $canStoreDistrib =
-            $isSuperAdmin ||
-            $u?->can('store_pengeluaran.read') ||
-            $u?->can('store_pengeluaran.create') ||
-            $u?->can('store.distribusi');
-        $canStorePermintaan =
             $isSuperAdmin ||
             $u?->can('store_pengeluaran.read') ||
             $u?->can('store_pengeluaran.create') ||
@@ -232,10 +230,10 @@
             </div>
         @endif
 
-        {{-- Group 4: Gudang Store (Armada / Holding) --}}
-        @if ($canStoreStok || $canStorePenerima || $canStoreDistrib || $canStoreLaporan || $canStorePermintaan)
+        {{-- Group 4: Operasional Gudang Store --}}
+        @if ($canStoreStok || $canStorePenerima || $canStoreDistrib || $canStoreLaporan)
             <div class="nav-group">
-                <div class="nav-group-title">Gudang Store (Armada)</div>
+                <div class="nav-group-title">Operasional Store</div>
 
                 @if ($canStoreStok)
                     <a href="{{ route('store.stok.index') }}"
@@ -246,7 +244,7 @@
                             <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
                             <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
                         </svg>
-                        <span>Stok Gudang Store</span>
+                        <span>Stok Gudang</span>
                     </a>
                 @endif
 
@@ -262,27 +260,17 @@
                     </a>
                 @endif
 
-                @if ($canStorePermintaan)
-                    <a href="{{ route('store.permintaan.index') }}"
-                        class="nav-item {{ request()->routeIs('store.permintaan.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <path d="M14 2v6h6M8 13h8M8 17h8" />
-                        </svg>
-                        <span>Permintaan Barang</span>
-                    </a>
-                @endif
-
                 @if ($canStoreDistrib)
-                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan']) }}"
-                        class="nav-item {{ request()->routeIs('store.pengeluaran.*') ? 'active' : '' }}">
+                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}"
+                        class="nav-item {{ request()->routeIs('store.pengeluaran.*') || request()->routeIs('store.permintaan.*') ? 'active' : '' }}">
                         <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
                             fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
+                            <path d="M4 7h12a3 3 0 0 1 3 3v1" />
+                            <path d="m16 8 3 3 3-3" />
+                            <path d="M20 17H8a3 3 0 0 1-3-3v-1" />
+                            <path d="m8 16-3-3-3 3" />
                         </svg>
-                        <span>Pengeluaran Barang</span>
+                        <span>Distribusi Barang</span>
                     </a>
                 @endif
 
@@ -294,7 +282,7 @@
                             <polyline points="12 8 12 12 14 14" />
                             <circle cx="12" cy="12" r="10" />
                         </svg>
-                        <span>Laporan Gudang Store</span>
+                        <span>Laporan</span>
                     </a>
                 @endif
             </div>

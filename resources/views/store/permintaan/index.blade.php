@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Permintaan Barang Unit — SIGMA Store')
+@section('title', 'Distribusi Barang — Permintaan Masuk — SIGMA Store')
+
+@push('styles')
+    @vite('resources/css/pages/store/pengeluaran/permintaan.css')
+@endpush
 
 @section('content')
     <div x-data="{
@@ -14,11 +18,13 @@
     }">
         <div class="page-header mb-3">
             <div>
-                <h1 class="page-title">Permintaan Barang</h1>
-                <p class="page-subtitle">Kelola dan proses pengeluaran stok barang untuk permintaan dari unit bisnis
-                    operasional.</p>
+                <h1 class="page-title">Permintaan Masuk</h1>
+                <p class="page-subtitle">Kelola permintaan barang dari unit bisnis, lalu proses pengeluaran stok dari
+                    Gudang Store.</p>
             </div>
         </div>
+
+        @include('store.pengeluaran.partials.tabs')
 
         @if ($errors->any())
             <div class="alert-toast alert-toast-danger mb-3" role="alert">
@@ -224,23 +230,25 @@
                                 @endif
                             </div>
 
-                            <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
-                                @if ($permintaan->status === 'baru')
-                                    <button type="button" class="btn btn-danger"
-                                        @click="openTolak({{ $permintaan->id }}, @js($permintaan->nomor_pr))"
-                                        style="min-height:34px; padding:5px 14px; font-size:0.82rem; font-weight:600; border-radius:6px; background:#DC2626; color:#ffffff; border:none; cursor:pointer;">
-                                        Tolak Permintaan
-                                    </button>
-                                @endif
+                            @if ($canCreatePengeluaran)
+                                <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
+                                    @if ($permintaan->status === 'baru')
+                                        <button type="button" class="btn btn-danger"
+                                            @click="openTolak({{ $permintaan->id }}, @js($permintaan->nomor_pr))"
+                                            style="min-height:34px; padding:5px 14px; font-size:0.82rem; font-weight:600; border-radius:6px; background:#DC2626; color:#ffffff; border:none; cursor:pointer;">
+                                            Tolak Permintaan
+                                        </button>
+                                    @endif
 
-                                @if (in_array($permintaan->status, ['baru', 'diproses'], true) && ($permintaan->has_unallocated_details ?? true))
-                                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
-                                        class="btn"
-                                        style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#047857; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.08);">
-                                        ⚡ Proses Pengeluaran (Otomatis Isi)
-                                    </a>
-                                @endif
-                            </div>
+                                    @if (in_array($permintaan->status, ['baru', 'diproses'], true) && ($permintaan->has_unallocated_details ?? true))
+                                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
+                                            class="btn"
+                                            style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#047857; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.08);">
+                                            ⚡ Proses Pengeluaran (Otomatis Isi)
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
 
                         @if ($permintaan->transfers && $permintaan->transfers->isNotEmpty())
@@ -311,31 +319,33 @@
             @endif
         </div>
 
-        <!-- Modal Tolak Permintaan -->
-        <div class="modal-backdrop" x-show="modalTolakOpen" x-cloak x-transition.opacity>
-            <div class="modal-card" style="max-width:440px;">
-                <div class="modal-header">
-                    <h3 class="modal-title">Tolak Permintaan <span x-text="activePermintaan.nomor_pr"></span></h3>
-                    <button type="button" class="modal-close" @click="modalTolakOpen = false">&times;</button>
+        @if ($canCreatePengeluaran)
+            <!-- Modal Tolak Permintaan -->
+            <div class="modal-backdrop" x-show="modalTolakOpen" x-cloak x-transition.opacity>
+                <div class="modal-card" style="max-width:440px;">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Tolak Permintaan <span x-text="activePermintaan.nomor_pr"></span></h3>
+                        <button type="button" class="modal-close" @click="modalTolakOpen = false">&times;</button>
+                    </div>
+                    <form :action="'{{ url('/store/pengeluaran/permintaan') }}/' + activePermintaan.id + '/tolak'"
+                        method="POST">
+                        @csrf
+                        <div class="modal-body">
+                            <label class="form-label" for="alasan-penolakan">Alasan penolakan (wajib)</label>
+                            <textarea id="alasan-penolakan" name="alasan_penolakan" class="form-control" required rows="3"
+                                maxlength="1000" placeholder="Ketik alasan penolakan..."></textarea>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline" @click="modalTolakOpen = false">Batal</button>
+                            <button type="submit" class="btn btn-danger">Tolak Permintaan</button>
+                        </div>
+                    </form>
                 </div>
-                <form :action="'{{ url('/store/pengeluaran/permintaan') }}/' + activePermintaan.id + '/tolak'"
-                    method="POST">
-                    @csrf
-                    <div class="modal-body">
-                        <label class="form-label" for="alasan-penolakan">Alasan penolakan (wajib)</label>
-                        <textarea id="alasan-penolakan" name="alasan_penolakan" class="form-control" required rows="3"
-                            maxlength="1000" placeholder="Ketik alasan penolakan..."></textarea>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-outline" @click="modalTolakOpen = false">Batal</button>
-                        <button type="submit" class="btn btn-danger">Tolak Permintaan</button>
-                    </div>
-                </form>
             </div>
-        </div>
+        @endif
     </div>
 
     @push('scripts')
-    @vite('resources/js/pages/store/permintaan/index.js')
-@endpush
+        @vite('resources/js/pages/store/permintaan/index.js')
+    @endpush
 @endsection

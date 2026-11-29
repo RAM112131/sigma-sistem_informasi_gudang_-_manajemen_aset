@@ -70,6 +70,122 @@ final class PengeluaranStoreWorkflowTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_distribution_menu_renders_incoming_requests_tab(): void
+    {
+        [$user, $store, $unit, $barang, $satuan] = $this->storeUserAndCatalog();
+        $request = $this->createRequest($store, $unit, $user, $barang, $satuan);
+
+        $this->actingAs($user)
+            ->get(route('store.pengeluaran.index', ['tab' => 'permintaan']))
+            ->assertOk()
+            ->assertViewIs('store.permintaan.index')
+            ->assertSee('Permintaan Masuk')
+            ->assertSee('Distribusi Barang')
+            ->assertSee('Buat Pengeluaran')
+            ->assertSee('Proses Pengeluaran (Otomatis Isi)')
+            ->assertSee($request->nomor_pr);
+    }
+
+    public function test_read_only_store_user_can_view_requests_but_cannot_mutate(): void
+    {
+        $permission = Permission::findOrCreate('store_pengeluaran.read', 'web');
+        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role->givePermissionTo($permission);
+
+        $user = User::withoutEvents(fn () => User::create([
+            'name' => 'Admin Store Read Only',
+            'username' => 'admin-store-read-only',
+            'password' => 'password',
+            'is_aktif' => true,
+        ]));
+        $user->assignRole($role);
+
+        $store = Gudang::create([
+            'kode' => 'STORE-READ',
+            'nama' => 'Gudang Store Read Only',
+            'jenis' => 'gudang_store',
+            'is_aktif' => true,
+        ]);
+        $unit = Gudang::create([
+            'kode' => 'UNIT-READ',
+            'nama' => 'Gudang Unit Read Only',
+            'jenis' => 'gudang_umum',
+            'is_aktif' => true,
+        ]);
+        $user->gudang()->attach($store);
+
+        $satuan = Satuan::create(['kode' => 'PCS-READ', 'nama' => 'pcs', 'is_aktif' => true]);
+        $barang = Barang::create([
+            'kode' => 'ITEM-READ',
+            'nama' => 'Barang Read Only',
+            'satuan_id' => $satuan->id,
+            'is_aktif' => true,
+        ]);
+
+        $request = PermintaanBarang::create([
+            'nomor_pr' => 'PR-READ-'.uniqid(),
+            'gudang_peminta_id' => $unit->id,
+            'gudang_tujuan_id' => $store->id,
+            'status' => 'baru',
+            'dibuat_oleh' => $user->id,
+        ]);
+        PermintaanBarangDetail::create([
+            'permintaan_barang_id' => $request->id,
+            'barang_id' => $barang->id,
+            'qty_diminta' => 2,
+            'qty_diproses' => 0,
+            'satuan_id' => $satuan->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('store.pengeluaran.index', ['tab' => 'permintaan']))
+            ->assertOk()
+            ->assertViewIs('store.permintaan.index')
+            ->assertSee($request->nomor_pr)
+            ->assertDontSee('Proses Pengeluaran (Otomatis Isi)')
+            ->assertDontSee('Tolak Permintaan');
+
+        $this->post(route('store.pengeluaran.permintaan.tolak', $request), [
+            'alasan_penolakan' => 'Tidak sesuai kebutuhan.',
+        ])->assertForbidden();
+    }
+
+    public function test_store_sidebar_uses_one_distribution_menu(): void
+    {
+        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        foreach (['store.distribusi', 'store_stok.read', 'store_penerimaan.read', 'store_laporan.read'] as $permissionName) {
+            $role->givePermissionTo(Permission::findOrCreate($permissionName, 'web'));
+        }
+
+        $user = User::withoutEvents(fn () => User::create([
+            'name' => 'Admin Store Menu',
+            'username' => 'admin-store-menu',
+            'password' => 'password',
+            'is_aktif' => true,
+        ]));
+        $user->assignRole($role);
+
+        $store = Gudang::create([
+            'kode' => 'STORE-MENU',
+            'nama' => 'Gudang Store Menu',
+            'jenis' => 'gudang_store',
+            'is_aktif' => true,
+        ]);
+        $user->gudang()->attach($store);
+
+        $this->actingAs($user)
+            ->get(route('store.dashboard'))
+            ->assertOk()
+            ->assertSee('Distribusi Barang')
+            ->assertSee('Stok Gudang')
+            ->assertSee('Penerimaan Barang')
+            ->assertSee('Laporan')
+            ->assertDontSee('Pengeluaran Barang')
+            ->assertDontSee('Permintaan Barang')
+            ->assertDontSee('Stok Gudang Store')
+            ->assertDontSee('Laporan Gudang Store');
+    }
+
     public function test_dispatch_does_not_complete_request_before_unit_receipt_confirmation(): void
     {
         [$user, $store, $unit, $barang, $satuan] = $this->storeUserAndCatalog();
@@ -146,7 +262,7 @@ final class PengeluaranStoreWorkflowTest extends TestCase
         $this->actingAs($user)
             ->get(route('store.pengeluaran.index', ['tab' => 'pemindahan']))
             ->assertOk()
-            ->assertSee('Pemindahan tanpa Permintaan')
+            ->assertSee('Tanpa Permintaan')
             ->assertSee('Cari nama/kode barang');
 
         $this->actingAs($user)

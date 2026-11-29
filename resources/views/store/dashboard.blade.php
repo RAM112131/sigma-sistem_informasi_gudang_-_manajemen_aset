@@ -136,7 +136,7 @@
                                         <td>{{ $permintaan->details_count }} jenis barang</td>
                                         @canany(['store_pengeluaran.create', 'store.distribusi'])
                                             <td>
-                                                <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}"
+                                                <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
                                                     class="store-row-action">
                                                     Proses <span aria-hidden="true">→</span>
                                                 </a>
@@ -224,6 +224,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/store/dashboard.css')
-@endpush
+        @vite('resources/css/pages/store/dashboard.css')
+    @endpush
 @endsection

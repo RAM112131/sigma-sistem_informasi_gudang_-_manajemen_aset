@@ -14,10 +14,10 @@ final class WelcomeControllerTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('welcome')
-            ->assertViewHas('activeModuleCount', 8)
-            ->assertSee('<strong class="stat-number">8</strong>', false);
+            ->assertViewHas('activeModuleCount', 7)
+            ->assertSee('<strong class="stat-number">7</strong>', false);
 
-        $this->assertSame(8, substr_count($response->getContent(), 'class="module-card"'));
+        $this->assertSame(7, substr_count($response->getContent(), 'class="module-card"'));
     }
 
     public function test_only_the_visible_hero_slide_is_loaded_with_the_initial_page(): void

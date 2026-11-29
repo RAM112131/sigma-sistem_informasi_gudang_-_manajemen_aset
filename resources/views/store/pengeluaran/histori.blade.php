@@ -129,33 +129,13 @@
 
         <div class="page-header mb-3">
             <div>
-                <h1 class="page-title">Histori Pengeluaran</h1>
+                <h1 class="page-title">Histori Distribusi</h1>
                 <p class="page-subtitle">Riwayat seluruh dokumen pengeluaran barang yang telah diproses oleh Gudang Store.
                 </p>
             </div>
         </div>
 
-        {{-- Tab Navigation --}}
-        <div class="expense-tabs expense-history-tabs" role="tablist" aria-label="Menu pengeluaran barang">
-            @if (
-                $canCreatePengeluaran ??
-                    auth()->user()?->hasRole('Super Admin') ||
-                        auth()->user()?->can('store_pengeluaran.create') ||
-                        auth()->user()?->can('store.distribusi'))
-                <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan']) }}" class="btn btn-outline"
-                    role="tab">
-                    <span aria-hidden="true">▤</span> Berdasarkan Permintaan
-                </a>
-                <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}" class="btn btn-outline"
-                    role="tab">
-                    <span aria-hidden="true">➜</span> Pemindahan tanpa Permintaan
-                </a>
-            @endif
-            <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}" class="btn btn-primary" role="tab"
-                aria-selected="true">
-                <span aria-hidden="true">🕒</span> Histori Pengeluaran
-            </a>
-        </div>
+        @include('store.pengeluaran.partials.tabs')
 
         {{-- Search & Filter --}}
         <div class="card expense-history-filter">
@@ -327,8 +307,8 @@
                                 @click="expandedDoc = (expandedDoc === @js($groupKey) ? null : @js($groupKey))">
                                 <span
                                     x-text="expandedDoc === @js($groupKey) ? 'Tutup Detail' : 'Detail Barang'"></span>
-                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2"
+                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2"
                                     :style="expandedDoc === @js($groupKey) ? 'transform:rotate(180deg)' : ''">
                                     <path d="m6 9 6 6 6-6" />
                                 </svg>
