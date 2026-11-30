@@ -67,6 +67,23 @@ final class LoginControllerTest extends TestCase
         ]);
     }
 
+    public function test_login_page_is_available_again_after_logout(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('login'), [
+            'username' => $user->username,
+            'password' => 'password',
+        ])->assertRedirect(route('pending-access'));
+
+        $this->post(route('logout'))
+            ->assertRedirect(route('welcome'));
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Masuk ke Sistem');
+    }
+
     public function test_deactivated_account_session_is_invalidated(): void
     {
         $user = User::factory()->create();
