@@ -8,18 +8,6 @@
     ];
 @endphp
 
-@if (
-    $u instanceof \App\Models\User &&
-        ($dashboard = app(\App\Support\Navigation\MenuRegistry::class)->firstDashboardFor($u)) !== null)
-    <div class="nav-group">
-        <div class="nav-group-title">Utama</div>
-        <a href="{{ route($dashboard) }}"
-            class="nav-item {{ request()->routeIs($dashboard) || request()->routeIs($dashboard . '.*') ? 'active' : '' }}">
-            <span>Dashboard</span>
-        </a>
-    </div>
-@endif
-
 @foreach ($menusByGroup as $group => $menus)
     <div class="nav-group">
         <div class="nav-group-title">{{ $groupLabels[$group] ?? 'Menu' }}</div>
