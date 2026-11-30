@@ -1,18 +1,10 @@
 @php
     $user = Auth::user();
-    $isSuperAdmin =
-        $user && method_exists($user, 'hasRole') && ($user->hasRole('Super Admin') || $user->hasRole('super_admin'));
-
-    $hasAnyWarehousePermission =
-        $user &&
-        $user->canAny(['gudang.read', 'store_stok.read', 'penerimaan.read', 'pengeluaran.read', 'stokunitbisnis.read']);
-
-    $userGudangs =
-        $user && !$isSuperAdmin
-            ? ($user->relationLoaded('gudang')
-                ? $user->gudang->sortBy('nama')
-                : $user->gudang()->orderBy('nama')->get())
-            : collect();
+    $userGudangs = $user
+        ? ($user->relationLoaded('gudang')
+            ? $user->gudang->sortBy('nama')
+            : $user->gudang()->orderBy('nama')->get())
+        : collect();
 
     if ($user && !$user->relationLoaded('gudang') && $userGudangs->isNotEmpty()) {
         $user->setRelation('gudang', $userGudangs);
@@ -27,17 +19,7 @@
     $activeGudang = $userGudangs->firstWhere('id', (int) $activeGudangId) ?? $userGudangs->first();
 @endphp
 
-@if ($isSuperAdmin || (request()->is('admin*') && $isSuperAdmin))
-    {{-- Super Admin Scope: Global System Management --}}
-    <div class="gudang-btn-static super-admin-badge" title="Super Admin mengelola sistem secara global">
-        <svg style="width: 15px; height: 15px;" width="15" height="15" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" class="icon-inline">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        </svg>
-        <span class="gudang-name">Sistem Global</span>
-        {{-- <span class="gudang-tag brand">Super Admin</span> --}}
-    </div>
-@elseif ($userGudangs->count() > 1 && ($hasAnyWarehousePermission || !$isSuperAdmin))
+@if ($userGudangs->count() > 1)
     {{-- Multi-warehouse user: Show dynamic Active Warehouse Selector based on assigned warehouse scope --}}
     <div class="active-gudang-selector" x-data="{ open: false }" @click.away="open = false"
         @keydown.escape.window="open = false">
@@ -80,7 +62,7 @@
     {{-- Single warehouse user or unassigned user: show the effective warehouse context or fallback label --}}
     @php
         $singleGudang = $userGudangs->first();
-        $fallbackLabel = $isSuperAdmin ? 'Sistem Global' : $singleGudang?->nama ?? 'Gudang Belum Ditugaskan';
+        $fallbackLabel = $singleGudang?->nama ?? 'Gudang Belum Ditugaskan';
     @endphp
     <div class="gudang-btn-static" title="Konteks Gudang Penugasan Anda">
         <svg style="width: 16px; height: 16px;" width="16" height="16" viewBox="0 0 24 24" fill="none"

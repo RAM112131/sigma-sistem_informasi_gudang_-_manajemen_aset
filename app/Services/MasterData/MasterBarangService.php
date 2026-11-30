@@ -108,7 +108,7 @@ final class MasterBarangService
 
         if ($activeBarangView === 'import' && $user instanceof User) {
             $importWarehouses = $this->availableWarehouses($user);
-            $canSelectImportWarehouses = $this->canSelectImportWarehouses($user);
+            $canSelectImportWarehouses = $importWarehouses->count() > 1;
 
             $categorySuggestions = KategoriBarang::query()
                 ->where('is_aktif', true)
@@ -567,22 +567,12 @@ final class MasterBarangService
      */
     public function availableWarehouses(User $user): EloquentCollection
     {
-        $types = match (true) {
-            $this->canSelectImportWarehouses($user) => self::IMPORT_WAREHOUSE_TYPES,
-            $user->hasRole('Admin Gudang Store') => ['gudang_store'],
-            $user->hasRole('Admin Gudang Umum') => ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'],
-            default => [],
-        };
-
         return Gudang::query()
             ->where('is_aktif', true)
-            ->whereIn('jenis', $types)
-            ->when(
-                ! $this->canSelectImportWarehouses($user),
-                fn (Builder $query): Builder => $query->whereHas(
-                    'users',
-                    fn (Builder $users): Builder => $users->whereKey($user->getKey()),
-                ),
+            ->whereIn('jenis', self::IMPORT_WAREHOUSE_TYPES)
+            ->whereHas(
+                'users',
+                fn (Builder $users): Builder => $users->whereKey($user->getKey()),
             )
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
@@ -590,7 +580,7 @@ final class MasterBarangService
 
     public function canSelectImportWarehouses(User $user): bool
     {
-        return $user->hasAnyRole(['Super Admin', 'super_admin']);
+        return $this->availableWarehouses($user)->count() > 1;
     }
 
     /**
@@ -599,14 +589,14 @@ final class MasterBarangService
     public function defaultImportWarehouses(User $user): EloquentCollection
     {
         if ($this->canSelectImportWarehouses($user)) {
-            throw new AuthorizationException('Role Super Admin harus memilih satu atau beberapa gudang tujuan.');
+            throw new AuthorizationException('Pilih satu gudang yang telah ditugaskan kepada akun Anda.');
         }
 
         $warehouses = $this->availableWarehouses($user);
 
         if ($warehouses->count() !== 1) {
             throw new AuthorizationException(
-                'Akun harus memiliki tepat satu gudang aktif yang sesuai dengan role untuk melakukan impor.',
+                'Akun harus memiliki tepat satu gudang aktif yang ditugaskan untuk melakukan impor.',
             );
         }
 
@@ -652,7 +642,7 @@ final class MasterBarangService
         $requestedIds = $requestedIds->sort()->values();
 
         if ($requestedIds->isNotEmpty() && $requestedIds->all() !== collect($defaultIds)->sort()->values()->all()) {
-            throw new AuthorizationException('Gudang tujuan impor ditentukan oleh role dan penugasan akun Anda.');
+            throw new AuthorizationException('Gudang tujuan impor ditentukan oleh penugasan akun Anda.');
         }
 
         return $warehouses;

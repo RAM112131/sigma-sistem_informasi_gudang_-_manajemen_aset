@@ -11,30 +11,19 @@
     $isAdminGU =
         auth()
             ->user()
-            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        auth()
-            ->user()
-            ?->canAny(['pengeluaran.update', 'pengeluaran.verify']);
+            ?->canAny(['pengeluaran.update', 'pengeluaran.verify']) ?? false;
     $canCreatePengeluaran =
         auth()
             ->user()
-            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        auth()->user()?->can('pengeluaran.create') ||
-        auth()->user()?->can('pengeluaran.input');
+            ?->canAny(['pengeluaran.create', 'pengeluaran.input']) ?? false;
     $canReadPengeluaran =
         auth()
             ->user()
-            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        auth()
-            ->user()
-            ?->canAny(['pengeluaran.read', 'pengeluaran.input']);
+            ?->canAny(['pengeluaran.read', 'pengeluaran.input']) ?? false;
     $canRetur =
         auth()
             ->user()
-            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        auth()->user()?->can('retur.read') ||
-        auth()->user()?->can('retur.create') ||
-        auth()->user()?->can('retur.input');
+            ?->canAny(['retur.read', 'retur.create', 'retur.input']) ?? false;
     $initialView = request('view') ?: ($isAdminGU ? 'history' : ($canCreatePengeluaran ? 'input' : 'history'));
 @endphp
 

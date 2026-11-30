@@ -35,19 +35,13 @@ final readonly class ActiveGudangResolver
 
         $requestedGudangId = $allowQueryOverride ? $request->query('gudang_id') : null;
         $sessionGudangId = $request->session()->get('active_gudang_id');
-        $superAdminFallbackId = ! $requestedGudangId
-            && $user->hasAnyRole(['Super Admin', 'super_admin'])
-                ? $sessionGudangId
-                : null;
-        $selectedGudangId = $requestedGudangId
-            ?: ($superAdminFallbackId === null ? $sessionGudangId : null);
+        $selectedGudangId = $requestedGudangId ?: $sessionGudangId;
 
         $gudang = $this->gudangStoreService->resolveAssignedWarehouse(
             $user,
             $selectedGudangId,
             $warehouseTypes,
             $permissions,
-            $superAdminFallbackId,
         );
 
         $request->session()->put('active_gudang_id', $gudang->id);
@@ -119,13 +113,6 @@ final readonly class ActiveGudangResolver
             ? $assignedGudangs->firstWhere('id', $selectedGudangId)
             : null;
         $gudang ??= $assignedGudangs->first();
-
-        if (! $gudang && $user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            $gudang = Gudang::query()
-                ->whereIn('jenis', ['holding', 'global_master', 'gudang_store'])
-                ->where('is_aktif', true)
-                ->first();
-        }
 
         if (! $gudang) {
             throw ValidationException::withMessages([

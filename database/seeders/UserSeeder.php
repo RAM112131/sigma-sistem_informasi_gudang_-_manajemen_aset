@@ -7,27 +7,32 @@ namespace Database\Seeders;
 use App\Models\Gudang;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class UserSeeder extends Seeder
 {
+    private const SEEDED_ROLE_NAMES = [
+        'Super Admin',
+        'Admin Gudang Store',
+        'Admin Gudang Umum',
+        'Recording Gudang Umum',
+    ];
+
     public function run(): void
     {
-        $gudangs = Gudang::all();
+        $superAdminConfiguration = $this->superAdminConfiguration();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach (self::SEEDED_ROLE_NAMES as $roleName) {
+            Role::findOrCreate($roleName, 'web');
+        }
+
         $gudangStore = Gudang::where('kode', 'STORE')->first();
         $gudangSukahati = Gudang::where('kode', 'SUKAHATI')->first();
 
-        // 1. Super Admin
-        $superUser = User::withTrashed()->updateOrCreate(
-            ['username' => 'superadmin'],
-            ['name' => 'Super Admin', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
-        );
-        $superUser->syncRoles([Role::findByName('Super Admin', 'web')]);
-        if ($gudangs->isNotEmpty()) {
-            $superUser->gudang()->sync($gudangs->pluck('id'));
-        }
-
-        // 2. Admin Gudang Store (Armada)
+        // 1. Admin Gudang Store (Armada)
         $adminStore = User::withTrashed()->updateOrCreate(
             ['username' => 'adminstore'],
             ['name' => 'Admin Store', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
@@ -37,7 +42,7 @@ class UserSeeder extends Seeder
             $adminStore->gudang()->sync([$gudangStore->id]);
         }
 
-        // 3. Admin Gudang Umum (RPA Sukahati)
+        // 2. Admin Gudang Umum (RPA Sukahati)
         $adminGU = User::withTrashed()->updateOrCreate(
             ['username' => 'admingu'],
             ['name' => 'Admin GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
@@ -47,7 +52,7 @@ class UserSeeder extends Seeder
             $adminGU->gudang()->sync([$gudangSukahati->id]);
         }
 
-        // 4. Recording Gudang Umum (RPA Sukahati)
+        // 3. Recording Gudang Umum (RPA Sukahati)
         $recordingGU = User::withTrashed()->updateOrCreate(
             ['username' => 'recordinggu'],
             ['name' => 'Recording GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
@@ -56,5 +61,54 @@ class UserSeeder extends Seeder
         if ($gudangSukahati) {
             $recordingGU->gudang()->sync([$gudangSukahati->id]);
         }
+
+        $this->seedSuperAdmin($superAdminConfiguration);
+    }
+
+    /**
+     * @return array{username: string, password: string, name: string}
+     */
+    private function superAdminConfiguration(): array
+    {
+        $username = trim((string) config('super_admin.username'));
+        $password = (string) config('super_admin.password');
+
+        if ($username === '' || trim($password) === '') {
+            throw new RuntimeException('Set SUPER_ADMIN_USERNAME and SUPER_ADMIN_PASSWORD before seeding users.');
+        }
+
+        $existing = User::withTrashed()
+            ->with('roles')
+            ->where('username', $username)
+            ->first();
+
+        if ($existing !== null
+            && $existing->roles->isNotEmpty()
+            && ! $existing->hasAnyRole(['Super Admin', 'super_admin'])) {
+            throw new RuntimeException('SUPER_ADMIN_USERNAME is already assigned to a non-Super Admin account.');
+        }
+
+        return [
+            'username' => $username,
+            'password' => $password,
+            'name' => (string) config('super_admin.name', 'Super Admin'),
+        ];
+    }
+
+    /**
+     * @param  array{username: string, password: string, name: string}  $configuration
+     */
+    private function seedSuperAdmin(array $configuration): void
+    {
+        $username = $configuration['username'];
+        $superAdmin = User::withTrashed()->firstOrNew(['username' => $username]);
+
+        $superAdmin->name = $configuration['name'];
+        $superAdmin->password = $configuration['password'];
+        $superAdmin->is_aktif = true;
+        $superAdmin->deleted_at = null;
+        $superAdmin->save();
+        $superAdmin->syncRoles([Role::findByName('Super Admin', 'web')]);
+        $superAdmin->gudang()->sync([]);
     }
 }

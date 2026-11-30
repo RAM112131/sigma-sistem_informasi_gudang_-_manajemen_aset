@@ -29,9 +29,9 @@ class StoreTransaksiSeeder extends Seeder
 
         // ── 4 core users untuk testing ──
         $adminStore = User::where('username', 'adminstore')->first()
-                        ?? User::where('username', 'superadmin')->first();
+                        ?? User::first();
         $adminGU = User::where('username', 'admingu')->first()
-                        ?? User::where('username', 'superadmin')->first();
+                        ?? User::first();
         $recordingGU = User::where('username', 'recordinggu')->first()
                         ?? $adminGU;
 

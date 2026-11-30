@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Middleware\CheckAccountStatus;
-use App\Http\Middleware\PermissionOrRoleMiddleware;
+use App\Http\Middleware\PermissionMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,8 +19,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckAccountStatus::class,
         ]);
         $middleware->alias([
-            'permission' => PermissionOrRoleMiddleware::class,
-            'access' => PermissionOrRoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'role' => RoleMiddleware::class,
         ]);
         $middleware->trustProxies(
             at: env('TRUSTED_PROXIES', env('APP_ENV') === 'production' ? null : '*')

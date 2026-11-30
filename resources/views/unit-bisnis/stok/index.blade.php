@@ -4,21 +4,10 @@
 
 @php
     $u = auth()->user();
-    $canReadStok =
-        $u?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        $u?->can('stokunitbisnis.read') ||
-        $u?->can('stokunitbisnis.view') ||
-        $u?->can('barang.read') ||
-        $u?->can('barang.view');
-    $canImportStok =
-        $u?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        $u?->can('stokunitbisnis.create') ||
-        $u?->can('stok_awal.import');
-    $canEditStok =
-        $u?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        $u?->can('stokunitbisnis.edit') ||
-        $u?->can('stokunitbisnis.update');
-    $canDeleteStok = $u?->hasAnyRole(['Super Admin', 'super_admin']) || $u?->can('stokunitbisnis.delete');
+    $canReadStok = $u?->canAny(['stokunitbisnis.read', 'stokunitbisnis.view', 'barang.read', 'barang.view']) ?? false;
+    $canImportStok = $u?->canAny(['stokunitbisnis.create', 'stok_awal.import']) ?? false;
+    $canEditStok = $u?->canAny(['stokunitbisnis.edit', 'stokunitbisnis.update']) ?? false;
+    $canDeleteStok = $u?->can('stokunitbisnis.delete') ?? false;
 
 @endphp
 
@@ -1328,7 +1317,7 @@
                         const qtyRaw = String(row.qty ?? '').trim();
                         const numQty = qtyRaw === '' ? NaN : Number(qtyRaw);
                         const qtyValid = qtyRaw !== '' && Number.isFinite(numQty) && Number.isInteger(numQty) && numQty >=
-                        0;
+                            0;
                         const hargaRaw = String(row.harga_satuan ?? '').trim();
                         const numHarga = hargaRaw === '' ? 0 : Number(hargaRaw);
                         const hargaValid = hargaRaw === '' || (Number.isFinite(numHarga) && numHarga >= 0);

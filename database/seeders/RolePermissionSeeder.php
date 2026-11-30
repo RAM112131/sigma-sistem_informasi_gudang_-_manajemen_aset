@@ -12,13 +12,9 @@ use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
-    /**
-     * Run the database seeds for Roles & Permissions.
-     */
     public function run(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        app(PermissionService::class)->synchronizeDefinitions();
 
         $rolePermissions = [
             'Admin Gudang Store' => [
@@ -133,17 +129,11 @@ class RolePermissionSeeder extends Seeder
             ],
         ];
 
-        $permissionNames = collect($rolePermissions)->flatten()->unique()->values();
-        foreach ($permissionNames as $permissionName) {
+        foreach (collect($rolePermissions)->flatten()->unique() as $permissionName) {
             Permission::findOrCreate($permissionName, 'web');
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-        $superAdminRole = Role::findOrCreate('Super Admin', 'web');
-        $superAdminRole->syncPermissions(
-            Permission::query()->where('guard_name', 'web')->get(),
-        );
 
         foreach ($rolePermissions as $roleName => $permissions) {
             $role = Role::findOrCreate($roleName, 'web');
@@ -152,5 +142,7 @@ class RolePermissionSeeder extends Seeder
                 $role->syncPermissions($permissions);
             }
         }
+
+        app(PermissionService::class)->synchronizeDefinitions();
     }
 }

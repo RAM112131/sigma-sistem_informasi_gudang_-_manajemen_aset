@@ -227,7 +227,7 @@ final class MasterBarangImportTest extends TestCase
         ]);
     }
 
-    public function test_super_admin_can_register_imported_items_in_multiple_selected_warehouses(): void
+    public function test_user_can_import_to_multiple_assigned_warehouses(): void
     {
         [$user, $firstWarehouse] = $this->authorizedImportUser();
         $secondWarehouse = Gudang::create([
@@ -236,7 +236,7 @@ final class MasterBarangImportTest extends TestCase
             'jenis' => 'gudang_umum',
             'is_aktif' => true,
         ]);
-        $user->syncRoles([Role::findOrCreate('Super Admin', 'web')]);
+        $user->gudang()->attach($secondWarehouse);
         $firstCategory = KategoriBarang::create([
             'gudang_id' => $firstWarehouse->id,
             'nama' => 'Kemasan',
@@ -577,7 +577,7 @@ final class MasterBarangImportTest extends TestCase
             'jenis' => 'gudang_umum',
             'is_aktif' => true,
         ]);
-        $user->syncRoles([Role::findOrCreate('Super Admin', 'web')]);
+        $user->gudang()->attach($secondWarehouse);
 
         $this->actingAs($user)
             ->postJson(route('master.barang.import.confirm'), [

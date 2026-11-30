@@ -93,7 +93,7 @@ final class StokController extends Controller
             $activeGudang,
             'stokunitbisnis.edit',
             'stokunitbisnis.update',
-            ['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum', 'Recording Gudang Umum', 'recording_gudang_umum'],
+            ['Admin Gudang Umum', 'admin_gudang_umum', 'Recording Gudang Umum', 'recording_gudang_umum'],
         );
 
         return view('unit-bisnis.stok.edit', [
@@ -121,7 +121,7 @@ final class StokController extends Controller
             $activeGudang,
             'stokunitbisnis.edit',
             'stokunitbisnis.update',
-            ['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum', 'Recording Gudang Umum', 'recording_gudang_umum'],
+            ['Admin Gudang Umum', 'admin_gudang_umum', 'Recording Gudang Umum', 'recording_gudang_umum'],
         );
 
         $validated = $request->validated();
@@ -142,7 +142,7 @@ final class StokController extends Controller
             $activeGudang,
             'stokunitbisnis.delete',
             null,
-            ['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum'],
+            ['Admin Gudang Umum', 'admin_gudang_umum'],
         );
 
         $this->stokService->deleteUnitBarang($barang, (int) $activeGudang->id);

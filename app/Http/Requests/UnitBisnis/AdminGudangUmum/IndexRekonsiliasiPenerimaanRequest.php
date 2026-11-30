@@ -12,7 +12,7 @@ final class IndexRekonsiliasiPenerimaanRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user?->hasAnyRole(['Super Admin', 'super_admin']) || $user?->can('penerimaan.read');
+        return $user !== null && $user->can('penerimaan.read');
     }
 
     /**

@@ -11,8 +11,9 @@ use App\Http\Requests\SuperAdmin\StoreUserRequest;
 use App\Http\Requests\SuperAdmin\UpdateUserRequest;
 use App\Models\User;
 use App\Services\SuperAdmin\UserService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
+use Illuminate\Http\Request;
 
 final class UserController extends Controller
 {
@@ -20,63 +21,55 @@ final class UserController extends Controller
         private readonly UserService $userService,
     ) {}
 
-    /**
-     * Display a listing of system user accounts.
-     */
     public function index(IndexUserRequest $request): View
     {
         $filters = $request->validated();
 
-        $data = $this->userService->getListingData($filters);
-
-        $viewName = view()->exists('super-admin.users.index') ? 'super-admin.users.index' : 'admin.users.index';
-
-        return view($viewName, $data);
+        return view('super-admin.users.index', [
+            'users' => $this->userService->paginate($filters),
+            'filters' => $filters,
+            'roles' => $this->userService->roleOptions(),
+        ]);
     }
 
-    /**
-     * Display the user creation form.
-     */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return $this->formView();
+        return view('super-admin.users.form', [
+            ...$this->userService->formData(),
+            'oldInput' => $request->session()->getOldInput(),
+        ]);
     }
 
-    /**
-     * Display the user editing form.
-     */
-    public function edit(User $user): View
-    {
-        return $this->formView($user);
-    }
-
-    /**
-     * Store a newly created system user account.
-     */
     public function store(StoreUserRequest $request): RedirectResponse
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
 
-        $this->userService->create(
+        $user = $this->userService->create(
             $request->validated(),
             $actor,
             $request->ip(),
             $request->userAgent(),
         );
 
-        return redirect()->route('admin.users.index')->with('success', 'User berhasil ditambahkan.');
+        return redirect()->route('admin.users.index')
+            ->with('success', "Pengguna '{$user->name}' berhasil dibuat.");
     }
 
-    /**
-     * Update the specified system user account.
-     */
+    public function edit(Request $request, User $user): View
+    {
+        return view('super-admin.users.form', [
+            ...$this->userService->formData($user),
+            'oldInput' => $request->session()->getOldInput(),
+        ]);
+    }
+
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
 
-        $this->userService->update(
+        $user = $this->userService->update(
             $user,
             $request->validated(),
             $actor,
@@ -84,36 +77,19 @@ final class UserController extends Controller
             $request->userAgent(),
         );
 
-        return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
+        return redirect()->route('admin.users.index')
+            ->with('success', "Pengguna '{$user->name}' berhasil diperbarui.");
     }
 
-    /**
-     * Remove the specified system user account.
-     */
     public function destroy(DeleteUserRequest $request, User $user): RedirectResponse
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
 
-        if (! $this->userService->delete($user, $actor, $request->ip(), $request->userAgent())) {
-            $message = $user->is($actor)
-                ? 'Anda tidak dapat menghapus akun Anda sendiri.'
-                : 'Sistem harus memiliki minimal satu Super Admin aktif.';
+        $name = $user->name;
+        $this->userService->delete($user, $actor, $request->ip(), $request->userAgent());
 
-            return redirect()->route('admin.users.index')->with('error', $message);
-        }
-
-        return redirect()->route('admin.users.index')->with('success', 'User berhasil dihapus.');
-    }
-
-    /**
-     * Helper to render create and edit form views consistently.
-     */
-    private function formView(?User $user = null): View
-    {
-        $viewName = view()->exists('super-admin.users.form') ? 'super-admin.users.form' : 'admin.users.form';
-        $oldInput = session()->has('errors') ? session()->getOldInput() : [];
-
-        return view($viewName, $this->userService->getFormData($user, $oldInput));
+        return redirect()->route('admin.users.index')
+            ->with('success', "Pengguna '{$name}' berhasil dihapus.");
     }
 }

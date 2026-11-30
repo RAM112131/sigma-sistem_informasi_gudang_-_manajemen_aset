@@ -4,17 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SuperAdmin;
 
-use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-final class IndexUserRequest extends FormRequest
+final class IndexUserRequest extends SuperAdminRequest
 {
-    public function authorize(): bool
-    {
-        $user = $this->user();
-
-        return $user !== null && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->can('user.read'));
-    }
-
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -22,10 +15,9 @@ final class IndexUserRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
-            'role' => ['nullable', 'string', 'exists:roles,name'],
-            'gudang' => ['nullable', 'integer', 'exists:gudangs,id'],
-            'status' => ['nullable', 'in:active,inactive'],
-            'per_page' => ['nullable', 'integer', 'in:10,25,50'],
+            'role' => ['nullable', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
+            'per_page' => ['nullable', 'integer', Rule::in([10, 15, 25, 50])],
         ];
     }
 }

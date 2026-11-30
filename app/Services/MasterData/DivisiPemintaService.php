@@ -222,12 +222,9 @@ final class DivisiPemintaService
         return Gudang::query()
             ->where('is_aktif', true)
             ->whereIn('jenis', self::WAREHOUSE_TYPES)
-            ->when(
-                ! $user->hasAnyRole(['Super Admin', 'super_admin']),
-                fn (Builder $query): Builder => $query->whereHas(
-                    'users',
-                    fn (Builder $users): Builder => $users->whereKey($user->getKey()),
-                ),
+            ->whereHas(
+                'users',
+                fn (Builder $users): Builder => $users->whereKey($user->getKey()),
             )
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'jenis']);

@@ -16,7 +16,7 @@ final class ReportFilterRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->canAny(['laporan.read', 'laporan.view']));
+            && $user->canAny(['laporan.read', 'laporan.view']);
     }
 
     protected function prepareForValidation(): void

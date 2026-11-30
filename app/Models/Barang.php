@@ -81,7 +81,7 @@ class Barang extends Model
     public function scopeForGudang(Builder $query, ?int $gudangId): Builder
     {
         if ($gudangId === null) {
-            return $query; // Super Admin / Global Holding sees all items
+            return $query;
         }
 
         // Show items assigned to specific warehouse OR global items (gudang_id IS NULL)

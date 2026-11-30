@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SuperAdmin;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-final class IndexGudangRequest extends FormRequest
+final class IndexGudangRequest extends SuperAdminRequest
 {
-    public function authorize(): bool
-    {
-        $user = $this->user();
-
-        return $user !== null && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->can('gudang.read'));
-    }
-
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -23,7 +15,7 @@ final class IndexGudangRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
-            'jenis' => ['nullable', 'string', Rule::in([
+            'jenis' => ['nullable', Rule::in([
                 'holding',
                 'global_master',
                 'gudang_store',
@@ -31,7 +23,7 @@ final class IndexGudangRequest extends FormRequest
                 'gudang_sukahati',
                 'gudang_umum',
             ])],
-            'status' => ['nullable', 'string', Rule::in(['active', 'inactive'])],
+            'status' => ['nullable', Rule::in(['active', 'inactive'])],
         ];
     }
 }

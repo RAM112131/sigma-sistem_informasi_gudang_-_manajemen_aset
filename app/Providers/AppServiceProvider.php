@@ -59,11 +59,9 @@ class AppServiceProvider extends ServiceProvider
             $user = Auth::user();
             if ($user !== null) {
                 $user->loadMissing('roles');
-                if (! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
-                    $user->loadMissing([
-                        'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
-                    ]);
-                }
+                $user->loadMissing([
+                    'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
+                ]);
             }
         });
     }

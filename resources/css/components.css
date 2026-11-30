@@ -367,12 +367,6 @@
         border-color: var(--brand-primary);
     }
 
-    .super-admin-badge {
-        background: rgba(201, 122, 43, 0.08);
-        border-color: rgba(201, 122, 43, 0.25);
-        color: var(--brand-accent-d);
-    }
-
     .gudang-tag {
         font-size: .7rem;
         background: var(--brand-primary);

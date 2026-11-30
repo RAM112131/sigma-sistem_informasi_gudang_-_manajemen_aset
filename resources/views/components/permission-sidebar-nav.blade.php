@@ -1,42 +1,13 @@
 @php
     $menusByGroup = collect($visibleMenus)->groupBy('group');
-    $groupLabels = [
-        'system' => 'Sistem & Pengguna',
-        'master' => 'Master Data & Katalog',
-        'store' => 'Operasional Store',
-        'unit' => 'Operasional Unit Bisnis',
-    ];
 @endphp
 
 @foreach ($menusByGroup as $group => $menus)
     <div class="nav-group">
-        <div class="nav-group-title">{{ $groupLabels[$group] ?? 'Menu' }}</div>
+        <div class="nav-group-title">{{ $menus->first()['group_label'] }}</div>
         @foreach ($menus as $menu)
             @php
-                $icon = match ($menu['key']) {
-                    'admin.dashboard',
-                    'store.dashboard',
-                    'unit.admin.dashboard',
-                    'unit.recording.dashboard'
-                        => 'dashboard',
-                    'admin.users' => 'users',
-                    'admin.roles' => 'shield',
-                    'admin.gudang' => 'warehouse',
-                    'admin.audit' => 'history',
-                    'master.barang', 'unit.stok' => 'box',
-                    'master.kategori' => 'tag',
-                    'master.satuan' => 'ruler',
-                    'master.import' => 'upload',
-                    'store.stok' => 'layers',
-                    'store.penerimaan', 'unit.penerimaan' => 'receipt',
-                    'store.distribusi', 'unit.pengeluaran' => 'truck',
-                    'store.laporan', 'unit.laporan' => 'chart',
-                    'unit.permintaan' => 'clipboard',
-                    'unit.opname' => 'clipboard-check',
-                    'unit.transfer' => 'arrows',
-                    'unit.reconcile.receipt', 'unit.reconcile.issue' => 'checklist',
-                    default => 'dot',
-                };
+                $icon = $menu['icon'];
             @endphp
             <a href="{{ route($menu['route']) }}"
                 class="nav-item {{ request()->routeIs($menu['route']) || request()->routeIs($menu['route'] . '.*') ? 'active' : '' }}">

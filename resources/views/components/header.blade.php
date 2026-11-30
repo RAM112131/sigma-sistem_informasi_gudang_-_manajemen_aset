@@ -31,11 +31,11 @@
         <div class="user-menu-wrapper" x-data="{ userOpen: false }">
             <button type="button" class="user-menu-btn" @click="userOpen = !userOpen" @click.away="userOpen = false">
                 <div class="user-avatar">
-                    {{ strtoupper(substr(Auth::user()?->name ?? 'SA', 0, 2)) }}
+                    {{ strtoupper(substr(Auth::user()?->name ?? 'User', 0, 2)) }}
                 </div>
                 <div class="user-info">
-                    <span class="user-name">{{ Auth::user()?->name ?? 'Super Admin' }}</span>
-                    <span class="user-role">{{ Auth::user()?->roles?->first()?->name ?? 'Super Admin' }}</span>
+                    <span class="user-name">{{ Auth::user()?->name ?? 'Pengguna' }}</span>
+                    <span class="user-role">{{ Auth::user()?->roles?->first()?->name ?? 'Tanpa peran' }}</span>
                 </div>
                 <svg style="width: 14px; height: 14px;" width="14" height="14" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="2" class="icon-inline">
@@ -45,7 +45,7 @@
 
             <div class="user-dropdown" x-show="userOpen" x-cloak x-transition>
                 <div class="user-dropdown-header">
-                    <div class="user-dropdown-name">{{ Auth::user()?->name ?? 'Super Admin' }}</div>
+                    <div class="user-dropdown-name">{{ Auth::user()?->name ?? 'Pengguna' }}</div>
                 </div>
 
                 {{-- <a href="{{ route('welcome') }}" class="user-dropdown-item">

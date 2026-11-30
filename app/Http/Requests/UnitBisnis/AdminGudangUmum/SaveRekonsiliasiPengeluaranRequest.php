@@ -12,7 +12,7 @@ final class SaveRekonsiliasiPengeluaranRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user?->hasAnyRole(['Super Admin', 'super_admin']) || $user?->can('pengeluaran.update');
+        return $user !== null && $user->can('pengeluaran.update');
     }
 
     /**

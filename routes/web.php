@@ -14,11 +14,12 @@ use App\Http\Controllers\Store\LaporanStoreController;
 use App\Http\Controllers\Store\PenerimaanStoreController;
 use App\Http\Controllers\Store\PengeluaranStoreController;
 use App\Http\Controllers\Store\StokStoreController;
-use App\Http\Controllers\SuperAdmin\ActivityLogController;
-use App\Http\Controllers\SuperAdmin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\SuperAdmin\GudangController;
-use App\Http\Controllers\SuperAdmin\RoleController;
-use App\Http\Controllers\SuperAdmin\UserController;
+use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityLogController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\GudangController as SuperAdminGudangController;
+use App\Http\Controllers\SuperAdmin\PermissionController as SuperAdminPermissionController;
+use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
+use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PermintaanBarangController as AdminGUPermintaanBarangController;
@@ -31,74 +32,7 @@ use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\PenerimaanController as 
 use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\PengeluaranController as RecordingGUPengeluaranController;
 use App\Http\Controllers\UnitBisnis\StokController as UnitBisnisStokController;
 use App\Http\Middleware\LogReadActivity;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
-
-// Dev Migration Helper Route (Local & Super Admin Only)
-if (app()->environment('local', 'testing')) {
-    Route::middleware(['auth', 'role:Super Admin|super_admin'])->get('/dev-migrate', function () {
-        Artisan::call('migrate', ['--force' => true]);
-
-        // Ensure revised Spatie permissions exist
-        $perms = [
-            'barang.read',
-            'barang.view',
-            'barang.create',
-            'barang.manage',
-            'kategori.read',
-            'kategori.create',
-            'kategori.manage',
-            'satuan.read',
-            'satuan.create',
-            'satuan.manage',
-            'area.read',
-            'area.create',
-            'area.manage',
-            'stok_awal.import',
-            'pemindahan.terima',
-        ];
-
-        foreach ($perms as $p) {
-            Permission::findOrCreate($p, 'web');
-        }
-
-        // Assign full permissions to Super Admin role
-        $superAdmin = Role::findOrCreate('Super Admin', 'web');
-        $superAdmin->syncPermissions(Permission::all());
-
-        $adminStore = Role::findOrCreate('Admin Gudang Store', 'web');
-        if ($adminStore->wasRecentlyCreated) {
-            $adminStore->syncPermissions([
-                'barang.read',
-                'barang.view',
-                'barang.create',
-                'kategori.read',
-                'kategori.create',
-                'satuan.read',
-                'satuan.create',
-                'stok_awal.import',
-            ]);
-        }
-
-        $adminGU = Role::findOrCreate('Admin Gudang Umum', 'web');
-        if ($adminGU->wasRecentlyCreated) {
-            $adminGU->syncPermissions([
-                'barang.view',
-                'barang.create',
-                'kategori.create',
-                'satuan.create',
-                'area.read',
-                'area.create',
-                'area.manage',
-                'pemindahan.terima',
-            ]);
-        }
-
-        return 'Migration & Permissions Seeded: '.Artisan::output();
-    });
-}
 
 // Public Welcome Page
 Route::get('/', WelcomeController::class)->name('welcome');
@@ -113,62 +47,90 @@ Route::middleware('auth')->group(function () {
         return view('errors.pending-access');
     })->name('pending-access');
 
+    Route::prefix('admin')
+        ->name('admin.')
+        ->middleware('role:Super Admin|super_admin')
+        ->group(function (): void {
+            Route::get('/', static fn () => redirect()->route('admin.dashboard'));
+            Route::get('/dashboard', SuperAdminDashboardController::class)
+                ->middleware(LogReadActivity::class)
+                ->name('dashboard');
+
+            Route::get('/users', [SuperAdminUserController::class, 'index'])
+                ->middleware('permission:admin.users.read')
+                ->name('users.index');
+            Route::get('/users/create', [SuperAdminUserController::class, 'create'])
+                ->middleware('permission:admin.users.create')
+                ->name('users.create');
+            Route::post('/users', [SuperAdminUserController::class, 'store'])
+                ->middleware('permission:admin.users.create')
+                ->name('users.store');
+            Route::get('/users/{user}/edit', [SuperAdminUserController::class, 'edit'])
+                ->middleware('permission:admin.users.update')
+                ->name('users.edit');
+            Route::put('/users/{user}', [SuperAdminUserController::class, 'update'])
+                ->middleware('permission:admin.users.update')
+                ->name('users.update');
+            Route::delete('/users/{user}', [SuperAdminUserController::class, 'destroy'])
+                ->middleware('permission:admin.users.delete')
+                ->name('users.destroy');
+
+            Route::get('/roles', [SuperAdminRoleController::class, 'index'])
+                ->middleware('permission:admin.roles.read')
+                ->name('roles.index');
+            Route::get('/roles/create', [SuperAdminRoleController::class, 'create'])
+                ->middleware('permission:admin.roles.create')
+                ->name('roles.create');
+            Route::post('/roles', [SuperAdminRoleController::class, 'store'])
+                ->middleware('permission:admin.roles.create')
+                ->name('roles.store');
+            Route::get('/roles/{role}/edit', [SuperAdminRoleController::class, 'edit'])
+                ->middleware('permission:admin.roles.update')
+                ->name('roles.edit');
+            Route::put('/roles/{role}', [SuperAdminRoleController::class, 'update'])
+                ->middleware('permission:admin.roles.update')
+                ->name('roles.update');
+            Route::delete('/roles/{role}', [SuperAdminRoleController::class, 'destroy'])
+                ->middleware('permission:admin.roles.delete')
+                ->name('roles.destroy');
+
+            Route::get('/permissions', [SuperAdminPermissionController::class, 'index'])
+                ->middleware('permission:admin.permissions.read')
+                ->name('permissions.index');
+            Route::post('/permissions/sync', [SuperAdminPermissionController::class, 'synchronize'])
+                ->middleware('permission:admin.permissions.sync')
+                ->name('permissions.sync');
+            Route::delete('/permissions/{permission}', [SuperAdminPermissionController::class, 'destroy'])
+                ->middleware('permission:admin.permissions.delete')
+                ->name('permissions.destroy');
+
+            Route::get('/gudang', [SuperAdminGudangController::class, 'index'])
+                ->middleware('permission:admin.gudang.read')
+                ->name('gudang.index');
+            Route::get('/gudang/create', [SuperAdminGudangController::class, 'create'])
+                ->middleware('permission:admin.gudang.create')
+                ->name('gudang.create');
+            Route::post('/gudang', [SuperAdminGudangController::class, 'store'])
+                ->middleware('permission:admin.gudang.create')
+                ->name('gudang.store');
+            Route::get('/gudang/{gudang}/edit', [SuperAdminGudangController::class, 'edit'])
+                ->middleware('permission:admin.gudang.update')
+                ->name('gudang.edit');
+            Route::put('/gudang/{gudang}', [SuperAdminGudangController::class, 'update'])
+                ->middleware('permission:admin.gudang.update')
+                ->name('gudang.update');
+            Route::delete('/gudang/{gudang}', [SuperAdminGudangController::class, 'destroy'])
+                ->middleware('permission:admin.gudang.delete')
+                ->name('gudang.destroy');
+
+            Route::get('/activity-log', [SuperAdminActivityLogController::class, 'index'])
+                ->middleware('permission:admin.activity-log.read')
+                ->middleware(LogReadActivity::class)
+                ->name('activity-log.index');
+        });
+
     // =========================================================================
-    // 1. ROLE: SUPER ADMIN (PT Taman Hati Group Holding)
-    // =========================================================================
-    Route::prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', function () {
-            return redirect()->route('admin.dashboard');
-        });
-        Route::get('/dashboard', AdminDashboardController::class)
-            ->middleware('permission:admin.dashboard')
-            ->middleware(LogReadActivity::class)
-            ->name('dashboard');
-
-        // User Management
-        Route::middleware('access:Super Admin|super_admin|user.read|user.create|user.update|user.delete|user.manage')->group(function () {
-            Route::get('/users', [UserController::class, 'index'])->middleware('permission:user.read|user.manage')->name('users.index');
-            Route::get('/users/create', [UserController::class, 'create'])->middleware('permission:user.create|user.manage')->name('users.create');
-            Route::get('/users/{user}/edit', [UserController::class, 'edit'])->middleware('permission:user.update|user.manage')->name('users.edit');
-            Route::post('/users', [UserController::class, 'store'])->middleware('permission:user.create|user.manage')->name('users.store');
-            Route::put('/users/{user}', [UserController::class, 'update'])->middleware('permission:user.update|user.manage')->name('users.update');
-            Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('permission:user.delete|user.manage')->name('users.destroy');
-        });
-
-        // Role & Permission Matrix
-        Route::middleware('access:Super Admin|super_admin|role.read|role.create|role.update|role.delete|role.manage')->group(function () {
-            Route::get('/roles/create', [RoleController::class, 'create'])->middleware('permission:role.create|role.manage')->name('roles.create');
-            Route::get('/roles/{role}/edit', [RoleController::class, 'edit'])->middleware('permission:role.update|role.manage')->name('roles.edit');
-            Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:role.read|role.manage')->name('roles.index');
-            Route::post('/roles', [RoleController::class, 'store'])->middleware('permission:role.create|role.manage')->name('roles.store');
-            Route::post('/roles/cache/sync', [RoleController::class, 'syncCache'])->middleware('permission:role.manage')->name('roles.cache-sync');
-            Route::post('/roles/permissions/sync', [RoleController::class, 'syncPermissions'])->middleware('permission:role.manage')->name('roles.permissions.sync');
-            Route::put('/roles/{role}', [RoleController::class, 'update'])->middleware('permission:role.update|role.manage')->name('roles.update');
-            Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->middleware('permission:role.delete|role.manage')->name('roles.destroy');
-        });
-
-        // Master Gudang
-        Route::middleware('access:Super Admin|super_admin|gudang.read|gudang.create|gudang.update|gudang.delete|gudang.manage')->group(function () {
-            Route::get('/gudang', [GudangController::class, 'index'])->middleware('permission:gudang.read|gudang.manage')->name('gudang.index');
-            Route::get('/gudang/create', [GudangController::class, 'create'])->middleware('permission:gudang.create|gudang.manage')->name('gudang.create');
-            Route::post('/gudang', [GudangController::class, 'store'])->middleware('permission:gudang.create|gudang.manage')->name('gudang.store');
-            Route::get('/gudang/{gudang}/edit', [GudangController::class, 'edit'])->middleware('permission:gudang.update|gudang.manage')->name('gudang.edit');
-            Route::put('/gudang/{gudang}', [GudangController::class, 'update'])->middleware('permission:gudang.update|gudang.manage')->name('gudang.update');
-            Route::delete('/gudang/{gudang}', [GudangController::class, 'destroy'])->middleware('permission:gudang.delete|gudang.manage')->name('gudang.destroy');
-        });
-
-        // Activity Audit Log
-        Route::middleware('access:Super Admin|super_admin|audit.read|audit.view|audit.delete')->group(function () {
-            Route::get('/activity-log', [ActivityLogController::class, 'index'])->middleware('permission:audit.read|audit.view')->name('activity-log.index');
-            Route::get('/activity-log/export', [ActivityLogController::class, 'export'])->middleware('permission:audit.read|audit.view')->name('activity-log.export');
-            Route::delete('/activity-log', [ActivityLogController::class, 'destroyAll'])->middleware('permission:audit.delete')->name('activity-log.destroy-all');
-            Route::get('/activity-log/{auditLog}', [ActivityLogController::class, 'show'])->middleware('permission:audit.read|audit.view')->name('activity-log.show');
-        });
-
-    });
-
-    // =========================================================================
-    // 2. ROLE: ADMIN GUDANG STORE (Armada / Sentral)
+    // 1. ROLE: ADMIN GUDANG STORE (Armada / Sentral)
     // =========================================================================
     Route::prefix('store')->name('store.')->group(function () {
         Route::get('/dashboard', DashboardStoreController::class)
@@ -176,7 +138,7 @@ Route::middleware('auth')->group(function () {
             ->middleware(LogReadActivity::class)
             ->name('dashboard');
 
-        // Master Barang (Katalog Master - Read-Only Browse for Admin Store, Manage for Super Admin)
+        // Master Barang (Katalog Master - Read-Only Browse for Admin Store)
         Route::get('/katalog', fn () => redirect()->route('master.barang.index'))
             ->middleware('permission:barang.read|barang.view')
             ->name('katalog.index');
@@ -296,7 +258,7 @@ Route::middleware('auth')->group(function () {
 
             // Admin GU reconciles receipts after Recording GU records physical receipt.
             Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])
-                ->middleware('access:Super Admin|super_admin|pemindahan.read|pemindahan.terima')
+                ->middleware('permission:pemindahan.read|pemindahan.terima')
                 ->name('pemindahan.index');
 
             Route::prefix('rekonsiliasi-penerimaan')
@@ -354,7 +316,7 @@ Route::middleware('auth')->group(function () {
                 });
 
             // Pengeluaran Operasional Unit & BPB
-            Route::middleware('access:Super Admin|super_admin|pengeluaran.read')->group(function () {
+            Route::middleware('permission:pengeluaran.read')->group(function () {
                 Route::get('/pengeluaran', [RecordingGUPengeluaranController::class, 'index'])->name('pengeluaran.index');
                 Route::get('/pengeluaran/items', [RecordingGUPengeluaranController::class, 'items'])->name('pengeluaran.items');
                 Route::get('/pengeluaran/requesters', [RecordingGUPengeluaranController::class, 'requesters'])->name('pengeluaran.requesters');
@@ -362,19 +324,19 @@ Route::middleware('auth')->group(function () {
                 Route::get('/pengeluaran/return-options', [RecordingGUPengeluaranController::class, 'returnOptions'])->name('pengeluaran.return-options');
             });
             Route::post('/pengeluaran', [RecordingGUPengeluaranController::class, 'store'])
-                ->middleware('access:Super Admin|super_admin|pengeluaran.create|pengeluaran.input')
+                ->middleware('permission:pengeluaran.create|pengeluaran.input')
                 ->name('pengeluaran.store');
             Route::post('/pengeluaran/requester', [RecordingGUPengeluaranController::class, 'storeRequester'])
-                ->middleware('access:Super Admin|super_admin|pengeluaran.create|pengeluaran.input')
+                ->middleware('permission:pengeluaran.create|pengeluaran.input')
                 ->name('pengeluaran.requester.store');
             Route::post('/pengeluaran/pengembalian', [RecordingGUPengeluaranController::class, 'storePengembalian'])
-                ->middleware('access:Super Admin|super_admin|retur.create|retur.input')
+                ->middleware('permission:retur.create|retur.input')
                 ->name('pengeluaran.pengembalian.store');
         });
 
         // Compatibility routes for Recording GU transfer receipt.
         Route::middleware([
-            'access:Super Admin|super_admin|pemindahan.terima',
+            'permission:pemindahan.terima',
         ])->group(function () {
             Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])->name('pemindahan.index');
             Route::post('/pemindahan/{transfer}/konfirmasi', [AdminGUPemindahanController::class, 'konfirmasi'])->name('pemindahan.konfirmasi');
@@ -392,7 +354,7 @@ Route::middleware('auth')->group(function () {
                     ->middleware('permission:penerimaan.create')
                     ->name('confirm-transfer');
             });
-        Route::middleware('access:Super Admin|super_admin|stokunitbisnis.read|stokunitbisnis.view')->group(function () {
+        Route::middleware('permission:stokunitbisnis.read|stokunitbisnis.view')->group(function () {
             Route::get('/stok', [UnitBisnisStokController::class, 'index'])->name('stok.index');
             Route::get('/stok/{barang}/kartu', [UnitBisnisStokController::class, 'kartuStok'])->name('stok.kartu');
             Route::get('/stok/export', [UnitBisnisStokController::class, 'downloadExport'])->middleware('permission:laporan.export|stokunitbisnis.read')->name('stok.export');
@@ -414,12 +376,12 @@ Route::middleware('auth')->group(function () {
     // =========================================================================
     Route::prefix('transaksi')->name('transaksi.')->group(function () {
         Route::middleware([
-            'access:Super Admin|super_admin|pemindahan.terima',
+            'permission:pemindahan.terima',
         ])->group(function () {
             Route::get('/pemindahan-unit', [AdminGUPemindahanController::class, 'index'])->name('pemindahan-unit.index');
             Route::post('/pemindahan-unit/{transfer}/konfirmasi', [AdminGUPemindahanController::class, 'konfirmasi'])->name('pemindahan-unit.konfirmasi');
         });
-        Route::middleware('access:Super Admin|super_admin|penerimaan.read|penerimaan.create')
+        Route::middleware('permission:penerimaan.read|penerimaan.create')
             ->prefix('penerimaan')
             ->name('penerimaan.')
             ->group(function (): void {

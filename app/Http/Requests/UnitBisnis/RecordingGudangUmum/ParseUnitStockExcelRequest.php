@@ -15,8 +15,7 @@ final class ParseUnitStockExcelRequest extends FormRequest
             return false;
         }
 
-        return $u->hasAnyRole(['Super Admin', 'super_admin'])
-            || $u->canAny(['stokunitbisnis.create', 'stok_awal.import']);
+        return $u->canAny(['stokunitbisnis.create', 'stok_awal.import']);
     }
 
     /**

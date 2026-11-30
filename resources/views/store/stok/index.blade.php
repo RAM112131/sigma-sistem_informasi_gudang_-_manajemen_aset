@@ -15,16 +15,11 @@
     $canReadStoreStok =
         auth()
             ->user()
-            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        auth()->user()?->can('store_stok.read') ||
-        auth()->user()?->can('store.read') ||
-        auth()->user()?->can('store.view');
+            ?->canAny(['store_stok.read', 'store.read', 'store.view']) ?? false;
     $canImportStoreStok =
         auth()
             ->user()
-            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-        auth()->user()?->can('store_stok.create') ||
-        auth()->user()?->can('stok_awal.import');
+            ?->canAny(['store_stok.create', 'stok_awal.import']) ?? false;
 @endphp
 
 @section('content')

@@ -33,47 +33,17 @@ final class UnitGudangService
         int|string|null $selectedGudangId,
         array $preferredTypes,
     ): ?Gudang {
-        $unitTypes = ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'];
-
-        if (! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            $assignedUnits = $user->relationLoaded('gudang')
-                ? $user->gudang
-                    ->filter(static fn (Gudang $g): bool => (bool) $g->is_aktif && in_array($g->jenis, $unitTypes, true))
-                    ->sortBy('nama')
-                    ->values()
-                : $this->getAssignedGudangUnits($user);
-
-            if (is_numeric($selectedGudangId)) {
-                $selected = $assignedUnits->firstWhere('id', (int) $selectedGudangId);
-                if ($selected !== null) {
-                    return $selected;
-                }
-            }
-
-            $preferred = $assignedUnits->first(
-                static fn (Gudang $g): bool => in_array($g->jenis, $preferredTypes, true),
-            );
-
-            return $preferred ?? $assignedUnits->first();
-        }
-
-        $candidates = Gudang::query()
-            ->select(['id', 'kode', 'nama', 'jenis', 'is_aktif'])
-            ->where('is_aktif', true)
-            ->whereIn('jenis', $unitTypes)
-            ->orderBy('nama')
-            ->get();
-
+        $assignedUnits = $this->getAssignedGudangUnits($user);
         if (is_numeric($selectedGudangId)) {
-            $selectedGudang = $candidates->firstWhere('id', (int) $selectedGudangId);
-            if ($selectedGudang !== null) {
-                return $selectedGudang;
+            $selected = $assignedUnits->firstWhere('id', (int) $selectedGudangId);
+            if ($selected !== null) {
+                return $selected;
             }
         }
 
-        return $candidates->first(
+        return $assignedUnits->first(
             static fn (Gudang $g): bool => in_array($g->jenis, $preferredTypes, true),
-        ) ?? $candidates->first();
+        ) ?? $assignedUnits->first();
     }
 
     public function resolveGudangForTransfer(User $user): Gudang
@@ -85,9 +55,7 @@ final class UnitGudangService
             ->where('is_aktif', true)
             ->whereIn('jenis', ['unit_bisnis', 'gudang_umum', 'gudang_sukahati']);
 
-        if (! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            $query->whereHas('users', static fn (Builder $users): Builder => $users->whereKey($user->getKey()));
-        }
+        $query->whereHas('users', static fn (Builder $users): Builder => $users->whereKey($user->getKey()));
 
         $activeGudangId = session('active_gudang_id');
         $gudang = is_numeric($activeGudangId)

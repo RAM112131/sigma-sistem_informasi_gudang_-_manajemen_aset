@@ -17,8 +17,7 @@ final class SaveStokOpnameRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && ($user->hasAnyRole(['Super Admin', 'super_admin'])
-                || $user->canAny(['stok_opname.create', 'stok_opname.update']));
+            && $user->canAny(['stok_opname.create', 'stok_opname.update']);
     }
 
     /**

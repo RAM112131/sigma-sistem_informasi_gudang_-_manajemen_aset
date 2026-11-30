@@ -27,47 +27,24 @@ final class GudangStoreService
             );
         }
 
-        $isSuperAdmin = $user->hasAnyRole(['Super Admin', 'super_admin']);
+        $user->loadMissing([
+            'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
+        ]);
+        $assigned = $user->gudang
+            ->filter(static fn (Gudang $gudang): bool => (bool) $gudang->is_aktif
+                && in_array($gudang->jenis, $warehouseTypes, true))
+            ->sortBy('nama')
+            ->values();
 
-        if (! $isSuperAdmin) {
-            $user->loadMissing([
-                'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
-            ]);
-            $assigned = $user->gudang
-                ->filter(static fn (Gudang $gudang): bool => (bool) $gudang->is_aktif
-                    && in_array($gudang->jenis, $warehouseTypes, true))
-                ->sortBy('nama')
-                ->values();
-
-            $warehouse = null;
-            if ($requestedId) {
-                $warehouse = $assigned->firstWhere('id', (int) $requestedId);
-                abort_unless($warehouse instanceof Gudang, 403, 'Anda belum ditugaskan ke Gudang Store aktif.');
-            } elseif ($fallbackId && is_numeric($fallbackId)) {
-                $warehouse = $assigned->firstWhere('id', (int) $fallbackId);
-            }
-
-            $warehouse ??= $assigned->first();
-            abort_unless($warehouse instanceof Gudang, 403, 'Anda belum ditugaskan ke Gudang Store aktif.');
-
-            return $warehouse;
-        }
-
-        $query = Gudang::query()
-            ->where('is_aktif', true)
-            ->whereIn('jenis', $warehouseTypes);
-
+        $warehouse = null;
         if ($requestedId) {
-            $warehouse = (clone $query)->whereKey((int) $requestedId)->first();
+            $warehouse = $assigned->firstWhere('id', (int) $requestedId);
             abort_unless($warehouse instanceof Gudang, 403, 'Anda belum ditugaskan ke Gudang Store aktif.');
         } elseif ($fallbackId && is_numeric($fallbackId)) {
-            $fallbackWarehouse = (clone $query)->whereKey((int) $fallbackId)->first();
-            if ($fallbackWarehouse instanceof Gudang && in_array($fallbackWarehouse->jenis, $warehouseTypes, true)) {
-                $warehouse = $fallbackWarehouse;
-            }
+            $warehouse = $assigned->firstWhere('id', (int) $fallbackId);
         }
 
-        $warehouse ??= $query->orderBy('nama')->first();
+        $warehouse ??= $assigned->first();
 
         abort_unless($warehouse instanceof Gudang, 403, 'Anda belum ditugaskan ke Gudang Store aktif.');
 
@@ -83,52 +60,30 @@ final class GudangStoreService
         int|string|null $requestedId,
         array $permissions,
     ): array {
-        $isSuperAdmin = $user->hasAnyRole(['Super Admin', 'super_admin']);
-        $hasPermission = $isSuperAdmin
-            || collect($permissions)->contains(fn (string $permission): bool => $user->can($permission));
-
-        abort_unless($hasPermission, 403);
+        abort_unless(
+            collect($permissions)->contains(fn (string $permission): bool => $user->can($permission)),
+            403,
+        );
 
         $storeTypes = ['holding', 'global_master', 'gudang_store'];
-        if (! $isSuperAdmin) {
-            $user->loadMissing([
-                'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
-            ]);
-            $assigned = $user->gudang
-                ->filter(static fn (Gudang $gudang): bool => (bool) $gudang->is_aktif
-                    && in_array($gudang->jenis, $storeTypes, true))
-                ->sortBy('nama')
-                ->values();
-
-            if ($assigned->isNotEmpty()) {
-                $warehouse = $requestedId
-                    ? $assigned->firstWhere('id', (int) $requestedId)
-                    : null;
-                $warehouse ??= $assigned->first();
-
-                abort_unless($warehouse instanceof Gudang, 403, 'Gudang Store aktif tidak ditemukan.');
-
-                return [
-                    'warehouse' => $warehouse,
-                    'remember' => true,
-                ];
-            }
-        }
-
-        $baseQuery = Gudang::query()
-            ->where('is_aktif', true)
-            ->whereIn('jenis', $storeTypes);
-
+        $user->loadMissing([
+            'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
+        ]);
+        $assigned = $user->gudang
+            ->filter(static fn (Gudang $gudang): bool => (bool) $gudang->is_aktif
+                && in_array($gudang->jenis, $storeTypes, true))
+            ->sortBy('nama')
+            ->values();
         $warehouse = $requestedId
-            ? (clone $baseQuery)->whereKey((int) $requestedId)->first()
+            ? $assigned->firstWhere('id', (int) $requestedId)
             : null;
-        $warehouse ??= $baseQuery->orderBy('nama')->first();
+        $warehouse ??= $assigned->first();
 
         abort_unless($warehouse instanceof Gudang, 403, 'Gudang Store aktif tidak ditemukan.');
 
         return [
             'warehouse' => $warehouse,
-            'remember' => $isSuperAdmin,
+            'remember' => true,
         ];
     }
 }

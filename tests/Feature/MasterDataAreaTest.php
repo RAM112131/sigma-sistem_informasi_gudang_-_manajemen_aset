@@ -9,11 +9,12 @@ use App\Models\Gudang;
 use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class MasterDataAreaTest extends TestCase
@@ -122,12 +123,23 @@ final class MasterDataAreaTest extends TestCase
     public function test_recording_and_admin_gudang_umum_roles_can_view_the_area_tab(): void
     {
         $warehouse = $this->warehouse('AREA-WH-8', 'Gudang Area 8');
-        $this->seed(RolePermissionSeeder::class);
+        config([
+            'super_admin.username' => 'area-test-super-admin',
+            'super_admin.password' => 'area-test-password',
+        ]);
+        $this->seed(UserSeeder::class);
 
         foreach (['Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {
+            $role = Role::findByName($roleName, 'web');
+            $role->syncPermissions([
+                Permission::findOrCreate('barang.read', 'web'),
+                Permission::findOrCreate('area.read', 'web'),
+                Permission::findOrCreate('area.create', 'web'),
+                Permission::findOrCreate('area.manage', 'web'),
+            ]);
             $user = User::factory()->create();
             $user->gudang()->attach($warehouse);
-            $user->assignRole($roleName);
+            $user->assignRole($role);
 
             $this->actingAs($user)
                 ->withSession(['active_gudang_id' => $warehouse->id])
@@ -318,6 +330,7 @@ final class MasterDataAreaTest extends TestCase
         $user = User::factory()->create();
         $user->gudang()->attach($warehouse);
         $user->givePermissionTo([
+            Permission::findOrCreate('barang.read', 'web'),
             Permission::findOrCreate('area.read', 'web'),
             Permission::findOrCreate('area.create', 'web'),
             Permission::findOrCreate('area.manage', 'web'),

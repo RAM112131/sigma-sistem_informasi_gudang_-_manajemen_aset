@@ -37,14 +37,35 @@ final class MenuRegistryTest extends TestCase
         self::assertNull($registry->firstDashboardFor($user));
     }
 
-    public function test_super_admin_sees_all_registered_menus(): void
+    public function test_administration_menus_are_visible_only_to_super_admin_and_are_their_first_destination(): void
     {
         $user = User::factory()->create();
-        $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
-
         $registry = app(MenuRegistry::class);
 
-        self::assertCount(count($registry->all()), $registry->visibleFor($user));
+        self::assertSame([], array_values(array_filter(
+            $registry->visibleFor($user),
+            static fn (array $menu): bool => $menu['group'] === 'admin',
+        )));
+
+        $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
+        $adminMenus = array_values(array_filter(
+            $registry->visibleFor($user),
+            static fn (array $menu): bool => $menu['group'] === 'admin',
+        ));
+
+        self::assertCount(6, $adminMenus);
         self::assertSame('admin.dashboard', $registry->firstDashboardFor($user));
+    }
+
+    public function test_registered_menus_include_their_group_labels_and_icons(): void
+    {
+        $registry = app(MenuRegistry::class);
+        $menus = collect($registry->all());
+
+        self::assertTrue($menus->every(
+            static fn (array $menu): bool => filled($menu['group_label']) && filled($menu['icon'])
+        ));
+        self::assertSame('Operasional Unit Bisnis', $menus->firstWhere('key', 'unit.penerimaan')['group_label']);
+        self::assertSame('receipt', $menus->firstWhere('key', 'unit.penerimaan')['icon']);
     }
 }

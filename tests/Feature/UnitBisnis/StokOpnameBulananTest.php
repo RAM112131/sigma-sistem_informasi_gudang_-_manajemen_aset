@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Store\StokService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -155,23 +156,24 @@ final class StokOpnameBulananTest extends TestCase
             ->assertSee('Belum ada draf opname');
     }
 
-    public function test_super_admin_can_view_drafts_for_active_general_warehouses_without_assignment(): void
+    public function test_drafts_are_hidden_when_the_user_is_not_assigned_to_their_warehouse(): void
     {
-        $superAdmin = User::factory()->create();
-        $superAdmin->assignRole(Role::findOrCreate('Super Admin', 'web'));
-        $gudang = $this->makeGudang('GU-OPNAME-SUPER-DRAFT');
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::findOrCreate('stok_opname.read', 'web'));
+        $gudang = $this->makeGudang('GU-OPNAME-UNASSIGNED-DRAFT');
         StokOpname::query()->create([
             'gudang_id' => $gudang->getKey(),
             'periode' => '2026-10-01',
             'tanggal_efektif' => '2026-10-31',
             'status' => 'draft',
-            'dibuat_oleh' => $superAdmin->getKey(),
+            'dibuat_oleh' => $user->getKey(),
         ]);
 
-        $this->actingAs($superAdmin)
+        $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.stok-opname.drafts'))
             ->assertOk()
-            ->assertSee($gudang->nama);
+            ->assertSee('Belum ada draf opname')
+            ->assertDontSee($gudang->nama);
     }
 
     public function test_stocktake_page_size_is_capped_at_twenty_items(): void
@@ -479,7 +481,13 @@ final class StokOpnameBulananTest extends TestCase
     private function makeAdminContext(string $suffix): array
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $role = Role::findOrCreate('Admin Gudang Umum', 'web');
+        $role->givePermissionTo([
+            Permission::findOrCreate('stok_opname.read', 'web'),
+            Permission::findOrCreate('stok_opname.create', 'web'),
+            Permission::findOrCreate('stok_opname.update', 'web'),
+        ]);
+        $admin->assignRole($role);
         $gudang = $this->makeGudang($suffix);
         $admin->gudang()->attach($gudang);
 

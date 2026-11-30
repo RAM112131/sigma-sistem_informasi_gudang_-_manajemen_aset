@@ -17,7 +17,7 @@ final class IndexStokOpnameRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->can('stok_opname.read'));
+            && $user->can('stok_opname.read');
     }
 
     /**

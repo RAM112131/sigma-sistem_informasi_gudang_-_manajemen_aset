@@ -15,8 +15,7 @@ final class StorePengeluaranRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && ($user->hasAnyRole(['Super Admin', 'super_admin'])
-                || $user->canAny(['pengeluaran.create', 'pengeluaran.input']));
+            && $user->canAny(['pengeluaran.create', 'pengeluaran.input']);
     }
 
     /**

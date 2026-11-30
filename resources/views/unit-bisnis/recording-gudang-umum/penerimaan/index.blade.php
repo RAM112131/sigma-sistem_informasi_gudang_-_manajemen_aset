@@ -20,11 +20,7 @@
         $canRecordPhysicalReceipt =
             auth()
                 ->user()
-                ?->hasAnyRole(['Super Admin', 'super_admin']) ||
-            auth()
-                ->user()
-                ?->canAny(['penerimaan.create', 'penerimaan.input']) ||
-            false;
+                ?->canAny(['penerimaan.create', 'penerimaan.input']) ?? false;
         $canDirectReceipt = $canRecordPhysicalReceipt;
         $canStoreReceipt = $canRecordPhysicalReceipt;
         $initialTab = $canDirectReceipt ? 'direct' : ($canStoreReceipt ? 'store' : 'direct');

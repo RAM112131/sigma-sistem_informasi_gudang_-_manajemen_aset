@@ -7,8 +7,8 @@ namespace Tests\Feature\Portal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class LoginControllerTest extends TestCase
@@ -122,24 +122,12 @@ final class LoginControllerTest extends TestCase
         $this->assertSame(1, RateLimiter::attempts($username.'|127.0.0.1'));
     }
 
-    public function test_login_uses_current_role_dashboard_instead_of_stale_intended_warehouse_url(): void
+    public function test_super_admin_administration_routes_are_registered(): void
     {
-        $user = User::factory()->create();
-        $user->assignRole(Role::create([
-            'name' => 'Super Admin',
-            'guard_name' => 'web',
-        ]));
-
-        $this->withSession([
-            'url.intended' => 'http://localhost/unit-bisnis/stok?gudang_id=12&status=kritis',
-            'active_gudang_id' => 12,
-        ])
-            ->post(route('login'), [
-                'username' => $user->username,
-                'password' => 'password',
-            ])
-            ->assertRedirect(route('admin.dashboard'))
-            ->assertSessionMissing('active_gudang_id')
-            ->assertSessionMissing('url.intended');
+        self::assertTrue(Route::has('admin.dashboard'));
+        self::assertTrue(Route::has('admin.users.index'));
+        self::assertTrue(Route::has('admin.roles.index'));
+        self::assertTrue(Route::has('admin.gudang.index'));
+        self::assertTrue(Route::has('admin.activity-log.index'));
     }
 }

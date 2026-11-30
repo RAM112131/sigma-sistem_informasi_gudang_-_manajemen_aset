@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SuperAdmin\DeleteGudangRequest;
 use App\Http\Requests\SuperAdmin\IndexGudangRequest;
 use App\Http\Requests\SuperAdmin\StoreGudangRequest;
 use App\Http\Requests\SuperAdmin\UpdateGudangRequest;
 use App\Models\Gudang;
+use App\Models\User;
 use App\Services\SuperAdmin\GudangService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
 
 final class GudangController extends Controller
 {
@@ -19,73 +21,66 @@ final class GudangController extends Controller
         private readonly GudangService $gudangService,
     ) {}
 
-    /**
-     * Display a listing of master warehouse locations.
-     */
     public function index(IndexGudangRequest $request): View
     {
-        $filters = $request->validated();
-        $filters['jenis'] = $filters['jenis'] ?? '';
-        $filters['status'] = $filters['status'] ?? '';
-        $filters['search'] = trim($filters['search'] ?? '');
-        $gudangs = $this->gudangService->paginate($filters);
-
         return view('super-admin.gudang.index', [
-            'gudangs' => $gudangs,
-            'filters' => $filters,
+            'gudangs' => $this->gudangService->paginate($request->validated()),
+            'filters' => $request->validated(),
         ]);
     }
 
-    /**
-     * Show the warehouse creation form.
-     */
     public function create(): View
     {
-        return view('super-admin.gudang.form', [
-            'gudang' => null,
-        ]);
+        return view('super-admin.gudang.form', ['gudang' => null]);
     }
 
-    /**
-     * Store a newly created warehouse location in database.
-     */
     public function store(StoreGudangRequest $request): RedirectResponse
     {
-        $gudang = $this->gudangService->create($request->validated());
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
 
-        return redirect()->route('admin.gudang.index')->with('success', "Lokasi gudang {$gudang->nama} ({$gudang->kode}) berhasil ditambahkan.");
+        $gudang = $this->gudangService->create(
+            $request->validated(),
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        );
+
+        return redirect()->route('admin.gudang.index')
+            ->with('success', "Gudang '{$gudang->nama}' berhasil dibuat.");
     }
 
-    /**
-     * Show the warehouse editing form.
-     */
     public function edit(Gudang $gudang): View
     {
-        return view('super-admin.gudang.form', [
-            'gudang' => $gudang,
-        ]);
+        return view('super-admin.gudang.form', ['gudang' => $gudang]);
     }
 
-    /**
-     * Update the specified warehouse location in database.
-     */
     public function update(UpdateGudangRequest $request, Gudang $gudang): RedirectResponse
     {
-        $gudang = $this->gudangService->update($gudang, $request->validated());
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
 
-        return redirect()->route('admin.gudang.index')->with('success', "Data gudang {$gudang->nama} ({$gudang->kode}) berhasil diperbarui.");
+        $gudang = $this->gudangService->update(
+            $gudang,
+            $request->validated(),
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        );
+
+        return redirect()->route('admin.gudang.index')
+            ->with('success', "Gudang '{$gudang->nama}' berhasil diperbarui.");
     }
 
-    /**
-     * Remove the specified warehouse location from database.
-     */
-    public function destroy(Gudang $gudang): RedirectResponse
+    public function destroy(DeleteGudangRequest $request, Gudang $gudang): RedirectResponse
     {
-        $result = $this->gudangService->delete($gudang);
-        if (! $result['deleted']) {
-            return redirect()->route('admin.gudang.index')->with('error', $result['reason']);
-        }
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
 
-        return redirect()->route('admin.gudang.index')->with('success', "Gudang {$result['name']} berhasil dihapus.");
+        $name = $gudang->nama;
+        $this->gudangService->delete($gudang, $actor, $request->ip(), $request->userAgent());
+
+        return redirect()->route('admin.gudang.index')
+            ->with('success', "Gudang '{$name}' berhasil dihapus.");
     }
 }

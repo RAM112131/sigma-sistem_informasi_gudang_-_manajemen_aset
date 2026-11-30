@@ -74,8 +74,7 @@
                     <input id="username" type="text" name="username" value="{{ old('username') }}" required autofocus
                         autocomplete="username" aria-required="true"
                         aria-invalid="{{ $errors->has('username') ? 'true' : 'false' }}"
-                        aria-describedby="username-help username-error"
-                        placeholder="Masukkan username anda (misal: superadmin)"
+                        aria-describedby="username-help username-error" placeholder="Masukkan username akun Anda"
                         class="form-control @error('username') is-invalid @enderror">
                 </div>
                 <span id="username-help" class="sr-only">Masukkan username akun internal Anda.</span>
@@ -185,7 +184,7 @@
                 Kembali ke Beranda
             </a>
             <p class="help-note">
-                Belum memiliki akun? Hubungi Super Admin di unit Anda
+                Belum memiliki akun? Hubungi administrator sistem di unit Anda
             </p>
         </div>
 

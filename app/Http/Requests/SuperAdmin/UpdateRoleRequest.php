@@ -4,42 +4,51 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SuperAdmin;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Spatie\Permission\Models\Role;
 
-final class UpdateRoleRequest extends FormRequest
+final class UpdateRoleRequest extends SuperAdminRequest
 {
-    public function authorize(): bool
-    {
-        $user = $this->user();
-
-        return $user !== null
-            && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->canAny(['role.update', 'role.manage']));
-    }
-
     /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        /** @var Role $role */
         $role = $this->route('role');
+        abort_unless($role instanceof Role, 404);
 
         return [
             'name' => [
-                'nullable',
+                'required',
                 'string',
-                'max:255',
-                Rule::notIn(['Super Admin', 'super_admin']),
-                Rule::unique('roles', 'name')->ignore($role->id),
+                'min:2',
+                'max:100',
+                Rule::unique('roles', 'name')
+                    ->where('guard_name', 'web')
+                    ->ignore($role->getKey()),
             ],
-            'description' => ['nullable', 'string', 'max:1000'],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => [
+                'required',
                 'string',
+                'distinct',
                 Rule::exists('permissions', 'name')->where('guard_name', 'web'),
             ],
+        ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if (in_array(mb_strtolower((string) $this->input('name')), ['super admin', 'super_admin'], true)) {
+                    $validator->errors()->add('name', 'Nama role ini khusus dan tidak dapat digunakan.');
+                }
+            },
         ];
     }
 }

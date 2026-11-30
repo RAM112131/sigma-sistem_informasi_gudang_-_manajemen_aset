@@ -28,7 +28,6 @@ class UnitBisnisSeeder extends Seeder
         }
 
         $userAdmin = User::where('username', 'admingu')->first()
-            ?? User::where('username', 'superadmin')->first()
             ?? User::first();
 
         // Bersihkan data sampah test jika ada

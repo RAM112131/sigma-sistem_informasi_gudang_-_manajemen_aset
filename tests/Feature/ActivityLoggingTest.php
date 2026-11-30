@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -38,12 +39,17 @@ class ActivityLoggingTest extends TestCase
     }
 
     #[DataProvider('roleDashboardRoutes')]
-    public function test_login_redirects_to_the_dashboard_for_the_users_role(?string $roleName, string $dashboardRoute): void
-    {
+    public function test_login_redirects_to_the_dashboard_for_the_users_permissions(
+        ?string $roleName,
+        ?string $permissionName,
+        string $dashboardRoute,
+    ): void {
         $user = User::factory()->create();
 
-        if ($roleName !== null) {
-            $user->assignRole(Role::create(['name' => $roleName, 'guard_name' => 'web']));
+        if ($roleName !== null && $permissionName !== null) {
+            $role = Role::findOrCreate($roleName, 'web');
+            $role->givePermissionTo(Permission::findOrCreate($permissionName, 'web'));
+            $user->assignRole($role);
         }
 
         $this->post(route('login'), [
@@ -53,16 +59,15 @@ class ActivityLoggingTest extends TestCase
     }
 
     /**
-     * @return array<string, array{?string, string}>
+     * @return array<string, array{?string, ?string, string}>
      */
     public static function roleDashboardRoutes(): array
     {
         return [
-            'super admin' => ['Super Admin', 'admin.dashboard'],
-            'store admin' => ['Admin Gudang Store', 'store.dashboard'],
-            'unit admin' => ['Admin Gudang Umum', 'unit-bisnis.admin-gu.dashboard'],
-            'unit recorder' => ['Recording Gudang Umum', 'unit-bisnis.recording-gu.dashboard'],
-            'unassigned role' => [null, 'pending-access'],
+            'store admin' => ['Admin Gudang Store', 'store.dashboard', 'store.dashboard'],
+            'unit admin' => ['Admin Gudang Umum', 'unit.admin.dashboard', 'unit-bisnis.admin-gu.dashboard'],
+            'unit recorder' => ['Recording Gudang Umum', 'unit.recording.dashboard', 'unit-bisnis.recording-gu.dashboard'],
+            'unassigned role' => [null, null, 'pending-access'],
         ];
     }
 
@@ -75,7 +80,8 @@ class ActivityLoggingTest extends TestCase
             'is_aktif' => true,
         ]);
 
-        $role = Role::create(['name' => 'Admin Gudang Umum', 'guard_name' => 'web']);
+        $role = Role::findOrCreate('Admin Gudang Umum', 'web');
+        $role->givePermissionTo(Permission::findOrCreate('unit.admin.dashboard', 'web'));
         $user->assignRole($role);
 
         $this->actingAs($user)
