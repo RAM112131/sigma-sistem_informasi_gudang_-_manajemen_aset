@@ -276,6 +276,8 @@ final class RoleControllerTest extends TestCase
 
         $superAdminRole = Role::findByName('Super Admin', 'web');
         $storeRole = Role::findByName('Admin Gudang Store', 'web');
+        $adminGURole = Role::findByName('Admin Gudang Umum', 'web');
+        $recordingRole = Role::findByName('Recording Gudang Umum', 'web');
 
         $this->assertTrue(Permission::query()->where('name', 'role.manage')->where('guard_name', 'web')->exists());
         $this->assertTrue($superAdminRole->hasPermissionTo('admin.dashboard'));
@@ -292,6 +294,31 @@ final class RoleControllerTest extends TestCase
         $this->assertContains('master.barang', $visibleMenuKeys);
         $this->assertContains('master.kategori', $visibleMenuKeys);
         $this->assertContains('master.satuan', $visibleMenuKeys);
+
+        $adminGU = User::factory()->create();
+        $adminGU->assignRole($adminGURole);
+        $adminGUMenuKeys = array_column(app(MenuRegistry::class)->visibleFor($adminGU), 'key');
+
+        $this->assertContains('unit.admin.dashboard', $adminGUMenuKeys);
+        $this->assertContains('unit.opname', $adminGUMenuKeys);
+        $this->assertContains('unit.laporan', $adminGUMenuKeys);
+        $this->assertContains('unit.reconcile.receipt', $adminGUMenuKeys);
+        $this->assertNotContains('unit.recording.dashboard', $adminGUMenuKeys);
+        $this->assertNotContains('unit.penerimaan', $adminGUMenuKeys);
+        $this->assertNotContains('unit.pengeluaran', $adminGUMenuKeys);
+
+        $recordingUser = User::factory()->create();
+        $recordingUser->assignRole($recordingRole);
+        $recordingMenuKeys = array_column(app(MenuRegistry::class)->visibleFor($recordingUser), 'key');
+
+        $this->assertContains('unit.recording.dashboard', $recordingMenuKeys);
+        $this->assertContains('unit.penerimaan', $recordingMenuKeys);
+        $this->assertContains('unit.pengeluaran', $recordingMenuKeys);
+        $this->assertNotContains('unit.admin.dashboard', $recordingMenuKeys);
+        $this->assertNotContains('unit.opname', $recordingMenuKeys);
+        $this->assertNotContains('unit.laporan', $recordingMenuKeys);
+        $this->assertNotContains('unit.reconcile.receipt', $recordingMenuKeys);
+        $this->assertNotContains('unit.reconcile.issue', $recordingMenuKeys);
 
         $this->actingAs($storeUser)
             ->get(route('master.kategori.index'))
