@@ -61,7 +61,7 @@
                                     Nama Lengkap <span class="super-required">*</span>
                                 </label>
                                 <input id="user-name" class="super-input @error('name') is-invalid @enderror" type="text"
-                                    name="name" value="{{ old('name', $user?->name) }}" x-model="form.name"
+                                    name="name" value="{{ $formState['name'] }}" x-model="form.name"
                                     autocomplete="name" maxlength="255" placeholder="Masukkan nama lengkap..." required>
                                 @error('name')
                                     <span class="super-field-error">{{ $message }}</span>
@@ -74,7 +74,7 @@
                                     Username <span class="super-required">*</span>
                                 </label>
                                 <input id="user-username" class="super-input @error('username') is-invalid @enderror"
-                                    type="text" name="username" value="{{ old('username', $user?->username) }}"
+                                    type="text" name="username" value="{{ $formState['username'] }}"
                                     x-model="form.username" autocomplete="username" maxlength="50"
                                     placeholder="misal: operator.store" required>
                                 <span class="super-field-hint">Maksimal 50 karakter alfanumerik.</span>

@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\SuperAdmin\PermissionService;
+use App\Support\Navigation\MenuRegistry;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -279,7 +280,39 @@ final class RoleControllerTest extends TestCase
         $this->assertTrue(Permission::query()->where('name', 'role.manage')->where('guard_name', 'web')->exists());
         $this->assertTrue($superAdminRole->hasPermissionTo('admin.dashboard'));
         $this->assertTrue($storeRole->hasPermissionTo('store_pengeluaran.create'));
+        $this->assertTrue($storeRole->hasPermissionTo('barang.read'));
+        $this->assertTrue($storeRole->hasPermissionTo('kategori.read'));
+        $this->assertTrue($storeRole->hasPermissionTo('satuan.read'));
         $this->assertFalse($storeRole->hasPermissionTo('admin.dashboard'));
+
+        $storeUser = User::factory()->create();
+        $storeUser->assignRole($storeRole);
+        $visibleMenuKeys = array_column(app(MenuRegistry::class)->visibleFor($storeUser), 'key');
+
+        $this->assertContains('master.barang', $visibleMenuKeys);
+        $this->assertContains('master.kategori', $visibleMenuKeys);
+        $this->assertContains('master.satuan', $visibleMenuKeys);
+
+        $this->actingAs($storeUser)
+            ->get(route('master.kategori.index'))
+            ->assertRedirect(route('master.barang.index', ['tab' => 'kategori']));
+        $this->actingAs($storeUser)
+            ->get(route('master.satuan.index'))
+            ->assertRedirect(route('master.barang.index', ['tab' => 'satuan']));
+    }
+
+    public function test_permission_seeder_does_not_overwrite_existing_operational_role_permissions(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $storeRole = Role::findByName('Admin Gudang Store', 'web');
+        $customPermission = Permission::findOrCreate('custom.catalog.read', 'web');
+        $storeRole->syncPermissions([$customPermission]);
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $storeRole->refresh();
+        $this->assertTrue($storeRole->hasPermissionTo('custom.catalog.read'));
+        $this->assertFalse($storeRole->hasPermissionTo('barang.read'));
     }
 
     public function test_role_deletion_audits_changes_and_refuses_roles_in_use(): void

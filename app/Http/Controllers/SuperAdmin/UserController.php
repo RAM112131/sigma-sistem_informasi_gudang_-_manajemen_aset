@@ -112,7 +112,8 @@ final class UserController extends Controller
     private function formView(?User $user = null): View
     {
         $viewName = view()->exists('super-admin.users.form') ? 'super-admin.users.form' : 'admin.users.form';
+        $oldInput = session()->has('errors') ? session()->getOldInput() : [];
 
-        return view($viewName, $this->userService->getFormData($user, session()->getOldInput()));
+        return view($viewName, $this->userService->getFormData($user, $oldInput));
     }
 }

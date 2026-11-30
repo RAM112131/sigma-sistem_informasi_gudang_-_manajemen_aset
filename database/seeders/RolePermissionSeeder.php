@@ -23,10 +23,13 @@ class RolePermissionSeeder extends Seeder
         $rolePermissions = [
             'Admin Gudang Store' => [
                 'store.dashboard',
+                'barang.read',
                 'barang.view',
                 'barang.create',
                 'barang.import',
+                'kategori.read',
                 'kategori.create',
+                'satuan.read',
                 'satuan.create',
                 'stok_awal.import',
                 'store_stok.read',
@@ -157,7 +160,11 @@ class RolePermissionSeeder extends Seeder
         );
 
         foreach ($rolePermissions as $roleName => $permissions) {
-            Role::findOrCreate($roleName, 'web')->syncPermissions($permissions);
+            $role = Role::findOrCreate($roleName, 'web');
+
+            if ($role->wasRecentlyCreated) {
+                $role->syncPermissions($permissions);
+            }
         }
     }
 }

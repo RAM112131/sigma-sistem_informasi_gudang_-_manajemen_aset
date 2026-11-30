@@ -43,11 +43,14 @@ if (app()->environment('local', 'testing')) {
 
         // Ensure revised Spatie permissions exist
         $perms = [
+            'barang.read',
             'barang.view',
             'barang.create',
             'barang.manage',
+            'kategori.read',
             'kategori.create',
             'kategori.manage',
+            'satuan.read',
             'satuan.create',
             'satuan.manage',
             'area.read',
@@ -66,19 +69,32 @@ if (app()->environment('local', 'testing')) {
         $superAdmin->syncPermissions(Permission::all());
 
         $adminStore = Role::findOrCreate('Admin Gudang Store', 'web');
-        $adminStore->syncPermissions(['barang.view', 'barang.create', 'kategori.create', 'satuan.create', 'stok_awal.import']);
+        if ($adminStore->wasRecentlyCreated) {
+            $adminStore->syncPermissions([
+                'barang.read',
+                'barang.view',
+                'barang.create',
+                'kategori.read',
+                'kategori.create',
+                'satuan.read',
+                'satuan.create',
+                'stok_awal.import',
+            ]);
+        }
 
         $adminGU = Role::findOrCreate('Admin Gudang Umum', 'web');
-        $adminGU->syncPermissions([
-            'barang.view',
-            'barang.create',
-            'kategori.create',
-            'satuan.create',
-            'area.read',
-            'area.create',
-            'area.manage',
-            'pemindahan.terima',
-        ]);
+        if ($adminGU->wasRecentlyCreated) {
+            $adminGU->syncPermissions([
+                'barang.view',
+                'barang.create',
+                'kategori.create',
+                'satuan.create',
+                'area.read',
+                'area.create',
+                'area.manage',
+                'pemindahan.terima',
+            ]);
+        }
 
         return 'Migration & Permissions Seeded: '.Artisan::output();
     });

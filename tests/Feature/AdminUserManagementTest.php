@@ -155,11 +155,25 @@ final class AdminUserManagementTest extends TestCase
         $user->assignRole($role);
         $user->gudang()->attach($warehouse);
 
-        $response = $this->actingAs($admin)->get(route('admin.users.edit', $user));
+        $response = $this->actingAs($admin)
+            ->withSession([
+                '_old_input' => [
+                    'name' => '',
+                    'username' => '',
+                    'roles' => [],
+                    'gudang_ids' => [],
+                ],
+            ])
+            ->get(route('admin.users.edit', $user));
 
         $response->assertViewIs('super-admin.users.form');
         $response->assertSee('Edit Pengguna');
+        $response->assertSee('id="user-name"', false);
+        $response->assertSee('value="Store Operator"', false);
+        $response->assertSee('value="store.operator"', false);
         $response->assertViewHas('formState', fn (array $formState): bool => $formState['roles'] === [$role->name]
+            && $formState['name'] === 'Store Operator'
+            && $formState['username'] === 'store.operator'
             && $formState['gudangIds'] === [(string) $warehouse->id]
             && $formState['isActive'] === true);
     }
@@ -464,6 +478,9 @@ final class AdminUserManagementTest extends TestCase
 
         $response->assertRedirect(route('admin.users.edit', $user));
         $response->assertSessionHasErrors(['username' => $expectedMessage]);
+        $this->get(route('admin.users.edit', $user))
+            ->assertSee('value="'.$longUsername.'"', false)
+            ->assertSee('value="Existing Operator"', false);
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'username' => 'existing-operator',
