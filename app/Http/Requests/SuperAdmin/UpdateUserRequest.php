@@ -15,7 +15,8 @@ final class UpdateUserRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->can('user.update'));
+        return $user !== null
+            && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->canAny(['user.update', 'user.manage']));
     }
 
     /**
@@ -25,6 +26,16 @@ final class UpdateUserRequest extends FormRequest
     {
         /** @var User $targetUser */
         $targetUser = $this->route('user');
+        $roleRules = [
+            'required',
+            'string',
+            'distinct',
+            Rule::exists('roles', 'name')->where('guard_name', 'web'),
+        ];
+
+        if (! $this->user()?->hasAnyRole(['Super Admin', 'super_admin'])) {
+            $roleRules[] = Rule::notIn(['Super Admin', 'super_admin']);
+        }
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -37,12 +48,7 @@ final class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
             'is_aktif' => ['required', 'boolean'],
             'roles' => ['required', 'array', 'min:1'],
-            'roles.*' => [
-                'required',
-                'string',
-                'distinct',
-                Rule::exists('roles', 'name')->where('guard_name', 'web'),
-            ],
+            'roles.*' => $roleRules,
             'gudang_ids' => ['nullable', 'array'],
             'gudang_ids.*' => ['integer', 'distinct', Rule::exists('gudangs', 'id')],
         ];

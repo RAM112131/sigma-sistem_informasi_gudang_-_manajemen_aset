@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -29,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->booted(static function (): void {
+            Gate::before(static fn ($user): ?bool => $user instanceof User
+                && $user->hasAnyRole(['Super Admin', 'super_admin'])
+                ? true
+                : null);
+        });
+
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $this->useDirectConnectionForSchemaCommand($event->command);
         });

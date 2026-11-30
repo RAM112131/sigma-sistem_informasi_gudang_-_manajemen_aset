@@ -11,7 +11,10 @@ final class StoreRoleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->user()?->hasAnyRole(['Super Admin', 'super_admin']) ?? false;
+        $user = $this->user();
+
+        return $user !== null
+            && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->canAny(['role.create', 'role.manage']));
     }
 
     /**
@@ -25,6 +28,7 @@ final class StoreRoleRequest extends FormRequest
                 'string',
                 'min:3',
                 'max:100',
+                Rule::notIn(['Super Admin', 'super_admin']),
                 'unique:roles,name',
             ],
             'description' => ['nullable', 'string', 'max:255'],

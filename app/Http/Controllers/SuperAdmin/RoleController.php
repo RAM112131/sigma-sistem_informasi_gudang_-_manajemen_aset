@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SuperAdmin\DeleteRoleRequest;
 use App\Http\Requests\SuperAdmin\StoreRoleRequest;
+use App\Http\Requests\SuperAdmin\SyncPermissionsRequest;
 use App\Http\Requests\SuperAdmin\UpdateRoleRequest;
+use App\Models\User;
 use App\Services\SuperAdmin\RoleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -54,7 +57,15 @@ final class RoleController extends Controller
      */
     public function store(StoreRoleRequest $request): RedirectResponse
     {
-        $role = $this->roleService->create($request->validated());
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $role = $this->roleService->create(
+            $request->validated(),
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        );
 
         return redirect()->route('admin.roles.index')->with('success', "Role '{$role->name}' berhasil dibuat!");
     }
@@ -65,8 +76,16 @@ final class RoleController extends Controller
     public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
     {
         abort_unless($role->guard_name === 'web', 404);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
 
-        if (! $this->roleService->update($role, $request->validated())) {
+        if (! $this->roleService->update(
+            $role,
+            $request->validated(),
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        )) {
             return redirect()->route('admin.roles.index')->with('error', 'Role Super Admin dilindungi oleh sistem. Akses penuh selalu aktif secara permanen dan tidak dapat diubah!');
         }
 
@@ -76,11 +95,13 @@ final class RoleController extends Controller
     /**
      * Remove the specified role from database.
      */
-    public function destroy(Role $role): RedirectResponse
+    public function destroy(DeleteRoleRequest $request, Role $role): RedirectResponse
     {
         abort_unless($role->guard_name === 'web', 404);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
 
-        $result = $this->roleService->delete($role);
+        $result = $this->roleService->delete($role, $actor, $request->ip(), $request->userAgent());
 
         if (! $result['deleted']) {
             return redirect()->route('admin.roles.index')->with('error', $result['reason']);
@@ -92,10 +113,27 @@ final class RoleController extends Controller
     /**
      * Clear the Spatie permission cache.
      */
-    public function syncCache(PermissionRegistrar $permissionRegistrar): RedirectResponse
+    public function syncCache(SyncPermissionsRequest $request, PermissionRegistrar $permissionRegistrar): RedirectResponse
     {
         $this->roleService->clearPermissionCache($permissionRegistrar);
 
         return redirect()->route('admin.roles.index')->with('success', 'Cache permission berhasil disinkronisasi.');
+    }
+
+    public function syncPermissions(SyncPermissionsRequest $request): RedirectResponse
+    {
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $result = $this->roleService->synchronizePermissions(
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        );
+
+        return redirect()->route('admin.roles.index')->with(
+            'success',
+            count($result['created']).' permission baru disinkronkan dari '.$result['total'].' permission route.',
+        );
     }
 }

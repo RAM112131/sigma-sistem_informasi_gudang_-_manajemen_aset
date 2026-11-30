@@ -126,6 +126,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/roles', [RoleController::class, 'index'])->middleware('permission:role.read|role.manage')->name('roles.index');
             Route::post('/roles', [RoleController::class, 'store'])->middleware('permission:role.create|role.manage')->name('roles.store');
             Route::post('/roles/cache/sync', [RoleController::class, 'syncCache'])->middleware('permission:role.manage')->name('roles.cache-sync');
+            Route::post('/roles/permissions/sync', [RoleController::class, 'syncPermissions'])->middleware('permission:role.manage')->name('roles.permissions.sync');
             Route::put('/roles/{role}', [RoleController::class, 'update'])->middleware('permission:role.update|role.manage')->name('roles.update');
             Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->middleware('permission:role.delete|role.manage')->name('roles.destroy');
         });

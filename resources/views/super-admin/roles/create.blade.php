@@ -165,6 +165,9 @@
             this.selectedPermissions = shouldSelect ? [...new Set([...this.selectedPermissions, ...groupPermissions])] :
                 this.selectedPermissions.filter(permission => !groupPermissions.includes(permission));
         },
+        toggleAllPermissions(shouldSelect) {
+            this.selectedPermissions = shouldSelect ? this.allPermissions.map(permission => permission.key) : [];
+        },
         loadTemplate() {
             const template = this.roleTemplates.find(role => role.id === this.selectedTemplate);
     
@@ -390,6 +393,16 @@
                                     </select>
                                 </div>
                             @endunless
+                            <div class="super-matrix-batch-actions">
+                                <button type="button" class="super-batch-btn btn-check-all"
+                                    @click="toggleAllPermissions(true)" @disabled($isProtectedRole)>
+                                    <span>Pilih Semua Permission</span>
+                                </button>
+                                <button type="button" class="super-batch-btn btn-reset-all"
+                                    @click="toggleAllPermissions(false)" @disabled($isProtectedRole)>
+                                    <span>Batalkan Semua</span>
+                                </button>
+                            </div>
                         </header>
 
                         {{-- Container Layout Matriks: Sidebar Kelompok + Konten Matriks --}}

@@ -12,7 +12,10 @@ final class UpdateRoleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->user()?->hasAnyRole(['Super Admin', 'super_admin']) ?? false;
+        $user = $this->user();
+
+        return $user !== null
+            && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->canAny(['role.update', 'role.manage']));
     }
 
     /**
@@ -28,6 +31,7 @@ final class UpdateRoleRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:255',
+                Rule::notIn(['Super Admin', 'super_admin']),
                 Rule::unique('roles', 'name')->ignore($role->id),
             ],
             'description' => ['nullable', 'string', 'max:1000'],

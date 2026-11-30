@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SuperAdmin\DeleteUserRequest;
 use App\Http\Requests\SuperAdmin\IndexUserRequest;
 use App\Http\Requests\SuperAdmin\StoreUserRequest;
 use App\Http\Requests\SuperAdmin\UpdateUserRequest;
@@ -54,7 +55,15 @@ final class UserController extends Controller
      */
     public function store(StoreUserRequest $request): RedirectResponse
     {
-        $this->userService->create($request->validated());
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $this->userService->create(
+            $request->validated(),
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        );
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil ditambahkan.');
     }
@@ -64,7 +73,16 @@ final class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
-        $this->userService->update($user, $request->validated());
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        $this->userService->update(
+            $user,
+            $request->validated(),
+            $actor,
+            $request->ip(),
+            $request->userAgent(),
+        );
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
     }
@@ -72,10 +90,17 @@ final class UserController extends Controller
     /**
      * Remove the specified system user account.
      */
-    public function destroy(User $user): RedirectResponse
+    public function destroy(DeleteUserRequest $request, User $user): RedirectResponse
     {
-        if (! $this->userService->delete($user, (int) auth()->id())) {
-            return redirect()->route('admin.users.index')->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 401);
+
+        if (! $this->userService->delete($user, $actor, $request->ip(), $request->userAgent())) {
+            $message = $user->is($actor)
+                ? 'Anda tidak dapat menghapus akun Anda sendiri.'
+                : 'Sistem harus memiliki minimal satu Super Admin aktif.';
+
+            return redirect()->route('admin.users.index')->with('error', $message);
         }
 
         return redirect()->route('admin.users.index')->with('success', 'User berhasil dihapus.');

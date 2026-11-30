@@ -255,6 +255,61 @@ final class AdminUserManagementTest extends TestCase
             'id' => $user->id,
             'is_aktif' => false,
         ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'UPDATE_USER_ACCESS',
+            'subject_type' => User::class,
+            'subject_id' => $user->id,
+        ]);
+    }
+
+    public function test_system_refuses_to_disable_the_last_active_super_admin(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $operatorRole = Role::create(['name' => 'Operator', 'guard_name' => 'web']);
+
+        $this->from(route('admin.users.edit', $admin))
+            ->actingAs($admin)
+            ->put(route('admin.users.update', $admin), [
+                'name' => $admin->name,
+                'username' => $admin->username,
+                'password' => '',
+                'password_confirmation' => '',
+                'roles' => [$operatorRole->name],
+                'is_aktif' => false,
+                'gudang_ids' => [],
+            ])
+            ->assertRedirect(route('admin.users.edit', $admin))
+            ->assertSessionHasErrors('roles');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'is_aktif' => true,
+        ]);
+        $this->assertTrue($admin->fresh()->hasRole('Super Admin'));
+    }
+
+    public function test_users_without_super_admin_role_cannot_assign_that_role(): void
+    {
+        $permission = Permission::findOrCreate('user.create', 'web');
+        $operatorRole = Role::findOrCreate('User Provisioner', 'web');
+        $operatorRole->givePermissionTo($permission);
+        $operator = $this->createUser('Operator', 'operator', true);
+        $operator->assignRole($operatorRole);
+
+        $this->from(route('admin.users.create'))
+            ->actingAs($operator)
+            ->post(route('admin.users.store'), [
+                'name' => 'Escalated User',
+                'username' => 'escalated-user',
+                'password' => 'password-123',
+                'password_confirmation' => 'password-123',
+                'is_aktif' => true,
+                'roles' => ['Super Admin'],
+            ])
+            ->assertRedirect(route('admin.users.create'))
+            ->assertSessionHasErrors('roles.0');
+
+        $this->assertDatabaseMissing('users', ['username' => 'escalated-user']);
     }
 
     public function test_store_rejects_password_when_confirmation_does_not_match(): void

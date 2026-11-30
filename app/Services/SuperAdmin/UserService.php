@@ -11,12 +11,14 @@ use App\Services\SemanticVectorSearch;
 use App\Support\SemanticVectorSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 
-class UserService
+final class UserService
 {
     public function __construct(
         private readonly SemanticVectorSearch $semanticSearch,
+        private readonly ActivityLogService $activityLogService,
     ) {}
 
     /**
@@ -145,9 +147,13 @@ class UserService
     }
 
     /** @param array<string, mixed> $attributes */
-    public function create(array $attributes): User
-    {
-        return DB::transaction(static function () use ($attributes): User {
+    public function create(
+        array $attributes,
+        User $actor,
+        ?string $ipAddress,
+        ?string $userAgent,
+    ): User {
+        return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): User {
             $user = User::create([
                 'name' => $attributes['name'],
                 'username' => $attributes['username'],
@@ -157,6 +163,23 @@ class UserService
 
             $user->syncRoles($attributes['roles']);
             $user->gudang()->sync($attributes['gudang_ids'] ?? []);
+
+            $this->activityLogService->recordAccessChange(
+                $actor,
+                'CREATE_USER',
+                $user,
+                [],
+                [
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'is_aktif' => $user->is_aktif,
+                    'roles' => $user->getRoleNames()->all(),
+                    'gudang_ids' => $user->gudang()->pluck('gudangs.id')->all(),
+                ],
+                $ipAddress,
+                $userAgent,
+                "Membuat akun pengguna {$user->username}.",
+            );
 
             if (SemanticVectorSchema::hasVectorColumn('users')) {
                 $user->load(['roles', 'gudang']);
@@ -168,9 +191,33 @@ class UserService
     }
 
     /** @param array<string, mixed> $attributes */
-    public function update(User $user, array $attributes): User
-    {
-        return DB::transaction(static function () use ($user, $attributes): User {
+    public function update(
+        User $user,
+        array $attributes,
+        User $actor,
+        ?string $ipAddress,
+        ?string $userAgent,
+    ): User {
+        return DB::transaction(function () use ($user, $attributes, $actor, $ipAddress, $userAgent): User {
+            $activeSuperAdminIds = $this->lockActiveSuperAdminIds();
+            $user->loadMissing(['roles', 'gudang']);
+            $before = [
+                'name' => $user->name,
+                'username' => $user->username,
+                'is_aktif' => $user->is_aktif,
+                'roles' => $user->getRoleNames()->all(),
+                'gudang_ids' => $user->gudang->modelKeys(),
+            ];
+            $wasActiveSuperAdmin = $user->is_aktif && $user->hasAnyRole(['Super Admin', 'super_admin']);
+            $willBeActiveSuperAdmin = (bool) $attributes['is_aktif']
+                && array_intersect($attributes['roles'], ['Super Admin', 'super_admin']) !== [];
+
+            if ($wasActiveSuperAdmin && ! $willBeActiveSuperAdmin && count($activeSuperAdminIds) <= 1) {
+                throw ValidationException::withMessages([
+                    'roles' => 'Sistem harus memiliki minimal satu Super Admin aktif.',
+                ]);
+            }
+
             $user->name = $attributes['name'];
             $user->username = $attributes['username'];
             $user->is_aktif = $attributes['is_aktif'];
@@ -182,6 +229,24 @@ class UserService
             $user->save();
             $user->syncRoles($attributes['roles']);
             $user->gudang()->sync($attributes['gudang_ids'] ?? []);
+            $user->load(['roles', 'gudang']);
+
+            $this->activityLogService->recordAccessChange(
+                $actor,
+                'UPDATE_USER_ACCESS',
+                $user,
+                $before,
+                [
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'is_aktif' => $user->is_aktif,
+                    'roles' => $user->getRoleNames()->all(),
+                    'gudang_ids' => $user->gudang->modelKeys(),
+                ],
+                $ipAddress,
+                $userAgent,
+                "Memperbarui akun, role, atau status pengguna {$user->username}.",
+            );
 
             if (SemanticVectorSchema::hasVectorColumn('users')) {
                 $user->load(['roles', 'gudang']);
@@ -192,12 +257,61 @@ class UserService
         });
     }
 
-    public function delete(User $user, int $currentUserId): bool
-    {
-        if ((int) $user->getKey() === $currentUserId) {
+    public function delete(
+        User $user,
+        User $actor,
+        ?string $ipAddress,
+        ?string $userAgent,
+    ): bool {
+        if ($user->is($actor)) {
             return false;
         }
 
-        return DB::transaction(static fn (): bool => (bool) $user->delete());
+        return DB::transaction(function () use ($user, $actor, $ipAddress, $userAgent): bool {
+            $activeSuperAdminIds = $this->lockActiveSuperAdminIds();
+            $user->loadMissing('roles');
+
+            if (
+                $user->is_aktif
+                && $user->hasAnyRole(['Super Admin', 'super_admin'])
+                && count($activeSuperAdminIds) <= 1
+            ) {
+                return false;
+            }
+
+            $this->activityLogService->recordAccessChange(
+                $actor,
+                'DELETE_USER',
+                $user,
+                [
+                    'name' => $user->name,
+                    'username' => $user->username,
+                    'is_aktif' => $user->is_aktif,
+                    'roles' => $user->getRoleNames()->all(),
+                ],
+                [],
+                $ipAddress,
+                $userAgent,
+                "Menghapus akun pengguna {$user->username}.",
+            );
+
+            return (bool) $user->delete();
+        });
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function lockActiveSuperAdminIds(): array
+    {
+        return User::query()
+            ->where('is_aktif', true)
+            ->whereHas('roles', static fn (Builder $roles): Builder => $roles
+                ->where('guard_name', 'web')
+                ->whereIn('name', ['Super Admin', 'super_admin']))
+            ->lockForUpdate()
+            ->pluck('users.id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
     }
 }

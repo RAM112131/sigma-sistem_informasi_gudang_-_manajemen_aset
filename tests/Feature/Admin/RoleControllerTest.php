@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\SuperAdmin\PermissionService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 final class RoleControllerTest extends TestCase
@@ -86,6 +91,8 @@ final class RoleControllerTest extends TestCase
         $response->assertSee('UBAH');
         $response->assertSee('HAPUS');
         $response->assertSee('role-permission-table');
+        $response->assertSee('Pilih Semua Permission');
+        $response->assertSee('Batalkan Semua');
         $response->assertSee('id="role-icon-users"', false);
         $response->assertSee('id="role-icon-warehouse"', false);
         $response->assertSee('id="role-icon-opname"', false);
@@ -101,6 +108,38 @@ final class RoleControllerTest extends TestCase
         $this->actingAs($operator)
             ->get(route('admin.roles.create'))
             ->assertForbidden();
+    }
+
+    public function test_role_permissions_allow_custom_managers_to_manage_custom_roles(): void
+    {
+        $createPermission = Permission::findOrCreate('role.create', 'web');
+        $updatePermission = Permission::findOrCreate('role.update', 'web');
+        $managerRole = Role::findOrCreate('Role Manager', 'web');
+        $managerRole->givePermissionTo($createPermission, $updatePermission);
+        $manager = $this->createUser('role-manager', true);
+        $manager->assignRole($managerRole);
+        $permission = Permission::findOrCreate('warehouse.audit', 'web');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($manager)
+            ->post(route('admin.roles.store'), [
+                'name' => 'Warehouse Auditor',
+                'permissions' => ['warehouse.audit'],
+            ])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $role = Role::findByName('Warehouse Auditor', 'web');
+        $this->assertTrue($role->hasPermissionTo($permission));
+
+        $this->actingAs($manager)
+            ->put(route('admin.roles.update', $role), [
+                'name' => 'Warehouse Auditor',
+                'description' => 'Audit warehouse changes',
+                'permissions' => [],
+            ])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $this->assertFalse($role->fresh()->hasPermissionTo($permission));
     }
 
     public function test_role_edit_page_displays_saved_identity_and_permissions(): void
@@ -223,6 +262,54 @@ final class RoleControllerTest extends TestCase
         $role = Role::query()->where('name', 'Auditor Baru')->firstOrFail();
 
         $this->assertTrue($role->hasPermissionTo('users.manage'));
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'CREATE_ROLE',
+            'subject_type' => Role::class,
+            'subject_id' => $role->id,
+        ]);
+    }
+
+    public function test_permission_seeder_uses_route_discovery_and_preserves_role_templates(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $superAdminRole = Role::findByName('Super Admin', 'web');
+        $storeRole = Role::findByName('Admin Gudang Store', 'web');
+
+        $this->assertTrue(Permission::query()->where('name', 'role.manage')->where('guard_name', 'web')->exists());
+        $this->assertTrue($superAdminRole->hasPermissionTo('admin.dashboard'));
+        $this->assertTrue($storeRole->hasPermissionTo('store_pengeluaran.create'));
+        $this->assertFalse($storeRole->hasPermissionTo('admin.dashboard'));
+    }
+
+    public function test_role_deletion_audits_changes_and_refuses_roles_in_use(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $permission = Permission::findOrCreate('reports.export', 'web');
+        $role = Role::findOrCreate('Auditor Sementara', 'web');
+        $role->givePermissionTo($permission);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.roles.destroy', $role))
+            ->assertRedirect(route('admin.roles.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('roles', ['id' => $role->id]);
+        $log = AuditLog::query()->where('action', 'DELETE_ROLE')->firstOrFail();
+        $this->assertSame(
+            ['reports.export'],
+            $log->changes['sebelum']['permissions'],
+        );
+
+        $assignedRole = Role::findOrCreate('Auditor Aktif', 'web');
+        $this->createUser('auditor', true)->assignRole($assignedRole);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.roles.destroy', $assignedRole))
+            ->assertRedirect(route('admin.roles.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('roles', ['id' => $assignedRole->id]);
     }
 
     public function test_role_store_rejects_permissions_from_another_guard(): void
@@ -270,6 +357,70 @@ final class RoleControllerTest extends TestCase
         $this->actingAs($user)
             ->post(route('admin.roles.cache-sync'))
             ->assertForbidden();
+    }
+
+    public function test_permission_sync_discovers_route_abilities_and_audits_new_permissions(): void
+    {
+        Route::middleware('permission:dynamic_module.approve')
+            ->get('/test/permission-generator', static fn () => response()->noContent());
+        $admin = $this->createSuperAdmin();
+
+        $this->actingAs($admin)
+            ->post(route('admin.roles.permissions.sync'))
+            ->assertRedirect(route('admin.roles.index'))
+            ->assertSessionHas('success');
+
+        $permission = Permission::query()
+            ->where('name', 'dynamic_module.approve')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+        $this->assertTrue(Role::findByName('Super Admin', 'web')->hasPermissionTo($permission));
+
+        $log = AuditLog::query()->where('action', 'SYNC_PERMISSIONS')->firstOrFail();
+        $this->assertContains('dynamic_module.approve', $log->changes['sesudah']['permissions']);
+        $dynamicPermission = collect(app(PermissionService::class)->groupedPermissions())
+            ->flatten(1)
+            ->firstWhere('key', 'dynamic_module.approve');
+        $this->assertSame([], $dynamicPermission['actions']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.roles.permissions.sync'))
+            ->assertRedirect(route('admin.roles.index'));
+        $this->assertSame(1, Permission::query()->where('name', 'dynamic_module.approve')->count());
+        $this->assertSame(1, AuditLog::query()->where('action', 'SYNC_PERMISSIONS')->count());
+    }
+
+    public function test_permission_sync_is_forbidden_to_users_without_role_management_access(): void
+    {
+        $operator = $this->createUser('operator', true);
+        $operator->assignRole(Role::findOrCreate('Operator', 'web'));
+
+        $this->actingAs($operator)
+            ->post(route('admin.roles.permissions.sync'))
+            ->assertForbidden();
+    }
+
+    public function test_super_admin_role_cannot_be_created_under_another_name(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $this->from(route('admin.roles.create'))
+            ->actingAs($admin)
+            ->post(route('admin.roles.store'), [
+                'name' => 'super_admin',
+                'permissions' => [],
+            ])
+            ->assertRedirect(route('admin.roles.create'))
+            ->assertSessionHasErrors('name');
+
+        $this->assertDatabaseMissing('roles', ['name' => 'super_admin']);
+    }
+
+    public function test_super_admin_gate_allows_permissions_added_after_deployment(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $this->assertTrue($admin->can('new_module.verify'));
     }
 
     private function createSuperAdmin(): User

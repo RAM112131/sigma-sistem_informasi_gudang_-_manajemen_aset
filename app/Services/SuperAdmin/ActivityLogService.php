@@ -8,13 +8,44 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-class ActivityLogService
+final class ActivityLogService
 {
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    public function recordAccessChange(
+        User $actor,
+        string $action,
+        Model $subject,
+        array $before,
+        array $after,
+        ?string $ipAddress,
+        ?string $userAgent,
+        string $description,
+    ): void {
+        AuditLog::create([
+            'causer_type' => User::class,
+            'causer_id' => $actor->getKey(),
+            'action' => $action,
+            'subject_type' => $subject::class,
+            'subject_id' => $subject->getKey(),
+            'description' => $description,
+            'ip_address' => $ipAddress,
+            'user_agent' => $userAgent,
+            'changes' => [
+                'sebelum' => $before,
+                'sesudah' => $after,
+            ],
+        ]);
+    }
+
     /**
      * Delete all activity log records.
      */
@@ -344,10 +375,10 @@ class ActivityLogService
     public static function getActionBadge(string $action): string
     {
         return match (mb_strtolower($action)) {
-            'login', 'login_success', 'created', 'create_user' => 'activity-badge--primary',
+            'login', 'login_success', 'created', 'create_user', 'create_role', 'sync_permissions' => 'activity-badge--primary',
             'logout' => 'activity-badge--neutral',
-            'updated', 'update_role', 'update_role_matrix', 'reset_password', 'password_reset', 'reset_user_password' => 'activity-badge--warning',
-            'deleted', 'login_failed', 'failed_login', 'login.failure' => 'activity-badge--danger',
+            'updated', 'update_role', 'update_role_matrix', 'update_user_access', 'reset_password', 'password_reset', 'reset_user_password' => 'activity-badge--warning',
+            'deleted', 'delete_user', 'delete_role', 'login_failed', 'failed_login', 'login.failure' => 'activity-badge--danger',
             'finalisasi' => 'activity-badge--neutral',
             default => 'activity-badge--tertiary',
         };
@@ -365,6 +396,11 @@ class ActivityLogService
             'UPDATE_ROLE' => 'UBAH ROLE',
             'UPDATE_ROLE_MATRIX' => 'UBAH PERMISSION',
             'CREATE_USER' => 'BUAT PENGGUNA',
+            'UPDATE_USER_ACCESS' => 'UBAH AKSES PENGGUNA',
+            'DELETE_USER' => 'HAPUS PENGGUNA',
+            'CREATE_ROLE' => 'BUAT ROLE',
+            'DELETE_ROLE' => 'HAPUS ROLE',
+            'SYNC_PERMISSIONS' => 'SINKRONISASI PERMISSION',
             'RESET_PASSWORD', 'PASSWORD_RESET', 'RESET_USER_PASSWORD' => 'RESET PASSWORD',
             'INPUT_PENERIMAAN' => 'INPUT PENERIMAAN',
             'FINALISASI' => 'FINALISASI OPNAME',
@@ -384,7 +420,7 @@ class ActivityLogService
             ->where('created_at', '<', $tomorrow)
             ->selectRaw('COUNT(*) AS total_today')
             ->selectRaw("SUM(CASE WHEN action IN ('login', 'logout') THEN 1 ELSE 0 END) AS authentication_events")
-            ->selectRaw("SUM(CASE WHEN action IN ('created', 'updated', 'deleted', 'CREATE_USER', 'UPDATE_ROLE', 'UPDATE_ROLE_MATRIX', 'INPUT_PENERIMAAN', 'FINALISASI') THEN 1 ELSE 0 END) AS data_mutations")
+            ->selectRaw("SUM(CASE WHEN action IN ('created', 'updated', 'deleted', 'CREATE_USER', 'UPDATE_USER_ACCESS', 'DELETE_USER', 'CREATE_ROLE', 'UPDATE_ROLE_MATRIX', 'DELETE_ROLE', 'SYNC_PERMISSIONS', 'UPDATE_ROLE', 'INPUT_PENERIMAAN', 'FINALISASI') THEN 1 ELSE 0 END) AS data_mutations")
             ->selectRaw('COUNT(DISTINCT causer_id) AS active_actors')
             ->first();
 

@@ -63,6 +63,17 @@
                     batasan hak akses pengguna.</p>
             </div>
             <div class="super-header-actions">
+                <form action="{{ route('admin.roles.permissions.sync') }}" method="POST">
+                    @csrf
+                    <button class="super-sync-btn" type="submit"
+                        title="Temukan permission dari middleware route yang terdaftar">
+                        <svg aria-hidden="true" viewBox="0 0 24 24">
+                            <path d="M4 5h16M4 12h16M4 19h16" />
+                            <path d="m8 3-4 2 4 2m8 3 4 2-4 2m-8 3-4 2 4 2" />
+                        </svg>
+                        <span>Sinkronkan Permission Route</span>
+                    </button>
+                </form>
                 <form action="{{ route('admin.roles.cache-sync') }}" method="POST">
                     @csrf
                     <button class="super-sync-btn" type="submit" title="Bersihkan dan sinkronkan cache Spatie RBAC">
