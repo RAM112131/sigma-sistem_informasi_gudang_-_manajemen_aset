@@ -34,7 +34,8 @@ final class SuperAdminAccessTest extends TestCase
 
         $this->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Super Admin');
+            ->assertSee('Dashboard Super Admin')
+            ->assertDontSee('Akun terdaftar');
 
         $this->get(route('admin.users.index'))
             ->assertOk()

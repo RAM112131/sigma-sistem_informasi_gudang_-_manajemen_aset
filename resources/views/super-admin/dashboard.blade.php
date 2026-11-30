@@ -10,17 +10,10 @@
         </header>
 
         <section class="sa-kpi-grid" aria-label="Ringkasan sistem">
-            @foreach ([['Pengguna', $summary['total_users'], 'Akun terdaftar', 'primary', 'users'], ['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions'], ['Gudang aktif', $summary['active_warehouses'], 'Dari ' . number_format($summary['total_warehouses']) . ' gudang', 'accent', 'warehouse'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity']] as [$label, $value, $description, $tone, $icon])
+            @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions'], ['Gudang aktif', $summary['active_warehouses'], 'Dari ' . number_format($summary['total_warehouses']) . ' gudang', 'accent', 'warehouse'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity']] as [$label, $value, $description, $tone, $icon])
                 <article class="sa-kpi-card sa-kpi-{{ $tone }}">
                     <span class="sa-kpi-icon" aria-hidden="true">
                         @switch($icon)
-                            @case('users')
-                                <svg viewBox="0 0 24 24">
-                                    <path
-                                        d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-6a3 3 0 0 1 0 5.8M17 15h1a3 3 0 0 1 3 3v2" />
-                                </svg>
-                            @break
-
                             @case('active')
                                 <svg viewBox="0 0 24 24">
                                     <circle cx="12" cy="12" r="9" />

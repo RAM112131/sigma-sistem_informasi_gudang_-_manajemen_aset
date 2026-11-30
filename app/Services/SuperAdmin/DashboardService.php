@@ -16,7 +16,7 @@ final readonly class DashboardService
 {
     /**
      * @return array{
-     *     summary: array{total_users: int, active_users: int, total_roles: int, total_permissions: int, activity_today: int, total_warehouses: int, active_warehouses: int},
+     *     summary: array{active_users: int, total_roles: int, total_permissions: int, activity_today: int, total_warehouses: int, active_warehouses: int},
      *     activity_by_day: list<array{label: string, date: string, total: int}>,
      *     role_distribution: EloquentCollection<int, Role>,
      *     recent_activity: EloquentCollection<int, AuditLog>,
@@ -31,7 +31,6 @@ final readonly class DashboardService
 
         return [
             'summary' => [
-                'total_users' => User::query()->count(),
                 'active_users' => User::query()->where('is_aktif', true)->count(),
                 'total_roles' => Role::query()->where('guard_name', 'web')->count(),
                 'total_permissions' => Permission::query()->where('guard_name', 'web')->count(),
