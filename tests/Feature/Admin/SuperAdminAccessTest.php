@@ -80,6 +80,20 @@ final class SuperAdminAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_super_admin_can_open_warehouse_admin_page_without_permission_sync(): void
+    {
+        $superAdmin = $this->createSuperAdmin('admin-warehouse-no-permission-sync', false);
+
+        $this->assertDatabaseMissing('permissions', [
+            'name' => 'admin.gudang.read',
+            'guard_name' => 'web',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.gudang.index'))
+            ->assertOk();
+    }
+
     public function test_super_admin_is_limited_to_administration_and_cannot_access_warehouse_operations(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-only');

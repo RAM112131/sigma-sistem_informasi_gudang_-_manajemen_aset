@@ -28,8 +28,7 @@ final class PermissionAccess
             return $permissions !== []
                 && collect($permissions)->every(
                     static fn (string $permission): bool => str_starts_with($permission, 'admin.'),
-                )
-                && $user->hasAnyPermission(...$permissions);
+                );
         }
 
         return $user->canAny($permissions);
