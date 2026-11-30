@@ -56,30 +56,7 @@ final class MenuRegistry
             fn (array $menu): bool => $this->userCanMenu($user, $menu),
         ));
 
-        if ($visibleMenus !== [] || ! $user->getAllPermissions()->isEmpty()) {
-            return $visibleMenus;
-        }
-
-        $legacyKeys = match (true) {
-            $user->hasAnyRole(['Admin Gudang Store', 'admin_gudang_store']) => [
-                'master.barang', 'store.dashboard', 'store.stok', 'store.penerimaan',
-                'store.distribusi', 'store.laporan',
-            ],
-            $user->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum']) => [
-                'master.barang', 'unit.admin.dashboard', 'unit.stok', 'unit.permintaan',
-                'unit.opname', 'unit.laporan',
-            ],
-            $user->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum']) => [
-                'master.barang', 'unit.recording.dashboard', 'unit.stok',
-                'unit.penerimaan', 'unit.pengeluaran',
-            ],
-            default => [],
-        };
-
-        return array_values(array_filter(
-            $this->all(),
-            static fn (array $menu): bool => in_array($menu['key'], $legacyKeys, true),
-        ));
+        return $visibleMenus;
     }
 
     /**
@@ -95,14 +72,6 @@ final class MenuRegistry
 
     public function firstDashboardFor(User $user): ?string
     {
-        if ($user->getAllPermissions()->isEmpty()) {
-            $legacyDashboard = $this->legacyDashboardFor($user);
-
-            if ($legacyDashboard !== null) {
-                return $legacyDashboard;
-            }
-        }
-
         $visibleMenus = $this->visibleFor($user);
         $permissions = array_column($visibleMenus, 'permission');
 
@@ -120,17 +89,7 @@ final class MenuRegistry
             in_array('permintaan_barang.read', $permissions, true)
                 || in_array('stok_opname.read', $permissions, true)
                 || in_array('laporan.read', $permissions, true) => 'unit-bisnis.admin-gu.dashboard',
-            default => $visibleMenus[0]['route'] ?? $this->legacyDashboardFor($user),
-        };
-    }
-
-    private function legacyDashboardFor(User $user): ?string
-    {
-        return match (true) {
-            $user->hasAnyRole(['Admin Gudang Store', 'admin_gudang_store']) => 'store.dashboard',
-            $user->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum']) => 'unit-bisnis.admin-gu.dashboard',
-            $user->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum']) => 'unit-bisnis.recording-gu.dashboard',
-            default => null,
+            default => $visibleMenus[0]['route'] ?? null,
         };
     }
 }

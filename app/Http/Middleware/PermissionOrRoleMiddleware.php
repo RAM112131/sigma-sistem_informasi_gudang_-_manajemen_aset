@@ -27,9 +27,7 @@ final class PermissionOrRoleMiddleware
         )));
 
         abort_unless(
-            $user->hasAnyRole($roles)
-                || $user->canAny($permissions)
-                || $this->legacyRoleAccess($request, $user),
+            $user->hasAnyRole($roles) || $user->canAny($permissions),
             403,
         );
 
@@ -73,35 +71,5 @@ final class PermissionOrRoleMiddleware
             'laporan.read' => ['laporan.view'],
             default => [],
         };
-    }
-
-    private function legacyRoleAccess(Request $request, object $user): bool
-    {
-        if (! $user->getAllPermissions()->isEmpty()) {
-            return false;
-        }
-
-        $routeName = (string) $request->route()?->getName();
-
-        if (str_contains($routeName, 'recording-gu')) {
-            return $user->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum']);
-        }
-
-        if (str_contains($routeName, 'admin-gu')) {
-            return $user->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum']);
-        }
-
-        if (str_starts_with($routeName, 'store.')) {
-            return $user->hasAnyRole(['Admin Gudang Store', 'admin_gudang_store']);
-        }
-
-        return $user->hasAnyRole([
-            'Admin Gudang Store',
-            'admin_gudang_store',
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Recording Gudang Umum',
-            'recording_gudang_umum',
-        ]);
     }
 }

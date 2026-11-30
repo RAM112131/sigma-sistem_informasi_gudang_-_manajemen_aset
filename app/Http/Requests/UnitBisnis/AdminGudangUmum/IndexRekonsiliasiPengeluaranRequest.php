@@ -12,8 +12,7 @@ final class IndexRekonsiliasiPengeluaranRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user?->can('pengeluaran.read')
-            || ($user?->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum', 'Super Admin', 'super_admin']) && $user->getAllPermissions()->isEmpty());
+        return $user?->hasAnyRole(['Super Admin', 'super_admin']) || $user?->can('pengeluaran.read');
     }
 
     /**

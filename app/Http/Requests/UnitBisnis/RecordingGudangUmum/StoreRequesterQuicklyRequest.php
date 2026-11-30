@@ -14,8 +14,8 @@ final class StoreRequesterQuicklyRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && ($user->canAny(['pengeluaran.create', 'pengeluaran.input'])
-                || ($user->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum', 'Super Admin', 'super_admin']) && $user->getAllPermissions()->isEmpty()));
+            && ($user->hasAnyRole(['Super Admin', 'super_admin'])
+                || $user->canAny(['pengeluaran.create', 'pengeluaran.input']));
     }
 
     /**

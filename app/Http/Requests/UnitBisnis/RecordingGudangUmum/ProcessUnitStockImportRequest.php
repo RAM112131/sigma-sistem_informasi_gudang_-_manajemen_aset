@@ -15,9 +15,8 @@ final class ProcessUnitStockImportRequest extends FormRequest
             return false;
         }
 
-        return $u->canAny(['stokunitbisnis.create', 'stok_awal.import'])
-            || ($u->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum', 'Super Admin', 'super_admin'])
-                && $u->getAllPermissions()->isEmpty());
+        return $u->hasAnyRole(['Super Admin', 'super_admin'])
+            || $u->canAny(['stokunitbisnis.create', 'stok_awal.import']);
     }
 
     public function rules(): array
