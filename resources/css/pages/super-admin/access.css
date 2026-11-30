@@ -1,0 +1,441 @@
+.sa-access-page {
+    --sa-access-ink: var(--text-primary);
+    --sa-access-muted: var(--text-muted);
+    --sa-access-border: var(--surface-border);
+    --sa-access-surface: var(--surface-card);
+    --sa-access-background: var(--surface-base);
+    --sa-access-primary: var(--brand-primary);
+    display: grid;
+    min-width: 0;
+    gap: 16px;
+    color: var(--sa-access-ink);
+}
+
+.sa-access-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.sa-access-heading h1 {
+    margin: 3px 0 0;
+    color: var(--sa-access-ink);
+    font-size: 24px;
+    font-weight: 850;
+    line-height: 1.2;
+}
+
+.sa-access-heading p,
+.sa-access-panel-heading p,
+.sa-access-form-heading p {
+    margin: 4px 0 0;
+    color: var(--sa-access-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.sa-access-eyebrow {
+    display: block;
+    color: var(--sa-access-primary);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: .075em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.sa-access-heading-action {
+    min-height: 42px;
+}
+
+.sa-access-heading-action svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.sa-access-panel {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius-lg);
+    background: var(--sa-access-surface);
+}
+
+.sa-access-panel-heading {
+    display: flex;
+    min-height: 68px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: -14px -16px 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--sa-access-border);
+}
+
+.sa-access-panel-heading h2,
+.sa-access-form-heading h2 {
+    margin: 3px 0 0;
+    color: var(--sa-access-ink);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.sa-access-count {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+    background: var(--sa-access-background);
+    color: var(--sa-access-primary);
+    font-size: 12px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.sa-access-table-wrap {
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+}
+
+.sa-access-table {
+    min-width: 680px;
+}
+
+.sa-access-permission-table {
+    min-width: 940px;
+}
+
+.sa-access-table th {
+    background: var(--sa-access-background);
+    color: var(--sa-access-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+}
+
+.sa-access-table td {
+    vertical-align: middle;
+}
+
+.sa-access-role-name {
+    display: inline-block;
+    margin-right: 6px;
+    color: var(--sa-access-ink);
+    font-weight: 750;
+}
+
+.sa-access-muted {
+    color: var(--sa-access-muted);
+    font-size: 12px;
+}
+
+.sa-access-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.sa-access-row-actions form,
+.sa-access-panel-heading form {
+    margin: 0;
+}
+
+.sa-access-empty {
+    display: grid;
+    min-height: 100px;
+    align-content: center;
+    justify-items: center;
+    gap: 4px;
+    color: var(--sa-access-muted);
+    text-align: center;
+}
+
+.sa-access-empty strong {
+    color: var(--sa-access-ink);
+    font-size: 14px;
+}
+
+.sa-access-empty span {
+    font-size: 12px;
+}
+
+.sa-access-pagination {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--sa-access-border);
+}
+
+.sa-access-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.sa-access-stat-card {
+    display: grid;
+    min-width: 0;
+    min-height: 92px;
+    align-content: center;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid var(--sa-access-border);
+    border-top: 3px solid var(--sa-access-stat-accent, var(--sa-access-primary));
+    border-radius: var(--radius);
+    background: var(--sa-access-surface);
+}
+
+.sa-access-stat-primary {
+    --sa-access-stat-accent: var(--brand-primary);
+}
+
+.sa-access-stat-success {
+    --sa-access-stat-accent: var(--status-success);
+}
+
+.sa-access-stat-warning {
+    --sa-access-stat-accent: var(--status-warning);
+}
+
+.sa-access-stat-label {
+    color: var(--sa-access-muted);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .055em;
+    text-transform: uppercase;
+}
+
+.sa-access-stat-value {
+    color: var(--sa-access-ink);
+    font-size: 24px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.sa-access-groups {
+    display: grid;
+    gap: 16px;
+}
+
+.sa-access-code {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: var(--radius);
+    background: var(--sa-access-background);
+    color: var(--sa-access-primary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.sa-access-role-form {
+    display: grid;
+    gap: 16px;
+}
+
+.sa-access-form-heading {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--sa-access-border);
+}
+
+.sa-access-name-field {
+    max-width: 560px;
+    margin: 0;
+}
+
+.sa-access-field-error {
+    margin: 4px 0 0;
+    color: var(--status-critical);
+    font-size: 13px;
+}
+
+.sa-access-permission-error {
+    margin: 0;
+}
+
+.sa-access-bulk-actions,
+.sa-access-module-actions,
+.sa-access-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sa-access-modules {
+    display: grid;
+    gap: 12px;
+}
+
+.sa-access-module {
+    min-width: 0;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+    background: var(--sa-access-surface);
+}
+
+.sa-access-module legend {
+    padding: 0 6px;
+    color: var(--sa-access-ink);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.sa-access-module-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--sa-access-muted);
+    font-size: 12px;
+}
+
+.sa-access-module-actions {
+    justify-content: flex-end;
+}
+
+.sa-access-permission-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.sa-access-permission-option {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+    background: var(--sa-access-background);
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.sa-access-permission-option:hover {
+    border-color: var(--sa-access-primary);
+    background: var(--sa-access-surface);
+}
+
+.sa-access-permission-option input {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    margin: 2px 0 0;
+    accent-color: var(--sa-access-primary);
+}
+
+.sa-access-permission-option input:focus-visible {
+    outline: 2px solid var(--sa-access-primary);
+    outline-offset: 2px;
+}
+
+.sa-access-permission-copy {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.sa-access-permission-copy code {
+    color: var(--sa-access-ink);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.sa-access-permission-copy small {
+    color: var(--sa-access-muted);
+    font-size: 11px;
+}
+
+.sa-access-protected-notice {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid rgba(184, 121, 26, .3);
+    border-radius: var(--radius);
+    background: rgba(184, 121, 26, .08);
+    color: var(--status-warning);
+    font-size: 14px;
+}
+
+.sa-access-protected-notice strong {
+    font-weight: 800;
+}
+
+@media (max-width: 900px) {
+    .sa-access-permission-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sa-access-table {
+        min-width: 620px;
+    }
+
+    .sa-access-permission-table {
+        min-width: 940px;
+    }
+}
+
+@media (max-width: 600px) {
+    .sa-access-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sa-access-heading-action {
+        width: 100%;
+    }
+
+    .sa-access-panel {
+        padding: 12px;
+    }
+
+    .sa-access-panel-heading {
+        align-items: flex-start;
+        margin: -12px -12px 12px;
+        padding: 12px;
+    }
+
+    .sa-access-count {
+        padding: 5px 7px;
+        font-size: 11px;
+    }
+
+    .sa-access-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .sa-access-stat-card {
+        min-height: 78px;
+    }
+
+    .sa-access-module {
+        padding: 11px;
+    }
+
+    .sa-access-module-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sa-access-module-actions {
+        justify-content: flex-start;
+    }
+
+    .sa-access-permission-grid {
+        grid-template-columns: 1fr;
+    }
+}

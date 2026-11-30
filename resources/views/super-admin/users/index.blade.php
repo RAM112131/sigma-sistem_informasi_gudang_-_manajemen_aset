@@ -3,90 +3,157 @@
 @section('title', 'Manajemen Pengguna — SIGMA')
 
 @section('content')
-    <header class="page-header">
-        <div>
-            <h1 class="page-title">Manajemen Pengguna</h1>
-            <p class="page-subtitle">Kelola akun, status, dan role. Penugasan gudang dipertahankan untuk integrasi SIGMA2.
-            </p>
-        </div>
-        <a class="btn btn-primary" href="{{ route('admin.users.create') }}">Tambah Pengguna</a>
-    </header>
+    <div class="sa-users-page">
+        <header class="sa-users-heading">
+            <div>
+                <span class="sa-users-eyebrow">Administrasi Sistem</span>
+                <h1>Manajemen Pengguna</h1>
+                <p>Kelola akun, status, role, dan penugasan gudang dalam satu tempat.</p>
+            </div>
+            <a class="btn btn-primary sa-users-add" href="{{ route('admin.users.create') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                Tambah Pengguna
+            </a>
+        </header>
 
-    <form class="toolbar" method="GET" action="{{ route('admin.users.index') }}">
-        <label class="search-box">
-            <span class="sr-only">Cari pengguna</span>
-            <input class="search-input" type="search" name="search" value="{{ $filters['search'] ?? '' }}"
-                placeholder="Cari nama atau username">
-        </label>
-        <div class="filter-actions">
-            <select class="select-filter" name="role" aria-label="Filter role">
-                <option value="">Semua role</option>
-                @foreach ($roles as $role)
-                    <option value="{{ $role->name }}" @selected(($filters['role'] ?? '') === $role->name)>{{ $role->name }}</option>
-                @endforeach
-            </select>
-            <select class="select-filter" name="status" aria-label="Filter status">
-                <option value="">Semua status</option>
-                <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
-            </select>
-            <button class="btn btn-outline" type="submit">Filter</button>
-            <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Reset</a>
-        </div>
-    </form>
+        @error('user')
+            <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
+        @enderror
+        @error('roles')
+            <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
+        @enderror
 
-    @error('user')
-        <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
-    @enderror
-    @error('roles')
-        <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
-    @enderror
+        <section class="sa-users-panel" aria-labelledby="sa-users-panel-title">
+            <header class="sa-users-panel-heading">
+                <div>
+                    <span class="sa-users-eyebrow">Direktori Akun</span>
+                    <h2 id="sa-users-panel-title">Pengguna Sistem</h2>
+                    <p>Menampilkan {{ number_format($users->total()) }} akun yang sesuai dengan filter.</p>
+                </div>
+                <span class="sa-users-count">{{ number_format($users->total()) }} akun</span>
+            </header>
 
-    <section class="card">
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Pengguna</th>
-                        <th>Role</th>
-                        <th>Gudang</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($users as $user)
+            <form class="sa-users-toolbar" method="GET" action="{{ route('admin.users.index') }}">
+                <label class="sa-users-search">
+                    <span class="sr-only">Cari pengguna</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m16 16 4 4" />
+                    </svg>
+                    <input type="search" name="search" value="{{ $filters['search'] ?? '' }}"
+                        placeholder="Cari nama atau username">
+                </label>
+
+                <div class="sa-users-filters">
+                    <label class="sr-only" for="users-role-filter">Filter role</label>
+                    <select class="select-filter" id="users-role-filter" name="role">
+                        <option value="">Semua role</option>
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->name }}" @selected(($filters['role'] ?? '') === $role->name)>
+                                {{ $role->name }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <label class="sr-only" for="users-status-filter">Filter status akun</label>
+                    <select class="select-filter" id="users-status-filter" name="status">
+                        <option value="">Semua status</option>
+                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                        <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+                    </select>
+
+                    <button class="btn btn-primary" type="submit">Terapkan</button>
+                    <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Reset</a>
+                </div>
+            </form>
+
+            <div class="table-responsive sa-users-table-wrap">
+                <table class="data-table sa-users-table">
+                    <thead>
                         <tr>
-                            <td><strong>{{ $user->name }}</strong><small
-                                    class="block text-slate-500">{{ $user->username }}</small></td>
-                            <td>{{ $user->roles->pluck('name')->join(', ') ?: '—' }}</td>
-                            <td>{{ $user->gudang->pluck('nama')->join(', ') ?: '—' }}</td>
-                            <td>
-                                <span class="badge {{ $user->is_aktif ? 'badge-success' : 'badge-critical' }}">
-                                    {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                </span>
-                            </td>
-                            <td>
-                                <div class="flex flex-wrap gap-2">
-                                    <a class="btn btn-outline btn-sm"
-                                        href="{{ route('admin.users.edit', $user) }}">Ubah</a>
-                                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                        onsubmit="return confirm('Hapus akun {{ addslashes($user->username) }}?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
-                                    </form>
-                                </div>
-                            </td>
+                            <th>Pengguna</th>
+                            <th>Role</th>
+                            <th>Gudang</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-slate-500">Tidak ada pengguna yang cocok.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-4">{{ $users->links() }}</div>
-    </section>
+                    </thead>
+                    <tbody>
+                        @forelse ($users as $user)
+                            <tr>
+                                <td>
+                                    <div class="sa-users-identity">
+                                        <span class="sa-users-avatar" aria-hidden="true">
+                                            {{ strtoupper(substr($user->name, 0, 1)) }}
+                                        </span>
+                                        <span>
+                                            <strong>{{ $user->name }}</strong>
+                                            <small>{{ $user->username }}</small>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="sa-users-badges">
+                                        @forelse ($user->roles as $role)
+                                            <span class="sa-users-role">{{ $role->name }}</span>
+                                        @empty
+                                            <span class="sa-users-empty">Belum ada role</span>
+                                        @endforelse
+                                    </div>
+                                </td>
+                                <td>
+                                    @if ($user->gudang->isNotEmpty())
+                                        <div class="sa-users-warehouses">
+                                            @foreach ($user->gudang as $gudang)
+                                                <span>{{ $gudang->nama }}</span>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <span class="sa-users-empty">Belum ditugaskan</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="sa-users-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
+                                        <span aria-hidden="true"></span>
+                                        {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="sa-users-actions">
+                                        <a class="btn btn-outline btn-sm"
+                                            href="{{ route('admin.users.edit', $user) }}">Ubah</a>
+                                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
+                                            onsubmit="return confirm('Hapus akun {{ addslashes($user->username) }}?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5">
+                                    <div class="sa-users-empty-state">
+                                        <strong>Tidak ada pengguna yang cocok</strong>
+                                        <span>Coba ubah kata kunci atau filter pencarian.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($users->hasPages())
+                <div class="sa-users-pagination">{{ $users->links() }}</div>
+            @endif
+        </section>
+    </div>
+
+    @push('styles')
+        @vite('resources/css/pages/super-admin/users/index.css')
+    @endpush
 @endsection

@@ -3,91 +3,104 @@
 @section('title', 'Katalog Permission — SIGMA')
 
 @section('content')
-    <header class="page-header">
-        <div>
-            <h1 class="page-title">Katalog Permission</h1>
-            <p class="page-subtitle">Ditemukan dari middleware route dan menu SIGMA. Permission lama yang tidak terdeteksi
-                tetap disimpan.</p>
-        </div>
-        <form method="POST" action="{{ route('admin.permissions.sync') }}">
-            @csrf
-            <button type="submit" class="btn btn-primary">Sinkronkan Permission</button>
-        </form>
-    </header>
-
-    @error('permission')
-        <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
-    @enderror
-
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Statistik permission">
-        @foreach ([['Terdeteksi', $stats['detected']], ['Sudah tersimpan', $stats['saved']], ['Belum disinkronkan', $stats['pending']]] as [$label, $value])
-            <article class="card !mb-0">
-                <p class="text-sm font-semibold text-slate-500">{{ $label }}</p>
-                <p class="mt-2 text-2xl font-bold text-slate-900">{{ number_format($value) }}</p>
-            </article>
-        @endforeach
-    </section>
-
-    @foreach ($groups as $group)
-        <section class="card mt-6">
-            <div class="card-header">
-                <div>
-                    <h2 class="card-title">{{ $group['label'] }}</h2>
-                    @if ($group['navigation_group'])
-                        <p class="mt-1 text-sm text-slate-500">{{ $group['navigation_group'] }}</p>
-                    @endif
-                </div>
+    <div class="sa-access-page">
+        <header class="sa-access-heading">
+            <div>
+                <span class="sa-access-eyebrow">Administrasi Sistem</span>
+                <h1>Katalog Permission</h1>
+                <p>Kelola hak akses yang terdeteksi dari middleware route dan menu SIGMA.</p>
             </div>
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Permission</th>
-                            <th>Aksi</th>
-                            <th>Sumber</th>
-                            <th>Role lain menggunakan</th>
-                            <th>User langsung</th>
-                            <th>Tindakan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($group['permissions'] as $permission)
-                            <tr>
-                                <td><code>{{ $permission['name'] }}</code></td>
-                                <td>{{ $permission['action_label'] }}</td>
-                                <td>
-                                    @if ($permission['discovered'])
-                                        <span class="badge badge-brand">Menu / route</span>
-                                    @else
-                                        <span class="badge badge-neutral">Tersimpan lama</span>
-                                    @endif
-                                    @if (!$permission['exists'])
-                                        <span class="badge badge-warning">Belum disinkronkan</span>
-                                    @endif
-                                </td>
-                                <td>{{ number_format($permission['roles_count']) }}</td>
-                                <td>{{ number_format($permission['users_count']) }}</td>
-                                <td>
-                                    @if (
-                                        $permission['exists'] &&
-                                            !$permission['discovered'] &&
-                                            $permission['roles_count'] === 0 &&
-                                            $permission['users_count'] === 0)
-                                        <form method="POST"
-                                            action="{{ route('admin.permissions.destroy', ['permission' => $permission['id']]) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-outline" type="submit">Hapus usang</button>
-                                        </form>
-                                    @else
-                                        <span class="text-sm text-slate-500">Masih digunakan</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <form method="POST" action="{{ route('admin.permissions.sync') }}">
+                @csrf
+                <button type="submit" class="btn btn-primary sa-access-heading-action">Sinkronkan Permission</button>
+            </form>
+        </header>
+
+        @error('permission')
+            <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
+        @enderror
+
+        <section class="sa-access-stats-grid" aria-label="Statistik permission">
+            @foreach ([['Terdeteksi', $stats['detected'], 'primary'], ['Sudah tersimpan', $stats['saved'], 'success'], ['Belum disinkronkan', $stats['pending'], 'warning']] as [$label, $value, $tone])
+                <article class="sa-access-stat-card sa-access-stat-{{ $tone }}">
+                    <span class="sa-access-stat-label">{{ $label }}</span>
+                    <strong class="sa-access-stat-value">{{ number_format($value) }}</strong>
+                </article>
+            @endforeach
         </section>
-    @endforeach
+
+        <div class="sa-access-groups">
+            @foreach ($groups as $group)
+                <section class="sa-access-panel" aria-label="Permission {{ $group['label'] }}">
+                    <header class="sa-access-panel-heading">
+                        <div>
+                            <span class="sa-access-eyebrow">Modul Sistem</span>
+                            <h2>{{ $group['label'] }}</h2>
+                            @if ($group['navigation_group'])
+                                <p>{{ $group['navigation_group'] }}</p>
+                            @endif
+                        </div>
+                        <span class="sa-access-count">{{ number_format(count($group['permissions'])) }} permission</span>
+                    </header>
+
+                    <div class="table-responsive sa-access-table-wrap">
+                        <table class="data-table sa-access-table sa-access-permission-table">
+                            <thead>
+                                <tr>
+                                    <th>Permission</th>
+                                    <th>Aksi</th>
+                                    <th>Sumber</th>
+                                    <th>Role lain menggunakan</th>
+                                    <th>User langsung</th>
+                                    <th>Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($group['permissions'] as $permission)
+                                    <tr>
+                                        <td><code class="sa-access-code">{{ $permission['name'] }}</code></td>
+                                        <td>{{ $permission['action_label'] }}</td>
+                                        <td>
+                                            @if ($permission['discovered'])
+                                                <span class="badge badge-brand">Menu / route</span>
+                                            @else
+                                                <span class="badge badge-neutral">Tersimpan lama</span>
+                                            @endif
+                                            @if (!$permission['exists'])
+                                                <span class="badge badge-warning">Belum disinkronkan</span>
+                                            @endif
+                                        </td>
+                                        <td>{{ number_format($permission['roles_count']) }}</td>
+                                        <td>{{ number_format($permission['users_count']) }}</td>
+                                        <td>
+                                            @if (
+                                                $permission['exists'] &&
+                                                    !$permission['discovered'] &&
+                                                    $permission['roles_count'] === 0 &&
+                                                    $permission['users_count'] === 0)
+                                                <form method="POST"
+                                                    action="{{ route('admin.permissions.destroy', ['permission' => $permission['id']]) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="btn btn-outline btn-sm" type="submit">
+                                                        Hapus usang
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="sa-access-muted">Masih digunakan</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endforeach
+        </div>
+    </div>
+
+    @push('styles')
+        @vite('resources/css/pages/super-admin/access.css')
+    @endpush
 @endsection
