@@ -134,6 +134,10 @@
             $u?->can('stokunitbisnis.view') ||
             $u?->can('barang.read') ||
             $u?->can('barang.view');
+        $canPurchaseOrder = $isSuperAdmin || $u?->can('purchase_order.read') || $u?->can('purchase_order.create');
+        $canMonitoring = $isSuperAdmin || $u?->can('monitoring.read');
+        $canSupplier = $isSuperAdmin || $u?->can('supplier.read') || $u?->can('supplier.create') || $u?->can('supplier.manage');
+        $canKwh = $isSuperAdmin || $u?->can('kwh.read') || $u?->can('kwh.create');
     @endphp
 
     {{-- Sidebar Nav Scroll Area --}}
@@ -288,224 +292,69 @@
             </div>
         @endif
 
-        @if ($isAdminGU && ($isRecordingGU || $isSuperAdmin))
+        @if ($isAdminGU || $isSuperAdmin)
             <div class="nav-group">
-                <div class="nav-group-title">Permintaan &amp; Penerimaan</div>
-
-                <a href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.permintaan.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
-                        <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
-                    </svg>
-                    <span>Permintaan Barang ke Store</span>
-                </a>
-
-            </div>
-        @endif
-
-        @if ($isAdminGU && !$isRecordingGU && !$isSuperAdmin)
-            <div class="nav-group">
-                <div class="nav-group-title">Persediaan</div>
-
-                <a href="{{ route('unit-bisnis.stok.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.*stok.*') || request()->routeIs('unit-bisnis.stok.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-                        <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
-                    </svg>
-                    <span>Stok Barang</span>
-                </a>
-
-                <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.stok-opname.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" />
-                        <path d="M8 2h6v4H8zM7 11h6M7 15h4" />
-                        <circle cx="18" cy="14" r="3" />
-                        <path d="m20.2 16.2 2 2" />
-                    </svg>
-                    <span>Stok Opname Bulanan</span>
-                </a>
+                <div class="nav-group-title">Purchase Order</div>
+                @if ($canPurchaseOrder)
+                    <a href="{{ route('unit-bisnis.admin-gu.po.supplier.create') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.po.supplier.*') ? 'active' : '' }}"><span>Buat PO Supplier</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.po.store.create') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.po.store.*') ? 'active' : '' }}"><span>Buat PO ke Store</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.po.index') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.po.index') || request()->routeIs('unit-bisnis.admin-gu.po.show') ? 'active' : '' }}"><span>Daftar PO</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'menunggu_approval']) }}" class="nav-item"><span>PO Menunggu Approval</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'disetujui']) }}" class="nav-item"><span>PO Disetujui</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'ditolak']) }}" class="nav-item"><span>PO Ditolak</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'semua']) }}" class="nav-item"><span>Riwayat PO</span></a>
+                @endif
             </div>
 
             <div class="nav-group">
-                <div class="nav-group-title">Permintaan &amp; Verifikasi</div>
+                <div class="nav-group-title">Monitoring Gudang</div>
+                @if ($canMonitoring)
+                    <a href="{{ route('unit-bisnis.admin-gu.monitoring.penerimaan') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.monitoring.penerimaan') ? 'active' : '' }}"><span>Monitoring Penerimaan Recording</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.monitoring.pengeluaran') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.monitoring.pengeluaran') ? 'active' : '' }}"><span>Monitoring Pengeluaran Recording</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.monitoring.pengiriman') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.monitoring.pengiriman') ? 'active' : '' }}"><span>Monitoring Pengiriman Store</span></a>
+                    <a href="{{ route('unit-bisnis.stok.index') }}" class="nav-item {{ request()->routeIs('unit-bisnis.stok.*') ? 'active' : '' }}"><span>Monitoring Stok GU</span></a>
+                    <a href="{{ route('unit-bisnis.admin-gu.monitoring.stok-minimum') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.monitoring.stok-minimum') ? 'active' : '' }}"><span>Monitoring Stok Minimum</span></a>
+                @endif
+            </div>
 
-                <a href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.permintaan.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="M4 7h12a3 3 0 0 1 3 3v1" />
-                        <path d="m16 8 3 3 3-3" />
-                        <path d="M20 17H8a3 3 0 0 1-3-3v-1" />
-                        <path d="m8 16-3-3-3 3" />
-                    </svg>
-                    <span>Permintaan Barang ke Store</span>
-                </a>
+            <div class="nav-group">
+                <div class="nav-group-title">Master Data</div>
+                @if ($canBarangRead)<a href="{{ route('master.barang.index') }}" class="nav-item {{ request()->routeIs('master.barang.*') ? 'active' : '' }}"><span>Master Barang</span></a>@endif
+                @if ($canKategoriRead)<a href="{{ route('master.barang.index', ['tab' => 'kategori']) }}" class="nav-item"><span>Kategori Barang</span></a>@endif
+                @if ($canSatuanRead)<a href="{{ route('master.barang.index', ['tab' => 'satuan']) }}" class="nav-item"><span>Satuan Barang</span></a>@endif
+                @if ($canSupplier)<a href="{{ route('master.supplier.index') }}" class="nav-item {{ request()->routeIs('master.supplier.*') ? 'active' : '' }}"><span>Master Supplier</span></a>@endif
+                @if ($canAreaRead)<a href="{{ route('master.barang.index', ['tab' => 'area']) }}" class="nav-item"><span>Master Pemakai / Penerima</span></a>@endif
+            </div>
 
-                <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="M4 4h16v16H4z" />
-                        <path d="M8 12h3l2 2 4-5" />
-                    </svg>
-                    <span>Rekonsiliasi Penerimaan</span>
-                </a>
+            <div class="nav-group">
+                <div class="nav-group-title">Rekapitulasi</div>
+                @if ($canLaporanRead)<a href="{{ route('unit-bisnis.admin-gu.laporan.index', ['tab' => 'mutasi']) }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.laporan.*') ? 'active' : '' }}"><span>Rekap Pengeluaran &amp; Pembelian</span></a><a href="{{ route('unit-bisnis.admin-gu.laporan.index', ['tab' => 'matriks']) }}" class="nav-item"><span>Rekap Pengeluaran per Divisi</span></a><a href="{{ route('unit-bisnis.admin-gu.laporan.index', ['tab' => 'selisih']) }}" class="nav-item"><span>Rekap Selisih Stok</span></a>@endif
+            </div>
 
-                <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="M4 7h16M4 17h16" />
-                        <path d="m8 4-3 3 3 3m8 4 3 3-3 3" />
-                    </svg>
-                    <span>Verifikasi Pengeluaran &amp; Pengembalian</span>
-                </a>
+            <div class="nav-group">
+                <div class="nav-group-title">Inventory</div>
+                <a href="{{ route('unit-bisnis.stok.index') }}" class="nav-item"><span>Stok Gudang Umum</span></a>
+                <a href="{{ route('unit-bisnis.stok.index', ['tab' => 'kartu_stok']) }}" class="nav-item"><span>Kartu Stok</span></a>
+                <a href="{{ route('unit-bisnis.admin-gu.monitoring.penerimaan') }}" class="nav-item"><span>Riwayat Barang Masuk</span></a>
+                <a href="{{ route('unit-bisnis.admin-gu.monitoring.pengeluaran') }}" class="nav-item"><span>Riwayat Barang Keluar</span></a>
+                <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.stok-opname.*') ? 'active' : '' }}"><span>Stock Opname</span></a>
+                <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}" class="nav-item"><span>Penyesuaian Stok</span></a>
+            </div>
+
+            <div class="nav-group">
+                <div class="nav-group-title">Utilitas</div>
+                @if ($canKwh)<a href="{{ route('unit-bisnis.admin-gu.kwh.index') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.kwh.index') ? 'active' : '' }}"><span>Pencatatan KWH</span></a><a href="{{ route('unit-bisnis.admin-gu.kwh.laporan') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.kwh.laporan') ? 'active' : '' }}"><span>Laporan KWH</span></a>@endif
             </div>
 
             <div class="nav-group">
                 <div class="nav-group-title">Laporan</div>
-
-                <a href="{{ route('unit-bisnis.admin-gu.laporan.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.laporan.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                        aria-hidden="true">
-                        <path d="M4 19V5M4 19h16" />
-                        <path d="M8 16v-4m4 4V8m4 8v-7" />
-                    </svg>
-                    <span>Rekapitulasi Laporan Matriks</span>
-                </a>
+                @if ($canLaporanRead)<a href="{{ route('unit-bisnis.admin-gu.laporan.index') }}" class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.laporan.*') ? 'active' : '' }}"><span>Laporan Harian</span></a><a href="{{ route('unit-bisnis.admin-gu.laporan.index', ['period' => now()->format('Y-m')]) }}" class="nav-item"><span>Laporan Mingguan</span></a><a href="{{ route('unit-bisnis.admin-gu.laporan.index') }}" class="nav-item"><span>Laporan Bulanan</span></a><a href="{{ route('unit-bisnis.admin-gu.laporan.export-excel') }}" class="nav-item"><span>Export Excel</span></a><a href="{{ route('unit-bisnis.admin-gu.laporan.export-pdf') }}" class="nav-item"><span>Cetak Laporan</span></a>@endif
             </div>
-        @endif
 
-        {{-- Group 5: Operasional Unit Bisnis (Admin GU & Recording GU) --}}
-        @if (
-            ($isAdminGU && ($isRecordingGU || $isSuperAdmin)) ||
-                $isSuperAdmin ||
-                (!$isStoreGudang &&
-                    !$isAdminGU &&
-                    ($canPermintaan ||
-                        $canPemindahan ||
-                        $canOpnameInput ||
-                        $canOpnameFinal ||
-                        $canPenerimaan ||
-                        $canPengeluaran ||
-                        $canLabel ||
-                        $canRetur)))
             <div class="nav-group">
-                <div class="nav-group-title">
-                    @if ($isAdminGU)
-                        Operasional Admin GU
-                    @elseif($isRecordingGU)
-                        Operasional Recording GU
-                    @else
-                        Operasional Unit Bisnis
-                    @endif
-                </div>
-
-                {{-- 1. Stok Barang (Tersedia untuk Admin GU, Recording GU, dan Super Admin) --}}
-                <a href="{{ route('unit-bisnis.stok.index') }}"
-                    class="nav-item {{ request()->routeIs('unit-bisnis.*stok.*') || request()->routeIs('unit-bisnis.stok.*') ? 'active' : '' }}">
-                    <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-                        <ellipse cx="12" cy="5" rx="9" ry="3" />
-                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-                    </svg>
-                    <span>Stok Barang</span>
-                </a>
-
-                {{-- Permintaan tersedia di grup manajerial Admin GU atau grup operasional lainnya. --}}
-                @if (($canPermintaan || $isAdminGU || $isSuperAdmin) && !$isAdminGU)
-                    <a href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}"
-                        class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.permintaan.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <path d="M14 2v6h6M8 13h8M8 17h8" />
-                        </svg>
-                        <span>Permintaan Barang ke Store</span>
-                    </a>
-                @endif
-
-                {{-- Penerimaan fisik hanya tersedia untuk Recording GU (dan Super Admin). --}}
-                @if ($isRecordingGU || $isSuperAdmin)
-                    <a href="{{ route('unit-bisnis.recording-gu.penerimaan.index') }}"
-                        class="nav-item {{ request()->routeIs('unit-bisnis.recording-gu.penerimaan.*') || request()->routeIs('unit-bisnis.penerimaan.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-                            <rect x="1" y="3" width="15" height="13" rx="1" />
-                            <path d="M16 8h4l3 4v5h-7V8z" />
-                            <circle cx="5.5" cy="18.5" r="2.5" />
-                            <circle cx="18.5" cy="18.5" r="2.5" />
-                        </svg>
-                        <span>Penerimaan Fisik Barang</span>
-                    </a>
-                @endif
-
-                {{-- Physical transaction entry is handled by Recording GU. --}}
-                @if ($isRecordingGU || $isSuperAdmin)
-                    <a href="{{ route('unit-bisnis.recording-gu.pengeluaran.index') }}"
-                        class="nav-item {{ request()->routeIs('unit-bisnis.recording-gu.pengeluaran.*') || request()->routeIs('unit-bisnis.pengeluaran.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-                            <rect x="1" y="3" width="15" height="13" rx="1" />
-                            <path d="M16 8h4l3 4v5h-7V8z" />
-                            <circle cx="5.5" cy="18.5" r="2.5" />
-                            <circle cx="18.5" cy="18.5" r="2.5" />
-                            <path d="M7 9l3-3-3-3" />
-                        </svg>
-                        <span>Pengeluaran &amp; Pengembalian (BPB)</span>
-                    </a>
-                @endif
-
-                {{-- Menu Manajerial, Biaya & Kontrol (Khusus Admin Gudang Umum & Super Admin) --}}
-                @if ($isAdminGU || $isSuperAdmin)
-                    <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index') }}"
-                        class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                            aria-hidden="true">
-                            <path d="M4 7h16M4 17h16" />
-                            <path d="m8 4-3 3 3 3m8 4 3 3-3 3" />
-                        </svg>
-                        <span>Verifikasi Pengeluaran & Penerimaan</span>
-                    </a>
-                    <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
-                        class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.stok-opname.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                            aria-hidden="true">
-                            <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3" />
-                            <path d="M8 2h6v4H8zM7 11h6M7 15h4" />
-                            <circle cx="18" cy="14" r="3" />
-                            <path d="m20.2 16.2 2 2" />
-                        </svg>
-                        <span>Stok Opname Bulanan</span>
-                    </a>
-                    <a href="{{ route('unit-bisnis.admin-gu.laporan.index') }}"
-                        class="nav-item {{ request()->routeIs('unit-bisnis.admin-gu.laporan.*') ? 'active' : '' }}">
-                        <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                            aria-hidden="true">
-                            <path d="M4 19V5M4 19h16" />
-                            <path d="M8 16v-4m4 4V8m4 8v-7" />
-                        </svg>
-                        <span>Rekapitulasi Laporan Matriks</span>
-                    </a>
-                @endif
+                <div class="nav-group-title">Verifikasi</div>
+                <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index') }}" class="nav-item"><span>Rekonsiliasi Penerimaan</span></a>
+                <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index') }}" class="nav-item"><span>Rekonsiliasi Pengeluaran</span></a>
             </div>
         @endif
 

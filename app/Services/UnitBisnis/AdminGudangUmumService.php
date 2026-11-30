@@ -14,6 +14,7 @@ use App\Models\PengeluaranUnitDetail;
 use App\Models\PengembalianUnit;
 use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
+use App\Models\PurchaseOrder;
 use App\Models\TransferBarang;
 use App\Models\User;
 use App\Services\Store\PengeluaranStoreService;
@@ -46,6 +47,9 @@ final class AdminGudangUmumService
      *         received_today_count: int,
      *         estimated_inventory_value: ?float,
      *         unpriced_sku_count: int
+     *         po_pending_count: int,
+     *         po_approved_count: int,
+     *         po_rejected_count: int
      *     },
      *     verificationQueue: array<int, array{document: string, type: string, source: string, task: string}>,
      *     lowStockItems: array<int, array{kode: string, nama: string, stok_aktual: float, minimum_stok: int, satuan: ?string}>,
@@ -81,6 +85,9 @@ final class AdminGudangUmumService
                     'received_today_count' => 0,
                     'estimated_inventory_value' => null,
                     'unpriced_sku_count' => 0,
+                    'po_pending_count' => 0,
+                    'po_approved_count' => 0,
+                    'po_rejected_count' => 0,
                 ],
                 'verificationQueue' => [],
                 'lowStockItems' => [],
@@ -168,6 +175,7 @@ final class AdminGudangUmumService
                         ? round($estimatedInventoryValue, 2)
                         : null,
                     'unpriced_sku_count' => $unpricedSkuCount,
+                    ...$this->purchaseOrderSummary($gudang),
                 ],
                 'verificationQueue' => $this->getVerificationQueue($gudang),
                 'lowStockItems' => $lowStockItems,
@@ -180,6 +188,34 @@ final class AdminGudangUmumService
                 'verificationHistory' => $this->getDashboardVerificationHistory($gudang),
             ];
         });
+    }
+
+    /**
+     * @return array{po_pending_count: int, po_approved_count: int, po_rejected_count: int}
+     */
+    private function purchaseOrderSummary(Gudang $gudang): array
+    {
+        $poByStatus = PurchaseOrder::query()
+            ->where('gudang_id', $gudang->getKey())
+            ->selectRaw('status, COUNT(*) as aggregate_count')
+            ->groupBy('status')
+            ->pluck('aggregate_count', 'status');
+
+        $requestByStatus = PermintaanBarang::query()
+            ->where('gudang_peminta_id', $gudang->getKey())
+            ->selectRaw('status, COUNT(*) as aggregate_count')
+            ->groupBy('status')
+            ->pluck('aggregate_count', 'status');
+
+        return [
+            'po_pending_count' => (int) ($poByStatus['menunggu_approval'] ?? 0)
+                + (int) ($requestByStatus['baru'] ?? 0),
+            'po_approved_count' => (int) ($poByStatus['disetujui'] ?? 0)
+                + collect(['diproses', 'dikirim', 'selesai'])
+                    ->sum(fn (string $status): int => (int) ($requestByStatus[$status] ?? 0)),
+            'po_rejected_count' => (int) ($poByStatus['ditolak'] ?? 0)
+                + (int) ($requestByStatus['ditolak'] ?? 0),
+        ];
     }
 
     /**
