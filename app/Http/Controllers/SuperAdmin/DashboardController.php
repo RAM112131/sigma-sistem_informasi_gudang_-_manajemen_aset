@@ -16,8 +16,6 @@ final class DashboardController extends Controller
 
     public function __invoke(): View
     {
-        return view('super-admin.dashboard', [
-            'summary' => $this->dashboardService->summary(),
-        ]);
+        return view('super-admin.dashboard', $this->dashboardService->dashboard());
     }
 }

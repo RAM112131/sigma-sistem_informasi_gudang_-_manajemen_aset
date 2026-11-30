@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Models\AuditLog;
 use App\Models\Gudang;
 use App\Models\User;
 use App\Services\SuperAdmin\PermissionService;
@@ -78,6 +79,43 @@ final class SuperAdminAccessTest extends TestCase
 
         $this->delete(route('admin.permissions.destroy', $permission))
             ->assertForbidden();
+    }
+
+    public function test_super_admin_dashboard_shows_recent_access_and_warehouse_overview(): void
+    {
+        $superAdmin = $this->createSuperAdmin('admin-dashboard-overview');
+        $storeRole = Role::findOrCreate('Admin Gudang Store', 'web');
+        $operator = User::factory()->create([
+            'name' => 'Store Dashboard Operator',
+            'username' => 'store-dashboard-operator',
+        ]);
+        $operator->assignRole($storeRole);
+        $warehouse = Gudang::query()->create([
+            'kode' => 'DASHBOARD-STORE',
+            'nama' => 'Gudang Dashboard Store',
+            'jenis' => 'gudang_store',
+            'is_aktif' => true,
+        ]);
+        AuditLog::query()->create([
+            'causer_type' => User::class,
+            'causer_id' => $superAdmin->id,
+            'action' => 'CREATE_USER',
+            'subject_type' => User::class,
+            'subject_id' => $operator->id,
+            'description' => 'Membuat akun pemantau dashboard',
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Aktivitas 7 Hari Terakhir')
+            ->assertSee('Distribusi Role')
+            ->assertSee('Aktivitas Terbaru')
+            ->assertSee('Gudang Terdaftar')
+            ->assertSee('Membuat akun pemantau dashboard')
+            ->assertSee('Store Dashboard Operator')
+            ->assertSee('Admin Gudang Store')
+            ->assertSee($warehouse->nama);
     }
 
     public function test_super_admin_can_open_warehouse_admin_page_without_permission_sync(): void
