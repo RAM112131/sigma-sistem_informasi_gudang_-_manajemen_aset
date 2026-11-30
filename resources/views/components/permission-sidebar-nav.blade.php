@@ -11,7 +11,7 @@
 @foreach ($menusByGroup as $group => $menus)
     <div class="nav-group">
         <div class="nav-group-title">{{ $groupLabels[$group] ?? 'Menu' }}</div>
-    @foreach ($menus->reject(fn (array $menu): bool => str_ends_with($menu['key'], '.dashboard')) as $menu)
+    @foreach ($menus as $menu)
             @php
                 $icon = match ($menu['key']) {
                     'admin.dashboard',
