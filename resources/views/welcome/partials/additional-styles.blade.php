@@ -14,6 +14,8 @@
   .menu-toggle.is-active span:nth-child(2) { opacity: 0; }
   .menu-toggle.is-active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
   .menu-toggle:focus-visible, .nav-login:focus-visible, .button:focus-visible, a:focus-visible { outline: 3px solid rgba(255,148,31,.65); outline-offset: 3px; }
+  .nav-logout-form { display: contents; }
+  .nav-logout-button { border: 0; font: inherit; cursor: pointer; }
 
   @media (max-width: 1100px) {
     .hero-inner { width: min(920px, calc(100% - 64px)); }

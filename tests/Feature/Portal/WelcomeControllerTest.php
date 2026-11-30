@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class WelcomeControllerTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_landing_page_displays_the_active_module_count(): void
     {
         $response = $this->get(route('welcome'));
@@ -35,15 +30,5 @@ final class WelcomeControllerTest extends TestCase
             ->assertSee('data-src="'.asset('images/image3.avif').'"', false)
             ->assertDontSee(' src="'.asset('images/image1.avif').'"', false)
             ->assertDontSee(' src="'.asset('images/image3.avif').'"', false);
-    }
-
-    public function test_authenticated_user_is_redirected_to_their_role_dashboard(): void
-    {
-        $user = User::factory()->create();
-        $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
-
-        $this->actingAs($user)
-            ->get(route('welcome'))
-            ->assertRedirect(route('admin.dashboard'));
     }
 }
