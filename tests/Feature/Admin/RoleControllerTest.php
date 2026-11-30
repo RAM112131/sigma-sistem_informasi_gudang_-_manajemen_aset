@@ -342,6 +342,81 @@ final class RoleControllerTest extends TestCase
         $this->assertFalse($storeRole->hasPermissionTo('barang.read'));
     }
 
+    public function test_existing_unit_business_roles_are_separated_by_the_permission_migration(): void
+    {
+        $adminGURole = Role::findOrCreate('Admin Gudang Umum', 'web');
+        $recordingRole = Role::findOrCreate('Recording Gudang Umum', 'web');
+        $permissions = [
+            'unit.admin.dashboard',
+            'unit.recording.dashboard',
+            'penerimaan.read',
+            'penerimaan.create',
+            'penerimaan.update',
+            'pengeluaran.read',
+            'pengeluaran.create',
+            'pengeluaran.update',
+            'stok_opname.read',
+            'laporan.read',
+            'pemindahan.read',
+        ];
+
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission, 'web');
+        }
+
+        $adminGURole->syncPermissions([
+            'unit.admin.dashboard',
+            'penerimaan.read',
+            'penerimaan.create',
+            'penerimaan.update',
+            'pengeluaran.read',
+            'pengeluaran.create',
+            'pengeluaran.update',
+            'stok_opname.read',
+            'laporan.read',
+            'pemindahan.read',
+        ]);
+        $recordingRole->syncPermissions([
+            'unit.recording.dashboard',
+            'penerimaan.read',
+            'penerimaan.create',
+            'penerimaan.update',
+            'pengeluaran.read',
+            'pengeluaran.create',
+            'pengeluaran.update',
+            'stok_opname.read',
+            'laporan.read',
+            'pemindahan.read',
+        ]);
+
+        $migration = require database_path('migrations/2026_11_30_000001_align_unit_business_role_permissions.php');
+        $migration->up();
+
+        $adminGU = User::factory()->create();
+        $adminGU->assignRole($adminGURole);
+        $adminGUMenuKeys = array_column(app(MenuRegistry::class)->visibleFor($adminGU), 'key');
+
+        $recordingUser = User::factory()->create();
+        $recordingUser->assignRole($recordingRole);
+        $recordingMenuKeys = array_column(app(MenuRegistry::class)->visibleFor($recordingUser), 'key');
+
+        $this->assertContains('unit.opname', $adminGUMenuKeys);
+        $this->assertContains('unit.laporan', $adminGUMenuKeys);
+        $this->assertNotContains('unit.penerimaan', $adminGUMenuKeys);
+        $this->assertNotContains('unit.pengeluaran', $adminGUMenuKeys);
+        $this->assertContains('unit.penerimaan', $recordingMenuKeys);
+        $this->assertContains('unit.pengeluaran', $recordingMenuKeys);
+        $this->assertNotContains('unit.opname', $recordingMenuKeys);
+        $this->assertNotContains('unit.laporan', $recordingMenuKeys);
+        $this->assertNotContains('unit.reconcile.receipt', $recordingMenuKeys);
+        $this->assertNotContains('unit.reconcile.issue', $recordingMenuKeys);
+
+        $migration->down();
+
+        $this->assertTrue($adminGURole->fresh()->hasPermissionTo('penerimaan.create'));
+        $this->assertTrue($recordingRole->fresh()->hasPermissionTo('stok_opname.read'));
+    }
+
     public function test_role_deletion_audits_changes_and_refuses_roles_in_use(): void
     {
         $admin = $this->createSuperAdmin();
