@@ -106,6 +106,7 @@ final class LoginController extends Controller
         $user = Auth::user();
 
         Auth::guard('web')->logout();
+        $request->session()->forget('user_logged_in_id');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

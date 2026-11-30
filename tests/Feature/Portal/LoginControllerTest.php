@@ -65,6 +65,10 @@ final class LoginControllerTest extends TestCase
             'causer_type' => User::class,
             'action' => 'logout',
         ]);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Masuk ke Sistem');
     }
 
     public function test_login_page_is_available_again_after_logout(): void

@@ -19,17 +19,19 @@ class CheckAccountStatus
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $userId = $request->session()->get('user_logged_in_id');
+        /*
+         * The authenticated session managed by Laravel is the source of truth.
+         * Do not rely only on the custom user_logged_in_id marker: an old
+         * session, a remember-me cookie, or another authentication entry point
+         * can authenticate a user without that marker being present.
+         */
+        $authenticatedUser = $request->user();
 
-        if ($userId === null) {
+        if (! $authenticatedUser instanceof User) {
             return $next($request);
         }
 
-        // Reuse the already-authenticated user to avoid a duplicate DB query on every request.
-        $user = $request->user();
-        if (! $user instanceof User || (int) $user->getAuthIdentifier() !== (int) $userId) {
-            $user = User::withTrashed()->find($userId);
-        }
+        $user = User::withTrashed()->find($authenticatedUser->getAuthIdentifier());
 
         $errorMessage = match (true) {
             $user === null => 'Sesi dihentikan: Akun Anda telah dihapus secara permanen.',

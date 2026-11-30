@@ -56,7 +56,7 @@
           Halaman Utama Publik
         </a> --}}
 
-                <form method="POST" action="{{ route('logout') }}" data-turbo="false">
+                <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="user-dropdown-item danger">
                         <svg style="width: 16px; height: 16px;" width="16" height="16" viewBox="0 0 24 24"

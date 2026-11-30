@@ -6,8 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="turbo-prefetch" content="false">
-    {{-- Never restore an authenticated page after logout through Turbo cache. --}}
-    <meta name="turbo-cache-control" content="no-cache">
+    <meta name="turbo-cache-control" content="cache">
     <title>@yield('title', 'Dashboard — ' . config('app.name', 'SIGMA'))</title>
 
     {{-- Favicon --}}
