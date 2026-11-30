@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -16,6 +18,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Warehouse definitions and role permissions must exist before users receive assignments.
         $this->call([
             GudangSeeder::class,
             RolePermissionSeeder::class,

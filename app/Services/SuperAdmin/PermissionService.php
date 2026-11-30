@@ -61,12 +61,15 @@ final readonly class PermissionService
                 ->where('guard_name', 'web')
                 ->orderBy('name')
                 ->get();
+            $adminPermissions = $permissions
+                ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
+                ->values();
 
             $superAdminRoleChanges = [];
             foreach ($superAdminRoles as $role) {
                 $before = $role->permissions->pluck('name')->sort()->values()->all();
-                $role->syncPermissions($permissions);
-                $after = $permissions->pluck('name')->sort()->values()->all();
+                $role->syncPermissions($adminPermissions);
+                $after = $adminPermissions->pluck('name')->sort()->values()->all();
 
                 if ($role->is($superAdminRole) && $before !== $after) {
                     $superAdminRoleChanges = ['before' => $before, 'after' => $after];
@@ -91,7 +94,7 @@ final readonly class PermissionService
             return [
                 'created' => $created,
                 'total' => count($this->discoveredPermissionNames()),
-                'assigned_to_super_admin' => $permissions->count(),
+                'assigned_to_super_admin' => $adminPermissions->count(),
             ];
         });
     }

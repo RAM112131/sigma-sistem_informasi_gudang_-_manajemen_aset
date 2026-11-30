@@ -16,6 +16,14 @@ use Spatie\Permission\PermissionRegistrar;
 
 final readonly class UserService
 {
+    private const SUPER_ADMIN_ROLE_NAMES = ['Super Admin', 'super_admin'];
+
+    private const WAREHOUSE_TYPES_BY_ROLE = [
+        'Admin Gudang Store' => ['holding', 'global_master', 'gudang_store'],
+        'Admin Gudang Umum' => ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'],
+        'Recording Gudang Umum' => ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'],
+    ];
+
     public function __construct(
         private ActivityLogService $activityLogService,
         private PermissionRegistrar $permissionRegistrar,
@@ -83,6 +91,7 @@ final readonly class UserService
         ?string $userAgent,
     ): User {
         return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): User {
+            $this->validateWarehouseAssignments($attributes['roles'], $attributes['gudang_ids'] ?? []);
             $this->lockSuperAdminRole();
             $user = User::query()->create([
                 'name' => trim($attributes['name']),
@@ -133,6 +142,8 @@ final readonly class UserService
                     'roles' => 'Sistem harus memiliki minimal satu Super Admin aktif.',
                 ]);
             }
+
+            $this->validateWarehouseAssignments($attributes['roles'], $attributes['gudang_ids'] ?? []);
 
             $user->name = trim($attributes['name']);
             $user->username = trim($attributes['username']);
@@ -212,6 +223,88 @@ final readonly class UserService
             'roles' => $user->roles->pluck('name')->all(),
             'gudangs' => $user->gudang->pluck('nama')->all(),
         ];
+    }
+
+    /**
+     * @param  list<string>  $roles
+     * @param  list<int|string>  $gudangIds
+     */
+    private function validateWarehouseAssignments(array $roles, array $gudangIds): void
+    {
+        $gudangIds = array_values(array_unique(array_map('intval', $gudangIds)));
+        $isSuperAdmin = array_intersect($roles, self::SUPER_ADMIN_ROLE_NAMES) !== [];
+
+        if ($isSuperAdmin && count($roles) > 1) {
+            throw ValidationException::withMessages([
+                'roles' => 'Role Super Admin tidak dapat digabung dengan role operasional.',
+            ]);
+        }
+
+        if ($isSuperAdmin && $gudangIds !== []) {
+            throw ValidationException::withMessages([
+                'gudang_ids' => 'Akun Super Admin tidak diberi penugasan gudang operasional.',
+            ]);
+        }
+
+        $requiredTypesByRole = [];
+        foreach ($roles as $role) {
+            if (isset(self::WAREHOUSE_TYPES_BY_ROLE[$role])) {
+                $requiredTypesByRole[$role] = self::WAREHOUSE_TYPES_BY_ROLE[$role];
+            }
+        }
+
+        if ($gudangIds === []) {
+            if ($requiredTypesByRole !== []) {
+                $role = array_key_first($requiredTypesByRole);
+                throw ValidationException::withMessages([
+                    'gudang_ids' => "Role {$role} membutuhkan minimal satu gudang yang sesuai dan aktif.",
+                ]);
+            }
+
+            return;
+        }
+
+        $gudangs = Gudang::query()
+            ->whereKey($gudangIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'jenis', 'is_aktif']);
+
+        if ($gudangs->count() !== count($gudangIds)) {
+            throw ValidationException::withMessages([
+                'gudang_ids' => 'Satu atau lebih gudang yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        $activeGudangs = $gudangs->where('is_aktif', true);
+        if ($activeGudangs->isEmpty()) {
+            throw ValidationException::withMessages([
+                'gudang_ids' => 'Pilih setidaknya satu gudang aktif agar akun dapat mengakses operasional.',
+            ]);
+        }
+
+        if ($requiredTypesByRole === []) {
+            return;
+        }
+
+        $allowedTypes = array_values(array_unique(array_merge(...array_values($requiredTypesByRole))));
+        if ($gudangs->contains(
+            static fn (Gudang $gudang): bool => ! in_array($gudang->jenis, $allowedTypes, true),
+        )) {
+            throw ValidationException::withMessages([
+                'gudang_ids' => 'Jenis gudang yang dipilih tidak sesuai dengan role operasional pengguna.',
+            ]);
+        }
+
+        foreach ($requiredTypesByRole as $role => $types) {
+            if (! $activeGudangs->contains(
+                static fn (Gudang $gudang): bool => in_array($gudang->jenis, $types, true),
+            )) {
+                throw ValidationException::withMessages([
+                    'gudang_ids' => "Role {$role} membutuhkan minimal satu gudang yang sesuai dan aktif.",
+                ]);
+            }
+        }
     }
 
     private function isSuperAdmin(User $user): bool

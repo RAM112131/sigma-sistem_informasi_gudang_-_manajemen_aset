@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Navigation;
 
 use App\Models\User;
+use App\Support\Authorization\PermissionAccess;
 
 final class MenuRegistry
 {
@@ -68,7 +69,7 @@ final class MenuRegistry
             return $user->hasAnyRole(['Super Admin', 'super_admin']);
         }
 
-        return $user->can($menu['permission']);
+        return PermissionAccess::allows($user, $menu['permission']);
     }
 
     public function firstDashboardFor(User $user): ?string

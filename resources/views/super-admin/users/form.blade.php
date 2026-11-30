@@ -86,7 +86,8 @@
         <fieldset class="mb-6">
             <legend class="mb-2 text-base font-bold">Penugasan gudang (integrasi SIGMA2)</legend>
             <p class="mb-2 text-sm text-slate-500">
-                Penugasan ini mempertahankan pembatasan data operasional berdasarkan gudang pengguna.
+                Admin Gudang Store hanya dapat ditugaskan ke gudang Store; Admin/Recording Gudang Umum ke gudang Unit.
+                Super Admin tidak mendapat penugasan gudang operasional.
             </p>
             @error('gudang_ids')
                 <p class="mb-2 text-sm text-red-700">{{ $message }}</p>
@@ -96,7 +97,13 @@
                     <label class="flex items-center gap-2 rounded border border-slate-200 p-3">
                         <input type="checkbox" name="gudang_ids[]" value="{{ $gudang->id }}"
                             @checked(in_array((string) $gudang->id, $selectedGudangIds, true))>
-                        <span>{{ $gudang->nama }} <small class="block text-slate-500">{{ $gudang->kode }}</small></span>
+                        <span>
+                            {{ $gudang->nama }}
+                            <small class="block text-slate-500">
+                                {{ $gudang->kode }} · {{ $gudang->jenis_label }} ·
+                                {{ $gudang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                            </small>
+                        </span>
                     </label>
                 @endforeach
             </div>

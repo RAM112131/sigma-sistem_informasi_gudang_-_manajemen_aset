@@ -10,6 +10,7 @@ use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\User;
 use Database\Seeders\UserSeeder;
+use Database\Seeders\GudangSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,7 @@ final class MasterDataAreaTest extends TestCase
             'super_admin.username' => 'area-test-super-admin',
             'super_admin.password' => 'area-test-password',
         ]);
+        $this->seed(GudangSeeder::class);
         $this->seed(UserSeeder::class);
 
         foreach (['Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {

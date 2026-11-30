@@ -32,10 +32,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->booted(static function (): void {
-            Gate::before(static fn ($user): ?bool => $user instanceof User
-                && $user->hasAnyRole(['Super Admin', 'super_admin'])
-                ? true
-                : null);
+            Gate::before(static function ($user, string $ability): ?bool {
+                if (! $user instanceof User || ! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
+                    return null;
+                }
+
+                return str_starts_with($ability, 'admin.');
+            });
         });
 
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
