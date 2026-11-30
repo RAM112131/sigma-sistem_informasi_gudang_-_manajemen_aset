@@ -42,14 +42,6 @@ class RolePermissionSeeder extends Seeder
             'area.read',
             'area.create',
             'area.manage',
-            'supplier.read',
-            'supplier.create',
-            'supplier.manage',
-            'purchase_order.read',
-            'purchase_order.create',
-            'monitoring.read',
-            'kwh.read',
-            'kwh.create',
             'stok_awal.import',
 
             // Operasional Gudang Store (Holding / Armada)
@@ -239,14 +231,6 @@ class RolePermissionSeeder extends Seeder
             'stokunitbisnis.edit',
             'stokunitbisnis.update',
             'stokunitbisnis.delete',
-            'supplier.read',
-            'supplier.create',
-            'supplier.manage',
-            'purchase_order.read',
-            'purchase_order.create',
-            'monitoring.read',
-            'kwh.read',
-            'kwh.create',
         ]);
 
         // Role 4: Recording Gudang Umum

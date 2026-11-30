@@ -29,6 +29,7 @@ final class AdminGURemovedModulesTest extends TestCase
             '/unit-bisnis/admin-gu/mutasi-stok',
             '/unit-bisnis/admin-gu/penerimaan',
             '/unit-bisnis/admin-gu/rekapitulasi',
+            '/unit-bisnis/admin-gu/kwh',
         ] as $uri) {
             $this->get($uri)->assertNotFound();
         }
@@ -41,6 +42,7 @@ final class AdminGURemovedModulesTest extends TestCase
             '/unit-bisnis/admin-gu/verifikasi-pengeluaran/1/tolak',
             '/unit-bisnis/admin-gu/penerimaan/1',
             '/unit-bisnis/admin-gu/penerimaan/1/verifikasi',
+            '/unit-bisnis/admin-gu/kwh',
         ] as $uri) {
             $this->post($uri)->assertNotFound();
         }

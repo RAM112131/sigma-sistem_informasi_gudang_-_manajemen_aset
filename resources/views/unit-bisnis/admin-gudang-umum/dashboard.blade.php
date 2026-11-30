@@ -104,30 +104,6 @@
             </article>
         </section>
 
-        <section class="gu-card" aria-label="Ringkasan purchase order">
-            <div class="gu-card-heading">
-                <div>
-                    <h2>Ringkasan Purchase Order</h2>
-                    <p class="text-sm text-slate-500">PO supplier dan permintaan barang ke Store pada gudang aktif.</p>
-                </div>
-                <a href="{{ route('unit-bisnis.admin-gu.po.index') }}" class="gu-card-link">Lihat semua</a>
-            </div>
-            <div class="grid gap-3 sm:grid-cols-3">
-                <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'menunggu_approval']) }}" class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                    <span class="block text-xs font-semibold uppercase tracking-wide text-amber-700">Menunggu Approval</span>
-                    <strong class="mt-1 block text-2xl text-amber-900">{{ number_format($stats['po_pending_count']) }}</strong>
-                </a>
-                <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'disetujui']) }}" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                    <span class="block text-xs font-semibold uppercase tracking-wide text-emerald-700">Disetujui / Diproses</span>
-                    <strong class="mt-1 block text-2xl text-emerald-900">{{ number_format($stats['po_approved_count']) }}</strong>
-                </a>
-                <a href="{{ route('unit-bisnis.admin-gu.po.index', ['status' => 'ditolak']) }}" class="rounded-xl border border-red-200 bg-red-50 p-4">
-                    <span class="block text-xs font-semibold uppercase tracking-wide text-red-700">Ditolak</span>
-                    <strong class="mt-1 block text-2xl text-red-900">{{ number_format($stats['po_rejected_count']) }}</strong>
-                </a>
-            </div>
-        </section>
-
         <section class="gu-analytics-grid" aria-label="Grafik transaksi dan divisi">
             <article class="gu-card gu-chart-card gu-movement-chart-card">
                 <div class="gu-card-heading">

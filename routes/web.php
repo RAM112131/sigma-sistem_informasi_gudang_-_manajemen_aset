@@ -7,7 +7,6 @@ use App\Http\Controllers\MasterData\DivisiPemintaController;
 use App\Http\Controllers\MasterData\KategoriController;
 use App\Http\Controllers\MasterData\MasterBarangController;
 use App\Http\Controllers\MasterData\SatuanController;
-use App\Http\Controllers\MasterData\SupplierController;
 use App\Http\Controllers\Portal\WelcomeController;
 use App\Http\Controllers\Store\DashboardStoreController;
 use App\Http\Controllers\Store\LaporanExportController;
@@ -21,11 +20,8 @@ use App\Http\Controllers\SuperAdmin\GudangController;
 use App\Http\Controllers\SuperAdmin\RoleController;
 use App\Http\Controllers\SuperAdmin\UserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KwhController as AdminGUKwhController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\MonitoringController as AdminGUMonitoringController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PermintaanBarangController as AdminGUPermintaanBarangController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PurchaseOrderController as AdminGUPurchaseOrderController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekonsiliasiPenerimaanController as AdminGURekonsiliasiPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekonsiliasiPengeluaranController as AdminGURekonsiliasiPengeluaranController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
@@ -217,46 +213,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard', AdminGUDashboardController::class)
                 ->middleware(['role:Admin Gudang Umum|admin_gudang_umum|Super Admin|super_admin', LogReadActivity::class])
                 ->name('dashboard');
-
-            Route::middleware('permission:purchase_order.read|purchase_order.create')
-                ->prefix('purchase-order')
-                ->name('po.')
-                ->group(function (): void {
-                    Route::get('/', [AdminGUPurchaseOrderController::class, 'index'])->name('index');
-                    Route::get('/supplier/create', [AdminGUPurchaseOrderController::class, 'createSupplier'])
-                        ->middleware('permission:purchase_order.create')
-                        ->name('supplier.create');
-                    Route::post('/supplier', [AdminGUPurchaseOrderController::class, 'storeSupplier'])
-                        ->middleware('permission:purchase_order.create')
-                        ->name('supplier.store');
-                    Route::get('/store/create', [AdminGUPurchaseOrderController::class, 'createStore'])
-                        ->middleware('permission:purchase_order.create')
-                        ->name('store.create');
-                    Route::get('/{purchaseOrder}', [AdminGUPurchaseOrderController::class, 'show'])
-                        ->whereNumber('purchaseOrder')
-                        ->name('show');
-                });
-
-            Route::middleware('permission:monitoring.read')
-                ->prefix('monitoring')
-                ->name('monitoring.')
-                ->group(function (): void {
-                    Route::get('/penerimaan', [AdminGUMonitoringController::class, 'penerimaan'])->name('penerimaan');
-                    Route::get('/pengeluaran', [AdminGUMonitoringController::class, 'pengeluaran'])->name('pengeluaran');
-                    Route::get('/pengiriman', [AdminGUMonitoringController::class, 'pengiriman'])->name('pengiriman');
-                    Route::get('/stok-minimum', [AdminGUMonitoringController::class, 'stokMinimum'])->name('stok-minimum');
-                });
-
-            Route::middleware('permission:kwh.read|kwh.create')
-                ->prefix('kwh')
-                ->name('kwh.')
-                ->group(function (): void {
-                    Route::get('/', [AdminGUKwhController::class, 'index'])->name('index');
-                    Route::post('/', [AdminGUKwhController::class, 'store'])
-                        ->middleware('permission:kwh.create')
-                        ->name('store');
-                    Route::get('/laporan', [AdminGUKwhController::class, 'report'])->name('laporan');
-                });
 
             Route::middleware('role:Admin Gudang Umum|admin_gudang_umum|Super Admin|super_admin')
                 ->prefix('laporan')
@@ -468,25 +424,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/area/{area}', [DivisiPemintaController::class, 'destroy'])
             ->middleware('permission:area.manage')
             ->name('area.destroy');
-
-        Route::middleware('permission:supplier.read|supplier.create|supplier.manage')
-            ->prefix('supplier')
-            ->name('supplier.')
-            ->group(function (): void {
-                Route::get('/', [SupplierController::class, 'index'])->name('index');
-                Route::post('/', [SupplierController::class, 'store'])
-                    ->middleware('permission:supplier.create')
-                    ->name('store');
-                Route::put('/{supplier}', [SupplierController::class, 'update'])
-                    ->middleware('permission:supplier.manage')
-                    ->name('update');
-                Route::patch('/{supplier}/toggle', [SupplierController::class, 'toggle'])
-                    ->middleware('permission:supplier.manage')
-                    ->name('toggle');
-                Route::delete('/{supplier}', [SupplierController::class, 'destroy'])
-                    ->middleware('permission:supplier.manage')
-                    ->name('destroy');
-            });
 
         Route::get('/barang-store', fn () => redirect()->route('master.barang.index'))->name('barang-store.index');
     });
