@@ -5,43 +5,20 @@
 @php
     $u = auth()->user();
     $canReadStok =
-        $u?->hasAnyRole([
-            'Super Admin',
-            'super_admin',
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Recording Gudang Umum',
-            'recording_gudang_umum',
-        ]) ||
+        $u?->hasAnyRole(['Super Admin', 'super_admin']) ||
         $u?->can('stokunitbisnis.read') ||
         $u?->can('stokunitbisnis.view') ||
         $u?->can('barang.read') ||
         $u?->can('barang.view');
     $canImportStok =
-        $u?->hasAnyRole([
-            'Super Admin',
-            'super_admin',
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Recording Gudang Umum',
-            'recording_gudang_umum',
-        ]) ||
+        $u?->hasAnyRole(['Super Admin', 'super_admin']) ||
         $u?->can('stokunitbisnis.create') ||
         $u?->can('stok_awal.import');
     $canEditStok =
-        $u?->hasAnyRole([
-            'Super Admin',
-            'super_admin',
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Recording Gudang Umum',
-            'recording_gudang_umum',
-        ]) ||
+        $u?->hasAnyRole(['Super Admin', 'super_admin']) ||
         $u?->can('stokunitbisnis.edit') ||
         $u?->can('stokunitbisnis.update');
-    $canDeleteStok =
-        $u?->hasAnyRole(['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum']) ||
-        $u?->can('stokunitbisnis.delete');
+    $canDeleteStok = $u?->hasAnyRole(['Super Admin', 'super_admin']) || $u?->can('stokunitbisnis.delete');
 
 @endphp
 
@@ -273,13 +250,13 @@
                         <div class="card-header">
                             <div>
                                 <h2 class="card-title">Input Stok Awal</h2>
-                                <p style="font-size:.82rem;color:var(--text-muted);margin:2px 0 0;">Import data barang sesuai template atau Isi manual di kolom yang telah disediakan</p>
+                                <p style="font-size:.82rem;color:var(--text-muted);margin:2px 0 0;">Import data barang
+                                    sesuai template atau Isi manual di kolom yang telah disediakan</p>
                             </div>
                             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                                <input type="file" x-ref="importCsvInput" accept=".xlsx,.xls,.csv"
-                                    style="display:none;" @change="handleFileImport($event)">
-                                <button type="button" class="btn btn-primary btn-sm"
-                                    @click="$refs.importCsvInput.click()">
+                                <input type="file" x-ref="importCsvInput" accept=".xlsx,.xls,.csv" style="display:none;"
+                                    @change="handleFileImport($event)">
+                                <button type="button" class="btn btn-primary btn-sm" @click="$refs.importCsvInput.click()">
                                     <svg style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none"
                                         stroke="currentColor" stroke-width="2" class="icon-inline">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -303,7 +280,8 @@
 
                         <div x-show="csvImportMessage" x-cloak
                             style="margin-top:10px;padding:8px 12px;border-radius:var(--radius);font-size:.8rem;"
-                            :style="csvImportError ? 'background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;' : 'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;'"
+                            :style="csvImportError ? 'background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;' :
+                                'background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;'"
                             x-text="csvImportMessage">
                         </div>
 
@@ -311,7 +289,8 @@
                         <div
                             style="margin-top:14px;padding:12px 14px;background:rgba(20,92,84,.05);border:1px solid rgba(20,92,84,.15);border-radius:var(--radius);font-size:.79rem;color:var(--text-muted);">
                             <strong style="color:var(--brand-primary);">Kolom template:</strong>
-                            <code style="margin-left:6px;">kode_barang · nama_barang · kategori · satuan · qty · harga_satuan ·
+                            <code style="margin-left:6px;">kode_barang · nama_barang · kategori · satuan · qty ·
+                                harga_satuan ·
                                 minimum_stok · catatan</code>
                         </div>
                     </div>
@@ -381,11 +360,13 @@
                                             <td><input type="number" min="0" step="1" x-model="row.qty"
                                                     placeholder="0" @input="scheduleGridValidation()"
                                                     @paste="handleGridPaste($event, visibleRowIndex, 4)"></td>
-                                            <td><input type="number" min="0" step="0.01" x-model="row.harga_satuan"
-                                                    placeholder="0" @input="scheduleGridValidation()"
+                                            <td><input type="number" min="0" step="0.01"
+                                                    x-model="row.harga_satuan" placeholder="0"
+                                                    @input="scheduleGridValidation()"
                                                     @paste="handleGridPaste($event, visibleRowIndex, 5)"></td>
-                                            <td><input type="number" min="0" step="1" x-model="row.minimum_stok"
-                                                    placeholder="10" @input="scheduleGridValidation()"
+                                            <td><input type="number" min="0" step="1"
+                                                    x-model="row.minimum_stok" placeholder="10"
+                                                    @input="scheduleGridValidation()"
                                                     @paste="handleGridPaste($event, visibleRowIndex, 6)"></td>
                                             <td><input type="text" x-model="row.catatan"
                                                     placeholder="Catatan opsional" @input="scheduleGridValidation()"
@@ -398,7 +379,8 @@
                                                         <button type="button" class="stock-review-info-btn"
                                                             :class="{
                                                                 'is-error': row._validation.status === 'error',
-                                                                'is-active': reviewPopoverRow === pasteRowIndex(visibleRowIndex)
+                                                                'is-active': reviewPopoverRow === pasteRowIndex(
+                                                                    visibleRowIndex)
                                                             }"
                                                             :aria-expanded="reviewPopoverRow === pasteRowIndex(visibleRowIndex)"
                                                             aria-label="Lihat keterangan review"
@@ -454,10 +436,10 @@
                             </template>
                             <div x-show="!searchLoading && searchSuggestions.length === 0"
                                 class="stock-paste-autocomplete-empty" role="alert">
-                                <span class="stock-paste-autocomplete-empty-text">Barang belum ada. Tambahkan terlebih dahulu di Master Barang.</span>
+                                <span class="stock-paste-autocomplete-empty-text">Barang belum ada. Tambahkan terlebih
+                                    dahulu di Master Barang.</span>
                                 <a href="{{ route('master.barang.index') }}"
-                                    class="btn btn-primary btn-sm stock-paste-autocomplete-cta"
-                                    @mousedown.stop>
+                                    class="btn btn-primary btn-sm stock-paste-autocomplete-cta" @mousedown.stop>
                                     Tambah di Master Barang &rarr;
                                 </a>
                             </div>
@@ -476,7 +458,8 @@
                                     <template
                                         x-if="reviewPopoverData.status === 'error' && (reviewPopoverData.issues || []).length > 0">
                                         <ul class="stock-review-popover-list">
-                                            <template x-for="(issue, iIdx) in reviewPopoverData.issues" :key="iIdx">
+                                            <template x-for="(issue, iIdx) in reviewPopoverData.issues"
+                                                :key="iIdx">
                                                 <li x-text="formatHumanIssue(issue)"></li>
                                             </template>
                                         </ul>
@@ -508,7 +491,8 @@
                                         x-text="validSummary.ok"></strong></span>
                                 <span style="color:var(--status-warning);" x-show="validSummary.duplicate > 0">⚠
                                     Data ganda/Lewati: <strong x-text="validSummary.duplicate"></strong></span>
-                                <span style="color:var(--status-critical);" x-show="validSummary.error > 0">✗ Perlu diperbaiki:
+                                <span style="color:var(--status-critical);" x-show="validSummary.error > 0">✗ Perlu
+                                    diperbaiki:
                                     <strong x-text="validSummary.error"></strong></span>
                                 <span x-show="validating"
                                     style="font-size:.75rem;color:var(--text-muted);">Memvalidasi...</span>
@@ -685,8 +669,8 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/stok/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/stok/index.css')
+    @endpush
 
     <script>
         function importGridFlow(initialCatalogItems = []) {
@@ -910,9 +894,9 @@
                 validationDetailText(val) {
                     if (!val) return '';
                     if (val.status === 'error') {
-                        return Array.isArray(val.issues) && val.issues.length > 0
-                            ? val.issues.map(issue => this.formatHumanIssue(issue)).join(' • ')
-                            : 'Periksa kembali data pada baris ini.';
+                        return Array.isArray(val.issues) && val.issues.length > 0 ?
+                            val.issues.map(issue => this.formatHumanIssue(issue)).join(' • ') :
+                            'Periksa kembali data pada baris ini.';
                     }
                     if (val.status === 'has_stok') {
                         return 'Stok awal untuk barang ini sudah pernah diinput. Baris ini akan dilewati saat proses import.';
@@ -951,7 +935,8 @@
                 parseCsvRows(rawText) {
                     const text = String(rawText ?? '').replace(/^\uFEFF/, '');
                     const firstLine = text.split(/\r\n|\n|\r/, 1)[0] || '';
-                    const delimiter = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+                    const delimiter = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' :
+                        ',';
                     const rows = [];
                     let currentRow = [];
                     let currentCell = '';
@@ -1001,7 +986,9 @@
                         return null;
                     }
 
-                    const defaultKeys = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'];
+                    const defaultKeys = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan',
+                        'minimum_stok', 'catatan'
+                    ];
                     const headerAliases = {
                         kode_barang: 'kode_barang',
                         kode: 'kode_barang',
@@ -1028,9 +1015,9 @@
                         String(cell ?? '').trim().toLowerCase().replace(/[\s\/-]+/g, '_')
                     );
                     const hasHeader = normalizedFirst.some(cell => headerAliases[cell]);
-                    const columnMap = hasHeader
-                        ? normalizedFirst.map(cell => headerAliases[cell] ?? null)
-                        : defaultKeys;
+                    const columnMap = hasHeader ?
+                        normalizedFirst.map(cell => headerAliases[cell] ?? null) :
+                        defaultKeys;
                     const dataRows = hasHeader ? parsed.slice(1) : parsed;
 
                     if (dataRows.length === 0) {
@@ -1083,7 +1070,11 @@
                         const commentLen = view.getUint16(ptr + 32, true);
                         const localOffset = view.getUint32(ptr + 42, true);
                         const name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
-                        entries.set(name, { method, compSize, localOffset });
+                        entries.set(name, {
+                            method,
+                            compSize,
+                            localOffset
+                        });
                         ptr += 46 + nameLen + extraLen + commentLen;
                     }
 
@@ -1096,20 +1087,22 @@
                         const slice = bytes.subarray(dataStart, dataStart + meta.compSize);
                         if (meta.method === 0) return decoder.decode(slice);
                         if (meta.method === 8) {
-                            const stream = new Blob([slice]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                            const stream = new Blob([slice]).stream().pipeThrough(new DecompressionStream(
+                                'deflate-raw'));
                             return await new Response(stream).text();
                         }
                         return null;
                     };
 
-                    let sheetName = entries.has('xl/worksheets/sheet1.xml')
-                        ? 'xl/worksheets/sheet1.xml'
-                        : Array.from(entries.keys()).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
+                    let sheetName = entries.has('xl/worksheets/sheet1.xml') ?
+                        'xl/worksheets/sheet1.xml' :
+                        Array.from(entries.keys()).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
                     if (!sheetName) return null;
 
                     const [sheetXml, sharedStringsXml] = await Promise.all([
                         readZipEntryText(sheetName),
-                        entries.has('xl/sharedStrings.xml') ? readZipEntryText('xl/sharedStrings.xml') : Promise.resolve(null),
+                        entries.has('xl/sharedStrings.xml') ? readZipEntryText('xl/sharedStrings.xml') : Promise
+                        .resolve(null),
                     ]);
                     if (!sheetXml) return null;
 
@@ -1275,7 +1268,9 @@
 
                     const lines = text.split(/\r\n|\n|\r/).filter(l => l.trim() !== '');
                     const startRow = this.pasteRowIndex(visibleRowIndex);
-                    const keys = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'];
+                    const keys = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok',
+                        'catatan'
+                    ];
 
                     while (this.pasteRows.length < startRow + lines.length) {
                         this.pasteRows.push(this.emptyPasteRow());
@@ -1332,13 +1327,15 @@
                         const satuan = String(row.satuan ?? '').trim().toUpperCase();
                         const qtyRaw = String(row.qty ?? '').trim();
                         const numQty = qtyRaw === '' ? NaN : Number(qtyRaw);
-                        const qtyValid = qtyRaw !== '' && Number.isFinite(numQty) && Number.isInteger(numQty) && numQty >= 0;
+                        const qtyValid = qtyRaw !== '' && Number.isFinite(numQty) && Number.isInteger(numQty) && numQty >=
+                        0;
                         const hargaRaw = String(row.harga_satuan ?? '').trim();
                         const numHarga = hargaRaw === '' ? 0 : Number(hargaRaw);
                         const hargaValid = hargaRaw === '' || (Number.isFinite(numHarga) && numHarga >= 0);
                         const minStokRaw = String(row.minimum_stok ?? '').trim();
                         const numMinStok = minStokRaw === '' ? null : Number(minStokRaw);
-                        const minStokValid = minStokRaw === '' || (Number.isFinite(numMinStok) && Number.isInteger(numMinStok) && numMinStok >= 0);
+                        const minStokValid = minStokRaw === '' || (Number.isFinite(numMinStok) && Number.isInteger(
+                            numMinStok) && numMinStok >= 0);
 
                         if (!kode) issues.push('Kode barang belum diisi');
                         if (!nama) issues.push('Nama barang belum diisi');
@@ -1511,7 +1508,10 @@
                             else score = 4;
                         }
 
-                        matches.push({ item, score });
+                        matches.push({
+                            item,
+                            score
+                        });
                     }
 
                     matches.sort((a, b) => a.score - b.score);
@@ -1522,7 +1522,10 @@
                     const str = String(text ?? '');
                     const q = String(query ?? '').trim();
                     if (!str || q.length < 3) {
-                        return [{ text: str, match: false }];
+                        return [{
+                            text: str,
+                            match: false
+                        }];
                     }
 
                     const lowerStr = str.toLowerCase();
@@ -1533,18 +1536,30 @@
 
                     while (idx !== -1) {
                         if (idx > cursor) {
-                            parts.push({ text: str.slice(cursor, idx), match: false });
+                            parts.push({
+                                text: str.slice(cursor, idx),
+                                match: false
+                            });
                         }
-                        parts.push({ text: str.slice(idx, idx + q.length), match: true });
+                        parts.push({
+                            text: str.slice(idx, idx + q.length),
+                            match: true
+                        });
                         cursor = idx + q.length;
                         idx = lowerStr.indexOf(lowerQ, cursor);
                     }
 
                     if (cursor < str.length) {
-                        parts.push({ text: str.slice(cursor), match: false });
+                        parts.push({
+                            text: str.slice(cursor),
+                            match: false
+                        });
                     }
 
-                    return parts.length > 0 ? parts : [{ text: str, match: false }];
+                    return parts.length > 0 ? parts : [{
+                        text: str,
+                        match: false
+                    }];
                 },
 
                 async fetchCatalogSuggestions(query, field, rowIndex) {

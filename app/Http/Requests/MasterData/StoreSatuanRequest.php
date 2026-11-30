@@ -6,6 +6,7 @@ namespace App\Http\Requests\MasterData;
 
 use App\Models\Satuan;
 use App\Services\MasterData\SatuanService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ final class StoreSatuanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return PermissionAccess::allows($this->user(), ['satuan.create', 'satuan.manage']);
     }
 
     /**

@@ -19,8 +19,7 @@
     @stack('styles')
 </head>
 
-<body x-data="{ sidebarOpen: false }" :class="{ 'sidebar-open': sidebarOpen }"
-    @keydown.escape.window="sidebarOpen = false">
+<body x-data="{ sidebarOpen: false }" :class="{ 'sidebar-open': sidebarOpen }" @keydown.escape.window="sidebarOpen = false">
 
     <div class="app-shell">
 

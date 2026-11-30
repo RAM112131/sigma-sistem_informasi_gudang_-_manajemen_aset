@@ -330,6 +330,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/super-admin/roles/index.css')
-@endpush
+        @vite('resources/css/pages/super-admin/roles/index.css')
+    @endpush
 @endsection

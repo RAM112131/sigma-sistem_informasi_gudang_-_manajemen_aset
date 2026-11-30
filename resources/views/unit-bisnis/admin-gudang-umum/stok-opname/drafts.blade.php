@@ -4,8 +4,8 @@
 
 @section('content')
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/stok-opname/drafts.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/stok-opname/drafts.css')
+    @endpush
 
     <div class="stocktake-drafts-page space-y-5 pb-10">
         <header class="stocktake-drafts-header">

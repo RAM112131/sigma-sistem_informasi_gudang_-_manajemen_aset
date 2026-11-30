@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\UnitBisnis\AdminGudangUmum;
 
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class KonfirmasiPemindahanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return PermissionAccess::allows($this->user(), 'pemindahan.terima');
     }
 
     /**

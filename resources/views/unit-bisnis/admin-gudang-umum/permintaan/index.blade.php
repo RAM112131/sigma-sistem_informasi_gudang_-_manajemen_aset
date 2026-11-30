@@ -322,105 +322,109 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                <tr>
-                                    <td data-label="Barang">
-                                        <label class="sr-only" for="gu-request-item-0">Barang baris 1</label>
-                                        <input id="gu-request-item-0" class="form-control" type="search"
-                                            x-model="items[0].query" @focus="openBarangSearch(0, $event)"
-                                            @input="updateBarangSearch(0, $event)"
-                                            @keydown.escape.stop="closeBarangSearch()" placeholder="Cari nama/kode barang"
-                                            autocomplete="off" role="combobox" aria-autocomplete="list"
-                                            aria-haspopup="listbox"
-                                            :aria-expanded="activeItemIndex === 0 && items[0].hasSearched && (items[0].loading || items[
-                                                0].searchError || items[0].results.length > 0)"
-                                            aria-controls="gu-request-search-results" required>
-                                        <input type="hidden" name="items[0][barang_id]" x-model="items[0].barang_id">
-                                    </td>
-                                    <td class="gu-request-stock-cell" data-label="Stok Store tersedia">
-                                        <template x-if="items[0].barang_id">
-                                            <span class="gu-request-stock"
-                                                :class="{ 'is-empty': items[0].stok_store_tersedia < 1 }">
-                                                <strong x-text="items[0].stok_store_tersedia"></strong>
-                                                <span x-text="items[0].stok_satuan"></span>
-                                            </span>
-                                        </template>
-                                        <template x-if="!items[0].barang_id">
-                                            <span class="gu-request-stock-placeholder">Pilih barang</span>
-                                        </template>
-                                    </td>
-                                    <td data-label="Jumlah">
-                                        <label class="sr-only" for="gu-request-qty-0">Jumlah barang baris 1</label>
-                                        <input id="gu-request-qty-0" class="form-control gu-request-quantity" type="number"
-                                            name="items[0][qty_diminta]" min="1" max="2147483647"
-                                            value="{{ old('items.0.qty_diminta', 1) }}" x-model="items[0].qty_diminta"
-                                            required>
-                                    </td>
-                                    <td data-label="Catatan barang">
-                                        <label class="sr-only" for="gu-request-note-0">Catatan barang baris 1</label>
-                                        <input id="gu-request-note-0" class="form-control" type="text"
-                                            name="items[0][catatan]" value="{{ old('items.0.catatan') }}"
-                                            x-model="items[0].catatan" maxlength="2000"
-                                            placeholder="Tambahkan keterangan bila diperlukan">
-                                    </td>
-                                    <td class="gu-request-action-cell"></td>
-                                </tr>
-                                <template x-for="(item, index) in items.slice(1)" :key="index + 1">
                                     <tr>
                                         <td data-label="Barang">
-                                            <label class="sr-only" :for="`gu-request-item-${index + 1}`"
-                                                x-text="`Barang baris ${index + 2}`"></label>
-                                            <input class="form-control" type="search"
-                                                :id="`gu-request-item-${index + 1}`" x-model="item.query"
-                                                @focus="openBarangSearch(index + 1, $event)"
-                                                @input="updateBarangSearch(index + 1, $event)"
+                                            <label class="sr-only" for="gu-request-item-0">Barang baris 1</label>
+                                            <input id="gu-request-item-0" class="form-control" type="search"
+                                                x-model="items[0].query" @focus="openBarangSearch(0, $event)"
+                                                @input="updateBarangSearch(0, $event)"
                                                 @keydown.escape.stop="closeBarangSearch()"
                                                 placeholder="Cari nama/kode barang" autocomplete="off" role="combobox"
                                                 aria-autocomplete="list" aria-haspopup="listbox"
-                                                :aria-expanded="activeItemIndex === index + 1 && item.hasSearched && (item.loading ||
-                                                    item.searchError || item.results.length > 0)"
+                                                :aria-expanded="activeItemIndex === 0 && items[0].hasSearched && (items[0].loading ||
+                                                    items[
+                                                        0].searchError || items[0].results.length > 0)"
                                                 aria-controls="gu-request-search-results" required>
-                                            <input type="hidden" :name="`items[${index + 1}][barang_id]`"
-                                                x-model="item.barang_id">
+                                            <input type="hidden" name="items[0][barang_id]"
+                                                x-model="items[0].barang_id">
                                         </td>
                                         <td class="gu-request-stock-cell" data-label="Stok Store tersedia">
-                                            <template x-if="item.barang_id">
+                                            <template x-if="items[0].barang_id">
                                                 <span class="gu-request-stock"
-                                                    :class="{ 'is-empty': item.stok_store_tersedia < 1 }">
-                                                    <strong x-text="item.stok_store_tersedia"></strong>
-                                                    <span x-text="item.stok_satuan"></span>
+                                                    :class="{ 'is-empty': items[0].stok_store_tersedia < 1 }">
+                                                    <strong x-text="items[0].stok_store_tersedia"></strong>
+                                                    <span x-text="items[0].stok_satuan"></span>
                                                 </span>
                                             </template>
-                                            <template x-if="!item.barang_id">
+                                            <template x-if="!items[0].barang_id">
                                                 <span class="gu-request-stock-placeholder">Pilih barang</span>
                                             </template>
                                         </td>
                                         <td data-label="Jumlah">
-                                            <label class="sr-only" :for="`gu-request-qty-${index + 1}`"
-                                                x-text="`Jumlah barang baris ${index + 2}`"></label>
-                                            <input class="form-control gu-request-quantity" type="number"
-                                                :id="`gu-request-qty-${index + 1}`"
-                                                :name="`items[${index + 1}][qty_diminta]`" min="1"
-                                                max="2147483647" x-model="items[index + 1].qty_diminta" required>
+                                            <label class="sr-only" for="gu-request-qty-0">Jumlah barang baris 1</label>
+                                            <input id="gu-request-qty-0" class="form-control gu-request-quantity"
+                                                type="number" name="items[0][qty_diminta]" min="1"
+                                                max="2147483647" value="{{ old('items.0.qty_diminta', 1) }}"
+                                                x-model="items[0].qty_diminta" required>
                                         </td>
                                         <td data-label="Catatan barang">
-                                            <label class="sr-only" :for="`gu-request-note-${index + 1}`"
-                                                x-text="`Catatan barang baris ${index + 2}`"></label>
-                                            <input class="form-control" type="text"
-                                                :id="`gu-request-note-${index + 1}`"
-                                                :name="`items[${index + 1}][catatan]`" x-model="items[index + 1].catatan"
-                                                maxlength="2000" placeholder="Tambahkan keterangan bila diperlukan">
+                                            <label class="sr-only" for="gu-request-note-0">Catatan barang baris 1</label>
+                                            <input id="gu-request-note-0" class="form-control" type="text"
+                                                name="items[0][catatan]" value="{{ old('items.0.catatan') }}"
+                                                x-model="items[0].catatan" maxlength="2000"
+                                                placeholder="Tambahkan keterangan bila diperlukan">
                                         </td>
-                                        <td class="gu-request-action-cell" data-label="Aksi">
-                                            <button class="btn btn-outline gu-request-remove" type="button"
-                                                @click="items.splice(index + 1, 1); closeBarangSearch()"
-                                                :aria-label="`Hapus barang baris ${index + 2}`">
-                                                Hapus
-                                            </button>
-                                        </td>
+                                        <td class="gu-request-action-cell"></td>
                                     </tr>
-                                </template>
-                            </tbody>
-                        </table>
+                                    <template x-for="(item, index) in items.slice(1)" :key="index + 1">
+                                        <tr>
+                                            <td data-label="Barang">
+                                                <label class="sr-only" :for="`gu-request-item-${index + 1}`"
+                                                    x-text="`Barang baris ${index + 2}`"></label>
+                                                <input class="form-control" type="search"
+                                                    :id="`gu-request-item-${index + 1}`" x-model="item.query"
+                                                    @focus="openBarangSearch(index + 1, $event)"
+                                                    @input="updateBarangSearch(index + 1, $event)"
+                                                    @keydown.escape.stop="closeBarangSearch()"
+                                                    placeholder="Cari nama/kode barang" autocomplete="off"
+                                                    role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+                                                    :aria-expanded="activeItemIndex === index + 1 && item.hasSearched && (item
+                                                        .loading ||
+                                                        item.searchError || item.results.length > 0)"
+                                                    aria-controls="gu-request-search-results" required>
+                                                <input type="hidden" :name="`items[${index + 1}][barang_id]`"
+                                                    x-model="item.barang_id">
+                                            </td>
+                                            <td class="gu-request-stock-cell" data-label="Stok Store tersedia">
+                                                <template x-if="item.barang_id">
+                                                    <span class="gu-request-stock"
+                                                        :class="{ 'is-empty': item.stok_store_tersedia < 1 }">
+                                                        <strong x-text="item.stok_store_tersedia"></strong>
+                                                        <span x-text="item.stok_satuan"></span>
+                                                    </span>
+                                                </template>
+                                                <template x-if="!item.barang_id">
+                                                    <span class="gu-request-stock-placeholder">Pilih barang</span>
+                                                </template>
+                                            </td>
+                                            <td data-label="Jumlah">
+                                                <label class="sr-only" :for="`gu-request-qty-${index + 1}`"
+                                                    x-text="`Jumlah barang baris ${index + 2}`"></label>
+                                                <input class="form-control gu-request-quantity" type="number"
+                                                    :id="`gu-request-qty-${index + 1}`"
+                                                    :name="`items[${index + 1}][qty_diminta]`" min="1"
+                                                    max="2147483647" x-model="items[index + 1].qty_diminta" required>
+                                            </td>
+                                            <td data-label="Catatan barang">
+                                                <label class="sr-only" :for="`gu-request-note-${index + 1}`"
+                                                    x-text="`Catatan barang baris ${index + 2}`"></label>
+                                                <input class="form-control" type="text"
+                                                    :id="`gu-request-note-${index + 1}`"
+                                                    :name="`items[${index + 1}][catatan]`"
+                                                    x-model="items[index + 1].catatan" maxlength="2000"
+                                                    placeholder="Tambahkan keterangan bila diperlukan">
+                                            </td>
+                                            <td class="gu-request-action-cell" data-label="Aksi">
+                                                <button class="btn btn-outline gu-request-remove" type="button"
+                                                    @click="items.splice(index + 1, 1); closeBarangSearch()"
+                                                    :aria-label="`Hapus barang baris ${index + 2}`">
+                                                    Hapus
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
@@ -702,6 +706,6 @@
     </main>
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/permintaan/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/permintaan/index.css')
+    @endpush
 @endsection

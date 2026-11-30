@@ -61,7 +61,9 @@
             ];
         }
         $canCreateStorePenerimaan =
-            auth()->user()?->hasRole('Super Admin') ||
+            auth()
+                ->user()
+                ?->hasAnyRole(['Super Admin', 'super_admin']) ||
             auth()->user()?->can('store_penerimaan.create') ||
             auth()->user()?->can('store.create') ||
             auth()->user()?->can('store.penerimaan');
@@ -992,8 +994,8 @@
                 </div>
 
                 @push('styles')
-    @vite('resources/css/pages/store/penerimaan/index.css')
-@endpush
+                    @vite('resources/css/pages/store/penerimaan/index.css')
+                @endpush
 
                 <div class="receipt-date-strip">
                     <span class="receipt-date-label">Tanggal Penerimaan</span>

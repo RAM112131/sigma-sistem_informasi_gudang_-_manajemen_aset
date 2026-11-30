@@ -13,7 +13,9 @@ final class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user !== null && ($user->hasAnyRole(['Super Admin', 'super_admin']) || $user->can('user.update'));
     }
 
     /**

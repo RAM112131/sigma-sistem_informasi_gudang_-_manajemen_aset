@@ -787,6 +787,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/super-admin/activity-log/index.css')
-@endpush
+        @vite('resources/css/pages/super-admin/activity-log/index.css')
+    @endpush
 @endsection

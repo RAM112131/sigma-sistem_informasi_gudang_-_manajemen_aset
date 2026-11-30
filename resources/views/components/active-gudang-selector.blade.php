@@ -3,21 +3,16 @@
     $isSuperAdmin =
         $user && method_exists($user, 'hasRole') && ($user->hasRole('Super Admin') || $user->hasRole('super_admin'));
 
-    $hasAnyWarehouseRole =
+    $hasAnyWarehousePermission =
         $user &&
-        method_exists($user, 'hasAnyRole') &&
-        $user->hasAnyRole([
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Recording Gudang Umum',
-            'recording_gudang_umum',
-            'Admin Gudang Store',
-            'admin_gudang_store',
-        ]);
+        $user->canAny(['gudang.read', 'store_stok.read', 'penerimaan.read', 'pengeluaran.read', 'stokunitbisnis.read']);
 
-    $userGudangs = $user && !$isSuperAdmin
-        ? ($user->relationLoaded('gudang') ? $user->gudang->sortBy('nama') : $user->gudang()->orderBy('nama')->get())
-        : collect();
+    $userGudangs =
+        $user && !$isSuperAdmin
+            ? ($user->relationLoaded('gudang')
+                ? $user->gudang->sortBy('nama')
+                : $user->gudang()->orderBy('nama')->get())
+            : collect();
 
     if ($user && !$user->relationLoaded('gudang') && $userGudangs->isNotEmpty()) {
         $user->setRelation('gudang', $userGudangs);
@@ -42,7 +37,7 @@
         <span class="gudang-name">Sistem Global</span>
         {{-- <span class="gudang-tag brand">Super Admin</span> --}}
     </div>
-@elseif ($userGudangs->count() > 1 && ($hasAnyWarehouseRole || !$isSuperAdmin))
+@elseif ($userGudangs->count() > 1 && ($hasAnyWarehousePermission || !$isSuperAdmin))
     {{-- Multi-warehouse user: Show dynamic Active Warehouse Selector based on assigned warehouse scope --}}
     <div class="active-gudang-selector" x-data="{ open: false }" @click.away="open = false"
         @keydown.escape.window="open = false">

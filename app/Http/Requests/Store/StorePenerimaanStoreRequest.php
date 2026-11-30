@@ -6,6 +6,7 @@ namespace App\Http\Requests\Store;
 
 use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\PenerimaanStoreService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return PermissionAccess::allows($this->user(), ['store_penerimaan.create', 'store.penerimaan', 'store.create']);
     }
 
     protected function prepareForValidation(): void

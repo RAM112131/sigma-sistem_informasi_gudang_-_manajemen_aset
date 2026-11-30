@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\MasterData;
 
 use App\Models\MasterBarang;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -13,7 +14,7 @@ final class StoreMasterBarangRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('barang.manage') ?? false;
+        return PermissionAccess::allows($this->user(), ['barang.create', 'barang.manage']);
     }
 
     protected function prepareForValidation(): void

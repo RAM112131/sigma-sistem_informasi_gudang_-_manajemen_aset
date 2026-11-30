@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MasterData;
 
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,7 +12,7 @@ final class StoreKategoriRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return PermissionAccess::allows($this->user(), ['kategori.create', 'kategori.manage']);
     }
 
     /**

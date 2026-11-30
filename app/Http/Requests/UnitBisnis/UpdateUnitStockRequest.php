@@ -6,6 +6,7 @@ namespace App\Http\Requests\UnitBisnis;
 
 use App\Models\Barang;
 use App\Services\Shared\ActiveGudangResolver;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ final class UpdateUnitStockRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return PermissionAccess::allows($this->user(), ['stokunitbisnis.update', 'stokunitbisnis.edit']);
     }
 
     protected function prepareForValidation(): void

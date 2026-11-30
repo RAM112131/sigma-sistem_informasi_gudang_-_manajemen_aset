@@ -8,44 +8,30 @@
         ? 'SHT'
         : (substr($issueGudangIdentifier, 0, 3) ?:
         'UNT');
-    $isAdminGU = auth()
-        ->user()
-        ?->hasAnyRole(['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum']);
+    $isAdminGU =
+        auth()
+            ->user()
+            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
+        auth()
+            ->user()
+            ?->canAny(['pengeluaran.update', 'pengeluaran.verify']);
     $canCreatePengeluaran =
         auth()
             ->user()
-            ?->hasAnyRole([
-                'Super Admin',
-                'super_admin',
-                'Admin Gudang Umum',
-                'admin_gudang_umum',
-                'Recording Gudang Umum',
-                'recording_gudang_umum',
-            ]) ||
+            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
         auth()->user()?->can('pengeluaran.create') ||
         auth()->user()?->can('pengeluaran.input');
     $canReadPengeluaran =
         auth()
             ->user()
-            ?->hasAnyRole([
-                'Super Admin',
-                'super_admin',
-                'Admin Gudang Umum',
-                'admin_gudang_umum',
-                'Recording Gudang Umum',
-                'recording_gudang_umum',
-            ]) || auth()->user()?->can('pengeluaran.read');
+            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
+        auth()
+            ->user()
+            ?->canAny(['pengeluaran.read', 'pengeluaran.input']);
     $canRetur =
         auth()
             ->user()
-            ?->hasAnyRole([
-                'Super Admin',
-                'super_admin',
-                'Admin Gudang Umum',
-                'admin_gudang_umum',
-                'Recording Gudang Umum',
-                'recording_gudang_umum',
-            ]) ||
+            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
         auth()->user()?->can('retur.read') ||
         auth()->user()?->can('retur.create') ||
         auth()->user()?->can('retur.input');
@@ -786,6 +772,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/recording-gudang-umum/pengeluaran/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/recording-gudang-umum/pengeluaran/index.css')
+    @endpush
 @endsection

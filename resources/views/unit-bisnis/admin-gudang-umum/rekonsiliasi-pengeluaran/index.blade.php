@@ -559,6 +559,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/rekonsiliasi-pengeluaran/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/rekonsiliasi-pengeluaran/index.css')
+    @endpush
 @endsection

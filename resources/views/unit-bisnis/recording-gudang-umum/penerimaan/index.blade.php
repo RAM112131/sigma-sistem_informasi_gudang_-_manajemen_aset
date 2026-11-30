@@ -20,7 +20,10 @@
         $canRecordPhysicalReceipt =
             auth()
                 ->user()
-                ?->hasAnyRole(['Super Admin', 'super_admin', 'Recording Gudang Umum', 'recording_gudang_umum']) ??
+                ?->hasAnyRole(['Super Admin', 'super_admin']) ||
+            auth()
+                ->user()
+                ?->canAny(['penerimaan.create', 'penerimaan.input']) ||
             false;
         $canDirectReceipt = $canRecordPhysicalReceipt;
         $canStoreReceipt = $canRecordPhysicalReceipt;
@@ -602,7 +605,8 @@
                 </div>
             </footer>
 
-            <section class="receipt-card receipt-direct-card" style="margin-top: 14px;" x-show="storeReceipts.length > 0">
+            <section class="receipt-card receipt-direct-card" style="margin-top: 14px;"
+                x-show="storeReceipts.length > 0">
                 <div class="receipt-card-heading">
                     <div>
                         <h2 style="font-size: 0.95rem; font-weight: 750;">Riwayat Penerimaan dari Gudang Store</h2>
@@ -630,28 +634,33 @@
                             <template x-for="rcv in storeReceipts" :key="rcv.id">
                                 <tr>
                                     <td><strong class="receipt-direct-input-mono"
-                                            style="color:var(--brand-primary); font-size:0.75rem;" x-text="rcv.nomor_sj"></strong>
+                                            style="color:var(--brand-primary); font-size:0.75rem;"
+                                            x-text="rcv.nomor_sj"></strong>
                                     </td>
                                     <td x-text="rcv.nomor_pr || '—'"></td>
                                     <td x-text="rcv.tanggal_terima"></td>
                                     <td>
                                         <strong x-text="rcv.gudang_asal"></strong>
                                         <template x-if="rcv.supir">
-                                            <div><small style="color:#6b7280;" x-text="'Supir: ' + rcv.supir"></small></div>
+                                            <div><small style="color:#6b7280;" x-text="'Supir: ' + rcv.supir"></small>
+                                            </div>
                                         </template>
                                     </td>
                                     <td x-text="rcv.barang"></td>
                                     <td><strong x-text="Number(rcv.qty_diterima).toLocaleString('id-ID')"></strong>
-                                        <span x-text="rcv.satuan"></span></td>
+                                        <span x-text="rcv.satuan"></span>
+                                    </td>
                                     <td>
                                         <template x-if="Number(rcv.qty_rusak) > 0">
-                                            <span style="color:#b91c1c; font-size:0.72rem; font-weight:700;" x-text="'Rusak: ' + rcv.qty_rusak"></span>
+                                            <span style="color:#b91c1c; font-size:0.72rem; font-weight:700;"
+                                                x-text="'Rusak: ' + rcv.qty_rusak"></span>
                                         </template>
                                         <template x-if="!Number(rcv.qty_rusak) || Number(rcv.qty_rusak) <= 0">
                                             <span style="color:#059669; font-size:0.72rem; font-weight:600;">Sesuai</span>
                                         </template>
                                         <template x-if="rcv.catatan">
-                                            <small style="display:block; color:#6b7280; font-size:0.67rem;" x-text="rcv.catatan"></small>
+                                            <small style="display:block; color:#6b7280; font-size:0.67rem;"
+                                                x-text="rcv.catatan"></small>
                                         </template>
                                     </td>
                                     <td x-text="rcv.penerima"></td>
@@ -669,7 +678,7 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/recording-gudang-umum/penerimaan/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/recording-gudang-umum/penerimaan/index.css')
+    @endpush
 
 @endsection

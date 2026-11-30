@@ -15,16 +15,9 @@ final class ParseUnitStockExcelRequest extends FormRequest
             return false;
         }
 
-        return $u->hasAnyRole([
-            'Super Admin',
-            'super_admin',
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Recording Gudang Umum',
-            'recording_gudang_umum',
-        ])
-            || $u->can('stokunitbisnis.create')
-            || $u->can('stok_awal.import');
+        return $u->canAny(['stokunitbisnis.create', 'stok_awal.import'])
+            || ($u->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum', 'Super Admin', 'super_admin'])
+                && $u->getAllPermissions()->isEmpty());
     }
 
     /**
@@ -37,4 +30,3 @@ final class ParseUnitStockExcelRequest extends FormRequest
         ];
     }
 }
-

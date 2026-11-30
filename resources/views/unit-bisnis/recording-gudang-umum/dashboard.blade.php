@@ -188,8 +188,8 @@
         </section>
 
         @push('styles')
-    @vite('resources/css/pages/unit-bisnis/recording-gudang-umum/dashboard.css')
-@endpush
+            @vite('resources/css/pages/unit-bisnis/recording-gudang-umum/dashboard.css')
+        @endpush
     @elseif($canAccessRecordingPanel && $recordingPanel === 'cek-stok')
         <div class="gu-stock" x-data="{
             search: '',
@@ -314,8 +314,6 @@
                     Umum. Recording tidak membuat permintaan Store maupun PR/PO.</p>
             </section>
         </div>
-
-        
     @else
         <section class="recording-dashboard" aria-labelledby="recording-dashboard-title">
             <header class="recording-dashboard-heading">
@@ -415,7 +413,5 @@
                 ditangani Admin Gudang Umum.
             </p>
         </section>
-
-        
     @endif
 @endsection

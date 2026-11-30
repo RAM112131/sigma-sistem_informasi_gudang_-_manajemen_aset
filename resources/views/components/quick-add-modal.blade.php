@@ -4,8 +4,16 @@
     $canCreateSatuan = auth()->user()?->can('satuan.create') ?? false;
     $quickAddConfig = [
         'unitAliases' => \App\Services\MasterData\SatuanService::aliases(),
-        'kategoris' => $kategoriList ?? \App\Models\KategoriBarang::where('is_aktif', true)->orderBy('nama')->get(['id', 'nama']),
-        'satuans' => $satuanList ?? \App\Models\Satuan::where('is_aktif', true)->orderBy('nama')->get(['id', 'kode', 'nama']),
+        'kategoris' =>
+            $kategoriList ??
+            \App\Models\KategoriBarang::where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'nama']),
+        'satuans' =>
+            $satuanList ??
+            \App\Models\Satuan::where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'kode', 'nama']),
         'csrfToken' => csrf_token(),
         'urls' => [
             'checkSimilarity' => '/quick-add/check-similarity',
@@ -15,8 +23,7 @@
         ],
     ];
 @endphp
-<div x-data='quickAddModal(@json($quickAddConfig))'
-    @open-quick-add.window="handleOpen($event.detail)">
+<div x-data='quickAddModal(@json($quickAddConfig))' @open-quick-add.window="handleOpen($event.detail)">
 
     {{-- Modal Utama Quick-Add Barang --}}
     <div class="modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity>
@@ -24,7 +31,8 @@
             <div class="modal-header">
                 <div>
                     <h3 class="modal-title">+ Quick-Add Barang Master Baru</h3>
-                    <p class="quick-add-subtitle">Tambah katalog produk baru langsung dari dalam transaksi tanpa pindah halaman.</p>
+                    <p class="quick-add-subtitle">Tambah katalog produk baru langsung dari dalam transaksi tanpa pindah
+                        halaman.</p>
                 </div>
                 <button type="button" class="modal-close" @click="openQuickAdd = false">&times;</button>
             </div>
@@ -46,8 +54,8 @@
                 <template x-if="hasSimilar">
                     <div class="quick-add-similar-box">
                         <div class="quick-add-similar-title">
-                            <svg class="quick-add-similar-icon" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2">
+                            <svg class="quick-add-similar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
                                 <path
                                     d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                                 <line x1="12" y1="9" x2="12" y2="13" />

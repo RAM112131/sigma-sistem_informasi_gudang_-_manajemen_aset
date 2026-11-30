@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MasterData;
 
+use App\Support\Authorization\PermissionAccess;
+
 final class AnalyzeMasterBarangImportRequest extends MasterBarangImportRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('barang.import') ?? false;
+        return PermissionAccess::allows($this->user(), 'barang.import');
     }
 
     /** @return array<string, array<int, mixed>> */

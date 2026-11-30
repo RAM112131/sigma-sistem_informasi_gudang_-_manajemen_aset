@@ -22,8 +22,8 @@
     @endphp
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/reports/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/reports/index.css')
+    @endpush
 
     <div class="report-dashboard mx-auto max-w-[1600px] space-y-5 pb-10">
         <header

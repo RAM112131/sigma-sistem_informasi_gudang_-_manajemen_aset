@@ -10,12 +10,10 @@ final class RecordTindakLanjutPenerimaanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole([
-            'Admin Gudang Umum',
-            'admin_gudang_umum',
-            'Super Admin',
-            'super_admin',
-        ]) ?? false;
+        $user = $this->user();
+
+        return $user?->can('penerimaan.update')
+            || ($user?->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum', 'Super Admin', 'super_admin']) && $user->getAllPermissions()->isEmpty());
     }
 
     /**

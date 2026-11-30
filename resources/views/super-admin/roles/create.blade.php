@@ -607,6 +607,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/super-admin/roles/create.css')
-@endpush
+        @vite('resources/css/pages/super-admin/roles/create.css')
+    @endpush
 @endsection

@@ -1,7 +1,7 @@
 @pushOnce('styles')
     @push('styles')
-    @vite('resources/css/pages/master-data/area/_panel.css')
-@endpush
+        @vite('resources/css/pages/master-data/area/_panel.css')
+    @endpush
 @endPushOnce
 
 <section class="area-master-layout" aria-label="Master data user peminta dan area">

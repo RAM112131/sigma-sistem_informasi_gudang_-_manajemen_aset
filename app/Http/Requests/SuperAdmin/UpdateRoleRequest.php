@@ -12,7 +12,7 @@ final class UpdateRoleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->user()?->hasRole('Super Admin') ?? false;
+        return auth()->user()?->hasAnyRole(['Super Admin', 'super_admin']) ?? false;
     }
 
     /**

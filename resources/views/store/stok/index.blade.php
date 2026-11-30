@@ -13,12 +13,16 @@
 
 @php
     $canReadStoreStok =
-        auth()->user()?->hasRole('Super Admin') ||
+        auth()
+            ->user()
+            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
         auth()->user()?->can('store_stok.read') ||
         auth()->user()?->can('store.read') ||
         auth()->user()?->can('store.view');
     $canImportStoreStok =
-        auth()->user()?->hasRole('Super Admin') ||
+        auth()
+            ->user()
+            ?->hasAnyRole(['Super Admin', 'super_admin']) ||
         auth()->user()?->can('store_stok.create') ||
         auth()->user()?->can('stok_awal.import');
 @endphp
@@ -805,7 +809,7 @@
         @endif
     </div>{{-- end main tab wrapper --}}
 
-    
+
 
     <script>
         // ─────────────────────────────────────────────────────────────────────────────

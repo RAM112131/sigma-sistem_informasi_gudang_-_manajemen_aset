@@ -324,6 +324,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/super-admin/gudang/form.css')
-@endpush
+        @vite('resources/css/pages/super-admin/gudang/form.css')
+    @endpush
 @endsection

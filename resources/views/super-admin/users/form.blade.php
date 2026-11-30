@@ -431,10 +431,10 @@
     </div>
 
     @push('scripts')
-    @vite('resources/js/pages/super-admin/users/form.js')
-@endpush
+        @vite('resources/js/pages/super-admin/users/form.js')
+    @endpush
 
     @push('styles')
-    @vite('resources/css/pages/super-admin/users/form.css')
-@endpush
+        @vite('resources/css/pages/super-admin/users/form.css')
+    @endpush
 @endsection

@@ -15,7 +15,7 @@
 
     {{-- Local compiled assets & Alpine.js runtime --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-@stack('styles')
+    @stack('styles')
 </head>
 
 <body>

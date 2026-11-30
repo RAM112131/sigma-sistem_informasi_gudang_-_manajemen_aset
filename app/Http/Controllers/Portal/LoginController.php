@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Navigation\MenuRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -79,23 +80,9 @@ final class LoginController extends Controller
 
     private function dashboardRoute(User $user): string
     {
-        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            return route('admin.dashboard');
-        }
+        $dashboard = app(MenuRegistry::class)->firstDashboardFor($user);
 
-        if ($user->hasAnyRole(['Admin Gudang Store', 'admin_gudang_store'])) {
-            return route('store.dashboard');
-        }
-
-        if ($user->hasAnyRole(['Recording Gudang Umum', 'recording_gudang_umum'])) {
-            return route('unit-bisnis.recording-gu.dashboard');
-        }
-
-        if ($user->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum'])) {
-            return route('unit-bisnis.admin-gu.dashboard');
-        }
-
-        return route('pending-access');
+        return $dashboard === null ? route('pending-access') : route($dashboard);
     }
 
     /**

@@ -376,6 +376,6 @@
     </div>
 
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/dashboard.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/dashboard.css')
+    @endpush
 @endsection

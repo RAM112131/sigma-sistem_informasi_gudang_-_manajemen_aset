@@ -20,7 +20,8 @@
             </section>
         @endif
 
-        <section class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
+        <section
+            class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h2 class="font-bold text-slate-900">Daftar Kiriman</h2>
                 <p class="mt-1 text-sm text-slate-600">Gudang tujuan: {{ $gudang->nama }}</p>
@@ -69,7 +70,8 @@
                                 </td>
                                 <td class="px-4 py-3">{{ $transfer->permintaanBarang?->nomor_pr ?? '-' }}</td>
                                 <td class="px-4 py-3">
-                                    <span class="block font-medium text-slate-900">{{ $transfer->barang?->nama ?? '-' }}</span>
+                                    <span
+                                        class="block font-medium text-slate-900">{{ $transfer->barang?->nama ?? '-' }}</span>
                                     <span class="text-xs text-slate-500">
                                         {{ $transfer->barang?->kode ?? '-' }}
                                         @if ($transfer->barang?->satuan)
@@ -81,7 +83,8 @@
                                     {{ number_format((float) $transfer->qty_dikirim, 2, ',', '.') }}
                                 </td>
                                 <td class="px-4 py-3">
-                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                                    <span
+                                        class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                                         {{ $transfer->status === 'dikirim' ? 'Dalam Perjalanan' : 'Telah Diterima' }}
                                     </span>
                                 </td>
@@ -91,8 +94,7 @@
                                             <summary class="cursor-pointer font-semibold text-[#145C54]">
                                                 Periksa &amp; Terima
                                             </summary>
-                                            <form method="POST"
-                                                action="{{ route($confirmationRoute, $transfer) }}"
+                                            <form method="POST" action="{{ route($confirmationRoute, $transfer) }}"
                                                 class="mt-3 grid gap-3">
                                                 @csrf
                                                 <label class="grid gap-1 text-xs font-medium text-slate-700">
@@ -120,7 +122,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $canConfirmReceipt ? 6 : 5 }}" class="px-4 py-10 text-center text-slate-500">
+                                <td colspan="{{ $canConfirmReceipt ? 6 : 5 }}"
+                                    class="px-4 py-10 text-center text-slate-500">
                                     Tidak ada kiriman dengan status ini.
                                 </td>
                             </tr>

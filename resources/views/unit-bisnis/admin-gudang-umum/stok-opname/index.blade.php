@@ -361,10 +361,10 @@
                                                 </div>
                                                 <button type="button"
                                                     aria-label="Isi hitungan sesuai stok sistem {{ $barang->nama }}"
-                                                    title="Isi otomatis sesuai stok sistem"
-                                                    @disabled($isApplied)
+                                                    title="Isi otomatis sesuai stok sistem" @disabled($isApplied)
                                                     @click="quantity = systemQuantity.toString()"
-                                                    :class="quantity !== '' && Number(quantity) === systemQuantity ? 'border-[#145C54] bg-[#145C54] text-white' :
+                                                    :class="quantity !== '' && Number(quantity) === systemQuantity ?
+                                                        'border-[#145C54] bg-[#145C54] text-white' :
                                                         'border-[#D7DDD9] bg-white text-[#52615D] hover:bg-[#F2F5F3]'"
                                                     class="order-first inline-flex h-9 min-w-[72px] shrink-0 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 disabled:cursor-not-allowed disabled:opacity-50 lg:order-3 lg:grid lg:h-8 lg:w-8 lg:min-w-0 lg:px-0">
                                                     <svg aria-hidden="true" class="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5"
@@ -614,6 +614,6 @@
         @endif
     </div>
     @push('styles')
-    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/stok-opname/index.css')
-@endpush
+        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/stok-opname/index.css')
+    @endpush
 @endsection
