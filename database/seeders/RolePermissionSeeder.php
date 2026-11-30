@@ -21,6 +21,12 @@ class RolePermissionSeeder extends Seeder
 
         // 1. Define Permissions
         $permissions = [
+            // Dashboard access is independently configurable in the role matrix.
+            'admin.dashboard',
+            'store.dashboard',
+            'unit.admin.dashboard',
+            'unit.recording.dashboard',
+
             // Master Data & Katalog
             'barang.view',
             'barang.read',
@@ -145,6 +151,7 @@ class RolePermissionSeeder extends Seeder
         // Role 2: Admin Gudang Store (Armada / Holding)
         $adminStoreRole = Role::findOrCreate('Admin Gudang Store', 'web');
         $adminStoreRole->syncPermissions([
+            'store.dashboard',
             'barang.view',
             'barang.create',
             'barang.import',
@@ -176,6 +183,7 @@ class RolePermissionSeeder extends Seeder
         // Role 3: Admin Gudang Umum (RPA Sukahati / Unit Bisnis)
         $adminGURole = Role::findOrCreate('Admin Gudang Umum', 'web');
         $adminGURole->syncPermissions([
+            'unit.admin.dashboard',
             'barang.view',
             'barang.read',
             'barang.create',
@@ -236,6 +244,7 @@ class RolePermissionSeeder extends Seeder
         // Role 4: Recording Gudang Umum
         $recordingGURole = Role::findOrCreate('Recording Gudang Umum', 'web');
         $recordingGURole->syncPermissions([
+            'unit.recording.dashboard',
             'stokunitbisnis.view',
             'stokunitbisnis.read',
             'barang.view',

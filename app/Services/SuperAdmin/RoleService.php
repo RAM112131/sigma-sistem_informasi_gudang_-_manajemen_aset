@@ -223,6 +223,10 @@ class RoleService
     private function permissionGroups(): array
     {
         $knownLabels = [
+            'admin.dashboard' => 'Akses Dashboard Super Admin',
+            'store.dashboard' => 'Akses Dashboard Store',
+            'unit.admin.dashboard' => 'Akses Dashboard Admin GU',
+            'unit.recording.dashboard' => 'Akses Dashboard Recording GU',
             // Master Pengguna & Sistem
             'user.read' => 'Lihat Daftar Pengguna',
             'user.create' => 'Tambah Pengguna Baru',

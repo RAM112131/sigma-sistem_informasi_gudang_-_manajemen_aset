@@ -14,7 +14,7 @@ final class MenuRegistry
     public function all(): array
     {
         return [
-            ['key' => 'admin.dashboard', 'label' => 'Dashboard', 'route' => 'admin.dashboard', 'permission' => 'user.read', 'group' => 'system'],
+            ['key' => 'admin.dashboard', 'label' => 'Dashboard', 'route' => 'admin.dashboard', 'permission' => 'admin.dashboard', 'group' => 'system'],
             ['key' => 'admin.users', 'label' => 'Kelola User', 'route' => 'admin.users.index', 'permission' => 'user.read', 'group' => 'system'],
             ['key' => 'admin.roles', 'label' => 'Role & Permission', 'route' => 'admin.roles.index', 'permission' => 'role.read', 'group' => 'system'],
             ['key' => 'admin.gudang', 'label' => 'Master Gudang', 'route' => 'admin.gudang.index', 'permission' => 'gudang.read', 'group' => 'system'],
@@ -23,13 +23,13 @@ final class MenuRegistry
             ['key' => 'master.kategori', 'label' => 'Kategori Barang', 'route' => 'master.kategori.index', 'permission' => 'kategori.read', 'group' => 'master'],
             ['key' => 'master.satuan', 'label' => 'Satuan Barang', 'route' => 'master.satuan.index', 'permission' => 'satuan.read', 'group' => 'master'],
             ['key' => 'master.import', 'label' => 'Impor Master Barang', 'route' => 'master.barang.import.index', 'permission' => 'barang.import', 'group' => 'master'],
-            ['key' => 'store.dashboard', 'label' => 'Dashboard Store', 'route' => 'store.dashboard', 'permission' => 'store_stok.read', 'group' => 'store'],
+            ['key' => 'store.dashboard', 'label' => 'Dashboard Store', 'route' => 'store.dashboard', 'permission' => 'store.dashboard', 'group' => 'store'],
             ['key' => 'store.stok', 'label' => 'Stok Gudang Store', 'route' => 'store.stok.index', 'permission' => 'store_stok.read', 'group' => 'store'],
             ['key' => 'store.penerimaan', 'label' => 'Penerimaan Store', 'route' => 'store.penerimaan.index', 'permission' => 'store_penerimaan.read', 'group' => 'store'],
             ['key' => 'store.distribusi', 'label' => 'Distribusi Store', 'route' => 'store.pengeluaran.index', 'permission' => 'store_pengeluaran.read', 'group' => 'store'],
             ['key' => 'store.laporan', 'label' => 'Laporan Store', 'route' => 'store.laporan.index', 'permission' => 'store_laporan.read', 'group' => 'store'],
-            ['key' => 'unit.admin.dashboard', 'label' => 'Dashboard Admin GU', 'route' => 'unit-bisnis.admin-gu.dashboard', 'permission' => 'permintaan_barang.read', 'group' => 'unit'],
-            ['key' => 'unit.recording.dashboard', 'label' => 'Dashboard Recording GU', 'route' => 'unit-bisnis.recording-gu.dashboard', 'permission' => 'penerimaan.read', 'group' => 'unit'],
+            ['key' => 'unit.admin.dashboard', 'label' => 'Dashboard Admin GU', 'route' => 'unit-bisnis.admin-gu.dashboard', 'permission' => 'unit.admin.dashboard', 'group' => 'unit'],
+            ['key' => 'unit.recording.dashboard', 'label' => 'Dashboard Recording GU', 'route' => 'unit-bisnis.recording-gu.dashboard', 'permission' => 'unit.recording.dashboard', 'group' => 'unit'],
             ['key' => 'unit.stok', 'label' => 'Stok Unit', 'route' => 'unit-bisnis.stok.index', 'permission' => 'stokunitbisnis.read', 'group' => 'unit'],
             ['key' => 'unit.permintaan', 'label' => 'Permintaan Barang', 'route' => 'unit-bisnis.admin-gu.permintaan.index', 'permission' => 'permintaan_barang.read', 'group' => 'unit'],
             ['key' => 'unit.penerimaan', 'label' => 'Penerimaan Unit', 'route' => 'unit-bisnis.recording-gu.penerimaan.index', 'permission' => 'penerimaan.read', 'group' => 'unit'],
@@ -108,6 +108,10 @@ final class MenuRegistry
 
         return match (true) {
             $user->hasAnyRole(['Super Admin', 'super_admin']) => 'admin.dashboard',
+            in_array('store.dashboard', $permissions, true) => 'store.dashboard',
+            in_array('unit.recording.dashboard', $permissions, true) => 'unit-bisnis.recording-gu.dashboard',
+            in_array('unit.admin.dashboard', $permissions, true) => 'unit-bisnis.admin-gu.dashboard',
+            in_array('admin.dashboard', $permissions, true) => 'admin.dashboard',
             in_array('store_stok.read', $permissions, true)
                 || in_array('store_penerimaan.read', $permissions, true)
                 || in_array('store_pengeluaran.read', $permissions, true) => 'store.dashboard',

@@ -105,7 +105,7 @@ Route::middleware('auth')->group(function () {
             return redirect()->route('admin.dashboard');
         });
         Route::get('/dashboard', AdminDashboardController::class)
-            ->middleware('access:Super Admin|super_admin|user.read|role.read|gudang.read|audit.read')
+            ->middleware('permission:admin.dashboard')
             ->middleware(LogReadActivity::class)
             ->name('dashboard');
 
@@ -155,7 +155,7 @@ Route::middleware('auth')->group(function () {
     // =========================================================================
     Route::prefix('store')->name('store.')->group(function () {
         Route::get('/dashboard', DashboardStoreController::class)
-            ->middleware('access:Super Admin|super_admin|store_stok.read|store_penerimaan.read|store_pengeluaran.read|store_laporan.read')
+            ->middleware('permission:store.dashboard')
             ->middleware(LogReadActivity::class)
             ->name('dashboard');
 
@@ -225,7 +225,7 @@ Route::middleware('auth')->group(function () {
         // 3.1. SUB-ROLE: ADMIN GUDANG UMUM (Manajerial & Verifikasi Unit)
         Route::prefix('admin-gu')->name('admin-gu.')->group(function () {
             Route::get('/dashboard', AdminGUDashboardController::class)
-                ->middleware(['access:Super Admin|super_admin|permintaan_barang.read|stok_opname.read|laporan.read', LogReadActivity::class])
+                ->middleware(['permission:unit.admin.dashboard', LogReadActivity::class])
                 ->name('dashboard');
 
             Route::prefix('laporan')
@@ -318,7 +318,7 @@ Route::middleware('auth')->group(function () {
         // 3.2. SUB-ROLE: RECORDING GUDANG UMUM (Pencatatan Lapangan & Operasional)
         Route::prefix('recording-gu')->name('recording-gu.')->group(function () {
             Route::get('/dashboard', RecordingGUDashboardController::class)
-                ->middleware(['access:Super Admin|super_admin|penerimaan.read|pengeluaran.read|stokunitbisnis.read', LogReadActivity::class])
+                ->middleware(['permission:unit.recording.dashboard', LogReadActivity::class])
                 ->name('dashboard');
 
             // Physical receipt is performed by Recording GU.
