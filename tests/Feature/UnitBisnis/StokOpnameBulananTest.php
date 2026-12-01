@@ -158,7 +158,7 @@ final class StokOpnameBulananTest extends UnitBisnisTestCase
     public function test_drafts_are_hidden_when_the_user_is_not_assigned_to_their_warehouse(): void
     {
         $user = User::factory()->create();
-        $user->givePermissionTo(Permission::findOrCreate('stok_opname.read', 'web'));
+        $this->assignOperationalRole($user, 'Admin Gudang Umum');
         $gudang = $this->makeGudang('GU-OPNAME-UNASSIGNED-DRAFT');
         StokOpname::query()->create([
             'gudang_id' => $gudang->getKey(),

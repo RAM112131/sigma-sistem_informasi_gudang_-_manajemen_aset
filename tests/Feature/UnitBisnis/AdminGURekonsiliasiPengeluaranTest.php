@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 
 final class AdminGURekonsiliasiPengeluaranTest extends UnitBisnisTestCase
 {
@@ -281,6 +280,9 @@ final class AdminGURekonsiliasiPengeluaranTest extends UnitBisnisTestCase
             'diverifikasi_oleh' => $admin->getKey(),
             'diverifikasi_at' => now(),
         ]);
+        $recording = User::factory()->create();
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
+        $recording->gudang()->attach($gudang);
         PengembalianUnit::query()->create([
             'gudang_id' => $gudang->getKey(),
             'pengeluaran_unit_id' => $issue->getKey(),
@@ -293,7 +295,7 @@ final class AdminGURekonsiliasiPengeluaranTest extends UnitBisnisTestCase
             'tanggal_kembali' => today(),
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($recording)
             ->withSession(['active_gudang_id' => $gudang->getKey()])
             ->postJson(route('unit-bisnis.recording-gu.pengeluaran.pengembalian.store'), [
                 'bagian_peminta' => 'Produksi',

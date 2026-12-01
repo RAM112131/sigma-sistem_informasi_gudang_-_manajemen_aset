@@ -14,7 +14,6 @@ use App\Models\TransferBarang;
 use App\Models\User;
 use App\Services\Store\StokService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 
 final class AdminGURekonsiliasiPenerimaanTest extends UnitBisnisTestCase
 {

@@ -18,7 +18,6 @@ use App\Models\TransferBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
 
 final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
 {

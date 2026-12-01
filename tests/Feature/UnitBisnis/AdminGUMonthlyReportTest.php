@@ -18,7 +18,6 @@ use App\Models\StokOpnameDetail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Spatie\Permission\Models\Role;
 
 final class AdminGUMonthlyReportTest extends UnitBisnisTestCase
 {

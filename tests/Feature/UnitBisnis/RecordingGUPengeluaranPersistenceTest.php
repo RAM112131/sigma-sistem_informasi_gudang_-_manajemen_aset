@@ -12,7 +12,6 @@ use App\Models\PengembalianUnit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Spatie\Permission\Models\Role;
 
 final class RecordingGUPengeluaranPersistenceTest extends UnitBisnisTestCase
 {

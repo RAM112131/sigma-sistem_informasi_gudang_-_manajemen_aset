@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Services\Store\StokService;
 use App\Services\UnitBisnis\RecordingGudangUmumService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 
 final class RecordingGUPenerimaanPersistenceTest extends UnitBisnisTestCase
 {

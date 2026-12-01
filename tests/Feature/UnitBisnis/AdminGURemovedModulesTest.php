@@ -9,7 +9,6 @@ use App\Models\Gudang;
 use App\Models\TransferBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 
 final class AdminGURemovedModulesTest extends UnitBisnisTestCase
 {
@@ -90,17 +89,14 @@ final class AdminGURemovedModulesTest extends UnitBisnisTestCase
         $this->assertSame('dikirim', $transfer->fresh()->status);
     }
 
-    public function test_admin_gu_recording_history_has_no_bpb_verification_controls(): void
+    public function test_admin_gu_cannot_open_recording_history(): void
     {
-        [$admin, $unit] = $this->setupBaseContext();
+        $admin = User::factory()->create();
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
 
         $this->actingAs($admin)
-            ->withSession(['active_gudang_id' => $unit->id])
             ->get(route('unit-bisnis.recording-gu.pengeluaran.index'))
-            ->assertOk()
-            ->assertDontSee('Periksa, HPP &amp; Sahkan')
-            ->assertDontSee('verifikasi-pengeluaran')
-            ->assertSee('Catat Pengembalian Sisa');
+            ->assertForbidden();
     }
 
     /**
