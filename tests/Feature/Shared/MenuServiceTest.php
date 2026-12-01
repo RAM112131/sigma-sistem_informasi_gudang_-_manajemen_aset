@@ -47,7 +47,7 @@ final class MenuServiceTest extends TestCase
         self::assertNull($menuService->firstDashboardFor($user));
     }
 
-    public function test_administration_menus_are_visible_only_to_super_admin_and_are_their_first_destination(): void
+    public function test_admin_navigation_follows_permissions_and_super_admin_sees_all(): void
     {
         $user = User::factory()->create();
         $menuService = app(MenuService::class);
@@ -57,15 +57,26 @@ final class MenuServiceTest extends TestCase
             static fn (array $menu): bool => $menu['group'] === 'admin',
         )));
 
-        $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
+        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role->givePermissionTo(Permission::findOrCreate('admin.dashboard', 'web'));
+        $user->assignRole($role);
         $user->refresh();
         $adminMenus = array_values(array_filter(
             $menuService->visibleFor($user),
             static fn (array $menu): bool => $menu['group'] === 'admin',
         ));
 
-        self::assertCount(6, $adminMenus);
+        self::assertSame(['admin.dashboard'], array_column($adminMenus, 'key'));
         self::assertSame('admin.dashboard', $menuService->firstDashboardFor($user));
+
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole(Role::findOrCreate('Super Admin', 'web'));
+        $superAdminMenus = array_values(array_filter(
+            $menuService->visibleFor($superAdmin),
+            static fn (array $menu): bool => $menu['group'] === 'admin',
+        ));
+
+        self::assertCount(6, $superAdminMenus);
     }
 
     public function test_visible_menu_data_includes_group_labels_and_icons(): void

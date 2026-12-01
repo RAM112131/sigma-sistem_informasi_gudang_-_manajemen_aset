@@ -70,7 +70,7 @@ final class SuperAdminAccessTest extends TestCase
         ]);
     }
 
-    public function test_admin_routes_reject_users_without_a_super_admin_role(): void
+    public function test_admin_routes_reject_users_without_the_required_permission(): void
     {
         $user = User::factory()->create();
         $permission = Permission::findOrCreate('legacy.no-admin-role.read', 'web');
@@ -81,6 +81,56 @@ final class SuperAdminAccessTest extends TestCase
 
         $this->delete(route('admin.permissions.destroy', $permission))
             ->assertForbidden();
+    }
+
+    public function test_operational_role_can_open_only_admin_routes_granted_by_permission(): void
+    {
+        $this->seed(MenuSeeder::class);
+
+        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role->givePermissionTo([
+            Permission::findOrCreate('admin.dashboard', 'web'),
+            Permission::findOrCreate('admin.users.read', 'web'),
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $menuRoutes = collect(app(MenuService::class)->visibleFor($user))
+            ->pluck('route')
+            ->all();
+
+        self::assertContains('admin.dashboard', $menuRoutes);
+        self::assertContains('admin.users.index', $menuRoutes);
+        self::assertNotContains('admin.roles.index', $menuRoutes);
+
+        $this->actingAs($user)
+            ->get(route('admin.dashboard'))
+            ->assertOk();
+        $this->get(route('admin.users.index'))->assertOk();
+        $this->get(route('admin.roles.index'))->assertForbidden();
+    }
+
+    public function test_operational_role_cannot_assign_super_admin_role_to_a_user(): void
+    {
+        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role->givePermissionTo(Permission::findOrCreate('admin.users.create', 'web'));
+        Role::findOrCreate('Super Admin', 'web');
+
+        $actor = User::factory()->create();
+        $actor->assignRole($role);
+
+        $this->actingAs($actor)
+            ->post(route('admin.users.store'), [
+                'name' => 'Attempted Super Admin',
+                'username' => 'attempted-super-admin',
+                'password' => 'StrongPass123',
+                'password_confirmation' => 'StrongPass123',
+                'is_aktif' => true,
+                'roles' => ['Super Admin'],
+            ])
+            ->assertSessionHasErrors('roles');
+
+        $this->assertDatabaseMissing('users', ['username' => 'attempted-super-admin']);
     }
 
     public function test_super_admin_dashboard_shows_recent_access_and_warehouse_overview(): void

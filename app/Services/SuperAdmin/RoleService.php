@@ -95,6 +95,12 @@ final readonly class RoleService
     ): Role {
         $protected = $this->isSuperAdminRole($role);
 
+        if ($protected && ! $actor->hasAnyRole(['Super Admin', 'super_admin'])) {
+            throw ValidationException::withMessages([
+                'role' => 'Hanya Super Admin yang dapat mengubah permission role Super Admin.',
+            ]);
+        }
+
         if ($protected && isset($attributes['name']) && trim($attributes['name']) !== $role->name) {
             throw ValidationException::withMessages([
                 'name' => 'Nama role Super Admin tidak dapat diubah.',

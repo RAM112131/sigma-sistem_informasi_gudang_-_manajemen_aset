@@ -93,6 +93,7 @@ final readonly class UserService
         ?string $userAgent,
     ): User {
         return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): User {
+            $this->ensureCanManageSuperAdminAssignments($attributes['roles'], $actor);
             $this->validateWarehouseAssignments($attributes['roles'], $attributes['gudang_ids'] ?? []);
             $this->lockSuperAdminRole();
             $user = User::query()->create([
@@ -134,6 +135,7 @@ final readonly class UserService
         return DB::transaction(function () use ($user, $attributes, $actor, $ipAddress, $userAgent): User {
             $this->lockSuperAdminRole();
             $user->loadMissing(['roles:id,name,guard_name', 'gudang:id,nama']);
+            $this->ensureCanManageSuperAdminAssignments($attributes['roles'], $actor, $user);
             $before = $this->accessSnapshot($user);
             $wasActiveSuperAdmin = $user->is_aktif && $this->isSuperAdmin($user);
             $willBeActiveSuperAdmin = $attributes['is_aktif']
@@ -192,6 +194,12 @@ final readonly class UserService
             $this->lockSuperAdminRole();
             $user->loadMissing(['roles:id,name,guard_name', 'gudang:id,nama']);
 
+            if (! $this->isSuperAdmin($actor) && $this->isSuperAdmin($user)) {
+                throw ValidationException::withMessages([
+                    'user' => 'Hanya Super Admin yang dapat menghapus akun Super Admin.',
+                ]);
+            }
+
             if ($user->is_aktif && $this->isSuperAdmin($user) && $this->activeSuperAdminCount() <= 1) {
                 throw ValidationException::withMessages([
                     'user' => 'Sistem harus memiliki minimal satu Super Admin aktif.',
@@ -234,6 +242,20 @@ final readonly class UserService
     private function validateWarehouseAssignments(array $roles, array $gudangIds): void
     {
         $gudangIds = array_values(array_unique(array_map('intval', $gudangIds)));
+        $hasSuperAdminRole = array_intersect($roles, self::SUPER_ADMIN_ROLE_NAMES) !== [];
+        $operationalRoles = array_intersect($roles, array_keys(self::WAREHOUSE_TYPES_BY_ROLE));
+
+        if ($hasSuperAdminRole && $operationalRoles !== []) {
+            throw ValidationException::withMessages([
+                'roles' => 'Role Super Admin tidak dapat digabungkan dengan role operasional.',
+            ]);
+        }
+
+        if ($hasSuperAdminRole && $gudangIds !== []) {
+            throw ValidationException::withMessages([
+                'gudang_ids' => 'Akun Super Admin tidak dapat ditugaskan ke gudang.',
+            ]);
+        }
 
         $requiredTypesByRole = [];
         foreach ($roles as $role) {
@@ -299,6 +321,23 @@ final readonly class UserService
     private function isSuperAdmin(User $user): bool
     {
         return $user->hasAnyRole(self::SUPER_ADMIN_ROLE_NAMES);
+    }
+
+    /**
+     * @param  list<string>  $roles
+     */
+    private function ensureCanManageSuperAdminAssignments(array $roles, User $actor, ?User $target = null): void
+    {
+        if ($this->isSuperAdmin($actor)) {
+            return;
+        }
+
+        if (($target !== null && $this->isSuperAdmin($target))
+            || array_intersect($roles, self::SUPER_ADMIN_ROLE_NAMES) !== []) {
+            throw ValidationException::withMessages([
+                'roles' => 'Hanya Super Admin yang dapat menetapkan atau mengubah role Super Admin.',
+            ]);
+        }
     }
 
     private function activeSuperAdminCount(): int

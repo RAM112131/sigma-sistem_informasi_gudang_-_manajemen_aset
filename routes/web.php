@@ -49,10 +49,11 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')
         ->name('admin.')
-        ->middleware('role:Super Admin|super_admin')
         ->group(function (): void {
-            Route::get('/', static fn () => redirect()->route('admin.dashboard'));
+            Route::get('/', static fn () => redirect()->route('admin.dashboard'))
+                ->middleware('permission:admin.dashboard');
             Route::get('/dashboard', SuperAdminDashboardController::class)
+                ->middleware('permission:admin.dashboard')
                 ->middleware(LogReadActivity::class)
                 ->name('dashboard');
 
