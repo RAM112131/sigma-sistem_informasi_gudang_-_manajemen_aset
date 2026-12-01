@@ -135,7 +135,7 @@ final readonly class PermissionService
     }
 
     /**
-     * @return array<string, array{label: string, navigation_group: ?string, permissions: list<array{id: int|string|null, name: string, action: string, action_label: string, roles_count: int, users_count: int, discovered: bool, exists: bool}>}>
+     * @return array<string, array{label: string, navigation_group: ?string, permissions: list<array{id: int|string|null, name: string, action: string, action_label: string, action_group: string, roles_count: int, users_count: int, discovered: bool, exists: bool}>}>
      */
     public function groupedPermissions(): array
     {
@@ -171,6 +171,7 @@ final readonly class PermissionService
                 'name' => $name,
                 'action' => $action,
                 'action_label' => $this->actionLabel($action),
+                'action_group' => $this->actionGroup($action),
                 'roles_count' => (int) ($permission?->roles_count ?? 0),
                 'users_count' => (int) ($permission?->users_count ?? 0),
                 'discovered' => isset($discoveredLookup[$name]),
@@ -212,6 +213,16 @@ final readonly class PermissionService
             'restore' => 'Pulihkan',
             'verify' => 'Verifikasi',
             default => Str::of($action)->replace(['_', '-'], ' ')->title()->toString(),
+        };
+    }
+
+    private function actionGroup(string $action): string
+    {
+        return match (mb_strtolower($action)) {
+            'create', 'buat', 'input', 'import', 'penerimaan' => 'create',
+            'read', 'view', 'lihat', 'index', 'show', 'dashboard', 'export', 'print', 'cetak' => 'read',
+            'delete', 'destroy', 'hapus' => 'delete',
+            default => 'update',
         };
     }
 }

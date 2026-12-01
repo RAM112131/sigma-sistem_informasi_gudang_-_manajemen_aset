@@ -8,14 +8,15 @@
         $selectedPermissions = old('permissions', $role?->permissions?->pluck('name')->all() ?? []);
         $selectedPermissions = is_array($selectedPermissions) ? $selectedPermissions : [];
         $actionColumns = [
-            'create' => ['label' => 'Buat', 'actions' => ['create']],
-            'read' => ['label' => 'Lihat', 'actions' => ['read']],
-            'update' => ['label' => 'Update', 'actions' => ['update']],
-            'delete' => ['label' => 'Delete', 'actions' => ['delete']],
+            'create' => ['label' => 'Buat'],
+            'read' => ['label' => 'Lihat'],
+            'update' => ['label' => 'Update'],
+            'delete' => ['label' => 'Delete'],
         ];
         $matrixRows = [];
         $allPermissionNames = [];
-        $allPermissionNamesByAction = [];
+        $allPermissionNamesByAction = array_fill_keys(array_keys($actionColumns), []);
+        $permissionCells = [];
 
         foreach ($permissionGroups as $module => $group) {
             $row = [
@@ -25,28 +26,11 @@
             ];
 
             foreach ($group['permissions'] as $permission) {
-                if (! $permission['exists']) {
+                if (!$permission['exists']) {
                     continue;
                 }
 
-                $action = mb_strtolower($permission['action']);
-                $column = match ($action) {
-                    'create' => 'create',
-                    'read' => 'read',
-                    'update' => 'update',
-                    'delete' => 'delete',
-                    default => str_replace([' ', '-'], '_', $action),
-                };
-
-                if (! isset($actionColumns[$column])) {
-                    $actionColumns[$column] = [
-                        'label' => $permission['action_label'],
-                        'actions' => [$action],
-                    ];
-                } elseif (! in_array($action, $actionColumns[$column]['actions'], true)) {
-                    $actionColumns[$column]['actions'][] = $action;
-                }
-
+                $column = $permission['action_group'];
                 $row['permissions'][$column][] = $permission;
                 $row['search'] .= ' ' . $permission['name'];
                 $allPermissionNames[] = $permission['name'];
@@ -58,13 +42,19 @@
 
             $matrixRows[] = $row;
             foreach ($row['permissions'] as $column => $permissions) {
-                foreach ($permissions as $permission) {
-                    $allPermissionNamesByAction[$column][] = $permission['name'];
-                }
+                $cellPermissionNames = array_values(array_unique(array_column($permissions, 'name')));
+                $permissionCells[] = $cellPermissionNames;
+                $allPermissionNamesByAction[$column] = array_merge(
+                    $allPermissionNamesByAction[$column],
+                    $cellPermissionNames,
+                );
             }
         }
 
         $allPermissionNames = array_values(array_unique($allPermissionNames));
+        foreach ($allPermissionNamesByAction as $column => $permissionNames) {
+            $allPermissionNamesByAction[$column] = array_values(array_unique($permissionNames));
+        }
         $matrixSearchText = collect($matrixRows)->pluck('search')->implode(' ');
     @endphp
 
@@ -81,7 +71,8 @@
         @if ($protected)
             <div class="sa-access-protected-notice" role="alert">
                 <strong>Role sistem dilindungi</strong>
-                <span>Nama role tidak dapat diubah atau dihapus. Akses penuh Super Admin diberikan melalui mekanisme sistem.</span>
+                <span>Nama role tidak dapat diubah atau dihapus. Akses penuh Super Admin diberikan melalui mekanisme
+                    sistem.</span>
             </div>
         @endif
 
@@ -107,6 +98,9 @@
             countSelected(names) {
                 return names.filter(name => this.selectedPermissions.includes(name)).length;
             },
+            countSelectedCells(cells) {
+                return cells.filter(names => names.some(name => this.selectedPermissions.includes(name))).length;
+            },
             matches(value) {
                 const query = this.search.trim().toLocaleLowerCase();
                 return query === '' || value.toLocaleLowerCase().includes(query);
@@ -121,14 +115,15 @@
             <header class="sa-access-form-heading">
                 <span class="sa-access-eyebrow">Informasi Role</span>
                 <h2>Detail dan hak akses</h2>
-                <p>Gunakan pilihan permission untuk membatasi fitur yang tersedia bagi role ini.</p>
+                <p>Matriks hanya menampilkan empat aksi CRUD. Permission khusus yang mendukung alur lama dikelompokkan ke
+                    aksi terdekat tanpa mengganti nama permission yang dipakai route.</p>
             </header>
 
             <div class="sa-access-role-details">
                 <div class="form-group sa-access-name-field">
                     <label class="form-label" for="name">Nama role</label>
-                    <input class="form-control" id="name" name="name" value="{{ old('name', $role?->name) }}" required
-                        maxlength="100" @readonly($protected)>
+                    <input class="form-control" id="name" name="name" value="{{ old('name', $role?->name) }}"
+                        required maxlength="100" @readonly($protected)>
                     @error('name')
                         <p class="sa-access-field-error">{{ $message }}</p>
                     @enderror
@@ -155,8 +150,8 @@
                 </label>
                 <div class="sa-access-matrix-selection">
                     <span class="sa-access-count">
-                        <span x-text="countSelected(@js($allPermissionNames))"></span>
-                        / {{ count($allPermissionNames) }} dipilih
+                        <span x-text="countSelectedCells(@js($permissionCells))"></span>
+                        / {{ count($permissionCells) }} aksi menu dipilih
                     </span>
                     <button class="btn btn-outline" type="button" @click="select(@js($allPermissionNames))">
                         Pilih semua
@@ -197,17 +192,34 @@
                                 </th>
                                 @foreach ($actionColumns as $column => $actionColumn)
                                     <td class="sa-access-matrix-action-column">
-                                        @forelse ($row['permissions'][$column] ?? [] as $permission)
-                                            <label class="sa-access-matrix-check" title="{{ $permission['name'] }}">
-                                                <input type="checkbox" name="permissions[]"
-                                                    value="{{ $permission['name'] }}" x-model="selectedPermissions"
-                                                    @checked(in_array($permission['name'], $selectedPermissions, true))>
-                                                <span class="sr-only">{{ $permission['name'] }}</span>
+                                        @php
+                                            $cellPermissions = $row['permissions'][$column] ?? [];
+                                            $cellPermissionNames = array_values(
+                                                array_unique(array_column($cellPermissions, 'name')),
+                                            );
+                                            $selectedInCell = count(
+                                                array_intersect($cellPermissionNames, $selectedPermissions),
+                                            );
+                                        @endphp
+                                        @if ($cellPermissionNames !== [])
+                                            <label class="sa-access-matrix-check"
+                                                title="{{ implode(', ', $cellPermissionNames) }}">
+                                                <input type="checkbox" :checked="isSelected(@js($cellPermissionNames))"
+                                                    :indeterminate="isPartiallySelected(@js($cellPermissionNames))"
+                                                    @checked($selectedInCell === count($cellPermissionNames))
+                                                    @change="toggle(@js($cellPermissionNames), $event.target.checked)">
+                                                <span class="sr-only">{{ $row['label'] }} —
+                                                    {{ $actionColumn['label'] }}</span>
                                             </label>
-                                        @empty
+                                            @foreach ($cellPermissions as $permission)
+                                                <input type="hidden" name="permissions[]"
+                                                    value="{{ $permission['name'] }}" @disabled(!in_array($permission['name'], $selectedPermissions, true))
+                                                    :disabled="!selectedPermissions.includes(@js($permission['name']))">
+                                            @endforeach
+                                        @else
                                             <span class="sa-access-matrix-unavailable"
                                                 aria-label="Aksi tidak tersedia">—</span>
-                                        @endforelse
+                                        @endif
                                     </td>
                                 @endforeach
                             </tr>
