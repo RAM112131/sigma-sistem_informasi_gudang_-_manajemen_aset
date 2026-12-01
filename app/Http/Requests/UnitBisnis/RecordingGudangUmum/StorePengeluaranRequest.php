@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\UnitBisnis\RecordingGudangUmum;
 
 use App\Models\User;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +16,7 @@ final class StorePengeluaranRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && $user->canAny(['pengeluaran.create', 'pengeluaran.input']);
+            && PermissionAccess::allows($user, 'recording_gu.pengeluaran.create');
     }
 
     /**

@@ -12,7 +12,10 @@ final class IndexPermintaanBarangRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['permintaan_barang.read', 'permintaan_barang.create']);
+        return PermissionAccess::allows($this->user(), [
+            'admin_gu.permintaan_barang.read',
+            'admin_gu.permintaan_barang.create',
+        ]);
     }
 
     /**

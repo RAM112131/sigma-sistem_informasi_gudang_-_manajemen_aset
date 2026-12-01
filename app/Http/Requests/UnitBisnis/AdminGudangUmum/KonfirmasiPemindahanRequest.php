@@ -11,7 +11,7 @@ final class KonfirmasiPemindahanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), 'pemindahan.terima');
+        return PermissionAccess::allows($this->user(), 'recording_gu.pemindahan.receive');
     }
 
     /**

@@ -4,6 +4,36 @@
 
 .sa-vector-search {
     position: relative;
+    min-width: 0;
+}
+
+/* Activity log keeps the vector search and every filter on one row. */
+.sa-activity-toolbar {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.sa-activity-toolbar .search-box {
+    flex: 1 1 240px;
+    min-width: 180px;
+}
+
+.sa-activity-toolbar > .form-control[type='date'] {
+    flex: 0 0 150px;
+    width: 150px;
+    height: 40px;
+}
+
+.sa-activity-toolbar .select-filter {
+    flex: 0 0 140px;
+}
+
+.sa-activity-toolbar .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .sa-vector-search-results {

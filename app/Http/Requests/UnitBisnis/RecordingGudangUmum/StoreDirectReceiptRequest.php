@@ -11,7 +11,7 @@ final class StoreDirectReceiptRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['penerimaan.create', 'penerimaan.input']);
+        return PermissionAccess::allows($this->user(), 'recording_gu.penerimaan.create');
     }
 
     /**

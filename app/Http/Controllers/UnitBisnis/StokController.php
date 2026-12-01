@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\StokService;
 use App\Services\UnitBisnis\UnitGudangService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -91,9 +92,7 @@ final class StokController extends Controller
             $request,
             $barang,
             $activeGudang,
-            'stokunitbisnis.edit',
-            'stokunitbisnis.update',
-            ['Admin Gudang Umum', 'admin_gudang_umum', 'Recording Gudang Umum', 'recording_gudang_umum'],
+            'admin_gu.stok.update',
         );
 
         return view('unit-bisnis.stok.edit', [
@@ -119,9 +118,7 @@ final class StokController extends Controller
             $request,
             $barang,
             $activeGudang,
-            'stokunitbisnis.edit',
-            'stokunitbisnis.update',
-            ['Admin Gudang Umum', 'admin_gudang_umum', 'Recording Gudang Umum', 'recording_gudang_umum'],
+            'admin_gu.stok.update',
         );
 
         $validated = $request->validated();
@@ -140,9 +137,7 @@ final class StokController extends Controller
             $request,
             $barang,
             $activeGudang,
-            'stokunitbisnis.delete',
-            null,
-            ['Admin Gudang Umum', 'admin_gudang_umum'],
+            'admin_gu.stok.delete',
         );
 
         $this->stokService->deleteUnitBarang($barang, (int) $activeGudang->id);
@@ -296,14 +291,9 @@ final class StokController extends Controller
         Barang $barang,
         Gudang $activeGudang,
         string $permission,
-        ?string $alternativePermission,
-        array $roles,
     ): void {
         $user = $request->user();
-        $authorized = $user instanceof User
-            && ($user->hasAnyRole($roles)
-                || $user->can($permission)
-                || ($alternativePermission !== null && $user->can($alternativePermission)));
+        $authorized = $user instanceof User && PermissionAccess::allows($user, $permission);
 
         abort_unless($authorized, 403);
         abort_unless(

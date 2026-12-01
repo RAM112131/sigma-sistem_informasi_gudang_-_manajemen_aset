@@ -48,6 +48,12 @@ final class MenuRegistryTest extends TestCase
         )));
 
         $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
+        $user->givePermissionTo(collect($registry->all())
+            ->where('group', 'admin')
+            ->pluck('permission')
+            ->unique()
+            ->map(static fn (string $permission): Permission => Permission::findOrCreate($permission, 'web'))
+            ->all());
         $adminMenus = array_values(array_filter(
             $registry->visibleFor($user),
             static fn (array $menu): bool => $menu['group'] === 'admin',
@@ -65,7 +71,57 @@ final class MenuRegistryTest extends TestCase
         self::assertTrue($menus->every(
             static fn (array $menu): bool => filled($menu['group_label']) && filled($menu['icon'])
         ));
-        self::assertSame('Operasional Unit Bisnis', $menus->firstWhere('key', 'unit.penerimaan')['group_label']);
+        self::assertSame('Recording Gudang Umum', $menus->firstWhere('key', 'unit.penerimaan')['group_label']);
         self::assertSame('receipt', $menus->firstWhere('key', 'unit.penerimaan')['icon']);
+    }
+
+    public function test_admin_gu_and_recording_menus_follow_their_separate_permissions(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $admin->givePermissionTo(Permission::findOrCreate('admin_gu.permintaan_barang.read', 'web'));
+
+        $recording = User::factory()->create();
+        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $recording->givePermissionTo(Permission::findOrCreate('recording_gu.penerimaan.read', 'web'));
+
+        $registry = app(MenuRegistry::class);
+        $adminKeys = array_column($registry->visibleFor($admin), 'key');
+        $recordingKeys = array_column($registry->visibleFor($recording), 'key');
+
+        self::assertContains('unit.permintaan', $adminKeys);
+        self::assertNotContains('unit.penerimaan', $adminKeys);
+        self::assertContains('unit.penerimaan', $recordingKeys);
+        self::assertNotContains('unit.permintaan', $recordingKeys);
+    }
+
+    public function test_legacy_unit_permissions_are_scoped_to_their_role(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $admin->givePermissionTo(Permission::findOrCreate('penerimaan.read', 'web'));
+
+        $recording = User::factory()->create();
+        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $recording->givePermissionTo(Permission::findOrCreate('penerimaan.read', 'web'));
+
+        $registry = app(MenuRegistry::class);
+
+        self::assertContains(
+            'unit.reconcile.receipt',
+            array_column($registry->visibleFor($admin), 'key'),
+        );
+        self::assertNotContains(
+            'unit.penerimaan',
+            array_column($registry->visibleFor($admin), 'key'),
+        );
+        self::assertContains(
+            'unit.penerimaan',
+            array_column($registry->visibleFor($recording), 'key'),
+        );
+        self::assertNotContains(
+            'unit.reconcile.receipt',
+            array_column($registry->visibleFor($recording), 'key'),
+        );
     }
 }

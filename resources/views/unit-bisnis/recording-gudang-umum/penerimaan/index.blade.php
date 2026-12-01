@@ -17,10 +17,10 @@
     @endphp
 
     @php
-        $canRecordPhysicalReceipt =
-            auth()
-                ->user()
-                ?->canAny(['penerimaan.create', 'penerimaan.input']) ?? false;
+        $canRecordPhysicalReceipt = \App\Support\Authorization\PermissionAccess::allows(
+            auth()->user(),
+            'recording_gu.penerimaan.create',
+        );
         $canDirectReceipt = $canRecordPhysicalReceipt;
         $canStoreReceipt = $canRecordPhysicalReceipt;
         $initialTab = $canDirectReceipt ? 'direct' : ($canStoreReceipt ? 'store' : 'direct');

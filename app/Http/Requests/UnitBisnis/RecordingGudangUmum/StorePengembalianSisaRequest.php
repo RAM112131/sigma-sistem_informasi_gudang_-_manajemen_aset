@@ -11,7 +11,7 @@ final class StorePengembalianSisaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['retur.create', 'retur.input']);
+        return PermissionAccess::allows($this->user(), 'recording_gu.retur.create');
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Http\Requests\UnitBisnis\AdminGudangUmum\SearchPermintaanBarangRequest;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\StorePermintaanBarangRequest;
 use App\Models\User;
 use App\Services\UnitBisnis\AdminGudangUmumService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -33,7 +34,7 @@ final class PermintaanBarangController extends Controller
                 $filters['gudang_id'] ?? session('active_gudang_id'),
                 $filters,
             ),
-            'canCreate' => $user->can('permintaan_barang.create'),
+            'canCreate' => PermissionAccess::allows($user, 'admin_gu.permintaan_barang.create'),
         ]);
     }
 

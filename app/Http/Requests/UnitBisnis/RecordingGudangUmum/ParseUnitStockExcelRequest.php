@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\UnitBisnis\RecordingGudangUmum;
 
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class ParseUnitStockExcelRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $u = $this->user();
-        if (! $u) {
-            return false;
-        }
-
-        return $u->canAny(['stokunitbisnis.create', 'stok_awal.import']);
+        return PermissionAccess::allows($this->user(), 'admin_gu.stok.import');
     }
 
     /**

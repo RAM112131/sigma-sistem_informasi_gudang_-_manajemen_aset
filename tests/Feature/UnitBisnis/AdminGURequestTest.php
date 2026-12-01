@@ -10,6 +10,7 @@ use App\Models\PermintaanBarang;
 use App\Models\StokAwal;
 use App\Models\TransferBarang;
 use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -205,6 +206,96 @@ final class AdminGURequestTest extends TestCase
 
         $this->actingAs($user)
             ->getJson(route('unit-bisnis.admin-gu.permintaan.barang-search', ['q' => 'barang']))
+            ->assertForbidden();
+    }
+
+    public function test_default_unit_roles_receive_only_their_duty_specific_permissions(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $admin = Role::findByName('Admin Gudang Umum', 'web');
+        $recording = Role::findByName('Recording Gudang Umum', 'web');
+        $store = Role::findByName('Admin Gudang Store', 'web');
+
+        self::assertTrue($admin->hasPermissionTo('admin_gu.rekonsiliasi_penerimaan.update'));
+        self::assertFalse($admin->hasPermissionTo('recording_gu.penerimaan.create'));
+        self::assertFalse($admin->permissions()->where('name', 'penerimaan.read')->exists());
+
+        self::assertTrue($recording->hasPermissionTo('recording_gu.penerimaan.create'));
+        self::assertFalse($recording->hasPermissionTo('admin_gu.rekonsiliasi_penerimaan.update'));
+        self::assertFalse($recording->permissions()->where('name', 'stokunitbisnis.create')->exists());
+
+        self::assertTrue($store->hasPermissionTo('store_penerimaan.create'));
+        self::assertFalse($store->hasPermissionTo('recording_gu.penerimaan.create'));
+        self::assertFalse($store->permissions()->where('name', 'pemindahan.terima')->exists());
+    }
+
+    public function test_seeded_roles_can_open_only_their_operational_route_groups(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $unit = $this->makeWarehouse('UNIT-ROLE-BOUNDARY', 'Gudang Unit Boundary', 'gudang_umum');
+        $store = $this->makeWarehouse('STORE-ROLE-BOUNDARY', 'Gudang Store Boundary', 'gudang_store');
+
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findByName('Admin Gudang Umum', 'web'));
+        $admin->gudang()->attach($unit);
+
+        $this->actingAs($admin)
+            ->withSession(['active_gudang_id' => $unit->id])
+            ->get(route('unit-bisnis.admin-gu.permintaan.index'))
+            ->assertOk();
+        $this->get(route('unit-bisnis.recording-gu.penerimaan.index'))
+            ->assertForbidden();
+
+        $recording = User::factory()->create();
+        $recording->assignRole(Role::findByName('Recording Gudang Umum', 'web'));
+        $recording->gudang()->attach($unit);
+
+        $this->actingAs($recording)
+            ->withSession(['active_gudang_id' => $unit->id])
+            ->get(route('unit-bisnis.recording-gu.penerimaan.index'))
+            ->assertOk();
+        $this->get(route('unit-bisnis.admin-gu.permintaan.index'))
+            ->assertForbidden();
+
+        $storeAdmin = User::factory()->create();
+        $storeAdmin->assignRole(Role::findByName('Admin Gudang Store', 'web'));
+        $storeAdmin->gudang()->attach($store);
+
+        $this->actingAs($storeAdmin)
+            ->withSession(['active_gudang_id' => $store->id])
+            ->get(route('store.penerimaan.index'))
+            ->assertOk();
+        $this->get(route('unit-bisnis.recording-gu.penerimaan.index'))
+            ->assertForbidden();
+    }
+
+    public function test_seeded_roles_can_submit_only_their_own_operations(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $unit = $this->makeWarehouse('UNIT-WRITE-BOUNDARY', 'Gudang Unit Write Boundary', 'gudang_umum');
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findByName('Admin Gudang Umum', 'web'));
+        $admin->gudang()->attach($unit);
+
+        $recording = User::factory()->create();
+        $recording->assignRole(Role::findByName('Recording Gudang Umum', 'web'));
+        $recording->gudang()->attach($unit);
+
+        $this->actingAs($admin)
+            ->withSession(['active_gudang_id' => $unit->id])
+            ->postJson(route('unit-bisnis.admin-gu.permintaan.store'), [])
+            ->assertUnprocessable();
+        $this->postJson(route('unit-bisnis.recording-gu.penerimaan.store'), [])
+            ->assertForbidden();
+
+        $this->actingAs($recording)
+            ->withSession(['active_gudang_id' => $unit->id])
+            ->postJson(route('unit-bisnis.recording-gu.penerimaan.store'), [])
+            ->assertUnprocessable();
+        $this->postJson(route('unit-bisnis.admin-gu.permintaan.store'), [])
             ->assertForbidden();
     }
 

@@ -11,7 +11,10 @@ final class FilterPemindahanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['pemindahan.read', 'pemindahan.terima']);
+        return PermissionAccess::allows($this->user(), [
+            'admin_gu.pemindahan.read',
+            'recording_gu.pemindahan.receive',
+        ]);
     }
 
     /**

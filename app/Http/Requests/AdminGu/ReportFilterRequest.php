@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\AdminGu;
 
 use App\Models\User;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ final class ReportFilterRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && $user->canAny(['laporan.read', 'laporan.view']);
+            && PermissionAccess::allows($user, 'admin_gu.laporan.read');
     }
 
     protected function prepareForValidation(): void

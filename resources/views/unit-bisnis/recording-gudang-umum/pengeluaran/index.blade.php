@@ -8,22 +8,22 @@
         ? 'SHT'
         : (substr($issueGudangIdentifier, 0, 3) ?:
         'UNT');
-    $isAdminGU =
-        auth()
-            ->user()
-            ?->canAny(['pengeluaran.update', 'pengeluaran.verify']) ?? false;
-    $canCreatePengeluaran =
-        auth()
-            ->user()
-            ?->canAny(['pengeluaran.create', 'pengeluaran.input']) ?? false;
-    $canReadPengeluaran =
-        auth()
-            ->user()
-            ?->canAny(['pengeluaran.read', 'pengeluaran.input']) ?? false;
-    $canRetur =
-        auth()
-            ->user()
-            ?->canAny(['retur.read', 'retur.create', 'retur.input']) ?? false;
+    $isAdminGU = \App\Support\Authorization\PermissionAccess::allows(
+        auth()->user(),
+        'admin_gu.rekonsiliasi_pengeluaran.update',
+    );
+    $canCreatePengeluaran = \App\Support\Authorization\PermissionAccess::allows(
+        auth()->user(),
+        'recording_gu.pengeluaran.create',
+    );
+    $canReadPengeluaran = \App\Support\Authorization\PermissionAccess::allows(
+        auth()->user(),
+        'recording_gu.pengeluaran.read',
+    );
+    $canRetur = \App\Support\Authorization\PermissionAccess::allows(
+        auth()->user(),
+        'recording_gu.retur.read',
+    );
     $initialView = request('view') ?: ($isAdminGU ? 'history' : ($canCreatePengeluaran ? 'input' : 'history'));
 @endphp
 

@@ -4,7 +4,10 @@
     $recordingPanel = request()->query('panel');
     $user = auth()->user();
     $canAccessRecordingPanel = match ($recordingPanel) {
-        'piket-malam' => $user?->can('penerimaan.input') || $user?->can('pengeluaran.input'),
+        'piket-malam' => \App\Support\Authorization\PermissionAccess::allows($user, [
+            'recording_gu.penerimaan.create',
+            'recording_gu.pengeluaran.create',
+        ]),
         'cek-stok' => $user?->can('barang.view') ?? false,
         default => false,
     };

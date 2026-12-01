@@ -6,6 +6,7 @@ namespace App\Http\Requests\UnitBisnis\AdminGudangUmum;
 
 use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,7 @@ final class IndexStokOpnameRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && $user->can('stok_opname.read');
+            && PermissionAccess::allows($user, 'admin_gu.stok_opname.read');
     }
 
     /**

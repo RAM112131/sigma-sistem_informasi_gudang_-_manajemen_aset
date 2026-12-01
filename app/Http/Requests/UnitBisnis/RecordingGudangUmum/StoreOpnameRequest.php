@@ -11,7 +11,7 @@ final class StoreOpnameRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['stok_opname.create', 'stok_opname.input']);
+        return PermissionAccess::allows($this->user(), 'admin_gu.stok_opname.create');
     }
 
     /**

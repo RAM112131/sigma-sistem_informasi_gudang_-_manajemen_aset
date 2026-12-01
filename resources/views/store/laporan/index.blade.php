@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    @if (auth()->user()?->can('store_laporan.export') || auth()->user()?->can('laporan.export'))
+    @if (\App\Support\Authorization\PermissionAccess::allows(auth()->user(), 'store_laporan.export'))
         @php
             $menuLaporan = [
                 [

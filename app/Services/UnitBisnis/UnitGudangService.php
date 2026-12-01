@@ -6,6 +6,7 @@ namespace App\Services\UnitBisnis;
 
 use App\Models\Gudang;
 use App\Models\User;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -48,7 +49,7 @@ final class UnitGudangService
 
     public function resolveGudangForTransfer(User $user): Gudang
     {
-        abort_unless($user->can('pemindahan.terima'), 403);
+        abort_unless(PermissionAccess::allows($user, 'recording_gu.pemindahan.receive'), 403);
 
         $query = Gudang::query()
             ->select(['id', 'kode', 'nama', 'jenis', 'is_aktif'])

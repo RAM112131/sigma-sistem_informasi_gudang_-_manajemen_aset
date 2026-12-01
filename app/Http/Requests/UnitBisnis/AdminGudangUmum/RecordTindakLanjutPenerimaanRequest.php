@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\UnitBisnis\AdminGudangUmum;
 
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class RecordTindakLanjutPenerimaanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user !== null && $user->can('penerimaan.update');
+        return PermissionAccess::allows($this->user(), 'admin_gu.rekonsiliasi_penerimaan.update');
     }
 
     /**

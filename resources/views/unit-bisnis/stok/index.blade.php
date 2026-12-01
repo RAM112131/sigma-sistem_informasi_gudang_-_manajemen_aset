@@ -4,10 +4,11 @@
 
 @php
     $u = auth()->user();
-    $canReadStok = $u?->canAny(['stokunitbisnis.read', 'stokunitbisnis.view', 'barang.read', 'barang.view']) ?? false;
-    $canImportStok = $u?->canAny(['stokunitbisnis.create', 'stok_awal.import']) ?? false;
-    $canEditStok = $u?->canAny(['stokunitbisnis.edit', 'stokunitbisnis.update']) ?? false;
-    $canDeleteStok = $u?->can('stokunitbisnis.delete') ?? false;
+    $canReadStok =
+        \App\Support\Authorization\PermissionAccess::allows($u, ['admin_gu.stok.read', 'recording_gu.stok.read']);
+    $canImportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.import');
+    $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
+    $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');
 
 @endphp
 

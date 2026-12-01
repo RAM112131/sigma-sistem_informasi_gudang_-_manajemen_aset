@@ -11,7 +11,10 @@ final class FilterUnitStockRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['stokunitbisnis.read', 'stokunitbisnis.view']);
+        return PermissionAccess::allows($this->user(), [
+            'admin_gu.stok.read',
+            'recording_gu.stok.read',
+        ]);
     }
 
     /**

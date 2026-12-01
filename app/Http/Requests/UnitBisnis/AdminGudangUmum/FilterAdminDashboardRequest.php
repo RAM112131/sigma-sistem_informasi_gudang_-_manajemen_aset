@@ -17,7 +17,7 @@ final class FilterAdminDashboardRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['permintaan_barang.read', 'stok_opname.read', 'laporan.read']);
+        return PermissionAccess::allows($this->user(), 'admin_gu.dashboard');
     }
 
     /**

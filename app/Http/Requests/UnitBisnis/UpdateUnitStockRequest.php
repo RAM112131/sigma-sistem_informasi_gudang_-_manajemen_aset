@@ -14,7 +14,7 @@ final class UpdateUnitStockRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['stokunitbisnis.update', 'stokunitbisnis.edit']);
+        return PermissionAccess::allows($this->user(), 'admin_gu.stok.update');
     }
 
     protected function prepareForValidation(): void

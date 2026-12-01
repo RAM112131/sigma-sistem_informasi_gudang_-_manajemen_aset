@@ -30,17 +30,19 @@ final class MenuRegistry
             ['key' => 'store.penerimaan', 'label' => 'Penerimaan Store', 'route' => 'store.penerimaan.index', 'permission' => 'store_penerimaan.read', 'group' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'receipt'],
             ['key' => 'store.distribusi', 'label' => 'Distribusi Store', 'route' => 'store.pengeluaran.index', 'permission' => 'store_pengeluaran.read', 'group' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'truck'],
             ['key' => 'store.laporan', 'label' => 'Laporan Store', 'route' => 'store.laporan.index', 'permission' => 'store_laporan.read', 'group' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'chart'],
-            ['key' => 'unit.admin.dashboard', 'label' => 'Dashboard Admin GU', 'route' => 'unit-bisnis.admin-gu.dashboard', 'permission' => 'unit.admin.dashboard', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'dashboard'],
-            ['key' => 'unit.recording.dashboard', 'label' => 'Dashboard Recording GU', 'route' => 'unit-bisnis.recording-gu.dashboard', 'permission' => 'unit.recording.dashboard', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'dashboard'],
-            ['key' => 'unit.stok', 'label' => 'Stok Unit', 'route' => 'unit-bisnis.stok.index', 'permission' => 'stokunitbisnis.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'box'],
-            ['key' => 'unit.permintaan', 'label' => 'Permintaan Barang', 'route' => 'unit-bisnis.admin-gu.permintaan.index', 'permission' => 'permintaan_barang.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'clipboard'],
-            ['key' => 'unit.penerimaan', 'label' => 'Penerimaan Unit', 'route' => 'unit-bisnis.recording-gu.penerimaan.index', 'permission' => 'penerimaan.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'receipt'],
-            ['key' => 'unit.pengeluaran', 'label' => 'Pengeluaran Unit', 'route' => 'unit-bisnis.recording-gu.pengeluaran.index', 'permission' => 'pengeluaran.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'truck'],
-            ['key' => 'unit.opname', 'label' => 'Stok Opname', 'route' => 'unit-bisnis.admin-gu.stok-opname.index', 'permission' => 'stok_opname.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'clipboard-check'],
-            ['key' => 'unit.laporan', 'label' => 'Laporan Unit', 'route' => 'unit-bisnis.admin-gu.laporan.index', 'permission' => 'laporan.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'chart'],
-            ['key' => 'unit.transfer', 'label' => 'Transfer Barang', 'route' => 'unit-bisnis.pemindahan.index', 'permission' => 'pemindahan.read', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'arrows'],
-            ['key' => 'unit.reconcile.receipt', 'label' => 'Rekonsiliasi Penerimaan', 'route' => 'unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index', 'permission' => 'penerimaan.update', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'checklist'],
-            ['key' => 'unit.reconcile.issue', 'label' => 'Rekonsiliasi Pengeluaran', 'route' => 'unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', 'permission' => 'pengeluaran.update', 'group' => 'unit', 'group_label' => 'Operasional Unit Bisnis', 'icon' => 'checklist'],
+            ['key' => 'unit.admin.dashboard', 'label' => 'Dashboard Admin GU', 'route' => 'unit-bisnis.admin-gu.dashboard', 'permission' => 'admin_gu.dashboard', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'dashboard'],
+            ['key' => 'unit.admin.stok', 'label' => 'Stok Unit', 'route' => 'unit-bisnis.stok.index', 'permission' => 'admin_gu.stok.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'box'],
+            ['key' => 'unit.permintaan', 'label' => 'Permintaan Barang', 'route' => 'unit-bisnis.admin-gu.permintaan.index', 'permission' => 'admin_gu.permintaan_barang.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'clipboard'],
+            ['key' => 'unit.admin.transfer', 'label' => 'Pemantauan Transfer', 'route' => 'unit-bisnis.admin-gu.pemindahan.index', 'permission' => 'admin_gu.pemindahan.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'arrows'],
+            ['key' => 'unit.opname', 'label' => 'Stok Opname', 'route' => 'unit-bisnis.admin-gu.stok-opname.index', 'permission' => 'admin_gu.stok_opname.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'clipboard-check'],
+            ['key' => 'unit.laporan', 'label' => 'Laporan Unit', 'route' => 'unit-bisnis.admin-gu.laporan.index', 'permission' => 'admin_gu.laporan.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'chart'],
+            ['key' => 'unit.reconcile.receipt', 'label' => 'Rekonsiliasi Penerimaan', 'route' => 'unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index', 'permission' => 'admin_gu.rekonsiliasi_penerimaan.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'checklist'],
+            ['key' => 'unit.reconcile.issue', 'label' => 'Rekonsiliasi Pengeluaran', 'route' => 'unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', 'permission' => 'admin_gu.rekonsiliasi_pengeluaran.read', 'group' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'checklist'],
+            ['key' => 'unit.recording.dashboard', 'label' => 'Dashboard Recording GU', 'route' => 'unit-bisnis.recording-gu.dashboard', 'permission' => 'recording_gu.dashboard', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'dashboard'],
+            ['key' => 'unit.recording.stok', 'label' => 'Stok Unit (Lihat)', 'route' => 'unit-bisnis.stok.index', 'permission' => 'recording_gu.stok.read', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'box'],
+            ['key' => 'unit.penerimaan', 'label' => 'Pencatatan Penerimaan', 'route' => 'unit-bisnis.recording-gu.penerimaan.index', 'permission' => 'recording_gu.penerimaan.read', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'receipt'],
+            ['key' => 'unit.pengeluaran', 'label' => 'Pencatatan Pengeluaran', 'route' => 'unit-bisnis.recording-gu.pengeluaran.index', 'permission' => 'recording_gu.pengeluaran.read', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'truck'],
+            ['key' => 'unit.recording.transfer', 'label' => 'Konfirmasi Transfer', 'route' => 'unit-bisnis.pemindahan.index', 'permission' => 'recording_gu.pemindahan.receive', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'arrows'],
         ];
     }
 
@@ -84,16 +86,16 @@ final class MenuRegistry
 
         return match (true) {
             in_array('store.dashboard', $permissions, true) => 'store.dashboard',
-            in_array('unit.recording.dashboard', $permissions, true) => 'unit-bisnis.recording-gu.dashboard',
-            in_array('unit.admin.dashboard', $permissions, true) => 'unit-bisnis.admin-gu.dashboard',
+            in_array('recording_gu.dashboard', $permissions, true) => 'unit-bisnis.recording-gu.dashboard',
+            in_array('admin_gu.dashboard', $permissions, true) => 'unit-bisnis.admin-gu.dashboard',
             in_array('store_stok.read', $permissions, true)
                 || in_array('store_penerimaan.read', $permissions, true)
                 || in_array('store_pengeluaran.read', $permissions, true) => 'store.dashboard',
-            in_array('penerimaan.read', $permissions, true)
-                || in_array('pengeluaran.read', $permissions, true) => 'unit-bisnis.recording-gu.dashboard',
-            in_array('permintaan_barang.read', $permissions, true)
-                || in_array('stok_opname.read', $permissions, true)
-                || in_array('laporan.read', $permissions, true) => 'unit-bisnis.admin-gu.dashboard',
+            in_array('recording_gu.penerimaan.read', $permissions, true)
+                || in_array('recording_gu.pengeluaran.read', $permissions, true) => 'unit-bisnis.recording-gu.dashboard',
+            in_array('admin_gu.permintaan_barang.read', $permissions, true)
+                || in_array('admin_gu.stok_opname.read', $permissions, true)
+                || in_array('admin_gu.laporan.read', $permissions, true) => 'unit-bisnis.admin-gu.dashboard',
             default => $visibleMenus[0]['route'] ?? null,
         };
     }

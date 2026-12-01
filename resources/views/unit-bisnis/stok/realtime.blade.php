@@ -241,7 +241,7 @@
                                             <span class="sr-only">Hapus</span>
                                         </button>
                                     @endif
-                                    @if ($statusCode !== 'aman' && $u?->can('permintaan_barang.create'))
+                                    @if ($statusCode !== 'aman' && \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.permintaan_barang.create'))
                                         <a class="physical-stock-action is-request"
                                             href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}"
                                             aria-label="Minta stok {{ $brg->nama }}" title="Minta stok">

@@ -6,6 +6,7 @@ namespace App\Http\Requests\UnitBisnis\AdminGudangUmum;
 
 use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,10 @@ final class SaveStokOpnameRequest extends FormRequest
         $user = $this->user();
 
         return $user instanceof User
-            && $user->canAny(['stok_opname.create', 'stok_opname.update']);
+            && PermissionAccess::allows($user, [
+                'admin_gu.stok_opname.create',
+                'admin_gu.stok_opname.update',
+            ]);
     }
 
     /**

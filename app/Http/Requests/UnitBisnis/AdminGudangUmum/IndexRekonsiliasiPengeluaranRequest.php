@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\UnitBisnis\AdminGudangUmum;
 
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class IndexRekonsiliasiPengeluaranRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user !== null && $user->can('pengeluaran.read');
+        return PermissionAccess::allows($this->user(), 'admin_gu.rekonsiliasi_pengeluaran.read');
     }
 
     /**

@@ -11,7 +11,7 @@ final class StorePermintaanBarangRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), 'permintaan_barang.create');
+        return PermissionAccess::allows($this->user(), 'admin_gu.permintaan_barang.create');
     }
 
     /**
