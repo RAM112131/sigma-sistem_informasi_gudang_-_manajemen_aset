@@ -338,7 +338,7 @@ final class RecordingGUPengeluaranPersistenceTest extends UnitBisnisTestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
 
         $gudang = $this->makeGudang('UNIT-RECORD', 'Gudang Unit Recording');
         $recording->gudang()->attach($gudang);

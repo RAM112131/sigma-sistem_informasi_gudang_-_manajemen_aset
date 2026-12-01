@@ -27,7 +27,7 @@ final class RecordingGUPenerimaanPersistenceTest extends UnitBisnisTestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($user, 'Recording Gudang Umum');
 
         $gudang = Gudang::create([
             'kode' => 'SHT',
@@ -112,7 +112,7 @@ final class RecordingGUPenerimaanPersistenceTest extends UnitBisnisTestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($user, 'Recording Gudang Umum');
 
         $gudangStore = Gudang::create([
             'kode' => 'STORE-PUSAT',
@@ -210,7 +210,7 @@ final class RecordingGUPenerimaanPersistenceTest extends UnitBisnisTestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
 
         $this->actingAs($admin)
             ->get(route('unit-bisnis.recording-gu.penerimaan.index'))
@@ -233,7 +233,7 @@ final class RecordingGUPenerimaanPersistenceTest extends UnitBisnisTestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($user, 'Recording Gudang Umum');
 
         $gudangStore = Gudang::create([
             'kode' => 'STORE-PUSAT-2',

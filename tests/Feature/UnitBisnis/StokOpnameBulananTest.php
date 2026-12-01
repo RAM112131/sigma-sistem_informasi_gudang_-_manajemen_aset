@@ -81,7 +81,7 @@ final class StokOpnameBulananTest extends UnitBisnisTestCase
             ->assertRedirect(route('login'));
 
         $recording = User::factory()->create();
-        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
 
         $this->actingAs($recording)
             ->get(route('unit-bisnis.admin-gu.stok-opname.index'))
@@ -486,7 +486,7 @@ final class StokOpnameBulananTest extends UnitBisnisTestCase
             Permission::findOrCreate('stok_opname.create', 'web'),
             Permission::findOrCreate('stok_opname.update', 'web'),
         ]);
-        $admin->assignRole($role);
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = $this->makeGudang($suffix);
         $admin->gudang()->attach($gudang);
 

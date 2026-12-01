@@ -156,7 +156,7 @@ final class AdminGURekonsiliasiPenerimaanTest extends UnitBisnisTestCase
     {
         [$admin, $gudang] = $this->makeAdminContext('GU-REQUEST-RECONCILIATION');
         $recording = User::factory()->create();
-        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
         $recording->gudang()->attach($gudang);
 
         $store = Gudang::query()->create([
@@ -415,7 +415,7 @@ final class AdminGURekonsiliasiPenerimaanTest extends UnitBisnisTestCase
             ->assertRedirect(route('login'));
 
         $recording = User::factory()->create();
-        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
 
         $this->actingAs($recording)
             ->get(route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index'))
@@ -453,7 +453,7 @@ final class AdminGURekonsiliasiPenerimaanTest extends UnitBisnisTestCase
     private function makeAdminContext(string $kode): array
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = $this->makeGudang($kode);
         $admin->gudang()->attach($gudang);
 

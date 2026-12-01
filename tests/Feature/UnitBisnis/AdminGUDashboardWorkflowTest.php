@@ -27,7 +27,7 @@ final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
     public function test_admin_dashboard_shows_active_workflows_without_removed_module_links(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = Gudang::query()->create([
             'kode' => 'GU-WORKFLOW',
             'nama' => 'Gudang Umum Workflow',
@@ -70,7 +70,7 @@ final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
     public function test_dashboard_lists_pending_receipt_verifications_and_scrollable_low_stock_items_for_active_warehouse(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = Gudang::query()->create([
             'kode' => 'GU-QUEUE',
             'nama' => 'Gudang Antrean',
@@ -204,7 +204,7 @@ final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
     public function test_dashboard_history_shows_only_today_approved_issues_and_their_returns(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = Gudang::query()->create([
             'kode' => 'GU-HISTORY',
             'nama' => 'Gudang Riwayat',
@@ -312,7 +312,7 @@ final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
     public function test_dashboard_charts_and_activity_use_actual_data_from_the_active_warehouse(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = Gudang::query()->create([
             'kode' => 'GU-DASHBOARD',
             'nama' => 'Gudang Dashboard',
@@ -527,7 +527,7 @@ final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
     public function test_dashboard_rejects_an_invalid_custom_date_range_and_shows_the_fallback(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = Gudang::query()->create([
             'kode' => 'GU-INVALID-DATE',
             'nama' => 'Gudang Invalid Date',
@@ -565,7 +565,7 @@ final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
     public function test_dashboard_hides_inventory_value_when_stocked_items_have_no_master_price(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = Gudang::query()->create([
             'kode' => 'GU-UNPRICED',
             'nama' => 'Gudang Harga Belum Ada',

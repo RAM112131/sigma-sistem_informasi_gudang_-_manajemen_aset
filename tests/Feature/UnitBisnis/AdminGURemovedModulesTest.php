@@ -18,7 +18,7 @@ final class AdminGURemovedModulesTest extends UnitBisnisTestCase
     public function test_removed_admin_gu_modules_are_not_routable(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
 
         $this->actingAs($admin);
 
@@ -109,7 +109,7 @@ final class AdminGURemovedModulesTest extends UnitBisnisTestCase
     private function setupBaseContext(): array
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
 
         $unit = Gudang::create([
             'kode' => 'SHT',

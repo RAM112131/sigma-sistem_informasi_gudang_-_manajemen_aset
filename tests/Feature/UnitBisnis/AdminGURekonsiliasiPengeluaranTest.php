@@ -98,7 +98,7 @@ final class AdminGURekonsiliasiPengeluaranTest extends UnitBisnisTestCase
     public function test_recording_role_cannot_open_admin_reconciliation(): void
     {
         $recording = User::factory()->create();
-        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
 
         $this->actingAs($recording)
             ->get(route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index'))
@@ -329,7 +329,7 @@ final class AdminGURekonsiliasiPengeluaranTest extends UnitBisnisTestCase
     private function makeAdminContext(string $kode): array
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $gudang = $this->makeGudang($kode);
         $admin->gudang()->attach($gudang);
 

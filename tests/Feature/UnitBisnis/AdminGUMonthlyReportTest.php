@@ -28,7 +28,7 @@ final class AdminGUMonthlyReportTest extends UnitBisnisTestCase
     {
         $this->travelTo('2026-11-17 10:00:00');
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $warehouse = Gudang::query()->create([
             'kode' => 'GU-MATRIX',
             'nama' => 'Gudang Matriks',
@@ -166,7 +166,7 @@ final class AdminGUMonthlyReportTest extends UnitBisnisTestCase
             ->assertRedirect(route('login'));
 
         $recording = User::factory()->create();
-        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $this->assignOperationalRole($recording, 'Recording Gudang Umum');
 
         $this->actingAs($recording)
             ->get(route('unit-bisnis.admin-gu.laporan.index'))
@@ -176,7 +176,7 @@ final class AdminGUMonthlyReportTest extends UnitBisnisTestCase
     public function test_report_rejects_an_invalid_period(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
 
         $this->actingAs($admin)
             ->get(route('unit-bisnis.admin-gu.laporan.index', ['period' => '2026-13']))
@@ -544,7 +544,7 @@ final class AdminGUMonthlyReportTest extends UnitBisnisTestCase
     private function makeReportContext(): array
     {
         $admin = User::factory()->create();
-        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
+        $this->assignOperationalRole($admin, 'Admin Gudang Umum');
         $warehouse = Gudang::query()->create([
             'kode' => 'GU-MATRIX',
             'nama' => 'Gudang Matriks',
