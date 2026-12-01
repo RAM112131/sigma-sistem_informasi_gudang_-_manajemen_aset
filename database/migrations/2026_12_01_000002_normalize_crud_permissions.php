@@ -5,21 +5,20 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 use Spatie\Permission\PermissionRegistrar;
 
 return new class extends Migration
 {
-    // Keep only the CRUD actions each legacy manage grant actually authorized.
+    // A legacy manage grant represents the full CRUD permission set.
     /**
      * @var array<string, list<string>>
      */
     private const MANAGE_PERMISSION_MAP = [
-        'barang.manage' => ['barang.create', 'barang.update', 'barang.delete'],
-        'kategori.manage' => ['kategori.read', 'kategori.update'],
-        'satuan.manage' => ['satuan.read', 'satuan.update', 'satuan.delete'],
-        'area.manage' => ['area.read', 'area.update', 'area.delete'],
-        'divisi.manage' => ['area.create', 'area.update', 'area.delete'],
+        'barang.manage' => ['barang.create', 'barang.read', 'barang.update', 'barang.delete'],
+        'kategori.manage' => ['kategori.create', 'kategori.read', 'kategori.update', 'kategori.delete'],
+        'satuan.manage' => ['satuan.create', 'satuan.read', 'satuan.update', 'satuan.delete'],
+        'area.manage' => ['area.create', 'area.read', 'area.update', 'area.delete'],
+        'divisi.manage' => ['area.create', 'area.read', 'area.update', 'area.delete'],
     ];
 
     /**
