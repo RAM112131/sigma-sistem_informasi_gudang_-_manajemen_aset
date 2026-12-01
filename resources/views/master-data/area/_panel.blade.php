@@ -49,7 +49,7 @@
                             <th>Area / user</th>
                             <th>Permintaan {{ $areaMonthLabel }}</th>
                             <th>Pengeluaran</th>
-                            @if ($canManageArea)
+                            @if ($canUpdateArea || $canDeleteArea)
                                 <th>Aksi</th>
                             @endif
                         </tr>
@@ -65,32 +65,36 @@
                                 </td>
                                 <td>{{ number_format((int) $area->request_count) }}</td>
                                 <td>Rp {{ number_format((float) $area->expenditure_total, 0, ',', '.') }}</td>
-                                @if ($canManageArea)
+                                @if ($canUpdateArea || $canDeleteArea)
                                     <td>
                                         <div class="area-master-action-buttons">
-                                            <button type="button" class="btn btn-outline"
-                                                @click="modal = 'area-edit-{{ $area->id }}'">
-                                                Edit
-                                            </button>
-                                            <form action="{{ route('master.area.destroy', $area->id) }}" method="POST"
-                                                onsubmit="return confirm('Apakah Anda yakin ingin menghapus area {{ addslashes($area->nama) }}?');"
-                                                style="display:inline;">
-                                                @csrf
-                                                @method('DELETE')
-                                                <input type="hidden" name="area_gudang_id"
-                                                    value="{{ $activeAreaWarehouse->id }}">
-                                                <input type="hidden" name="area_periode"
-                                                    value="{{ $selectedAreaPeriod }}">
-                                                <button type="submit" class="btn btn-outline"
-                                                    style="color: var(--status-critical, #e53e3e);">
-                                                    Hapus
+                                            @if ($canUpdateArea)
+                                                <button type="button" class="btn btn-outline"
+                                                    @click="modal = 'area-edit-{{ $area->id }}'">
+                                                    Edit
                                                 </button>
-                                            </form>
+                                            @endif
+                                            @if ($canDeleteArea)
+                                                <form action="{{ route('master.area.destroy', $area->id) }}" method="POST"
+                                                    onsubmit="return confirm('Apakah Anda yakin ingin menghapus area {{ addslashes($area->nama) }}?');"
+                                                    style="display:inline;">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <input type="hidden" name="area_gudang_id"
+                                                        value="{{ $activeAreaWarehouse->id }}">
+                                                    <input type="hidden" name="area_periode"
+                                                        value="{{ $selectedAreaPeriod }}">
+                                                    <button type="submit" class="btn btn-outline"
+                                                        style="color: var(--status-critical, #e53e3e);">
+                                                        Hapus
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 @endif
                             </tr>
-                            @if ($canManageArea)
+                            @if ($canUpdateArea)
                                 <template x-teleport="body">
                                     <div class="modal-backdrop master-barang-modal-scope"
                                         x-show="modal === 'area-edit-{{ $area->id }}'" x-cloak x-transition
@@ -135,7 +139,7 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ $canManageArea ? 4 : 3 }}" class="area-master-empty">
+                                <td colspan="{{ ($canUpdateArea || $canDeleteArea) ? 4 : 3 }}" class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian.
                                     @else

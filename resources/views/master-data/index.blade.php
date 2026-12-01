@@ -114,7 +114,7 @@
         @endif
 
         <nav class="master-data-tabs" aria-label="Navigasi Master Data Barang">
-            @if ($canManageMasterBarang || $canImportMasterBarang || $canCreateMasterBarang)
+            @if ($canImportMasterBarang || $canCreateMasterBarang)
                 <a id="master-tab-add"
                     href="{{ route('master.barang.index', ['tab' => 'barang', 'barang_view' => $canImportMasterBarang ? 'import' : 'add']) }}"
                     class="btn {{ $activeTab === 'barang' && in_array($activeBarangView, ['add', 'import'], true) ? 'btn-primary' : 'btn-outline' }}"
@@ -396,7 +396,7 @@
                                                 </div>
                                             </td>
                                             <td style="text-align: right;">
-                                                @canany(['barang.manage', 'barang.update'])
+                                                @can('barang.update')
                                                     <div class="catalog-row-actions">
                                                         <button type="button" class="btn btn-outline btn-sm"
                                                             @click="modal = '{{ $editModalKey }}'">Edit</button>
@@ -407,7 +407,7 @@
                                             </td>
                                         </tr>
 
-                                        @canany(['barang.manage', 'barang.update'])
+                                        @can('barang.update')
                                             <template x-teleport="body">
                                                 <div class="modal-backdrop master-barang-modal-scope"
                                                     x-show="modal === '{{ $editModalKey }}'" x-cloak x-transition
@@ -720,7 +720,7 @@
                 </section>
             @endif
 
-            @canany(['barang.manage', 'barang.update'])
+            @can('barang.create')
                 <div class="modal-backdrop master-barang-modal-scope" x-show="modal === 'create'" x-cloak x-transition
                     @click.self="modal = null">
                     <section class="modal-card wide-modal" role="dialog" aria-modal="true"

@@ -12,7 +12,7 @@ final class UpdateMasterBarangRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['barang.update', 'barang.manage']);
+        return PermissionAccess::allows($this->user(), 'barang.update');
     }
 
     protected function prepareForValidation(): void

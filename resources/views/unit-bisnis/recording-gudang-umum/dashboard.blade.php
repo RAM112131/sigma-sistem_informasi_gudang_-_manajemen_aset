@@ -8,7 +8,7 @@
             'recording_gu.penerimaan.create',
             'recording_gu.pengeluaran.create',
         ]),
-        'cek-stok' => $user?->can('barang.view') ?? false,
+        'cek-stok' => $user?->can('barang.read') ?? false,
         default => false,
     };
     $recordingPanelTitle = match ($recordingPanel) {

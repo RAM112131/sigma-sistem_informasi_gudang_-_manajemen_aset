@@ -150,11 +150,11 @@ Route::middleware('auth')->group(function () {
 
         // Master Barang (Katalog Master - Read-Only Browse for Admin Store)
         Route::get('/katalog', fn () => redirect()->route('master.barang.index'))
-            ->middleware('permission:barang.read|barang.view')
+            ->middleware('permission:barang.read')
             ->name('katalog.index');
 
         // Stok Gudang Store, Kartu Stok, & Import Data Awal
-        Route::middleware('permission:store_stok.read|store.view|store.read')->group(function () {
+        Route::middleware('permission:store_stok.read|store.read')->group(function () {
             Route::get('/stok', [StokStoreController::class, 'index'])->name('stok.index');
             Route::get('/stok/{barang}/kartu', [StokStoreController::class, 'kartuStok'])->name('stok.kartu');
         });
@@ -165,7 +165,7 @@ Route::middleware('auth')->group(function () {
         });
 
         // Penerimaan Barang Supplier
-        Route::middleware('permission:store_penerimaan.read|store_penerimaan.create|store.view|store.read|store.penerimaan')->group(function () {
+        Route::middleware('permission:store_penerimaan.read|store_penerimaan.create|store.read|store.penerimaan')->group(function () {
             Route::get('/penerimaan', [PenerimaanStoreController::class, 'index'])->name('penerimaan.index');
         });
         Route::middleware('permission:store_penerimaan.create|store.penerimaan|store.create')->group(function () {
@@ -416,64 +416,64 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/barang', [MasterBarangController::class, 'index'])
-            ->middleware('permission:barang.read|barang.view')
+            ->middleware('permission:barang.read')
             ->name('barang.index');
         Route::post('/barang', [MasterBarangController::class, 'store'])
-            ->middleware('permission:barang.create|barang.manage')
+            ->middleware('permission:barang.create')
             ->name('barang.store');
         Route::put('/barang/{masterBarang}', [MasterBarangController::class, 'update'])
-            ->middleware('permission:barang.update|barang.manage')
+            ->middleware('permission:barang.update')
             ->name('barang.update');
         Route::post('/barang/{masterBarang}/gudang', [MasterBarangController::class, 'register'])
-            ->middleware('permission:barang.update|barang.manage')
+            ->middleware('permission:barang.update')
             ->name('barang.register');
         Route::patch('/barang/{masterBarang}/toggle', [MasterBarangController::class, 'toggle'])
-            ->middleware('permission:barang.update|barang.delete|barang.manage')
+            ->middleware('permission:barang.update')
             ->name('barang.toggle');
         Route::delete('/barang/{masterBarang}', [MasterBarangController::class, 'destroy'])
-            ->middleware('permission:barang.delete|barang.manage')
+            ->middleware('permission:barang.delete')
             ->name('barang.destroy');
 
         Route::get('/kategori', [KategoriController::class, 'index'])
-            ->middleware('permission:kategori.read|kategori.manage')
+            ->middleware('permission:kategori.read')
             ->name('kategori.index');
         Route::post('/kategori', [KategoriController::class, 'store'])
             ->middleware('permission:kategori.create')
             ->name('kategori.store');
         Route::put('/kategori/{kategori}', [KategoriController::class, 'update'])
-            ->middleware('permission:kategori.manage')
+            ->middleware('permission:kategori.update')
             ->name('kategori.update');
         Route::patch('/kategori/{kategori}/toggle', [KategoriController::class, 'toggle'])
-            ->middleware('permission:kategori.manage')
+            ->middleware('permission:kategori.update')
             ->name('kategori.toggle');
 
         Route::get('/satuan', [SatuanController::class, 'index'])
-            ->middleware('permission:satuan.read|satuan.manage')
+            ->middleware('permission:satuan.read')
             ->name('satuan.index');
         Route::post('/satuan', [SatuanController::class, 'store'])
             ->middleware('permission:satuan.create')
             ->name('satuan.store');
         Route::put('/satuan/{satuan}', [SatuanController::class, 'update'])
-            ->middleware('permission:satuan.manage')
+            ->middleware('permission:satuan.update')
             ->name('satuan.update');
         Route::patch('/satuan/{satuan}/toggle', [SatuanController::class, 'toggle'])
-            ->middleware('permission:satuan.manage')
+            ->middleware('permission:satuan.update')
             ->name('satuan.toggle');
         Route::delete('/satuan/{satuan}', [SatuanController::class, 'destroy'])
-            ->middleware('permission:satuan.manage')
+            ->middleware('permission:satuan.delete')
             ->name('satuan.destroy');
 
         Route::post('/area', [DivisiPemintaController::class, 'store'])
             ->middleware('permission:area.create')
             ->name('area.store');
         Route::put('/area/{area}', [DivisiPemintaController::class, 'update'])
-            ->middleware('permission:area.manage')
+            ->middleware('permission:area.update')
             ->name('area.update');
         Route::patch('/area/{area}/toggle', [DivisiPemintaController::class, 'toggle'])
-            ->middleware('permission:area.manage')
+            ->middleware('permission:area.update')
             ->name('area.toggle');
         Route::delete('/area/{area}', [DivisiPemintaController::class, 'destroy'])
-            ->middleware('permission:area.manage')
+            ->middleware('permission:area.delete')
             ->name('area.destroy');
 
         Route::get('/barang-store', fn () => redirect()->route('master.barang.index'))->name('barang-store.index');

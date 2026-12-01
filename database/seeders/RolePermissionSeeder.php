@@ -21,7 +21,6 @@ class RolePermissionSeeder extends Seeder
             'Admin Gudang Store' => [
                 'store.dashboard',
                 'barang.read',
-                'barang.view',
                 'barang.create',
                 'barang.import',
                 'kategori.read',
@@ -44,7 +43,6 @@ class RolePermissionSeeder extends Seeder
             ],
             'Admin Gudang Umum' => [
                 'admin_gu.dashboard',
-                'barang.view',
                 'barang.read',
                 'kategori.read',
                 'satuan.read',
@@ -70,7 +68,6 @@ class RolePermissionSeeder extends Seeder
             'Recording Gudang Umum' => [
                 'recording_gu.dashboard',
                 'recording_gu.stok.read',
-                'barang.view',
                 'barang.read',
                 'area.read',
                 'recording_gu.penerimaan.read',

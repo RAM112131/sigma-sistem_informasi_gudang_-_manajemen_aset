@@ -14,7 +14,10 @@ final class StoreSatuanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['satuan.create', 'satuan.manage']);
+        return PermissionAccess::allows(
+            $this->user(),
+            $this->isMethod('POST') ? 'satuan.create' : 'satuan.update',
+        );
     }
 
     /**

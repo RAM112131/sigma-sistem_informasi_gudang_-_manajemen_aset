@@ -32,7 +32,7 @@ final class StoreStockImportTest extends TestCase
     public function test_stock_import_page_renders_the_excel_paste_grid(): void
     {
         [$user, $store] = $this->storeImportUser();
-        $user->givePermissionTo(Permission::findOrCreate('store.view', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('store.read', 'web'));
 
         $response = $this->actingAs($user)
             ->withSession(['active_gudang_id' => $store->id])

@@ -38,7 +38,6 @@ final class PenerimaanStoreController extends Controller
         $gudangStore = $this->resolveStoreGudang($request, [
             'store_penerimaan.read',
             'store_penerimaan.create',
-            'store.view',
             'store.read',
             'store.penerimaan',
         ]);

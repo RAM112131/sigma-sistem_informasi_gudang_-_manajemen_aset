@@ -118,7 +118,7 @@ final class SatuanControllerTest extends TestCase
 
     public function test_used_unit_code_cannot_be_changed_during_edit(): void
     {
-        $user = $this->userWithPermission('satuan.manage');
+        $user = $this->userWithPermission('satuan.update');
         $satuan = Satuan::create(['kode' => 'kg', 'nama' => 'Kilogram', 'is_aktif' => true]);
         MasterBarang::create([
             'kode' => 'MASTER-KG-02',
@@ -149,7 +149,7 @@ final class SatuanControllerTest extends TestCase
 
     public function test_deactivation_keeps_the_unit_record_and_existing_master_item(): void
     {
-        $user = $this->userWithPermission('satuan.manage');
+        $user = $this->userWithPermission('satuan.update');
         $satuan = Satuan::create(['kode' => 'pcs', 'nama' => 'Pieces', 'is_aktif' => true]);
         $masterBarang = MasterBarang::create([
             'kode' => 'MASTER-PCS-01',
@@ -173,7 +173,7 @@ final class SatuanControllerTest extends TestCase
         $this->assertModelExists($masterBarang);
     }
 
-    public function test_user_without_management_permission_cannot_toggle_a_unit(): void
+    public function test_user_without_update_permission_cannot_toggle_a_unit(): void
     {
         $user = User::factory()->create();
         $satuan = Satuan::create(['kode' => 'ltr', 'nama' => 'Liter', 'is_aktif' => true]);

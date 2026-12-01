@@ -14,7 +14,7 @@ final class StoreMasterBarangRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['barang.create', 'barang.manage']);
+        return PermissionAccess::allows($this->user(), 'barang.create');
     }
 
     protected function prepareForValidation(): void

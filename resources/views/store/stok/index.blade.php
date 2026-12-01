@@ -15,7 +15,7 @@
     $canReadStoreStok =
         auth()
             ->user()
-            ?->canAny(['store_stok.read', 'store.read', 'store.view']) ?? false;
+            ?->canAny(['store_stok.read', 'store.read']) ?? false;
     $canImportStoreStok =
         auth()
             ->user()

@@ -11,7 +11,7 @@ final class ToggleDivisiPemintaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), 'divisi.manage');
+        return PermissionAccess::allows($this->user(), 'area.update');
     }
 
     /**

@@ -46,19 +46,17 @@ final class MasterBarangService
     {
         $filters['gudang_id'] = array_values($filters['gudang_id'] ?? []);
         $canImportMasterBarang = $user?->can('barang.import') ?? false;
-        $canManageMasterBarang = $user?->can('barang.manage') ?? false;
-        $canCreateMasterBarang = $user?->can('barang.create') || $canManageMasterBarang;
+        $canCreateMasterBarang = $user?->can('barang.create') ?? false;
 
         $userCanBarang = ! $user
             || $user->can('barang.read')
-            || $user->can('barang.view')
-            || $user->can('barang.manage')
             || $canImportMasterBarang;
-        $userCanKategori = ! $user || $user->can('kategori.read') || $user->can('kategori.manage');
-        $userCanSatuan = ! $user || $user->can('satuan.read') || $user->can('satuan.manage');
-        $userCanArea = ! $user || $user->can('area.read') || $user->can('area.manage');
-        $canCreateArea = $user?->can('area.create') || $user?->can('area.manage') || false;
-        $canManageArea = $user?->can('area.manage') ?? false;
+        $userCanKategori = ! $user || $user->can('kategori.read');
+        $userCanSatuan = ! $user || $user->can('satuan.read');
+        $userCanArea = ! $user || $user->can('area.read');
+        $canCreateArea = $user?->can('area.create') ?? false;
+        $canUpdateArea = $user?->can('area.update') ?? false;
+        $canDeleteArea = $user?->can('area.delete') ?? false;
 
         $activeTab = $filters['tab'] ?? null;
         if ($activeTab === 'barang' && ! $userCanBarang) {
@@ -91,7 +89,7 @@ final class MasterBarangService
         if ($activeTab === 'barang') {
             if (in_array($requestedBarangView, ['add', 'import'], true) && $canImportMasterBarang) {
                 $activeBarangView = 'import';
-            } elseif ($requestedBarangView === 'add' && ($canImportMasterBarang || $canManageMasterBarang || $canCreateMasterBarang)) {
+            } elseif ($requestedBarangView === 'add' && $canCreateMasterBarang) {
                 $activeBarangView = 'add';
             }
         }
@@ -174,14 +172,14 @@ final class MasterBarangService
             'activeTab' => $activeTab,
             'activeBarangView' => $activeBarangView,
             'canImportMasterBarang' => $canImportMasterBarang,
-            'canManageMasterBarang' => $canManageMasterBarang,
             'canCreateMasterBarang' => $canCreateMasterBarang,
             'canViewBarang' => $userCanBarang,
             'canViewKategori' => $userCanKategori,
             'canViewSatuan' => $userCanSatuan,
             'canViewArea' => $userCanArea,
             'canCreateArea' => $canCreateArea,
-            'canManageArea' => $canManageArea,
+            'canUpdateArea' => $canUpdateArea,
+            'canDeleteArea' => $canDeleteArea,
             'importWarehouses' => $importWarehouses,
             'canSelectImportWarehouses' => $canSelectImportWarehouses,
             'fixedWarehouseIds' => $fixedWarehouseIds,

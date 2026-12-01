@@ -30,7 +30,6 @@ final class DashboardStoreController extends Controller
             'store_penerimaan.read',
             'store_pengeluaran.read',
             'store_laporan.read',
-            'store.view',
             'store.read',
         ]);
 

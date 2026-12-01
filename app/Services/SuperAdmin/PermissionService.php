@@ -201,9 +201,9 @@ final readonly class PermissionService
     {
         return match (mb_strtolower($action)) {
             'create' => 'Buat',
-            'read', 'view', 'index', 'show' => 'Lihat',
-            'update', 'edit', 'manage' => 'Ubah',
-            'delete', 'destroy' => 'Hapus',
+            'read', 'index', 'show' => 'Lihat',
+            'update' => 'Ubah',
+            'delete' => 'Hapus',
             'import' => 'Impor',
             'export' => 'Ekspor',
             'approve' => 'Setujui',

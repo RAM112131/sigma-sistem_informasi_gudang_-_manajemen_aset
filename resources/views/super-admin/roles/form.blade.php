@@ -9,9 +9,9 @@
         $selectedPermissions = is_array($selectedPermissions) ? $selectedPermissions : [];
         $actionColumns = [
             'create' => ['label' => 'Buat', 'actions' => ['create']],
-            'read' => ['label' => 'Lihat', 'actions' => ['read', 'view', 'index', 'show', 'dashboard']],
-            'update' => ['label' => 'Update', 'actions' => ['update', 'edit', 'manage']],
-            'delete' => ['label' => 'Delete', 'actions' => ['delete', 'destroy']],
+            'read' => ['label' => 'Lihat', 'actions' => ['read', 'dashboard']],
+            'update' => ['label' => 'Update', 'actions' => ['update']],
+            'delete' => ['label' => 'Delete', 'actions' => ['delete']],
         ];
         $matrixRows = [];
         $allPermissionNames = [];
@@ -33,9 +33,9 @@
                 $action = mb_strtolower($permission['action']);
                 $column = match ($action) {
                     'create' => 'create',
-                    'read', 'view', 'index', 'show', 'dashboard' => 'read',
-                    'update', 'edit', 'manage' => 'update',
-                    'delete', 'destroy' => 'delete',
+                    'read', 'dashboard' => 'read',
+                    'update' => 'update',
+                    'delete' => 'delete',
                     default => str_replace([' ', '-'], '_', $action),
                 };
 

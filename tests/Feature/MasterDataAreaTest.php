@@ -9,8 +9,8 @@ use App\Models\Gudang;
 use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\User;
-use Database\Seeders\UserSeeder;
 use Database\Seeders\GudangSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -137,7 +137,8 @@ final class MasterDataAreaTest extends TestCase
                 Permission::findOrCreate('barang.read', 'web'),
                 Permission::findOrCreate('area.read', 'web'),
                 Permission::findOrCreate('area.create', 'web'),
-                Permission::findOrCreate('area.manage', 'web'),
+                Permission::findOrCreate('area.update', 'web'),
+                Permission::findOrCreate('area.delete', 'web'),
             ]);
             $user = User::factory()->create();
             $user->gudang()->attach($warehouse);
@@ -335,7 +336,8 @@ final class MasterDataAreaTest extends TestCase
             Permission::findOrCreate('barang.read', 'web'),
             Permission::findOrCreate('area.read', 'web'),
             Permission::findOrCreate('area.create', 'web'),
-            Permission::findOrCreate('area.manage', 'web'),
+            Permission::findOrCreate('area.update', 'web'),
+            Permission::findOrCreate('area.delete', 'web'),
         ]);
 
         return $user;
