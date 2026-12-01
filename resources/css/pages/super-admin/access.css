@@ -261,8 +261,6 @@
     margin: 0;
 }
 
-.sa-access-bulk-actions,
-.sa-access-module-actions,
 .sa-access-form-actions {
     display: flex;
     flex-wrap: wrap;
@@ -270,93 +268,248 @@
     gap: 8px;
 }
 
-.sa-access-modules {
+.sa-access-role-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.sa-access-role-details .sa-access-name-field {
+    flex: 1 1 320px;
+}
+
+.sa-access-matrix-toolbar,
+.sa-access-matrix-selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.sa-access-matrix-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    justify-content: space-between;
+    padding: 12px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+    background: var(--sa-access-surface);
+    box-shadow: 0 4px 12px rgba(20, 40, 35, .06);
+}
+
+.sa-access-matrix-search {
+    flex: 1 1 240px;
+}
+
+.sa-access-matrix-search input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 11px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+    background: var(--sa-access-background);
+    color: var(--sa-access-ink);
+}
+
+.sa-access-matrix-search input:focus-visible {
+    border-color: var(--sa-access-primary);
+    outline: 2px solid var(--sa-access-primary);
+    outline-offset: 2px;
+}
+
+.sa-access-matrix-groups {
     display: grid;
     gap: 12px;
 }
 
-.sa-access-module {
+.sa-access-matrix-section {
     min-width: 0;
-    margin: 0;
-    padding: 14px;
+    overflow: hidden;
     border: 1px solid var(--sa-access-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--sa-access-surface);
 }
 
-.sa-access-module legend {
-    padding: 0 6px;
+.sa-access-matrix-section-heading {
+    display: flex;
+    min-height: 66px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.sa-access-matrix-section-heading::-webkit-details-marker {
+    display: none;
+}
+
+.sa-access-matrix-section-heading strong {
+    display: block;
+    margin-top: 3px;
     color: var(--sa-access-ink);
     font-size: 16px;
     font-weight: 800;
 }
 
-.sa-access-module-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
-    color: var(--sa-access-muted);
-    font-size: 12px;
+.sa-access-matrix-section[open] .sa-access-matrix-section-heading {
+    border-bottom: 1px solid var(--sa-access-border);
 }
 
-.sa-access-module-actions {
+.sa-access-matrix-group-actions {
+    display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
-}
-
-.sa-access-permission-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-}
-
-.sa-access-permission-option {
-    display: flex;
-    min-width: 0;
-    align-items: flex-start;
-    gap: 9px;
-    padding: 10px;
-    border: 1px solid var(--sa-access-border);
-    border-radius: var(--radius);
+    padding: 10px 12px;
+    border-top: 1px solid var(--sa-access-border);
     background: var(--sa-access-background);
-    cursor: pointer;
-    transition: border-color .15s ease, background-color .15s ease;
 }
 
-.sa-access-permission-option:hover {
-    border-color: var(--sa-access-primary);
+.sa-access-matrix-wrap {
+    max-height: min(62vh, 640px);
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+}
+
+.sa-access-matrix {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.sa-access-matrix th,
+.sa-access-matrix td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--sa-access-border);
+    text-align: center;
+    vertical-align: middle;
+}
+
+.sa-access-matrix tbody tr:hover .sa-access-matrix-menu-column,
+.sa-access-matrix tbody tr:hover td {
+    background: var(--sa-access-background);
+}
+
+.sa-access-matrix tbody tr:last-child th,
+.sa-access-matrix tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.sa-access-matrix thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--sa-access-background);
+    color: var(--sa-access-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+
+.sa-access-matrix .sa-access-matrix-menu-column {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 260px;
+    min-width: 220px;
     background: var(--sa-access-surface);
+    text-align: left;
 }
 
-.sa-access-permission-option input {
+.sa-access-matrix thead .sa-access-matrix-menu-column {
+    z-index: 3;
+    background: var(--sa-access-background);
+}
+
+.sa-access-matrix-menu-column span {
+    display: block;
+    color: var(--sa-access-ink);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.sa-access-matrix-menu-column small {
+    display: block;
+    margin-top: 3px;
+    color: var(--sa-access-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.sa-access-matrix .sa-access-matrix-action-column {
+    width: 100px;
+    min-width: 84px;
+}
+
+.sa-access-matrix-action-column input[type="checkbox"] {
     width: 16px;
     height: 16px;
-    flex: 0 0 16px;
-    margin: 2px 0 0;
     accent-color: var(--sa-access-primary);
 }
 
-.sa-access-permission-option input:focus-visible {
+.sa-access-matrix-action-column input[type="checkbox"]:focus-visible {
     outline: 2px solid var(--sa-access-primary);
     outline-offset: 2px;
 }
 
-.sa-access-permission-copy {
-    display: grid;
-    min-width: 0;
-    gap: 3px;
+.sa-access-matrix thead .sa-access-matrix-action-column input {
+    display: block;
+    margin: 6px auto 0;
 }
 
-.sa-access-permission-copy code {
-    color: var(--sa-access-ink);
-    font-size: 12px;
-    overflow-wrap: anywhere;
+.sa-access-matrix-check {
+    display: inline-flex;
+    min-width: 34px;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius);
+    cursor: pointer;
 }
 
-.sa-access-permission-copy small {
+.sa-access-matrix-check:hover {
+    background: var(--sa-access-background);
+}
+
+.sa-access-matrix-check input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--sa-access-primary);
+}
+
+.sa-access-matrix-check code {
     color: var(--sa-access-muted);
-    font-size: 11px;
+    font-size: 10px;
+}
+
+.sa-access-matrix-unavailable {
+    color: var(--sa-access-muted);
+}
+
+.sa-access-matrix-empty {
+    padding: 20px !important;
+    color: var(--sa-access-muted);
+    text-align: center !important;
+}
+
+.sa-access-matrix-form-actions {
+    position: sticky;
+    bottom: 8px;
+    z-index: 4;
+    justify-content: flex-end;
+    padding: 10px;
+    border: 1px solid var(--sa-access-border);
+    border-radius: var(--radius);
+    background: var(--sa-access-surface);
+    box-shadow: 0 4px 12px rgba(20, 40, 35, .08);
 }
 
 .sa-access-protected-notice {
@@ -375,10 +528,6 @@
 }
 
 @media (max-width: 900px) {
-    .sa-access-permission-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .sa-access-table {
         min-width: 620px;
     }
@@ -422,20 +571,31 @@
         min-height: 78px;
     }
 
-    .sa-access-module {
-        padding: 11px;
+    .sa-access-matrix-toolbar,
+    .sa-access-matrix-selection {
+        align-items: stretch;
+        flex-direction: column;
     }
 
-    .sa-access-module-toolbar {
+    .sa-access-matrix-selection,
+    .sa-access-matrix-selection .btn {
+        width: 100%;
+    }
+
+    .sa-access-matrix-section-heading {
         align-items: flex-start;
         flex-direction: column;
     }
 
-    .sa-access-module-actions {
-        justify-content: flex-start;
+    .sa-access-matrix-group-actions {
+        justify-content: stretch;
     }
 
-    .sa-access-permission-grid {
-        grid-template-columns: 1fr;
+    .sa-access-matrix-group-actions .btn {
+        flex: 1 1 100%;
+    }
+
+    .sa-access-matrix-wrap {
+        max-height: 58vh;
     }
 }
