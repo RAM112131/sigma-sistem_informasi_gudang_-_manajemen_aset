@@ -86,8 +86,7 @@
         <fieldset class="mb-6">
             <legend class="mb-2 text-base font-bold">Penugasan gudang (integrasi SIGMA2)</legend>
             <p class="mb-2 text-sm text-slate-500">
-                Admin Gudang Store hanya dapat ditugaskan ke gudang Store; Admin/Recording Gudang Umum ke gudang Unit.
-                Super Admin tidak mendapat penugasan gudang operasional.
+                Penugasan gudang membatasi konteks operasional role biasa. Super Admin dapat memilih seluruh gudang aktif tanpa penugasan khusus.
             </p>
             @error('gudang_ids')
                 <p class="mb-2 text-sm text-red-700">{{ $message }}</p>

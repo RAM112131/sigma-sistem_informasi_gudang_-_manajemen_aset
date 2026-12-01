@@ -254,8 +254,7 @@
                 @endforeach
             </div>
 
-            <p class="sa-card-note">Akses operasional gudang tetap mengikuti role dan penugasan gudang masing-masing
-                pengguna.</p>
+            <p class="sa-card-note">Super Admin dapat mengakses seluruh modul. Role lain tetap mengikuti permission dan penugasan gudang masing-masing.</p>
         </section>
     </div>
 

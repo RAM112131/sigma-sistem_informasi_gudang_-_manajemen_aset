@@ -234,19 +234,6 @@ final readonly class UserService
     private function validateWarehouseAssignments(array $roles, array $gudangIds): void
     {
         $gudangIds = array_values(array_unique(array_map('intval', $gudangIds)));
-        $isSuperAdmin = array_intersect($roles, self::SUPER_ADMIN_ROLE_NAMES) !== [];
-
-        if ($isSuperAdmin && count($roles) > 1) {
-            throw ValidationException::withMessages([
-                'roles' => 'Role Super Admin tidak dapat digabung dengan role operasional.',
-            ]);
-        }
-
-        if ($isSuperAdmin && $gudangIds !== []) {
-            throw ValidationException::withMessages([
-                'gudang_ids' => 'Akun Super Admin tidak diberi penugasan gudang operasional.',
-            ]);
-        }
 
         $requiredTypesByRole = [];
         foreach ($roles as $role) {
@@ -311,7 +298,7 @@ final readonly class UserService
 
     private function isSuperAdmin(User $user): bool
     {
-        return $user->hasAnyRole(['Super Admin', 'super_admin']);
+        return $user->hasAnyRole(self::SUPER_ADMIN_ROLE_NAMES);
     }
 
     private function activeSuperAdminCount(): int
@@ -320,7 +307,7 @@ final readonly class UserService
             ->where('is_aktif', true)
             ->whereHas('roles', static fn (Builder $roles): Builder => $roles
                 ->where('guard_name', 'web')
-                ->whereIn('name', ['Super Admin', 'super_admin']))
+                ->whereIn('name', self::SUPER_ADMIN_ROLE_NAMES))
             ->count();
     }
 
@@ -328,7 +315,7 @@ final readonly class UserService
     {
         Role::query()
             ->where('guard_name', 'web')
-            ->whereIn('name', ['Super Admin', 'super_admin'])
+            ->whereIn('name', self::SUPER_ADMIN_ROLE_NAMES)
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['id']);

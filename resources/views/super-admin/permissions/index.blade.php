@@ -50,7 +50,7 @@
                                     <th>Permission</th>
                                     <th>Aksi</th>
                                     <th>Sumber</th>
-                                    <th>Role lain menggunakan</th>
+                                    <th>Role menggunakan</th>
                                     <th>User langsung</th>
                                     <th>Tindakan</th>
                                 </tr>

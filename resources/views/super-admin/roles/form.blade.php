@@ -7,16 +7,6 @@
         $isEditing = $role !== null;
         $selectedPermissions = old('permissions', $role?->permissions?->pluck('name')->all() ?? []);
         $selectedPermissions = is_array($selectedPermissions) ? $selectedPermissions : [];
-        if ($protected) {
-            $selectedPermissions = array_values(
-                array_filter(
-                    $selectedPermissions,
-                    static fn(mixed $permission): bool => is_string($permission) &&
-                        str_starts_with($permission, 'admin.'),
-                ),
-            );
-            $selectedPermissions = array_values(array_unique(array_merge($selectedPermissions, $requiredPermissions)));
-        }
         $permissionNamesByModule = collect($permissionGroups)
             ->map(
                 fn(array $group): array => collect($group['permissions'])
@@ -42,20 +32,17 @@
         @if ($protected)
             <div class="sa-access-protected-notice" role="alert">
                 <strong>Role sistem dilindungi</strong>
-                <span>Nama Super Admin tidak dapat diubah atau dihapus. Atur permission administrasi di bawah ini.</span>
+                <span>Nama role tidak dapat diubah atau dihapus. Akses penuh Super Admin diberikan melalui mekanisme sistem.</span>
             </div>
         @endif
 
         <form class="sa-access-panel sa-access-role-form" method="POST" x-data="{
             selectedPermissions: @js($selectedPermissions),
-            requiredPermissions: @js($requiredPermissions),
             select(names) {
                 this.selectedPermissions = Array.from(new Set([...this.selectedPermissions, ...names]));
             },
             clear(names) {
-                this.selectedPermissions = this.selectedPermissions.filter(name =>
-                    !names.includes(name) || this.requiredPermissions.includes(name)
-                );
+                this.selectedPermissions = this.selectedPermissions.filter(name => !names.includes(name));
             }
         }"
             action="{{ $isEditing ? route('admin.roles.update', $role) : route('admin.roles.store') }}">
@@ -75,6 +62,14 @@
                 <input class="form-control" id="name" name="name" value="{{ old('name', $role?->name) }}" required
                     maxlength="100" @readonly($protected)>
                 @error('name')
+                    <p class="sa-access-field-error">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="form-group sa-access-name-field">
+                <label class="form-label" for="description">Keterangan role</label>
+                <textarea class="form-control" id="description" name="description" rows="3" maxlength="1000">{{ old('description', $role?->description) }}</textarea>
+                @error('description')
                     <p class="sa-access-field-error">{{ $message }}</p>
                 @enderror
             </div>
@@ -117,14 +112,9 @@
                         <div class="sa-access-permission-grid">
                             @foreach ($group['permissions'] as $permission)
                                 @if ($permission['exists'])
-                                    @php($required = $protected && in_array($permission['name'], $requiredPermissions, true))
-                                    @if ($required)
-                                        <input type="hidden" name="permissions[]" value="{{ $permission['name'] }}">
-                                    @endif
                                     <label class="sa-access-permission-option">
                                         <input type="checkbox" name="permissions[]" value="{{ $permission['name'] }}"
-                                            x-model="selectedPermissions" @checked(in_array($permission['name'], $selectedPermissions, true))
-                                            @disabled($required)>
+                                            x-model="selectedPermissions" @checked(in_array($permission['name'], $selectedPermissions, true))>
                                         <span class="sa-access-permission-copy">
                                             <code>{{ $permission['name'] }}</code>
                                             <small>{{ $permission['action_label'] }}</small>

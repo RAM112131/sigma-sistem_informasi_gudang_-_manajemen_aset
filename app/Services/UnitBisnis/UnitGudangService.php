@@ -15,6 +15,14 @@ final class UnitGudangService
     /** @return Collection<int, Gudang> */
     public function getAssignedGudangUnits(User $user): Collection
     {
+        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
+            return Gudang::query()
+                ->where('is_aktif', true)
+                ->whereIn('jenis', ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'])
+                ->orderBy('nama')
+                ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
+        }
+
         $user->loadMissing([
             'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
         ]);
@@ -56,7 +64,9 @@ final class UnitGudangService
             ->where('is_aktif', true)
             ->whereIn('jenis', ['unit_bisnis', 'gudang_umum', 'gudang_sukahati']);
 
-        $query->whereHas('users', static fn (Builder $users): Builder => $users->whereKey($user->getKey()));
+        if (! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
+            $query->whereHas('users', static fn (Builder $users): Builder => $users->whereKey($user->getKey()));
+        }
 
         $activeGudangId = session('active_gudang_id');
         $gudang = is_numeric($activeGudangId)
@@ -65,7 +75,7 @@ final class UnitGudangService
 
         $gudang ??= $query->orderBy('nama')->first();
 
-        abort_unless($gudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
+        abort_unless($gudang, 403, 'Gudang Unit aktif tidak tersedia untuk akun Anda.');
 
         return $gudang;
     }

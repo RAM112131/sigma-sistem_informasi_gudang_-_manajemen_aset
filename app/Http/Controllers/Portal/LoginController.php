@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Support\Navigation\MenuRegistry;
+use App\Services\Shared\MenuService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +16,10 @@ use Illuminate\View\View;
 
 final class LoginController extends Controller
 {
+    public function __construct(
+        private readonly MenuService $menuService,
+    ) {}
+
     /**
      * Display the login view.
      */
@@ -80,7 +84,7 @@ final class LoginController extends Controller
 
     private function dashboardRoute(User $user): string
     {
-        $dashboard = app(MenuRegistry::class)->firstDashboardFor($user);
+        $dashboard = $this->menuService->firstDashboardFor($user);
 
         return $dashboard === null ? route('pending-access') : route($dashboard);
     }

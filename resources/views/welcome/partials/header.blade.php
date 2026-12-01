@@ -15,7 +15,7 @@
               <a class="nav-link" href="#alur">Alur Kerja</a>
               @auth
                   @php
-                      $dashboardName = app(\App\Support\Navigation\MenuRegistry::class)->firstDashboardFor(
+                      $dashboardName = app(\App\Services\Shared\MenuService::class)->firstDashboardFor(
                           auth()->user(),
                       );
                       $dashboardRoute = $dashboardName === null ? route('pending-access') : route($dashboardName);

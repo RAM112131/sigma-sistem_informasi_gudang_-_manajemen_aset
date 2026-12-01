@@ -15,6 +15,10 @@ final class PermissionAccess
             return false;
         }
 
+        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
+            return true;
+        }
+
         $permissions = is_array($permissions) ? $permissions : [$permissions];
         $permissions = array_values(array_unique(array_merge(
             $permissions,
@@ -23,14 +27,6 @@ final class PermissionAccess
                 ...self::legacyRoleAliases($user, $permission),
             ], $permissions),
         )));
-
-        if ($user->hasAnyRole(['Super Admin', 'super_admin'])
-            && ($permissions === []
-                || collect($permissions)->contains(
-                    static fn (string $permission): bool => ! str_starts_with($permission, 'admin.'),
-                ))) {
-            return false;
-        }
 
         return $user->canAny($permissions);
     }

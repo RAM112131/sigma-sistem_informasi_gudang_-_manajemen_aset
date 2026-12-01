@@ -15,12 +15,6 @@ use Spatie\Permission\PermissionRegistrar;
 
 final readonly class RoleService
 {
-    public const REQUIRED_SUPER_ADMIN_PERMISSIONS = [
-        'admin.dashboard',
-        'admin.roles.read',
-        'admin.roles.update',
-    ];
-
     public function __construct(
         private PermissionService $permissionService,
         private ActivityLogService $activityLogService,
@@ -36,52 +30,26 @@ final readonly class RoleService
             ->orderBy('name')
             ->paginate(15);
 
-        foreach ($roles as $role) {
-            if ($this->isSuperAdminRole($role)) {
-                $role->setAttribute(
-                    'permissions_count',
-                    $role->permissions
-                        ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
-                        ->count(),
-                );
-            }
-        }
-
         return $roles;
     }
 
     /**
-     * @return array{role: ?Role, permissionGroups: array, protected: bool, requiredPermissions: list<string>}
+     * @return array{role: ?Role, permissionGroups: array, protected: bool}
      */
     public function formData(?Role $role = null): array
     {
         $role?->loadMissing('permissions');
         $protected = $role !== null && $this->isSuperAdminRole($role);
-        $permissionGroups = $this->permissionService->groupedPermissions();
-
-        if ($protected) {
-            foreach ($permissionGroups as $module => $group) {
-                $permissionGroups[$module]['permissions'] = array_values(array_filter(
-                    $group['permissions'],
-                    static fn (array $permission): bool => str_starts_with($permission['name'], 'admin.'),
-                ));
-
-                if ($permissionGroups[$module]['permissions'] === []) {
-                    unset($permissionGroups[$module]);
-                }
-            }
-        }
 
         return [
             'role' => $role,
-            'permissionGroups' => $permissionGroups,
+            'permissionGroups' => $this->permissionService->groupedPermissions(),
             'protected' => $protected,
-            'requiredPermissions' => $protected ? self::REQUIRED_SUPER_ADMIN_PERMISSIONS : [],
         ];
     }
 
     /**
-     * @param  array{name: string, permissions?: list<string>}  $attributes
+     * @param  array{name: string, description?: ?string, permissions?: list<string>}  $attributes
      */
     public function create(array $attributes, User $actor, ?string $ipAddress, ?string $userAgent): Role
     {
@@ -90,6 +58,8 @@ final readonly class RoleService
                 'name' => trim($attributes['name']),
                 'guard_name' => 'web',
             ]);
+            $role->description = $this->normalizeDescription($attributes['description'] ?? null);
+            $role->save();
             $permissions = $this->permissionsFromNames($attributes['permissions'] ?? []);
             $role->syncPermissions($permissions);
             $this->permissionRegistrar->forgetCachedPermissions();
@@ -99,7 +69,11 @@ final readonly class RoleService
                 'CREATE_ROLE',
                 $role,
                 [],
-                ['name' => $role->name, 'permissions' => $permissions->pluck('name')->all()],
+                [
+                    'name' => $role->name,
+                    'description' => $role->description,
+                    'permissions' => $permissions->pluck('name')->all(),
+                ],
                 $ipAddress,
                 $userAgent,
                 "Membuat role {$role->name}.",
@@ -110,7 +84,7 @@ final readonly class RoleService
     }
 
     /**
-     * @param  array{name?: string, permissions?: list<string>}  $attributes
+     * @param  array{name?: string, description?: ?string, permissions?: list<string>}  $attributes
      */
     public function update(
         Role $role,
@@ -127,36 +101,22 @@ final readonly class RoleService
             ]);
         }
 
-        if ($protected) {
-            $permissionNames = $attributes['permissions'] ?? [];
-            $hasOperationalPermissions = collect($permissionNames)
-                ->contains(static fn (string $permission): bool => ! str_starts_with($permission, 'admin.'));
-            $missingRequiredPermissions = array_diff(self::REQUIRED_SUPER_ADMIN_PERMISSIONS, $permissionNames);
-
-            if ($hasOperationalPermissions) {
-                throw ValidationException::withMessages([
-                    'permissions' => 'Role Super Admin hanya dapat diberi permission administrasi.',
-                ]);
-            }
-
-            if ($missingRequiredPermissions !== []) {
-                throw ValidationException::withMessages([
-                    'permissions' => 'Permission dashboard dan pengelolaan role wajib tetap aktif.',
-                ]);
-            }
-        }
-
         return DB::transaction(function () use ($role, $attributes, $actor, $ipAddress, $userAgent): Role {
             $role->loadMissing('permissions');
             $before = [
                 'name' => $role->name,
+                'description' => $role->description,
                 'permissions' => $role->permissions->pluck('name')->all(),
             ];
 
             if (! $this->isSuperAdminRole($role) && isset($attributes['name'])) {
                 $role->name = trim($attributes['name']);
-                $role->save();
             }
+
+            if (array_key_exists('description', $attributes)) {
+                $role->description = $this->normalizeDescription($attributes['description']);
+            }
+            $role->save();
 
             $permissions = $this->permissionsFromNames($attributes['permissions'] ?? []);
             $role->syncPermissions($permissions);
@@ -168,7 +128,11 @@ final readonly class RoleService
                 'UPDATE_ROLE_MATRIX',
                 $role,
                 $before,
-                ['name' => $role->name, 'permissions' => $role->permissions->pluck('name')->all()],
+                [
+                    'name' => $role->name,
+                    'description' => $role->description,
+                    'permissions' => $role->permissions->pluck('name')->all(),
+                ],
                 $ipAddress,
                 $userAgent,
                 "Memperbarui role dan permission {$role->name}.",
@@ -226,5 +190,12 @@ final readonly class RoleService
     private function isSuperAdminRole(Role $role): bool
     {
         return in_array($role->name, ['Super Admin', 'super_admin'], true);
+    }
+
+    private function normalizeDescription(?string $description): ?string
+    {
+        $description = trim((string) $description);
+
+        return $description === '' ? null : $description;
     }
 }

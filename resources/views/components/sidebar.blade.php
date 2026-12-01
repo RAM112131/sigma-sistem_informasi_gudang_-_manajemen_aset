@@ -16,12 +16,6 @@
             aria-label="Tutup navigasi">&times;</button>
     </div>
 
-    @php
-        $u = Auth::user();
-        $visibleMenus =
-            $u instanceof \App\Models\User ? app(\App\Support\Navigation\MenuRegistry::class)->visibleFor($u) : [];
-    @endphp
-
     <nav class="sidebar-nav" @click="sidebarOpen = false">
         @include('components.permission-sidebar-nav')
     </nav>

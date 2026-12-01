@@ -7,10 +7,11 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\Gudang;
 use App\Models\User;
+use App\Services\Shared\MenuService;
 use App\Services\SuperAdmin\PermissionService;
 use App\Support\Authorization\PermissionAccess;
-use App\Support\Navigation\MenuRegistry;
 use Database\Seeders\GudangSeeder;
+use Database\Seeders\MenuSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,7 +63,7 @@ final class SuperAdminAccessTest extends TestCase
             ->assertRedirect(route('admin.permissions.index'))
             ->assertSessionHas('success');
 
-        self::assertFalse($superAdmin->roles()->firstOrFail()->fresh()->hasPermissionTo('store.dashboard'));
+        self::assertTrue($superAdmin->roles()->firstOrFail()->fresh()->hasPermissionTo('store.dashboard'));
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'SYNC_PERMISSIONS',
             'causer_id' => $superAdmin->id,
@@ -119,38 +120,36 @@ final class SuperAdminAccessTest extends TestCase
             ->assertSee($warehouse->nama);
     }
 
-    public function test_super_admin_route_access_uses_assigned_admin_permission(): void
+    public function test_super_admin_route_access_does_not_depend_on_permission_sync(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-warehouse-no-permission-sync', false);
-        $warehousePermission = Permission::findOrCreate('admin.gudang.read', 'web');
-        $superAdmin->roles()->firstOrFail()->givePermissionTo($warehousePermission);
 
         $this->actingAs($superAdmin)
             ->get(route('admin.gudang.index'))
             ->assertOk();
     }
 
-    public function test_super_admin_is_limited_to_administration_and_cannot_access_warehouse_operations(): void
+    public function test_super_admin_has_full_access_to_warehouse_operations_and_navigation(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-only');
         $storeDashboard = Permission::findOrCreate('store.dashboard', 'web');
         $superAdmin->roles()->firstOrFail()->givePermissionTo($storeDashboard);
 
-        self::assertFalse(PermissionAccess::allows($superAdmin, 'store.dashboard'));
+        self::assertTrue(PermissionAccess::allows($superAdmin, 'store.dashboard'));
         $this->actingAs($superAdmin)
             ->get(route('store.dashboard'))
-            ->assertForbidden();
+            ->assertOk();
 
-        $menuRoutes = collect(app(MenuRegistry::class)->visibleFor($superAdmin))
+        $menuRoutes = collect(app(MenuService::class)->visibleFor($superAdmin))
             ->pluck('route')
             ->all();
         self::assertContains('admin.dashboard', $menuRoutes);
-        self::assertNotContains('store.dashboard', $menuRoutes);
+        self::assertContains('store.dashboard', $menuRoutes);
 
         $this->get(route('admin.dashboard'))->assertOk();
     }
 
-    public function test_super_admin_permission_count_excludes_operational_permissions(): void
+    public function test_super_admin_permission_count_includes_operational_permissions(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-permission-count');
         $role = $superAdmin->roles()->firstOrFail();
@@ -167,7 +166,7 @@ final class SuperAdminAccessTest extends TestCase
         $displayedSuperAdminRole = $roles->getCollection()->firstWhere('id', $role->id);
 
         self::assertNotNull($displayedSuperAdminRole);
-        self::assertSame(4, $displayedSuperAdminRole->permissions_count);
+        self::assertSame(5, $displayedSuperAdminRole->permissions_count);
     }
 
     public function test_super_admin_role_can_change_permissions_but_cannot_be_renamed_or_deleted(): void
@@ -184,7 +183,7 @@ final class SuperAdminAccessTest extends TestCase
         $this->get(route('admin.roles.edit', $role))
             ->assertOk()
             ->assertSee('admin.dashboard')
-            ->assertDontSee('store.dashboard');
+            ->assertSee('store.dashboard');
 
         $this->actingAs($superAdmin)
             ->put(route('admin.roles.update', $role), [
@@ -205,12 +204,12 @@ final class SuperAdminAccessTest extends TestCase
                 'admin.roles.update',
                 'store.dashboard',
             ],
-        ])->assertSessionHasErrors('permissions');
+        ])->assertRedirect(route('admin.roles.index'));
 
         $this->put(route('admin.roles.update', $role), [
             'name' => 'Super Admin',
             'permissions' => ['admin.users.read'],
-        ])->assertSessionHasErrors('permissions');
+        ])->assertRedirect(route('admin.roles.index'));
 
         $this->put(route('admin.roles.update', $role), [
             'name' => 'Super Admin',
@@ -226,8 +225,8 @@ final class SuperAdminAccessTest extends TestCase
         self::assertFalse($role->fresh()->hasPermissionTo('admin.users.delete'));
         self::assertFalse($role->fresh()->hasPermissionTo('store.dashboard'));
         self::assertTrue(PermissionAccess::allows($superAdmin->fresh(), 'admin.users.read'));
-        self::assertFalse(PermissionAccess::allows($superAdmin->fresh(), 'admin.users.create'));
-        $this->get(route('admin.users.create'))->assertForbidden();
+        self::assertTrue(PermissionAccess::allows($superAdmin->fresh(), 'admin.users.create'));
+        $this->get(route('admin.users.create'))->assertOk();
 
         $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'Super Admin']);
     }
@@ -241,7 +240,7 @@ final class SuperAdminAccessTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_permission_sync_discovers_routes_without_deleting_old_permissions_or_duplicating_entries(): void
+    public function test_permission_sync_uses_menu_definitions_without_deleting_old_permissions_or_duplicating_entries(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-sync', false);
         $superAdminRole = $superAdmin->roles()->firstOrFail();
@@ -252,7 +251,10 @@ final class SuperAdminAccessTest extends TestCase
             '127.0.0.1',
             'SuperAdminAccessTest',
         );
-        self::assertTrue($superAdminRole->fresh()->hasPermissionTo('admin.users.create'));
+        $this->assertDatabaseHas('permissions', [
+            'name' => 'admin.users.create',
+            'guard_name' => 'web',
+        ]);
         $superAdminRole->revokePermissionTo('admin.users.create');
 
         $secondSync = app(PermissionService::class)->synchronizeDefinitions(
@@ -265,7 +267,7 @@ final class SuperAdminAccessTest extends TestCase
         self::assertNotEmpty($firstSync['created']);
         self::assertSame([], $secondSync['created']);
         self::assertFalse($superAdminRole->fresh()->hasPermissionTo('admin.users.create'));
-        self::assertFalse($superAdminRole->fresh()->hasPermissionTo($legacyPermission));
+        self::assertTrue($superAdminRole->fresh()->hasPermissionTo($legacyPermission));
         self::assertFalse($superAdminRole->fresh()->hasPermissionTo('store.dashboard'));
         $this->assertDatabaseHas('permissions', ['name' => 'legacy.access.read', 'guard_name' => 'web']);
     }
@@ -525,14 +527,14 @@ final class SuperAdminAccessTest extends TestCase
         ])->assertSessionHasErrors('gudang_ids');
     }
 
-    public function test_role_permission_seeder_builds_dynamic_admin_permission_catalog(): void
+    public function test_role_permission_seeder_builds_menu_driven_permission_catalog(): void
     {
         $this->seed(RolePermissionSeeder::class);
 
-        $superAdminRole = Role::findByName('Super Admin', 'web');
-
-        self::assertTrue($superAdminRole->hasPermissionTo('admin.users.create'));
-        self::assertFalse($superAdminRole->hasPermissionTo('store.dashboard'));
+        $this->assertDatabaseHas('permissions', [
+            'name' => 'admin.users.create',
+            'guard_name' => 'web',
+        ]);
         $this->assertDatabaseHas('permissions', [
             'name' => 'admin.permissions.sync',
             'guard_name' => 'web',
@@ -541,6 +543,7 @@ final class SuperAdminAccessTest extends TestCase
 
     private function createSuperAdmin(string $username, bool $synchronizePermissions = true): User
     {
+        $this->seed(MenuSeeder::class);
         $role = Role::findOrCreate('Super Admin', 'web');
         Permission::findOrCreate('admin.dashboard', 'web');
 

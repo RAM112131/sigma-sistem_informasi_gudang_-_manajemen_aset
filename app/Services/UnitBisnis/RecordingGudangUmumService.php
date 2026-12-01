@@ -71,7 +71,7 @@ final class RecordingGudangUmumService
 
     public function isAdminGudangUmum(User $user): bool
     {
-        return $user->hasAnyRole(['Admin Gudang Umum', 'admin_gudang_umum']);
+        return $user->hasAnyRole(['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum']);
     }
 
     /**

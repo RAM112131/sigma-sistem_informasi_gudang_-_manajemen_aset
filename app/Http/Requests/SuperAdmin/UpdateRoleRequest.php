@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SuperAdmin;
 
-use App\Services\SuperAdmin\RoleService;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Spatie\Permission\Models\Role;
 
 final class UpdateRoleRequest extends SuperAdminRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['name' => trim((string) $this->input('name'))]);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -29,6 +33,7 @@ final class UpdateRoleRequest extends SuperAdminRequest
                     ->where('guard_name', 'web')
                     ->ignore($role->getKey()),
             ],
+            'description' => ['nullable', 'string', 'max:1000'],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => [
                 'required',
@@ -48,43 +53,18 @@ final class UpdateRoleRequest extends SuperAdminRequest
             function (Validator $validator): void {
                 $role = $this->route('role');
                 abort_unless($role instanceof Role, 404);
-                $isSuperAdminRole = in_array($role->name, ['Super Admin', 'super_admin'], true);
                 $name = trim((string) $this->input('name'));
 
-                if ($isSuperAdminRole && $name !== $role->name) {
-                    $validator->errors()->add('name', 'Nama role Super Admin tidak dapat diubah.');
+                if (in_array($role->name, ['Super Admin', 'super_admin'], true)) {
+                    if ($name !== $role->name) {
+                        $validator->errors()->add('name', 'Nama role sistem tidak dapat diubah.');
+                    }
 
                     return;
                 }
 
-                if (! $isSuperAdminRole && in_array(mb_strtolower($name), ['super admin', 'super_admin'], true)) {
+                if (in_array(mb_strtolower($name), ['super admin', 'super_admin'], true)) {
                     $validator->errors()->add('name', 'Nama role ini khusus dan tidak dapat digunakan.');
-                }
-
-                if ($isSuperAdminRole) {
-                    $permissions = $this->input('permissions', []);
-                    $permissions = is_array($permissions) ? $permissions : [];
-                    $hasOperationalPermissions = collect($permissions)
-                        ->contains(static fn (mixed $permission): bool => is_string($permission)
-                            && ! str_starts_with($permission, 'admin.'));
-
-                    if ($hasOperationalPermissions) {
-                        $validator->errors()->add(
-                            'permissions',
-                            'Role Super Admin hanya dapat diberi permission administrasi.',
-                        );
-                    }
-
-                    foreach (RoleService::REQUIRED_SUPER_ADMIN_PERMISSIONS as $requiredPermission) {
-                        if (! in_array($requiredPermission, $permissions, true)) {
-                            $validator->errors()->add(
-                                'permissions',
-                                'Permission dashboard dan pengelolaan role wajib tetap aktif.',
-                            );
-
-                            break;
-                        }
-                    }
                 }
             },
         ];

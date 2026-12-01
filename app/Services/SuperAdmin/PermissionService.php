@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SuperAdmin;
 
 use App\Models\User;
-use App\Support\Navigation\MenuRegistry;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Routing\Router;
+use App\Services\Shared\MenuService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +16,7 @@ use Spatie\Permission\PermissionRegistrar;
 final readonly class PermissionService
 {
     public function __construct(
-        private Router $router,
-        private MenuRegistry $menuRegistry,
+        private MenuService $menuService,
         private PermissionRegistrar $permissionRegistrar,
         private ActivityLogService $activityLogService,
     ) {}
@@ -34,8 +31,9 @@ final readonly class PermissionService
     ): array {
         return DB::transaction(function () use ($actor, $ipAddress, $userAgent): array {
             $created = [];
+            $discoveredPermissions = $this->discoveredPermissionNames();
 
-            foreach ($this->discoveredPermissionNames() as $name) {
+            foreach ($discoveredPermissions as $name) {
                 $permission = Permission::query()->firstOrCreate([
                     'name' => $name,
                     'guard_name' => 'web',
@@ -46,75 +44,37 @@ final readonly class PermissionService
                 }
             }
 
-            $superAdminRole = Role::findOrCreate('Super Admin', 'web');
-            $isNewSuperAdminRole = $superAdminRole->wasRecentlyCreated;
-            $superAdminRoles = Role::query()
+            $assignedToSuperAdmin = Role::query()
                 ->where('guard_name', 'web')
                 ->whereIn('name', ['Super Admin', 'super_admin'])
-                ->with('permissions:id,name,guard_name')
-                ->get();
-
-            if ($superAdminRoles->doesntContain('id', $superAdminRole->getKey())) {
-                $superAdminRoles->push($superAdminRole->load('permissions'));
-            }
-
-            $permissions = Permission::query()
-                ->where('guard_name', 'web')
-                ->orderBy('name')
-                ->get();
-            $adminPermissions = $permissions
-                ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
-                ->values();
-            $newAdminPermissions = $adminPermissions
-                ->filter(static fn (Permission $permission): bool => in_array($permission->name, $created, true))
-                ->values();
-            $requiredAdminPermissions = $adminPermissions
-                ->whereIn('name', RoleService::REQUIRED_SUPER_ADMIN_PERMISSIONS)
-                ->values();
-
-            $superAdminRoleChanges = [];
-            foreach ($superAdminRoles as $role) {
-                $before = $role->permissions->pluck('name')->sort()->values()->all();
-                $currentAdminPermissions = $role->permissions
-                    ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
-                    ->values();
-                $desiredPermissions = $role->is($superAdminRole) && $isNewSuperAdminRole
-                    ? $adminPermissions
-                    : $currentAdminPermissions
-                        ->merge($newAdminPermissions)
-                        ->merge($requiredAdminPermissions)
-                        ->unique('id')
-                        ->values();
-
-                $role->syncPermissions($desiredPermissions);
-                $after = $desiredPermissions->pluck('name')->sort()->values()->all();
-
-                if ($role->is($superAdminRole) && $before !== $after) {
-                    $superAdminRoleChanges = ['before' => $before, 'after' => $after];
-                }
-            }
+                ->withCount('permissions')
+                ->get()
+                ->sum('permissions_count');
 
             $this->permissionRegistrar->forgetCachedPermissions();
 
-            if ($actor !== null && ($created !== [] || $superAdminRoleChanges !== [])) {
+            if ($actor !== null && $created !== []) {
+                $firstCreatedPermission = Permission::query()
+                    ->where('name', $created[0])
+                    ->where('guard_name', 'web')
+                    ->firstOrFail();
+
                 $this->activityLogService->recordAccessChange(
                     $actor,
                     'SYNC_PERMISSIONS',
-                    $superAdminRole,
-                    ['permissions' => $superAdminRoleChanges['before'] ?? []],
-                    ['permissions' => $superAdminRoleChanges['after'] ?? $created],
+                    $firstCreatedPermission,
+                    [],
+                    ['permissions' => $created],
                     $ipAddress,
                     $userAgent,
-                    'Menyinkronkan permission dari menu dan middleware route.',
+                    'Menyinkronkan permission yang terhubung ke data menu.',
                 );
             }
 
             return [
                 'created' => $created,
-                'total' => count($this->discoveredPermissionNames()),
-                'assigned_to_super_admin' => $superAdminRole->permissions()
-                    ->where('name', 'like', 'admin.%')
-                    ->count(),
+                'total' => count($discoveredPermissions),
+                'assigned_to_super_admin' => (int) $assignedToSuperAdmin,
             ];
         });
     }
@@ -133,7 +93,7 @@ final readonly class PermissionService
 
         if (in_array($permission->name, $this->discoveredPermissionNames(), true)) {
             throw ValidationException::withMessages([
-                'permission' => 'Permission yang masih digunakan oleh menu atau route tidak dapat dihapus.',
+                'permission' => 'Permission yang masih terhubung ke menu tidak dapat dihapus.',
             ]);
         }
 
@@ -144,9 +104,7 @@ final readonly class PermissionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($permission->roles()
-                ->whereNotIn('roles.name', ['Super Admin', 'super_admin'])
-                ->exists() || $permission->users()->exists()) {
+            if ($permission->roles()->exists() || $permission->users()->exists()) {
                 throw ValidationException::withMessages([
                     'permission' => 'Permission yang masih diberikan kepada user atau role tidak dapat dihapus.',
                 ]);
@@ -173,41 +131,7 @@ final readonly class PermissionService
      */
     public function discoveredPermissionNames(): array
     {
-        $names = [];
-
-        foreach ($this->router->getRoutes() as $route) {
-            foreach ($route->gatherMiddleware() as $middleware) {
-                if (! is_string($middleware)) {
-                    continue;
-                }
-
-                $separator = strpos($middleware, ':');
-                if ($separator === false) {
-                    continue;
-                }
-
-                $middlewareName = substr($middleware, 0, $separator);
-                $middlewareClass = class_basename($middlewareName);
-
-                if (! in_array($middlewareName, ['permission', 'access'], true)
-                    && ! in_array($middlewareClass, ['PermissionMiddleware', 'PermissionOrRoleMiddleware'], true)) {
-                    continue;
-                }
-
-                foreach (explode('|', substr($middleware, $separator + 1)) as $permission) {
-                    $this->appendPermission($names, $permission);
-                }
-            }
-        }
-
-        foreach ($this->menuRegistry->all() as $menu) {
-            $this->appendPermission($names, $menu['permission']);
-        }
-
-        $names = array_values(array_unique($names));
-        sort($names, SORT_STRING);
-
-        return $names;
+        return $this->menuService->permissionNames();
     }
 
     /**
@@ -220,13 +144,12 @@ final readonly class PermissionService
         $storedPermissions = Permission::query()
             ->where('guard_name', 'web')
             ->withCount([
-                'roles' => static fn (Builder $query): Builder => $query
-                    ->whereNotIn('roles.name', ['Super Admin', 'super_admin']),
+                'roles',
                 'users',
             ])
             ->get(['id', 'name', 'guard_name'])
             ->keyBy('name');
-        $menuModules = $this->menuModules();
+        $menuModules = $this->menuService->moduleMetadata();
         $names = array_values(array_unique(array_merge(
             $discoveredNames,
             $storedPermissions->keys()->all(),
@@ -258,36 +181,6 @@ final readonly class PermissionService
         ksort($groups, SORT_STRING);
 
         return $groups;
-    }
-
-    /**
-     * @param  list<string>  $names
-     */
-    private function appendPermission(array &$names, string $permission): void
-    {
-        $permission = trim($permission);
-
-        if ($permission !== '' && preg_match('/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*$/', $permission) === 1) {
-            $names[] = $permission;
-        }
-    }
-
-    /**
-     * @return array<string, array{label: string, group_label: string}>
-     */
-    private function menuModules(): array
-    {
-        $modules = [];
-
-        foreach ($this->menuRegistry->all() as $menu) {
-            [$module] = $this->splitPermission($menu['permission']);
-            $modules[$module] ??= [
-                'label' => $menu['label'],
-                'group_label' => $menu['group_label'],
-            ];
-        }
-
-        return $modules;
     }
 
     /**

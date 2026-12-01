@@ -27,6 +27,7 @@ final class StoreRoleRequest extends SuperAdminRequest
                 'max:100',
                 Rule::unique('roles', 'name')->where('guard_name', 'web'),
             ],
+            'description' => ['nullable', 'string', 'max:1000'],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => [
                 'required',

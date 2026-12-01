@@ -1,14 +1,6 @@
 @php
     $user = Auth::user();
-    $userGudangs = $user
-        ? ($user->relationLoaded('gudang')
-            ? $user->gudang->sortBy('nama')
-            : $user->gudang()->orderBy('nama')->get())
-        : collect();
-
-    if ($user && !$user->relationLoaded('gudang') && $userGudangs->isNotEmpty()) {
-        $user->setRelation('gudang', $userGudangs);
-    }
+    $userGudangs = $availableGudangs ?? collect();
     $selectedGudangId = request()->query('gudang_id', session('active_gudang_id', $userGudangs->first()?->id));
 
     if ($selectedGudangId && $userGudangs->contains('id', (int) $selectedGudangId)) {

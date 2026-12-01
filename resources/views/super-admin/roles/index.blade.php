@@ -23,8 +23,7 @@
                 <div>
                     <span class="sa-access-eyebrow">Kontrol Akses</span>
                     <h2 id="sa-roles-title">Daftar Role</h2>
-                    <p>Permission dan jumlah pengguna per role. Super Admin hanya mengakses administrasi; menu operasional
-                        gudang tetap untuk role operasional.</p>
+                    <p>Permission, keterangan, dan jumlah pengguna untuk setiap role.</p>
                 </div>
             </header>
 
@@ -44,12 +43,22 @@
                             <tr>
                                 <td>
                                     <span class="sa-access-role-name">{{ $role->name }}</span>
+                                    @if ($role->description)
+                                        <small class="sa-access-muted block">{{ $role->description }}</small>
+                                    @endif
                                     @if ($protected)
                                         <span class="badge badge-warning">Role sistem</span>
                                     @endif
                                 </td>
                                 <td><span class="sa-access-count">{{ number_format($role->users_count) }}</span></td>
-                                <td><span class="sa-access-count">{{ number_format($role->permissions_count) }}</span></td>
+                                <td>
+                                    @if ($protected)
+                                        <span class="sa-access-count">Semua modul</span>
+                                        <small class="sa-access-muted block">Akses penuh sistem</small>
+                                    @else
+                                        <span class="sa-access-count">{{ number_format($role->permissions_count) }}</span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if ($protected)
                                         <div class="sa-access-row-actions">

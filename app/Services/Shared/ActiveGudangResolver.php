@@ -8,6 +8,7 @@ use App\Models\Gudang;
 use App\Models\User;
 use App\Services\Store\GudangStoreService;
 use App\Services\UnitBisnis\UnitGudangService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -87,7 +88,7 @@ final readonly class ActiveGudangResolver
             ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'],
         );
 
-        abort_unless($activeGudang !== null, 403, 'Anda belum ditugaskan ke Gudang Unit aktif.');
+        abort_unless($activeGudang !== null, 403, 'Gudang Unit aktif tidak tersedia untuk akun Anda.');
         $request->session()->put('active_gudang_id', $activeGudang->getKey());
 
         return $activeGudang;
@@ -104,10 +105,7 @@ final readonly class ActiveGudangResolver
         abort_unless($user instanceof User, 403);
 
         $selectedGudangId = (int) $request->session()->get('active_gudang_id', 0);
-        $assignedGudangs = $user->gudang()
-            ->where('gudangs.is_aktif', true)
-            ->orderBy('gudangs.nama')
-            ->get(['gudangs.id', 'gudangs.nama', 'gudangs.jenis', 'gudangs.is_aktif']);
+        $assignedGudangs = $this->availableForSelector($user);
 
         $gudang = $selectedGudangId > 0
             ? $assignedGudangs->firstWhere('id', $selectedGudangId)
@@ -116,10 +114,28 @@ final readonly class ActiveGudangResolver
 
         if (! $gudang) {
             throw ValidationException::withMessages([
-                'gudang_id' => 'Pilih gudang aktif yang telah ditetapkan ke akun Anda sebelum menggunakan Quick-Add.',
+                'gudang_id' => 'Pilih gudang aktif yang tersedia sebelum menggunakan Quick-Add.',
             ]);
         }
 
         return $gudang;
+    }
+
+    /**
+     * @return Collection<int, Gudang>
+     */
+    public function availableForSelector(User $user): Collection
+    {
+        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
+            return Gudang::query()
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
+        }
+
+        return $user->gudang()
+            ->where('gudangs.is_aktif', true)
+            ->orderBy('gudangs.nama')
+            ->get(['gudangs.id', 'gudangs.kode', 'gudangs.nama', 'gudangs.jenis', 'gudangs.is_aktif']);
     }
 }

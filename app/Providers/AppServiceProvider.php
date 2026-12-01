@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Shared\ActiveGudangResolver;
+use App\Services\Shared\MenuService;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,11 +36,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->booted(static function (): void {
             Gate::before(static function ($user, string $ability): ?bool {
-                if (! $user instanceof User || ! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
-                    return null;
-                }
-
-                return str_starts_with($ability, 'admin.') ? null : false;
+                return $user instanceof User && $user->hasAnyRole(['Super Admin', 'super_admin'])
+                    ? true
+                    : null;
             });
         });
 
@@ -57,15 +58,33 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // Eager-load roles & gudang once for layout partials to prevent duplicate/lazy queries.
+        // Eager-load access and warehouse relations once for layout partials.
         View::composer(['components.sidebar', 'components.header', 'components.active-gudang-selector'], function (): void {
             $user = Auth::user();
             if ($user !== null) {
-                $user->loadMissing('roles');
+                $user->loadMissing(['permissions', 'roles.permissions']);
                 $user->loadMissing([
                     'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
                 ]);
             }
+        });
+
+        View::composer('components.sidebar', function (ViewInstance $view): void {
+            $user = Auth::user();
+            $view->with(
+                'visibleMenus',
+                $user instanceof User ? app(MenuService::class)->visibleFor($user) : [],
+            );
+        });
+
+        View::composer('components.active-gudang-selector', function (ViewInstance $view): void {
+            $user = Auth::user();
+            $view->with(
+                'availableGudangs',
+                $user instanceof User
+                    ? app(ActiveGudangResolver::class)->availableForSelector($user)
+                    : collect(),
+            );
         });
     }
 
