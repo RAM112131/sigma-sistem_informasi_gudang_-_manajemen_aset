@@ -23,11 +23,6 @@ class MenuSeeder extends Seeder
                     $definition,
                 );
 
-                $menu->permissionDefinitions()
-                    ->where('guard_name', 'web')
-                    ->whereNotIn('permission_name', $permissions)
-                    ->delete();
-
                 foreach ($permissions as $permissionName) {
                     $menu->permissionDefinitions()->updateOrCreate(
                         [

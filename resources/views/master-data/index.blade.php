@@ -403,7 +403,7 @@
                                                     </div>
                                                 @else
                                                     <span class="catalog-summary-note">—</span>
-                                                @endcanany
+                                                @endcan
                                             </td>
                                         </tr>
 
@@ -798,7 +798,7 @@
                         </form>
                     </section>
                 </div>
-            @endcanany
+            @endcan
         @endif
 
         @if ($activeTab === 'kategori')

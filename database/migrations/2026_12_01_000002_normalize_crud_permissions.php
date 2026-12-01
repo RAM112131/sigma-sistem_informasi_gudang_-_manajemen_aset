@@ -9,17 +9,10 @@ use Spatie\Permission\PermissionRegistrar;
 
 return new class extends Migration
 {
-    // A legacy manage grant represents the full CRUD permission set.
     /**
-     * @var array<string, list<string>>
+     * @var list<string>
      */
-    private const MANAGE_PERMISSION_MAP = [
-        'barang.manage' => ['barang.create', 'barang.read', 'barang.update', 'barang.delete'],
-        'kategori.manage' => ['kategori.create', 'kategori.read', 'kategori.update', 'kategori.delete'],
-        'satuan.manage' => ['satuan.create', 'satuan.read', 'satuan.update', 'satuan.delete'],
-        'area.manage' => ['area.create', 'area.read', 'area.update', 'area.delete'],
-        'divisi.manage' => ['area.create', 'area.read', 'area.update', 'area.delete'],
-    ];
+    private const CRUD_ACTIONS = ['create', 'read', 'update', 'delete'];
 
     /**
      * @var array<string, string>
@@ -32,6 +25,13 @@ return new class extends Migration
         'show' => 'read',
         'edit' => 'update',
         'destroy' => 'delete',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const LEGACY_PREFIX_MAP = [
+        'divisi' => 'area',
     ];
 
     public function up(): void
@@ -58,6 +58,8 @@ return new class extends Migration
                     DB::table($tableNames['permissions'])->insertOrIgnore([
                         'name' => $targetName,
                         'guard_name' => $legacyPermission->guard_name,
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ]);
 
                     $targetId = DB::table($tableNames['permissions'])
@@ -102,8 +104,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Splitting a broad permission into independently assignable CRUD grants
-        // cannot be reversed safely without potentially restoring excessive access.
+        // Reversing this split could silently combine independent CRUD grants.
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
@@ -112,25 +113,28 @@ return new class extends Migration
      */
     private function targetNames(string $name): array
     {
-        if (isset(self::MANAGE_PERMISSION_MAP[$name])) {
-            return self::MANAGE_PERMISSION_MAP[$name];
-        }
-
         $separator = strrpos($name, '.');
+
         if ($separator === false) {
             return [];
         }
 
-        $module = substr($name, 0, $separator);
+        $prefix = substr($name, 0, $separator);
         $action = substr($name, $separator + 1);
+        $prefix = self::LEGACY_PREFIX_MAP[$prefix] ?? $prefix;
 
         if ($action === 'manage') {
-            throw new RuntimeException("Permission manage belum memiliki pemetaan CRUD: {$name}");
+            return array_map(
+                static fn (string $crudAction): string => "{$prefix}.{$crudAction}",
+                self::CRUD_ACTIONS,
+            );
         }
 
-        return isset(self::LEGACY_ACTION_MAP[$action])
-            ? ["{$module}.".self::LEGACY_ACTION_MAP[$action]]
-            : [];
+        if (! isset(self::LEGACY_ACTION_MAP[$action])) {
+            return [];
+        }
+
+        return ["{$prefix}.".self::LEGACY_ACTION_MAP[$action]];
     }
 
     /**
@@ -207,7 +211,6 @@ return new class extends Migration
             foreach ($targetNames as $targetName) {
                 $isNavigation = $definition->is_navigation
                     && $targetName === $navigationTarget;
-
                 $existing = DB::table('menu_permissions')
                     ->where('menu_id', $definition->menu_id)
                     ->where('permission_name', $targetName)

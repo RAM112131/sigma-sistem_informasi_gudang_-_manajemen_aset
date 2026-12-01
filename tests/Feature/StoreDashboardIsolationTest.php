@@ -112,8 +112,8 @@ final class StoreDashboardIsolationTest extends TestCase
     {
         [$user, $activeStore] = $this->storeUserWithTwoStores();
         $user->givePermissionTo(
-            Permission::findOrCreate('store_penerimaan.create', 'web'),
-            Permission::findOrCreate('store_pengeluaran.create', 'web'),
+            Permission::create(['name' => 'store_penerimaan.create', 'guard_name' => 'web']),
+            Permission::create(['name' => 'store_pengeluaran.create', 'guard_name' => 'web']),
         );
 
         $response = $this->actingAs($user)
@@ -136,7 +136,7 @@ final class StoreDashboardIsolationTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_dashboard_requires_store_dashboard_permission(): void
+    public function test_dashboard_requires_store_view_permission(): void
     {
         $user = User::withoutEvents(fn (): User => User::create([
             'name' => 'User Tanpa Izin Store',
@@ -155,12 +155,9 @@ final class StoreDashboardIsolationTest extends TestCase
      */
     private function storeUserWithTwoStores(): array
     {
-        $permissions = [
-            Permission::findOrCreate('store.dashboard', 'web'),
-            Permission::findOrCreate('store.read', 'web'),
-        ];
-        $role = Role::findOrCreate('Admin Store Dashboard', 'web');
-        $role->syncPermissions($permissions);
+        $permission = Permission::findOrCreate('store.read', 'web');
+        $role = Role::create(['name' => 'Admin Store Dashboard', 'guard_name' => 'web']);
+        $role->givePermissionTo($permission);
 
         $user = User::withoutEvents(fn (): User => User::create([
             'name' => 'Admin Store Dashboard',

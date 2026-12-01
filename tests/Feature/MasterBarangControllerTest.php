@@ -497,7 +497,7 @@ final class MasterBarangControllerTest extends TestCase
     private function userWithBarangManagementPermission(): User
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $permissions = collect(['barang.read', 'barang.create', 'barang.update', 'barang.delete'])
+        $permissions = collect(['barang.create', 'barang.update', 'barang.delete'])
             ->map(static fn (string $name): Permission => Permission::findOrCreate($name, 'web'));
 
         $user = User::factory()->create();

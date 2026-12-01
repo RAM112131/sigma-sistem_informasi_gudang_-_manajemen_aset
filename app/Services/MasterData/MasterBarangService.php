@@ -89,7 +89,7 @@ final class MasterBarangService
         if ($activeTab === 'barang') {
             if (in_array($requestedBarangView, ['add', 'import'], true) && $canImportMasterBarang) {
                 $activeBarangView = 'import';
-            } elseif ($requestedBarangView === 'add' && $canCreateMasterBarang) {
+            } elseif ($requestedBarangView === 'add' && ($canImportMasterBarang || $canCreateMasterBarang)) {
                 $activeBarangView = 'add';
             }
         }

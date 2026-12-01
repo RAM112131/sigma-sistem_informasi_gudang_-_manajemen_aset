@@ -11,10 +11,9 @@ final class SaveDivisiPemintaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows(
-            $this->user(),
-            $this->isMethod('POST') ? 'area.create' : 'area.update',
-        );
+        return PermissionAccess::allows($this->user(), $this->isMethod('POST')
+            ? 'area.create'
+            : 'area.update');
     }
 
     /**

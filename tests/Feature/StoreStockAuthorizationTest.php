@@ -21,7 +21,7 @@ final class StoreStockAuthorizationTest extends TestCase
     public function test_store_user_can_open_stock_page_only_when_assigned_to_store(): void
     {
         $permission = Permission::findOrCreate('store.read', 'web');
-        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role = Role::create(['name' => 'Admin Gudang Store', 'guard_name' => 'web']);
         $role->givePermissionTo($permission);
         $store = Gudang::create(['kode' => 'STORE', 'nama' => 'Gudang Store', 'jenis' => 'gudang_store', 'is_aktif' => true]);
         $unit = Satuan::create(['kode' => 'PCS', 'nama' => 'Pieces', 'is_aktif' => true]);
@@ -66,7 +66,7 @@ final class StoreStockAuthorizationTest extends TestCase
     public function test_unit_user_can_view_fallback_store_without_changing_active_unit(): void
     {
         $permission = Permission::findOrCreate('store.read', 'web');
-        $role = Role::findOrCreate('Admin Gudang Umum', 'web');
+        $role = Role::create(['name' => 'Admin Gudang Umum', 'guard_name' => 'web']);
         $role->givePermissionTo($permission);
         $store = Gudang::create(['kode' => 'STORE', 'nama' => 'Gudang Store', 'jenis' => 'gudang_store', 'is_aktif' => true]);
         $unit = Gudang::create(['kode' => 'UNIT', 'nama' => 'Gudang Unit', 'jenis' => 'unit_bisnis', 'is_aktif' => true]);
@@ -85,7 +85,7 @@ final class StoreStockAuthorizationTest extends TestCase
     public function test_stock_search_returns_only_items_matching_code_or_name(): void
     {
         $permission = Permission::findOrCreate('store.read', 'web');
-        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role = Role::create(['name' => 'Admin Gudang Store', 'guard_name' => 'web']);
         $role->givePermissionTo($permission);
         $store = Gudang::create(['kode' => 'STORE', 'nama' => 'Gudang Store', 'jenis' => 'gudang_store', 'is_aktif' => true]);
         $unit = Satuan::create(['kode' => 'PCS', 'nama' => 'Pieces', 'is_aktif' => true]);
@@ -129,7 +129,7 @@ final class StoreStockAuthorizationTest extends TestCase
     public function test_stock_card_is_returned_as_modal_data_to_authorized_store_users(): void
     {
         $permission = Permission::findOrCreate('store.read', 'web');
-        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role = Role::create(['name' => 'Admin Gudang Store', 'guard_name' => 'web']);
         $role->givePermissionTo($permission);
         $store = Gudang::create(['kode' => 'STORE', 'nama' => 'Gudang Store', 'jenis' => 'gudang_store', 'is_aktif' => true]);
         $unit = Satuan::create(['kode' => 'PCS', 'nama' => 'Pieces', 'is_aktif' => true]);
@@ -169,7 +169,7 @@ final class StoreStockAuthorizationTest extends TestCase
     public function test_stock_card_modal_data_cannot_cross_store_boundaries(): void
     {
         $permission = Permission::findOrCreate('store.read', 'web');
-        $role = Role::findOrCreate('Admin Gudang Store', 'web');
+        $role = Role::create(['name' => 'Admin Gudang Store', 'guard_name' => 'web']);
         $role->givePermissionTo($permission);
         $assignedStore = Gudang::create(['kode' => 'STORE-A', 'nama' => 'Gudang Store A', 'jenis' => 'gudang_store', 'is_aktif' => true]);
         $otherStore = Gudang::create(['kode' => 'STORE-B', 'nama' => 'Gudang Store B', 'jenis' => 'gudang_store', 'is_aktif' => true]);

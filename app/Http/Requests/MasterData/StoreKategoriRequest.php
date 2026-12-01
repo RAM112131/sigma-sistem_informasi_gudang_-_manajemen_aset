@@ -12,10 +12,9 @@ final class StoreKategoriRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows(
-            $this->user(),
-            $this->isMethod('POST') ? 'kategori.create' : 'kategori.update',
-        );
+        return PermissionAccess::allows($this->user(), $this->isMethod('POST')
+            ? 'kategori.create'
+            : 'kategori.update');
     }
 
     /**

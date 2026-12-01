@@ -139,7 +139,7 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ ($canUpdateArea || $canDeleteArea) ? 4 : 3 }}" class="area-master-empty">
+                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 4 : 3 }}" class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian.
                                     @else

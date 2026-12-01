@@ -9,7 +9,7 @@
         $selectedPermissions = is_array($selectedPermissions) ? $selectedPermissions : [];
         $actionColumns = [
             'create' => ['label' => 'Buat', 'actions' => ['create']],
-            'read' => ['label' => 'Lihat', 'actions' => ['read', 'dashboard']],
+            'read' => ['label' => 'Lihat', 'actions' => ['read']],
             'update' => ['label' => 'Update', 'actions' => ['update']],
             'delete' => ['label' => 'Delete', 'actions' => ['delete']],
         ];
@@ -20,7 +20,6 @@
         foreach ($permissionGroups as $module => $group) {
             $row = [
                 'label' => $group['label'],
-                'module' => $module,
                 'permissions' => [],
                 'search' => $group['label'] . ' ' . $module,
             ];
@@ -33,7 +32,7 @@
                 $action = mb_strtolower($permission['action']);
                 $column = match ($action) {
                     'create' => 'create',
-                    'read', 'dashboard' => 'read',
+                    'read' => 'read',
                     'update' => 'update',
                     'delete' => 'delete',
                     default => str_replace([' ', '-'], '_', $action),
@@ -172,7 +171,7 @@
                 <table class="sa-access-matrix">
                     <thead>
                         <tr>
-                            <th scope="col" class="sa-access-matrix-menu-column">Nama Menu / Modul</th>
+                            <th scope="col" class="sa-access-matrix-menu-column">Nama Menu</th>
                             @foreach ($actionColumns as $column => $actionColumn)
                                 @php($actionPermissionNames = $allPermissionNamesByAction[$column] ?? [])
                                 <th scope="col" class="sa-access-matrix-action-column">
@@ -195,7 +194,6 @@
                             <tr x-show="matches(@js($row['search']))">
                                 <th scope="row" class="sa-access-matrix-menu-column">
                                     <span>{{ $row['label'] }}</span>
-                                    <small>{{ $row['module'] }}</small>
                                 </th>
                                 @foreach ($actionColumns as $column => $actionColumn)
                                     <td class="sa-access-matrix-action-column">
