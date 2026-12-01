@@ -318,56 +318,6 @@
     outline-offset: 2px;
 }
 
-.sa-access-matrix-groups {
-    display: grid;
-    gap: 12px;
-}
-
-.sa-access-matrix-section {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--sa-access-border);
-    border-radius: var(--radius-lg);
-    background: var(--sa-access-surface);
-}
-
-.sa-access-matrix-section-heading {
-    display: flex;
-    min-height: 66px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    cursor: pointer;
-    list-style: none;
-}
-
-.sa-access-matrix-section-heading::-webkit-details-marker {
-    display: none;
-}
-
-.sa-access-matrix-section-heading strong {
-    display: block;
-    margin-top: 3px;
-    color: var(--sa-access-ink);
-    font-size: 16px;
-    font-weight: 800;
-}
-
-.sa-access-matrix-section[open] .sa-access-matrix-section-heading {
-    border-bottom: 1px solid var(--sa-access-border);
-}
-
-.sa-access-matrix-group-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 10px 12px;
-    border-top: 1px solid var(--sa-access-border);
-    background: var(--sa-access-background);
-}
-
 .sa-access-matrix-wrap {
     max-height: min(62vh, 640px);
     overflow: auto;
@@ -580,19 +530,6 @@
     .sa-access-matrix-selection,
     .sa-access-matrix-selection .btn {
         width: 100%;
-    }
-
-    .sa-access-matrix-section-heading {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .sa-access-matrix-group-actions {
-        justify-content: stretch;
-    }
-
-    .sa-access-matrix-group-actions .btn {
-        flex: 1 1 100%;
     }
 
     .sa-access-matrix-wrap {

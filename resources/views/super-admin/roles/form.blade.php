@@ -13,15 +13,15 @@
             'update' => ['label' => 'Update', 'actions' => ['update', 'edit', 'manage']],
             'delete' => ['label' => 'Delete', 'actions' => ['delete', 'destroy']],
         ];
-        $matrixGroups = [];
+        $matrixRows = [];
         $allPermissionNames = [];
+        $allPermissionNamesByAction = [];
 
         foreach ($permissionGroups as $module => $group) {
             $row = [
                 'label' => $group['label'],
                 'module' => $module,
                 'permissions' => [],
-                'all' => [],
                 'search' => $group['label'] . ' ' . $module,
             ];
 
@@ -49,23 +49,24 @@
                 }
 
                 $row['permissions'][$column][] = $permission;
-                $row['all'][] = $permission['name'];
                 $row['search'] .= ' ' . $permission['name'];
                 $allPermissionNames[] = $permission['name'];
             }
 
-            if ($row['all'] === []) {
+            if ($row['permissions'] === []) {
                 continue;
             }
 
-            $navigationGroup = $group['navigation_group'] ?: 'Lainnya';
-            $matrixGroups[$navigationGroup][] = $row;
+            $matrixRows[] = $row;
+            foreach ($row['permissions'] as $column => $permissions) {
+                foreach ($permissions as $permission) {
+                    $allPermissionNamesByAction[$column][] = $permission['name'];
+                }
+            }
         }
 
         $allPermissionNames = array_values(array_unique($allPermissionNames));
-        $matrixSearchText = collect($matrixGroups)
-            ->map(fn(array $rows, string $groupName): string => $groupName . ' ' . collect($rows)->pluck('search')->implode(' '))
-            ->implode(' ');
+        $matrixSearchText = collect($matrixRows)->pluck('search')->implode(' ');
     @endphp
 
     <div class="sa-access-page">
@@ -167,94 +168,54 @@
                 </div>
             </div>
 
-            <div class="sa-access-matrix-groups">
-                @foreach ($matrixGroups as $navigationGroup => $rows)
-                    @php
-                        $groupPermissionNames = collect($rows)->flatMap(fn(array $row): array => $row['all'])->values()->all();
-                        $groupSearchText = collect($rows)->pluck('search')->implode(' ');
-                    @endphp
-                    <details class="sa-access-matrix-section" x-show="matches(@js($groupSearchText))"
-                        :open="search.trim() !== '' || @js($loop->first)">
-                        <summary class="sa-access-matrix-section-heading">
-                            <span>
-                                <span class="sa-access-eyebrow">Kelompok Menu</span>
-                                <strong>{{ $navigationGroup }}</strong>
-                            </span>
-                            <span class="sa-access-count">
-                                <span x-text="countSelected(@js($groupPermissionNames))"></span>
-                                / {{ count($groupPermissionNames) }} permission
-                            </span>
-                        </summary>
-                        <div class="table-responsive sa-access-matrix-wrap">
-                            <table class="sa-access-matrix">
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="sa-access-matrix-menu-column">Nama Menu / Modul</th>
-                                        @foreach ($actionColumns as $column => $actionColumn)
-                                            @php
-                                                $actionPermissionNames = collect($rows)
-                                                    ->flatMap(fn(array $row): array => collect($row['permissions'][$column] ?? [])
-                                                        ->pluck('name')
-                                                        ->all())
-                                                    ->values()
-                                                    ->all();
-                                            @endphp
-                                            <th scope="col" class="sa-access-matrix-action-column">
-                                                <span>{{ $actionColumn['label'] }}</span>
-                                                @if ($actionPermissionNames !== [])
-                                                    <input type="checkbox"
-                                                        aria-label="Pilih semua permission {{ $actionColumn['label'] }} di {{ $navigationGroup }}"
-                                                        :checked="isSelected(@js($actionPermissionNames))"
-                                                        :indeterminate="isPartiallySelected(@js($actionPermissionNames))"
-                                                        @change="toggle(@js($actionPermissionNames), $event.target.checked)">
-                                                @else
-                                                    <input type="checkbox" disabled aria-hidden="true">
-                                                @endif
-                                            </th>
-                                        @endforeach
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($rows as $row)
-                                        <tr x-show="matches(@js($row['search'])) || matches(@js($navigationGroup))">
-                                            <th scope="row" class="sa-access-matrix-menu-column">
-                                                <span>{{ $row['label'] }}</span>
-                                                <small>{{ $row['module'] }}</small>
-                                            </th>
-                                            @foreach ($actionColumns as $column => $actionColumn)
-                                                <td class="sa-access-matrix-action-column">
-                                                    @forelse ($row['permissions'][$column] ?? [] as $permission)
-                                                        <label class="sa-access-matrix-check"
-                                                            title="{{ $permission['name'] }}">
-                                                            <input type="checkbox" name="permissions[]"
-                                                                value="{{ $permission['name'] }}"
-                                                                x-model="selectedPermissions"
-                                                                @checked(in_array($permission['name'], $selectedPermissions, true))>
-                                                            <span class="sr-only">{{ $permission['name'] }}</span>
-                                                        </label>
-                                                    @empty
-                                                        <span class="sa-access-matrix-unavailable"
-                                                            aria-label="Aksi tidak tersedia">—</span>
-                                                    @endforelse
-                                                </td>
-                                            @endforeach
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        <div class="sa-access-matrix-group-actions">
-                            <button class="btn btn-outline btn-sm" type="button"
-                                @click="select(@js($groupPermissionNames))">
-                                Pilih semua di kelompok ini
-                            </button>
-                            <button class="btn btn-outline btn-sm" type="button"
-                                @click="clear(@js($groupPermissionNames))">
-                                Kosongkan kelompok
-                            </button>
-                        </div>
-                    </details>
-                @endforeach
+            <div class="table-responsive sa-access-matrix-wrap">
+                <table class="sa-access-matrix">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sa-access-matrix-menu-column">Nama Menu / Modul</th>
+                            @foreach ($actionColumns as $column => $actionColumn)
+                                @php($actionPermissionNames = $allPermissionNamesByAction[$column] ?? [])
+                                <th scope="col" class="sa-access-matrix-action-column">
+                                    <span>{{ $actionColumn['label'] }}</span>
+                                    @if ($actionPermissionNames !== [])
+                                        <input type="checkbox"
+                                            aria-label="Pilih semua permission {{ $actionColumn['label'] }}"
+                                            :checked="isSelected(@js($actionPermissionNames))"
+                                            :indeterminate="isPartiallySelected(@js($actionPermissionNames))"
+                                            @change="toggle(@js($actionPermissionNames), $event.target.checked)">
+                                    @else
+                                        <input type="checkbox" disabled aria-hidden="true">
+                                    @endif
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($matrixRows as $row)
+                            <tr x-show="matches(@js($row['search']))">
+                                <th scope="row" class="sa-access-matrix-menu-column">
+                                    <span>{{ $row['label'] }}</span>
+                                    <small>{{ $row['module'] }}</small>
+                                </th>
+                                @foreach ($actionColumns as $column => $actionColumn)
+                                    <td class="sa-access-matrix-action-column">
+                                        @forelse ($row['permissions'][$column] ?? [] as $permission)
+                                            <label class="sa-access-matrix-check" title="{{ $permission['name'] }}">
+                                                <input type="checkbox" name="permissions[]"
+                                                    value="{{ $permission['name'] }}" x-model="selectedPermissions"
+                                                    @checked(in_array($permission['name'], $selectedPermissions, true))>
+                                                <span class="sr-only">{{ $permission['name'] }}</span>
+                                            </label>
+                                        @empty
+                                            <span class="sa-access-matrix-unavailable"
+                                                aria-label="Aksi tidak tersedia">—</span>
+                                        @endforelse
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
             <div class="sa-access-empty" x-show="!matches(@js($matrixSearchText))">
                 <strong>Menu tidak ditemukan</strong>
