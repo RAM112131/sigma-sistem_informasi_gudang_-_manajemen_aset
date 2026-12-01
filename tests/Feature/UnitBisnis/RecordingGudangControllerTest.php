@@ -11,9 +11,8 @@ use App\Models\TransferBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class RecordingGudangControllerTest extends TestCase
+final class RecordingGudangControllerTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 
@@ -25,7 +24,7 @@ final class RecordingGudangControllerTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Recording Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
         $assignedGudang = Gudang::create([
             'kode' => 'UNIT-ASSIGNED',
             'nama' => 'Gudang Ditugaskan',
@@ -75,7 +74,7 @@ final class RecordingGudangControllerTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Recording Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
         $gudang = Gudang::create([
             'kode' => 'UNIT-RECORDING-DASHBOARD',
             'nama' => 'Gudang Recording Dashboard',
@@ -107,7 +106,7 @@ final class RecordingGudangControllerTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Admin Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
         $gudang = Gudang::create([
             'kode' => 'GU-DASHBOARD',
             'nama' => 'Gudang Umum Dashboard',
@@ -193,7 +192,7 @@ final class RecordingGudangControllerTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Admin Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.dashboard'))
@@ -212,7 +211,7 @@ final class RecordingGudangControllerTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Recording Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.dashboard'))
@@ -227,7 +226,7 @@ final class RecordingGudangControllerTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Admin Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.recording-gu.dashboard'))

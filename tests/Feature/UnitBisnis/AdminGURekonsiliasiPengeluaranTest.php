@@ -14,9 +14,8 @@ use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class AdminGURekonsiliasiPengeluaranTest extends TestCase
+final class AdminGURekonsiliasiPengeluaranTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 

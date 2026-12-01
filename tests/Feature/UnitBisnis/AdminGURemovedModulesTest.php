@@ -10,9 +10,8 @@ use App\Models\TransferBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class AdminGURemovedModulesTest extends TestCase
+final class AdminGURemovedModulesTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 

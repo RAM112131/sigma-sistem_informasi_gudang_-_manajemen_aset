@@ -19,9 +19,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class AdminGUDashboardWorkflowTest extends TestCase
+final class AdminGUDashboardWorkflowTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 

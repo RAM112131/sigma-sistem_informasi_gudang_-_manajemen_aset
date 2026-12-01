@@ -43,6 +43,7 @@ final class MenuRegistry
             ['key' => 'unit.penerimaan', 'label' => 'Pencatatan Penerimaan', 'route' => 'unit-bisnis.recording-gu.penerimaan.index', 'permission' => 'recording_gu.penerimaan.read', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'receipt'],
             ['key' => 'unit.pengeluaran', 'label' => 'Pencatatan Pengeluaran', 'route' => 'unit-bisnis.recording-gu.pengeluaran.index', 'permission' => 'recording_gu.pengeluaran.read', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'truck'],
             ['key' => 'unit.recording.transfer', 'label' => 'Konfirmasi Transfer', 'route' => 'unit-bisnis.pemindahan.index', 'permission' => 'recording_gu.pemindahan.receive', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'arrows'],
+            ['key' => 'unit.recording.retur', 'label' => 'Pengembalian Sisa', 'route' => 'unit-bisnis.recording-gu.pengeluaran.index', 'permission' => 'recording_gu.retur.read', 'group' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'receipt'],
         ];
     }
 

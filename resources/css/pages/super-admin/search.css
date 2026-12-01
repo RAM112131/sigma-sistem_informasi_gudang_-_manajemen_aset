@@ -4,36 +4,67 @@
 
 .sa-vector-search {
     position: relative;
-    min-width: 0;
 }
 
-/* Activity log keeps the vector search and every filter on one row. */
-.sa-activity-toolbar {
-    justify-content: flex-start;
+/* Keep search, date range, and filters on one aligned row on wide screens.
+   Global .form-control is width:100%, which otherwise wraps each date input. */
+.sa-vector-search .toolbar {
     flex-wrap: nowrap;
-    gap: 10px;
-    overflow-x: auto;
-    padding-bottom: 4px;
+    align-items: center;
+    gap: 12px;
 }
 
-.sa-activity-toolbar .search-box {
-    flex: 1 1 240px;
-    min-width: 180px;
+.sa-vector-search .toolbar .search-box {
+    flex: 1 1 260px;
+    min-width: 200px;
 }
 
-.sa-activity-toolbar > .form-control[type='date'] {
-    flex: 0 0 150px;
-    width: 150px;
+.sa-vector-search .toolbar .filter-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.sa-vector-search .toolbar .form-control,
+.sa-vector-search .toolbar .search-input,
+.sa-vector-search .toolbar .select-filter {
     height: 40px;
 }
 
-.sa-activity-toolbar .select-filter {
-    flex: 0 0 140px;
+.sa-vector-search .toolbar .form-control[type='date'] {
+    flex: 0 0 170px;
+    width: 170px;
+    min-width: 0;
+    padding: 8px 10px;
 }
 
-.sa-activity-toolbar .btn {
+.sa-vector-search .toolbar .select-filter {
     flex: 0 0 auto;
-    white-space: nowrap;
+    width: auto;
+}
+
+.sa-vector-search .toolbar .btn {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 900px) {
+    .sa-vector-search .toolbar {
+        flex-wrap: wrap;
+    }
+
+    .sa-vector-search .toolbar .search-box {
+        flex: 1 1 100%;
+    }
+
+    .sa-vector-search .toolbar .filter-actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+    }
+
+    .sa-vector-search .toolbar .form-control[type='date'] {
+        flex: 1 1 160px;
+        width: auto;
+    }
 }
 
 .sa-vector-search-results {

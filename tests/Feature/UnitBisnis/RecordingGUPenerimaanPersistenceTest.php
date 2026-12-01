@@ -14,9 +14,8 @@ use App\Services\Store\StokService;
 use App\Services\UnitBisnis\RecordingGudangUmumService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class RecordingGUPenerimaanPersistenceTest extends TestCase
+final class RecordingGUPenerimaanPersistenceTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 
@@ -28,7 +27,7 @@ final class RecordingGUPenerimaanPersistenceTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Recording Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
 
         $gudang = Gudang::create([
             'kode' => 'SHT',
@@ -113,7 +112,7 @@ final class RecordingGUPenerimaanPersistenceTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Recording Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
 
         $gudangStore = Gudang::create([
             'kode' => 'STORE-PUSAT',
@@ -211,7 +210,7 @@ final class RecordingGUPenerimaanPersistenceTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $admin->assignRole(Role::create(['name' => 'Admin Gudang Umum', 'guard_name' => 'web']));
+        $admin->assignRole(Role::findOrCreate('Admin Gudang Umum', 'web'));
 
         $this->actingAs($admin)
             ->get(route('unit-bisnis.recording-gu.penerimaan.index'))
@@ -234,7 +233,7 @@ final class RecordingGUPenerimaanPersistenceTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $user->assignRole(Role::create(['name' => 'Recording Gudang Umum', 'guard_name' => 'web']));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
 
         $gudangStore = Gudang::create([
             'kode' => 'STORE-PUSAT-2',

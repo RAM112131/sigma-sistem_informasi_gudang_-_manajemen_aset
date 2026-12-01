@@ -16,9 +16,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class StokOpnameBulananTest extends TestCase
+final class StokOpnameBulananTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 

@@ -19,9 +19,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class AdminGUMonthlyReportTest extends TestCase
+final class AdminGUMonthlyReportTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 

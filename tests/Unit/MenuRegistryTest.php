@@ -48,12 +48,6 @@ final class MenuRegistryTest extends TestCase
         )));
 
         $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
-        $user->givePermissionTo(collect($registry->all())
-            ->where('group', 'admin')
-            ->pluck('permission')
-            ->unique()
-            ->map(static fn (string $permission): Permission => Permission::findOrCreate($permission, 'web'))
-            ->all());
         $adminMenus = array_values(array_filter(
             $registry->visibleFor($user),
             static fn (array $menu): bool => $menu['group'] === 'admin',

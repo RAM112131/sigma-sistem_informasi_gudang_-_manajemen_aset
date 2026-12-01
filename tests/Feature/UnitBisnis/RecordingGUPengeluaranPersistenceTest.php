@@ -13,9 +13,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Role;
-use Tests\TestCase;
 
-final class RecordingGUPengeluaranPersistenceTest extends TestCase
+final class RecordingGUPengeluaranPersistenceTest extends UnitBisnisTestCase
 {
     use RefreshDatabase;
 
@@ -339,10 +338,7 @@ final class RecordingGUPengeluaranPersistenceTest extends TestCase
             'password' => 'password',
             'is_aktif' => true,
         ]));
-        $recording->assignRole(Role::create([
-            'name' => 'Recording Gudang Umum',
-            'guard_name' => 'web',
-        ]));
+        $recording->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
 
         $gudang = $this->makeGudang('UNIT-RECORD', 'Gudang Unit Recording');
         $recording->gudang()->attach($gudang);
