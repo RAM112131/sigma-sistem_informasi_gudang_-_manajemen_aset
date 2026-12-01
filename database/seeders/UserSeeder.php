@@ -31,6 +31,15 @@ class UserSeeder extends Seeder
             Role::findOrCreate($roleName, 'web');
         }
 
+        if (app()->environment(['local', 'testing'])) {
+            $this->seedOperationalUsers($gudangStore, $gudangSukahati);
+        }
+
+        $this->seedSuperAdmin($superAdminConfiguration);
+    }
+
+    private function seedOperationalUsers(Gudang $gudangStore, Gudang $gudangSukahati): void
+    {
         // 1. Admin Gudang Store (Armada)
         $adminStore = User::withTrashed()->updateOrCreate(
             ['username' => 'adminstore'],
@@ -54,8 +63,6 @@ class UserSeeder extends Seeder
         );
         $recordingGU->syncRoles([Role::findByName('Recording Gudang Umum', 'web')]);
         $recordingGU->gudang()->sync([$gudangSukahati->id]);
-
-        $this->seedSuperAdmin($superAdminConfiguration);
     }
 
     /**
@@ -67,7 +74,32 @@ class UserSeeder extends Seeder
         $password = (string) config('super_admin.password');
 
         if ($username === '' || trim($password) === '') {
-            throw new RuntimeException('Set SUPER_ADMIN_USERNAME and SUPER_ADMIN_PASSWORD before seeding users.');
+            if (app()->runningUnitTests()
+                || ! isset($this->command)
+                || ! defined('STDIN')
+                || ! function_exists('stream_isatty')
+                || ! stream_isatty(STDIN)) {
+                throw new RuntimeException(
+                    'Super Admin credentials are required. Run db:seed in an interactive terminal to enter them.',
+                );
+            }
+
+            if ($username === '') {
+                $username = trim((string) $this->command->ask('Super Admin username'));
+            }
+
+            if (trim($password) === '') {
+                $password = (string) $this->command->secret('Super Admin password', false);
+                $confirmation = (string) $this->command->secret('Confirm Super Admin password', false);
+
+                if ($password !== $confirmation) {
+                    throw new RuntimeException('Super Admin passwords do not match.');
+                }
+            }
+        }
+
+        if ($username === '' || trim($password) === '') {
+            throw new RuntimeException('Super Admin username and password are required.');
         }
 
         $existing = User::withTrashed()
@@ -78,7 +110,7 @@ class UserSeeder extends Seeder
         if ($existing !== null
             && $existing->roles->isNotEmpty()
             && ! $existing->hasAnyRole(['Super Admin', 'super_admin'])) {
-            throw new RuntimeException('SUPER_ADMIN_USERNAME is already assigned to a non-Super Admin account.');
+            throw new RuntimeException('The Super Admin username is already assigned to a non-Super Admin account.');
         }
 
         return [

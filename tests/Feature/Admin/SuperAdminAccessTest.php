@@ -504,7 +504,7 @@ final class SuperAdminAccessTest extends TestCase
             self::fail('User seeding must require Super Admin bootstrap credentials.');
         } catch (\RuntimeException $exception) {
             self::assertStringContainsString(
-                'Set SUPER_ADMIN_USERNAME and SUPER_ADMIN_PASSWORD',
+                'Run db:seed in an interactive terminal',
                 $exception->getMessage(),
             );
         }

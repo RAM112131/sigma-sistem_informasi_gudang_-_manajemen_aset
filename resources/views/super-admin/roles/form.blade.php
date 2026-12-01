@@ -168,7 +168,9 @@
                         <tr>
                             <th scope="col" class="sa-access-matrix-menu-column">Nama Menu</th>
                             @foreach ($actionColumns as $column => $actionColumn)
-                                @php($actionPermissionNames = $allPermissionNamesByAction[$column] ?? [])
+                                @php
+                                    $actionPermissionNames = $allPermissionNamesByAction[$column] ?? [];
+                                @endphp
                                 <th scope="col" class="sa-access-matrix-action-column">
                                     <span>{{ $actionColumn['label'] }}</span>
                                     @if ($actionPermissionNames !== [])
