@@ -23,7 +23,8 @@
                 <div>
                     <span class="sa-access-eyebrow">Kontrol Akses</span>
                     <h2 id="sa-roles-title">Daftar Role</h2>
-                    <p>Permission yang dimiliki tiap role dan jumlah pengguna terkait.</p>
+                    <p>Permission dan jumlah pengguna per role. Super Admin hanya mengakses administrasi; menu operasional
+                        gudang tetap untuk role operasional.</p>
                 </div>
             </header>
 
@@ -51,7 +52,11 @@
                                 <td><span class="sa-access-count">{{ number_format($role->permissions_count) }}</span></td>
                                 <td>
                                     @if ($protected)
-                                        <span class="sa-access-muted">Tidak dapat diubah</span>
+                                        <div class="sa-access-row-actions">
+                                            <a class="btn btn-outline btn-sm"
+                                                href="{{ route('admin.roles.edit', $role) }}">Ubah</a>
+                                            <span class="sa-access-muted">Tidak dapat dihapus</span>
+                                        </div>
                                     @else
                                         <div class="sa-access-row-actions">
                                             <a class="btn btn-outline btn-sm"

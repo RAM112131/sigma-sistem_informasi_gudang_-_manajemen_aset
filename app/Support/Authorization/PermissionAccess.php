@@ -24,11 +24,12 @@ final class PermissionAccess
             ),
         )));
 
-        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            return $permissions !== []
-                && collect($permissions)->every(
-                    static fn (string $permission): bool => str_starts_with($permission, 'admin.'),
-                );
+        if ($user->hasAnyRole(['Super Admin', 'super_admin'])
+            && ($permissions === []
+                || collect($permissions)->contains(
+                    static fn (string $permission): bool => ! str_starts_with($permission, 'admin.'),
+                ))) {
+            return false;
         }
 
         return $user->canAny($permissions);

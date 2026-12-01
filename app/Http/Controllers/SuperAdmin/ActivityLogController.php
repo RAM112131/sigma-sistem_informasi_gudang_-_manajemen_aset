@@ -6,8 +6,11 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\IndexActivityLogRequest;
+use App\Http\Requests\SuperAdmin\SearchSuperAdminRequest;
 use App\Services\SuperAdmin\ActivityLogService;
+use App\Services\SuperAdmin\AdminSearchService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 
 final class ActivityLogController extends Controller
 {
@@ -22,6 +25,18 @@ final class ActivityLogController extends Controller
         return view('super-admin.activity-log.index', [
             ...$this->activityLogService->getListingData($filters),
             'filters' => $filters,
+        ]);
+    }
+
+    public function search(SearchSuperAdminRequest $request, AdminSearchService $search): JsonResponse
+    {
+        $query = $request->validated('q');
+        $data = $search->activityLogs($query);
+
+        return response()->json([
+            'query' => $query,
+            'data' => $data,
+            'message' => $data === [] ? "Tidak ditemukan aktivitas yang cocok untuk \"{$query}\"." : null,
         ]);
     }
 }

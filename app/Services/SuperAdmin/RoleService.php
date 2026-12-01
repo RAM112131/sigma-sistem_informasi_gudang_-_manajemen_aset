@@ -15,6 +15,12 @@ use Spatie\Permission\PermissionRegistrar;
 
 final readonly class RoleService
 {
+    public const REQUIRED_SUPER_ADMIN_PERMISSIONS = [
+        'admin.dashboard',
+        'admin.roles.read',
+        'admin.roles.update',
+    ];
+
     public function __construct(
         private PermissionService $permissionService,
         private ActivityLogService $activityLogService,
@@ -23,25 +29,54 @@ final readonly class RoleService
 
     public function paginate(): LengthAwarePaginator
     {
-        return Role::query()
+        $roles = Role::query()
             ->where('guard_name', 'web')
             ->withCount(['users', 'permissions'])
             ->with('permissions:id,name,guard_name')
             ->orderBy('name')
             ->paginate(15);
+
+        foreach ($roles as $role) {
+            if ($this->isSuperAdminRole($role)) {
+                $role->setAttribute(
+                    'permissions_count',
+                    $role->permissions
+                        ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
+                        ->count(),
+                );
+            }
+        }
+
+        return $roles;
     }
 
     /**
-     * @return array{role: ?Role, permissionGroups: array, protected: bool}
+     * @return array{role: ?Role, permissionGroups: array, protected: bool, requiredPermissions: list<string>}
      */
     public function formData(?Role $role = null): array
     {
         $role?->loadMissing('permissions');
+        $protected = $role !== null && $this->isSuperAdminRole($role);
+        $permissionGroups = $this->permissionService->groupedPermissions();
+
+        if ($protected) {
+            foreach ($permissionGroups as $module => $group) {
+                $permissionGroups[$module]['permissions'] = array_values(array_filter(
+                    $group['permissions'],
+                    static fn (array $permission): bool => str_starts_with($permission['name'], 'admin.'),
+                ));
+
+                if ($permissionGroups[$module]['permissions'] === []) {
+                    unset($permissionGroups[$module]);
+                }
+            }
+        }
 
         return [
             'role' => $role,
-            'permissionGroups' => $this->permissionService->groupedPermissions(),
-            'protected' => $role !== null && $this->isSuperAdminRole($role),
+            'permissionGroups' => $permissionGroups,
+            'protected' => $protected,
+            'requiredPermissions' => $protected ? self::REQUIRED_SUPER_ADMIN_PERMISSIONS : [],
         ];
     }
 
@@ -84,10 +119,31 @@ final readonly class RoleService
         ?string $ipAddress,
         ?string $userAgent,
     ): Role {
-        if ($this->isSuperAdminRole($role)) {
+        $protected = $this->isSuperAdminRole($role);
+
+        if ($protected && isset($attributes['name']) && trim($attributes['name']) !== $role->name) {
             throw ValidationException::withMessages([
-                'role' => 'Role Super Admin dilindungi dan tidak dapat diubah.',
+                'name' => 'Nama role Super Admin tidak dapat diubah.',
             ]);
+        }
+
+        if ($protected) {
+            $permissionNames = $attributes['permissions'] ?? [];
+            $hasOperationalPermissions = collect($permissionNames)
+                ->contains(static fn (string $permission): bool => ! str_starts_with($permission, 'admin.'));
+            $missingRequiredPermissions = array_diff(self::REQUIRED_SUPER_ADMIN_PERMISSIONS, $permissionNames);
+
+            if ($hasOperationalPermissions) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'Role Super Admin hanya dapat diberi permission administrasi.',
+                ]);
+            }
+
+            if ($missingRequiredPermissions !== []) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'Permission dashboard dan pengelolaan role wajib tetap aktif.',
+                ]);
+            }
         }
 
         return DB::transaction(function () use ($role, $attributes, $actor, $ipAddress, $userAgent): Role {
@@ -97,7 +153,7 @@ final readonly class RoleService
                 'permissions' => $role->permissions->pluck('name')->all(),
             ];
 
-            if (isset($attributes['name'])) {
+            if (! $this->isSuperAdminRole($role) && isset($attributes['name'])) {
                 $role->name = trim($attributes['name']);
                 $role->save();
             }

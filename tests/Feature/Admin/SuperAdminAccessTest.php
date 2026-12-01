@@ -119,14 +119,11 @@ final class SuperAdminAccessTest extends TestCase
             ->assertSee($warehouse->nama);
     }
 
-    public function test_super_admin_can_open_warehouse_admin_page_without_permission_sync(): void
+    public function test_super_admin_route_access_uses_assigned_admin_permission(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-warehouse-no-permission-sync', false);
-
-        $this->assertDatabaseMissing('permissions', [
-            'name' => 'admin.gudang.read',
-            'guard_name' => 'web',
-        ]);
+        $warehousePermission = Permission::findOrCreate('admin.gudang.read', 'web');
+        $superAdmin->roles()->firstOrFail()->givePermissionTo($warehousePermission);
 
         $this->actingAs($superAdmin)
             ->get(route('admin.gudang.index'))
@@ -153,21 +150,84 @@ final class SuperAdminAccessTest extends TestCase
         $this->get(route('admin.dashboard'))->assertOk();
     }
 
-    public function test_super_admin_role_cannot_be_renamed_or_deleted(): void
+    public function test_super_admin_permission_count_excludes_operational_permissions(): void
+    {
+        $superAdmin = $this->createSuperAdmin('admin-permission-count');
+        $role = $superAdmin->roles()->firstOrFail();
+        $role->syncPermissions([
+            Permission::findOrCreate('admin.dashboard', 'web'),
+            Permission::findOrCreate('admin.roles.read', 'web'),
+            Permission::findOrCreate('admin.roles.update', 'web'),
+            Permission::findOrCreate('admin.users.read', 'web'),
+            Permission::findOrCreate('store.dashboard', 'web'),
+        ]);
+
+        $response = $this->actingAs($superAdmin)->get(route('admin.roles.index'));
+        $roles = $response->viewData('roles');
+        $displayedSuperAdminRole = $roles->getCollection()->firstWhere('id', $role->id);
+
+        self::assertNotNull($displayedSuperAdminRole);
+        self::assertSame(4, $displayedSuperAdminRole->permissions_count);
+    }
+
+    public function test_super_admin_role_can_change_permissions_but_cannot_be_renamed_or_deleted(): void
     {
         $superAdmin = $this->createSuperAdmin('admin-protected-role');
         $role = Role::findByName('Super Admin', 'web');
+
+        $this->actingAs($superAdmin)
+            ->get(route('admin.roles.index'))
+            ->assertOk()
+            ->assertSee(route('admin.roles.edit', $role), false)
+            ->assertDontSee('action="'.route('admin.roles.destroy', $role).'"', false);
+
+        $this->get(route('admin.roles.edit', $role))
+            ->assertOk()
+            ->assertSee('admin.dashboard')
+            ->assertDontSee('store.dashboard');
 
         $this->actingAs($superAdmin)
             ->put(route('admin.roles.update', $role), [
                 'name' => 'Renamed Administrator',
                 'permissions' => [],
             ])
-            ->assertSessionHasErrors('role');
+            ->assertSessionHasErrors('name');
 
         $this->actingAs($superAdmin)
             ->delete(route('admin.roles.destroy', $role))
             ->assertSessionHasErrors('role');
+
+        $this->put(route('admin.roles.update', $role), [
+            'name' => 'Super Admin',
+            'permissions' => [
+                'admin.dashboard',
+                'admin.roles.read',
+                'admin.roles.update',
+                'store.dashboard',
+            ],
+        ])->assertSessionHasErrors('permissions');
+
+        $this->put(route('admin.roles.update', $role), [
+            'name' => 'Super Admin',
+            'permissions' => ['admin.users.read'],
+        ])->assertSessionHasErrors('permissions');
+
+        $this->put(route('admin.roles.update', $role), [
+            'name' => 'Super Admin',
+            'permissions' => [
+                'admin.dashboard',
+                'admin.roles.read',
+                'admin.roles.update',
+                'admin.users.read',
+            ],
+        ])->assertRedirect(route('admin.roles.index'));
+
+        self::assertTrue($role->fresh()->hasPermissionTo('admin.users.read'));
+        self::assertFalse($role->fresh()->hasPermissionTo('admin.users.delete'));
+        self::assertFalse($role->fresh()->hasPermissionTo('store.dashboard'));
+        self::assertTrue(PermissionAccess::allows($superAdmin->fresh(), 'admin.users.read'));
+        self::assertFalse(PermissionAccess::allows($superAdmin->fresh(), 'admin.users.create'));
+        $this->get(route('admin.users.create'))->assertForbidden();
 
         $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'Super Admin']);
     }
@@ -187,12 +247,14 @@ final class SuperAdminAccessTest extends TestCase
         $superAdminRole = $superAdmin->roles()->firstOrFail();
         $legacyPermission = Permission::findOrCreate('legacy.access.read', 'web');
         $superAdminRole->givePermissionTo($legacyPermission);
-
         $firstSync = app(PermissionService::class)->synchronizeDefinitions(
             $superAdmin,
             '127.0.0.1',
             'SuperAdminAccessTest',
         );
+        self::assertTrue($superAdminRole->fresh()->hasPermissionTo('admin.users.create'));
+        $superAdminRole->revokePermissionTo('admin.users.create');
+
         $secondSync = app(PermissionService::class)->synchronizeDefinitions(
             $superAdmin,
             '127.0.0.1',
@@ -202,7 +264,7 @@ final class SuperAdminAccessTest extends TestCase
         self::assertContains('admin.users.create', app(PermissionService::class)->discoveredPermissionNames());
         self::assertNotEmpty($firstSync['created']);
         self::assertSame([], $secondSync['created']);
-        self::assertTrue($superAdminRole->fresh()->hasPermissionTo('admin.users.create'));
+        self::assertFalse($superAdminRole->fresh()->hasPermissionTo('admin.users.create'));
         self::assertFalse($superAdminRole->fresh()->hasPermissionTo($legacyPermission));
         self::assertFalse($superAdminRole->fresh()->hasPermissionTo('store.dashboard'));
         $this->assertDatabaseHas('permissions', ['name' => 'legacy.access.read', 'guard_name' => 'web']);

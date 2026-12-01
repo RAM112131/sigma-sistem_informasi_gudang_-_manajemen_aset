@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\HasSemanticSearch;
 use App\Traits\Loggable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Gudang extends Model
 {
-    use HasFactory, Loggable;
+    use HasFactory, HasSemanticSearch, Loggable;
 
     protected $fillable = [
         'kode',
@@ -35,6 +36,17 @@ class Gudang extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_gudang');
+    }
+
+    public function getSemanticText(): string
+    {
+        return implode(' ', array_filter([
+            'Gudang',
+            $this->nama,
+            $this->kode,
+            $this->jenis_label,
+            $this->is_aktif ? 'aktif' : 'nonaktif',
+        ]));
     }
 
     public function barangs(): HasMany

@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
                     return null;
                 }
 
-                return str_starts_with($ability, 'admin.');
+                return str_starts_with($ability, 'admin.') ? null : false;
             });
         });
 

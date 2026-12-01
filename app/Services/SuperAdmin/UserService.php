@@ -6,6 +6,7 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\Gudang;
 use App\Models\User;
+use App\Services\SemanticVectorSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,6 +28,7 @@ final readonly class UserService
     public function __construct(
         private ActivityLogService $activityLogService,
         private PermissionRegistrar $permissionRegistrar,
+        private SemanticVectorSearch $semanticSearch,
     ) {}
 
     /**
@@ -36,15 +38,15 @@ final readonly class UserService
     {
         $search = trim((string) ($filters['search'] ?? ''));
 
-        return User::query()
-            ->select(['id', 'name', 'username', 'is_aktif', 'created_at'])
-            ->with(['roles:id,name,guard_name', 'gudang:id,nama,jenis'])
-            ->when($search !== '', static function (Builder $query) use ($search): void {
-                $query->where(static function (Builder $matching) use ($search): void {
-                    $matching->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('username', 'like', '%'.$search.'%');
-                });
-            })
+        $query = $this->semanticSearch->apply(
+            User::query()
+                ->select(['id', 'name', 'username', 'is_aktif', 'created_at'])
+                ->with(['roles:id,name,guard_name', 'gudang:id,nama,jenis']),
+            'users',
+            $search,
+        );
+
+        return $query
             ->when($filters['role'] ?? null, static fn (Builder $query, string $role): Builder => $query
                 ->whereHas('roles', static fn (Builder $roles): Builder => $roles->where('roles.name', $role)))
             ->when(($filters['status'] ?? '') !== '', static fn (Builder $query): Builder => $query

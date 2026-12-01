@@ -66,7 +66,8 @@ final class MenuRegistry
     private function userCanMenu(User $user, array $menu): bool
     {
         if ($menu['group'] === 'admin') {
-            return $user->hasAnyRole(['Super Admin', 'super_admin']);
+            return $user->hasAnyRole(['Super Admin', 'super_admin'])
+                && PermissionAccess::allows($user, $menu['permission']);
         }
 
         return PermissionAccess::allows($user, $menu['permission']);

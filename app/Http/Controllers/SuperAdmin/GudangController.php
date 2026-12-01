@@ -7,12 +7,15 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\DeleteGudangRequest;
 use App\Http\Requests\SuperAdmin\IndexGudangRequest;
+use App\Http\Requests\SuperAdmin\SearchSuperAdminRequest;
 use App\Http\Requests\SuperAdmin\StoreGudangRequest;
 use App\Http\Requests\SuperAdmin\UpdateGudangRequest;
 use App\Models\Gudang;
 use App\Models\User;
+use App\Services\SuperAdmin\AdminSearchService;
 use App\Services\SuperAdmin\GudangService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
 final class GudangController extends Controller
@@ -26,6 +29,18 @@ final class GudangController extends Controller
         return view('super-admin.gudang.index', [
             'gudangs' => $this->gudangService->paginate($request->validated()),
             'filters' => $request->validated(),
+        ]);
+    }
+
+    public function search(SearchSuperAdminRequest $request, AdminSearchService $search): JsonResponse
+    {
+        $query = $request->validated('q');
+        $data = $search->gudangs($query);
+
+        return response()->json([
+            'query' => $query,
+            'data' => $data,
+            'message' => $data === [] ? "Tidak ditemukan gudang yang cocok untuk \"{$query}\"." : null,
         ]);
     }
 

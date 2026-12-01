@@ -16,6 +16,7 @@ final class SemanticVectorSearch
      */
     private const FALLBACK_COLUMNS = [
         'users' => ['name', 'username'],
+        'gudangs' => ['kode', 'nama'],
         'barangs' => ['kode', 'nama', 'deskripsi'],
         'master_barangs' => ['kode', 'nama', 'deskripsi'],
         'penerimaan_barang_stores' => ['nomor_penerimaan', 'sumber_supplier', 'catatan', 'catatan_rekap'],

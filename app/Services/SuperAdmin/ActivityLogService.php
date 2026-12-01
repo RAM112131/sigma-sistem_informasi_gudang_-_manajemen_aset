@@ -6,6 +6,7 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\SemanticVectorSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,8 @@ use Illuminate\Support\Collection;
 
 final readonly class ActivityLogService
 {
+    public function __construct(private SemanticVectorSearch $semanticSearch) {}
+
     /**
      * @param  array<string, mixed>  $before
      * @param  array<string, mixed>  $after
@@ -97,20 +100,10 @@ final readonly class ActivityLogService
             $query->where('action', $filters['action']);
         }
 
-        $search = trim((string) ($filters['search'] ?? ''));
-        if ($search !== '') {
-            $pattern = '%'.$search.'%';
-            $query->where(static function (Builder $matching) use ($pattern): void {
-                $matching->where('description', 'like', $pattern)
-                    ->orWhere('action', 'like', $pattern)
-                    ->orWhere('subject_type', 'like', $pattern)
-                    ->orWhereHasMorph('causer', [User::class], static function (Builder $causer) use ($pattern): void {
-                        $causer->where('name', 'like', $pattern)
-                            ->orWhere('username', 'like', $pattern);
-                    });
-            });
-        }
-
-        return $query;
+        return $this->semanticSearch->apply(
+            $query,
+            'audit_logs',
+            trim((string) ($filters['search'] ?? '')),
+        );
     }
 }

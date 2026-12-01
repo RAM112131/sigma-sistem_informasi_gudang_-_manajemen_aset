@@ -7,11 +7,14 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SuperAdmin\DeleteUserRequest;
 use App\Http\Requests\SuperAdmin\IndexUserRequest;
+use App\Http\Requests\SuperAdmin\SearchSuperAdminRequest;
 use App\Http\Requests\SuperAdmin\StoreUserRequest;
 use App\Http\Requests\SuperAdmin\UpdateUserRequest;
 use App\Models\User;
+use App\Services\SuperAdmin\AdminSearchService;
 use App\Services\SuperAdmin\UserService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -29,6 +32,18 @@ final class UserController extends Controller
             'users' => $this->userService->paginate($filters),
             'filters' => $filters,
             'roles' => $this->userService->roleOptions(),
+        ]);
+    }
+
+    public function search(SearchSuperAdminRequest $request, AdminSearchService $search): JsonResponse
+    {
+        $query = $request->validated('q');
+        $data = $search->users($query);
+
+        return response()->json([
+            'query' => $query,
+            'data' => $data,
+            'message' => $data === [] ? "Tidak ditemukan pengguna yang cocok untuk \"{$query}\"." : null,
         ]);
     }
 

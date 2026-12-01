@@ -35,39 +35,68 @@
                 <span class="sa-users-count">{{ number_format($users->total()) }} akun</span>
             </header>
 
-            <form class="sa-users-toolbar" method="GET" action="{{ route('admin.users.index') }}">
-                <label class="sa-users-search">
-                    <span class="sr-only">Cari pengguna</span>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m16 16 4 4" />
-                    </svg>
-                    <input type="search" name="search" value="{{ $filters['search'] ?? '' }}"
-                        placeholder="Cari nama atau username">
-                </label>
+            <div class="sa-vector-search" x-data="superAdminSearch" data-search-endpoint="{{ route('admin.users.search') }}"
+                @click.outside="open = false" @keydown.escape="open = false">
+                <form class="sa-users-toolbar" method="GET" action="{{ route('admin.users.index') }}" x-ref="form">
+                    <label class="sa-users-search">
+                        <span class="sr-only">Cari pengguna</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m16 16 4 4" />
+                        </svg>
+                        <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" x-model="query"
+                            autocomplete="off" placeholder="Cari nama, username, role, atau gudang">
+                    </label>
 
-                <div class="sa-users-filters">
-                    <label class="sr-only" for="users-role-filter">Filter role</label>
-                    <select class="select-filter" id="users-role-filter" name="role">
-                        <option value="">Semua role</option>
-                        @foreach ($roles as $role)
-                            <option value="{{ $role->name }}" @selected(($filters['role'] ?? '') === $role->name)>
-                                {{ $role->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <div class="sa-users-filters">
+                        <label class="sr-only" for="users-role-filter">Filter role</label>
+                        <select class="select-filter" id="users-role-filter" name="role">
+                            <option value="">Semua role</option>
+                            @foreach ($roles as $role)
+                                <option value="{{ $role->name }}" @selected(($filters['role'] ?? '') === $role->name)>
+                                    {{ $role->name }}
+                                </option>
+                            @endforeach
+                        </select>
 
-                    <label class="sr-only" for="users-status-filter">Filter status akun</label>
-                    <select class="select-filter" id="users-status-filter" name="status">
-                        <option value="">Semua status</option>
-                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                        <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
-                    </select>
+                        <label class="sr-only" for="users-status-filter">Filter status akun</label>
+                        <select class="select-filter" id="users-status-filter" name="status">
+                            <option value="">Semua status</option>
+                            <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                            <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+                        </select>
 
-                    <button class="btn btn-primary" type="submit">Terapkan</button>
-                    <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Reset</a>
+                        <button class="btn btn-primary" type="submit">Terapkan</button>
+                        <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Reset</a>
+                    </div>
+                </form>
+
+                <div class="sa-vector-search-results" x-cloak x-show="open" role="listbox" aria-label="Saran pengguna">
+                    <template x-for="item in results" :key="item.id">
+                        <button class="sa-vector-search-option" type="button" role="option" @click="choose(item)">
+                            <strong>
+                                <template x-for="(segment, index) in segments(item.primary)" :key="index">
+                                    <span>
+                                        <mark class="sa-search-match" x-show="segment.match" x-text="segment.text"></mark>
+                                        <span x-show="!segment.match" x-text="segment.text"></span>
+                                    </span>
+                                </template>
+                            </strong>
+                            <small>
+                                <template x-for="(segment, index) in segments(item.secondary)" :key="index">
+                                    <span>
+                                        <mark class="sa-search-match" x-show="segment.match" x-text="segment.text"></mark>
+                                        <span x-show="!segment.match" x-text="segment.text"></span>
+                                    </span>
+                                </template>
+                            </small>
+                        </button>
+                    </template>
+                    <p class="sa-vector-search-message" x-cloak x-show="message && !loading" role="alert"
+                        x-text="message"></p>
+                    <p class="sa-vector-search-loading" x-cloak x-show="loading">Mencari…</p>
                 </div>
-            </form>
+            </div>
 
             <div class="table-responsive sa-users-table-wrap">
                 <table class="data-table sa-users-table">
@@ -89,15 +118,24 @@
                                             {{ strtoupper(substr($user->name, 0, 1)) }}
                                         </span>
                                         <span>
-                                            <strong>{{ $user->name }}</strong>
-                                            <small>{{ $user->username }}</small>
+                                            <strong>@include('components.search-highlight', [
+                                                'value' => $user->name,
+                                                'query' => $filters['search'] ?? '',
+                                            ])</strong>
+                                            <small>@include('components.search-highlight', [
+                                                'value' => $user->username,
+                                                'query' => $filters['search'] ?? '',
+                                            ])</small>
                                         </span>
                                     </div>
                                 </td>
                                 <td>
                                     <div class="sa-users-badges">
                                         @forelse ($user->roles as $role)
-                                            <span class="sa-users-role">{{ $role->name }}</span>
+                                            <span class="sa-users-role">@include('components.search-highlight', [
+                                                'value' => $role->name,
+                                                'query' => $filters['search'] ?? '',
+                                            ])</span>
                                         @empty
                                             <span class="sa-users-empty">Belum ada role</span>
                                         @endforelse
@@ -107,7 +145,10 @@
                                     @if ($user->gudang->isNotEmpty())
                                         <div class="sa-users-warehouses">
                                             @foreach ($user->gudang as $gudang)
-                                                <span>{{ $gudang->nama }}</span>
+                                                <span>@include('components.search-highlight', [
+                                                    'value' => $gudang->nama,
+                                                    'query' => $filters['search'] ?? '',
+                                                ])</span>
                                             @endforeach
                                         </div>
                                     @else
@@ -155,5 +196,6 @@
 
     @push('styles')
         @vite('resources/css/pages/super-admin/users/index.css')
+        @vite('resources/css/pages/super-admin/search.css')
     @endpush
 @endsection

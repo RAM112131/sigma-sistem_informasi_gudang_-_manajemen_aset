@@ -6,6 +6,7 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\Gudang;
 use App\Models\User;
+use App\Services\SemanticVectorSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ final readonly class GudangService
 {
     public function __construct(
         private ActivityLogService $activityLogService,
+        private SemanticVectorSearch $semanticSearch,
     ) {}
 
     /**
@@ -24,15 +26,15 @@ final readonly class GudangService
     {
         $search = trim((string) ($filters['search'] ?? ''));
 
-        return Gudang::query()
-            ->select(['id', 'kode', 'nama', 'jenis', 'is_aktif'])
-            ->withCount(['users', 'barangs as items_count'])
-            ->when($search !== '', static function (Builder $query) use ($search): void {
-                $query->where(static function (Builder $matching) use ($search): void {
-                    $matching->where('kode', 'like', '%'.mb_strtoupper($search).'%')
-                        ->orWhereRaw('LOWER(nama) LIKE ?', ['%'.mb_strtolower($search).'%']);
-                });
-            })
+        $query = $this->semanticSearch->apply(
+            Gudang::query()
+                ->select(['id', 'kode', 'nama', 'jenis', 'is_aktif'])
+                ->withCount(['users', 'barangs as items_count']),
+            'gudangs',
+            $search,
+        );
+
+        return $query
             ->when(($filters['jenis'] ?? '') !== '', static fn (Builder $query): Builder => $query
                 ->where('jenis', $filters['jenis']))
             ->when(($filters['status'] ?? '') !== '', static fn (Builder $query): Builder => $query

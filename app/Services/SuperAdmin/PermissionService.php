@@ -47,6 +47,7 @@ final readonly class PermissionService
             }
 
             $superAdminRole = Role::findOrCreate('Super Admin', 'web');
+            $isNewSuperAdminRole = $superAdminRole->wasRecentlyCreated;
             $superAdminRoles = Role::query()
                 ->where('guard_name', 'web')
                 ->whereIn('name', ['Super Admin', 'super_admin'])
@@ -64,12 +65,29 @@ final readonly class PermissionService
             $adminPermissions = $permissions
                 ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
                 ->values();
+            $newAdminPermissions = $adminPermissions
+                ->filter(static fn (Permission $permission): bool => in_array($permission->name, $created, true))
+                ->values();
+            $requiredAdminPermissions = $adminPermissions
+                ->whereIn('name', RoleService::REQUIRED_SUPER_ADMIN_PERMISSIONS)
+                ->values();
 
             $superAdminRoleChanges = [];
             foreach ($superAdminRoles as $role) {
                 $before = $role->permissions->pluck('name')->sort()->values()->all();
-                $role->syncPermissions($adminPermissions);
-                $after = $adminPermissions->pluck('name')->sort()->values()->all();
+                $currentAdminPermissions = $role->permissions
+                    ->filter(static fn (Permission $permission): bool => str_starts_with($permission->name, 'admin.'))
+                    ->values();
+                $desiredPermissions = $role->is($superAdminRole) && $isNewSuperAdminRole
+                    ? $adminPermissions
+                    : $currentAdminPermissions
+                        ->merge($newAdminPermissions)
+                        ->merge($requiredAdminPermissions)
+                        ->unique('id')
+                        ->values();
+
+                $role->syncPermissions($desiredPermissions);
+                $after = $desiredPermissions->pluck('name')->sort()->values()->all();
 
                 if ($role->is($superAdminRole) && $before !== $after) {
                     $superAdminRoleChanges = ['before' => $before, 'after' => $after];
@@ -94,7 +112,9 @@ final readonly class PermissionService
             return [
                 'created' => $created,
                 'total' => count($this->discoveredPermissionNames()),
-                'assigned_to_super_admin' => $adminPermissions->count(),
+                'assigned_to_super_admin' => $superAdminRole->permissions()
+                    ->where('name', 'like', 'admin.%')
+                    ->count(),
             ];
         });
     }

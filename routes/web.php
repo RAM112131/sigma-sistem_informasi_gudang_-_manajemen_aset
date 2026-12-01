@@ -65,6 +65,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/users', [SuperAdminUserController::class, 'store'])
                 ->middleware('permission:admin.users.create')
                 ->name('users.store');
+            Route::get('/users/search', [SuperAdminUserController::class, 'search'])
+                ->middleware('permission:admin.users.read')
+                ->name('users.search');
             Route::get('/users/{user}/edit', [SuperAdminUserController::class, 'edit'])
                 ->middleware('permission:admin.users.update')
                 ->name('users.edit');
@@ -113,6 +116,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/gudang', [SuperAdminGudangController::class, 'store'])
                 ->middleware('permission:admin.gudang.create')
                 ->name('gudang.store');
+            Route::get('/gudang/search', [SuperAdminGudangController::class, 'search'])
+                ->middleware('permission:admin.gudang.read')
+                ->name('gudang.search');
             Route::get('/gudang/{gudang}/edit', [SuperAdminGudangController::class, 'edit'])
                 ->middleware('permission:admin.gudang.update')
                 ->name('gudang.edit');
@@ -127,6 +133,9 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:admin.activity-log.read')
                 ->middleware(LogReadActivity::class)
                 ->name('activity-log.index');
+            Route::get('/activity-log/search', [SuperAdminActivityLogController::class, 'search'])
+                ->middleware('permission:admin.activity-log.read')
+                ->name('activity-log.search');
         });
 
     // =========================================================================

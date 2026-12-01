@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Jobs\GenerateVectorEmbedding;
 use App\Models\AuditLog;
 use App\Models\Barang;
+use App\Models\Gudang;
 use App\Models\MasterBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\User;
@@ -19,7 +20,7 @@ final class ReindexStoreSemanticSearch extends Command
 {
     protected $signature = 'store:semantic-search-reindex {--chunk=100 : Jumlah record per batch}';
 
-    protected $description = 'Buat embedding untuk log audit, user, master barang, barang, dan penerimaan yang belum terindeks.';
+    protected $description = 'Buat embedding untuk log audit, user, gudang, master barang, barang, dan penerimaan yang belum terindeks.';
 
     public function handle(): int
     {
@@ -35,6 +36,7 @@ final class ReindexStoreSemanticSearch extends Command
         $targets = [
             AuditLog::class => ['audit_logs', ['causer']],
             User::class => ['users', ['roles', 'gudang']],
+            Gudang::class => ['gudangs', []],
             MasterBarang::class => ['master_barangs', ['kategori', 'satuan']],
             Barang::class => ['barangs', ['kategori', 'satuan']],
             PenerimaanBarangStore::class => ['penerimaan_barang_stores', ['details.barang.kategori', 'details.satuan']],
