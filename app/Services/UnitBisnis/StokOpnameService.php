@@ -221,9 +221,18 @@ final class StokOpnameService
      */
     public function getDraftsPageData(User $user): array
     {
-        $gudangUnits = $this->unitGudangService->getAssignedGudangUnits($user)
-            ->whereIn('jenis', ['gudang_umum', 'gudang_sukahati'])
-            ->values();
+        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
+            $gudangUnits = Gudang::query()
+                ->select(['id', 'nama'])
+                ->where('is_aktif', true)
+                ->whereIn('jenis', ['gudang_umum', 'gudang_sukahati'])
+                ->orderBy('nama')
+                ->get();
+        } else {
+            $gudangUnits = $this->unitGudangService->getAssignedGudangUnits($user)
+                ->whereIn('jenis', ['gudang_umum', 'gudang_sukahati'])
+                ->values();
+        }
 
         $drafts = StokOpname::query()
             ->with('gudang:id,nama')
