@@ -16,7 +16,9 @@
             <h1 class="page-title">{{ $isEditing ? 'Ubah Pengguna' : 'Tambah Pengguna' }}</h1>
             <p class="page-subtitle">Tentukan kredensial, role, status akun, dan gudang yang dapat diakses.</p>
         </div>
-        <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Kembali</a>
+        @can('admin.users.read')
+            <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Kembali</a>
+        @endcan
     </header>
 
     <form class="card" method="POST"
@@ -110,7 +112,9 @@
 
         <div class="flex flex-wrap gap-3">
             <button class="btn btn-primary" type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Pengguna' }}</button>
-            <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Batal</a>
+            @can('admin.users.read')
+                <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Batal</a>
+            @endcan
         </div>
     </form>
 @endsection

@@ -5,8 +5,21 @@
 @section('content')
     @php
         $isEditing = $role !== null;
+        $requiredSuperAdminPermissions = $protected
+            ? ['admin.roles.read', 'admin.roles.update']
+            : [];
         $selectedPermissions = old('permissions', $role?->permissions?->pluck('name')->all() ?? []);
         $selectedPermissions = is_array($selectedPermissions) ? $selectedPermissions : [];
+        $selectedPermissions = array_values(array_unique([
+            ...$selectedPermissions,
+            ...$requiredSuperAdminPermissions,
+        ]));
+        if ($protected) {
+            $selectedPermissions = array_values(array_filter(
+                $selectedPermissions,
+                static fn (string $permission): bool => str_starts_with($permission, 'admin.'),
+            ));
+        }
         $actionColumns = [
             'create' => ['label' => 'Buat'],
             'read' => ['label' => 'Lihat'],
@@ -65,25 +78,29 @@
                 <h1>{{ $isEditing ? 'Ubah Role' : 'Tambah Role' }}</h1>
                 <p>Tentukan permission yang dapat digunakan oleh pengguna dengan role ini.</p>
             </div>
-            <a class="btn btn-outline sa-access-heading-action" href="{{ route('admin.roles.index') }}">Kembali</a>
+            @can('admin.roles.read')
+                <a class="btn btn-outline sa-access-heading-action" href="{{ route('admin.roles.index') }}">Kembali</a>
+            @endcan
         </header>
 
         @if ($protected)
             <div class="sa-access-protected-notice" role="alert">
                 <strong>Role sistem dilindungi</strong>
-                <span>Nama role tidak dapat diubah atau dihapus. Akses penuh Super Admin diberikan melalui mekanisme
-                    sistem.</span>
+                <span>Nama role tidak dapat diubah atau dihapus. Hak akses mengikuti permission admin yang dipilih;
+                    akses baca dan ubah Role &amp; Permission wajib dipertahankan agar pengelolaan akses tidak terkunci.</span>
             </div>
         @endif
 
         <form class="sa-access-panel sa-access-role-form" method="POST" x-data="{
             selectedPermissions: @js($selectedPermissions),
+            requiredPermissions: @js($requiredSuperAdminPermissions),
             search: '',
             select(names) {
                 this.selectedPermissions = Array.from(new Set([...this.selectedPermissions, ...names]));
             },
             clear(names) {
-                this.selectedPermissions = this.selectedPermissions.filter(name => !names.includes(name));
+                this.selectedPermissions = this.selectedPermissions.filter(name =>
+                    !names.includes(name) || this.requiredPermissions.includes(name));
             },
             toggle(names, checked) {
                 checked ? this.select(names) : this.clear(names);
@@ -238,7 +255,9 @@
                 <button class="btn btn-primary" type="submit">
                     {{ $isEditing ? 'Simpan Perubahan' : 'Buat Role' }}
                 </button>
-                <a class="btn btn-outline" href="{{ route('admin.roles.index') }}">Batal</a>
+                @can('admin.roles.read')
+                    <a class="btn btn-outline" href="{{ route('admin.roles.index') }}">Batal</a>
+                @endcan
             </div>
         </form>
     </div>

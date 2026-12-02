@@ -6,6 +6,7 @@ namespace Tests\Feature\Shared;
 
 use App\Models\User;
 use App\Services\Shared\MenuService;
+use App\Support\Authorization\PermissionAccess;
 use Database\Seeders\MenuSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -47,7 +48,7 @@ final class MenuServiceTest extends TestCase
         self::assertNull($menuService->firstDashboardFor($user));
     }
 
-    public function test_admin_navigation_follows_permissions_and_super_admin_sees_all(): void
+    public function test_admin_navigation_follows_permissions_for_super_admin_and_operational_roles(): void
     {
         $user = User::factory()->create();
         $menuService = app(MenuService::class);
@@ -70,19 +71,39 @@ final class MenuServiceTest extends TestCase
         self::assertSame('admin.dashboard', $menuService->firstDashboardFor($user));
 
         $superAdmin = User::factory()->create();
-        $superAdmin->assignRole(Role::findOrCreate('Super Admin', 'web'));
+        $superAdminRole = Role::findOrCreate('Super Admin', 'web');
+        $superAdminRole->givePermissionTo([
+            Permission::findOrCreate('admin.dashboard', 'web'),
+            Permission::findOrCreate('admin.roles.read', 'web'),
+            Permission::findOrCreate('store.dashboard', 'web'),
+        ]);
+        $superAdmin->assignRole($superAdminRole);
+        self::assertTrue($superAdmin->hasRole('Super Admin'));
+        self::assertFalse(
+            PermissionAccess::allows($superAdmin, 'store.dashboard'),
+            'PermissionAccess must deny operational permissions to Super Admin.',
+        );
+        self::assertFalse(
+            $superAdmin->can('store.dashboard'),
+            'The Gate must deny operational permissions to Super Admin.',
+        );
         $superAdminMenus = array_values(array_filter(
             $menuService->visibleFor($superAdmin),
             static fn (array $menu): bool => $menu['group'] === 'admin',
         ));
 
-        self::assertCount(6, $superAdminMenus);
+        self::assertCount(2, $superAdminMenus);
+        self::assertContains('admin.dashboard', array_column($superAdminMenus, 'key'));
+        self::assertContains('admin.roles.index', array_column($superAdminMenus, 'route'));
+        self::assertNotContains('admin.users.index', array_column($superAdminMenus, 'key'));
+        self::assertNotContains('store.dashboard', array_column($menuService->visibleFor($superAdmin), 'route'));
     }
 
     public function test_visible_menu_data_includes_group_labels_and_icons(): void
     {
         $user = User::factory()->create();
-        $user->assignRole(Role::findOrCreate('Super Admin', 'web'));
+        $user->assignRole(Role::findOrCreate('Recording Gudang Umum', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('recording_gu.penerimaan.read', 'web'));
         $menus = collect(app(MenuService::class)->visibleFor($user));
 
         self::assertTrue($menus->every(

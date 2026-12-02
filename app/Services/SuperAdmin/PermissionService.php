@@ -53,21 +53,27 @@ final readonly class PermissionService
 
             $this->permissionRegistrar->forgetCachedPermissions();
 
-            if ($actor !== null && $created !== []) {
-                $firstCreatedPermission = Permission::query()
-                    ->where('name', $created[0])
+            if ($actor !== null && $discoveredPermissions !== []) {
+                $auditSubject = Permission::query()
+                    ->where('name', $created[0] ?? $discoveredPermissions[0])
                     ->where('guard_name', 'web')
                     ->firstOrFail();
 
                 $this->activityLogService->recordAccessChange(
                     $actor,
                     'SYNC_PERMISSIONS',
-                    $firstCreatedPermission,
+                    $auditSubject,
                     [],
-                    ['permissions' => $created],
+                    [
+                        'permissions' => $created,
+                        'created_count' => count($created),
+                        'discovered_count' => count($discoveredPermissions),
+                    ],
                     $ipAddress,
                     $userAgent,
-                    'Menyinkronkan permission yang terhubung ke data menu.',
+                    $created === []
+                        ? 'Memeriksa sinkronisasi permission; tidak ada permission baru.'
+                        : 'Menyinkronkan permission yang terhubung ke data menu.',
                 );
             }
 

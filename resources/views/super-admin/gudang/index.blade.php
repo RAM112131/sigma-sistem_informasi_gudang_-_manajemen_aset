@@ -8,7 +8,9 @@
             <h1 class="page-title">Master Gudang</h1>
             <p class="page-subtitle">Integrasi SIGMA2 untuk penugasan pengguna dan pembatasan data operasional.</p>
         </div>
-        <a class="btn btn-primary" href="{{ route('admin.gudang.create') }}">Tambah Gudang</a>
+        @can('admin.gudang.create')
+            <a class="btn btn-primary" href="{{ route('admin.gudang.create') }}">Tambah Gudang</a>
+        @endcan
     </header>
 
     @error('gudang')
@@ -104,13 +106,17 @@
                             </td>
                             <td>
                                 <div class="flex flex-wrap gap-2">
-                                    <a class="btn btn-outline btn-sm"
-                                        href="{{ route('admin.gudang.edit', $gudang) }}">Ubah</a>
-                                    <form method="POST" action="{{ route('admin.gudang.destroy', $gudang) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
-                                    </form>
+                                    @can('admin.gudang.update')
+                                        <a class="btn btn-outline btn-sm"
+                                            href="{{ route('admin.gudang.edit', $gudang) }}">Ubah</a>
+                                    @endcan
+                                    @can('admin.gudang.delete')
+                                        <form method="POST" action="{{ route('admin.gudang.destroy', $gudang) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                                        </form>
+                                    @endcan
                                 </div>
                             </td>
                         </tr>

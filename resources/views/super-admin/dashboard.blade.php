@@ -10,8 +10,9 @@
         </header>
 
         <section class="sa-kpi-grid" aria-label="Ringkasan sistem">
-            @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions'], ['Gudang aktif', $summary['active_warehouses'], 'Dari ' . number_format($summary['total_warehouses']) . ' gudang', 'accent', 'warehouse'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity']] as [$label, $value, $description, $tone, $icon])
-                <article class="sa-kpi-card sa-kpi-{{ $tone }}">
+            @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active', 'admin.users.read'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles', 'admin.roles.read'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions', 'admin.permissions.read'], ['Gudang aktif', $summary['active_warehouses'], 'Dari ' . number_format($summary['total_warehouses']) . ' gudang', 'accent', 'warehouse', 'admin.gudang.read'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity', 'admin.activity-log.read']] as [$label, $value, $description, $tone, $icon, $permission])
+                @can($permission)
+                    <article class="sa-kpi-card sa-kpi-{{ $tone }}">
                     <span class="sa-kpi-icon" aria-hidden="true">
                         @switch($icon)
                             @case('active')
@@ -52,11 +53,13 @@
                         <strong class="sa-kpi-value">{{ number_format($value) }}</strong>
                         <span class="sa-kpi-foot">{{ $description }}</span>
                     </div>
-                </article>
+                    </article>
+                @endcan
             @endforeach
         </section>
 
         <section class="sa-dashboard-overview-grid" aria-label="Analitik akses sistem">
+            @can('admin.activity-log.read')
             <article class="sa-card">
                 <header class="sa-card-heading">
                     <div>
@@ -77,7 +80,9 @@
                     @endforeach
                 </div>
             </article>
+            @endcan
 
+            @can('admin.roles.read')
             <article class="sa-card">
                 <header class="sa-card-heading">
                     <div>
@@ -100,9 +105,11 @@
                     @endforelse
                 </div>
             </article>
+            @endcan
         </section>
 
         <section class="sa-dashboard-detail-grid" aria-label="Aktivitas dan data terbaru">
+            @can('admin.activity-log.read')
             <article class="sa-card">
                 <header class="sa-card-heading">
                     <div>
@@ -132,8 +139,10 @@
                     @endforelse
                 </ol>
             </article>
+            @endcan
 
             <div class="sa-dashboard-side-stack">
+                @can('admin.users.read')
                 <article class="sa-card">
                     <header class="sa-card-heading">
                         <div>
@@ -161,7 +170,9 @@
                         @endforelse
                     </ul>
                 </article>
+                @endcan
 
+                @can('admin.gudang.read')
                 <article class="sa-card">
                     <header class="sa-card-heading">
                         <div>
@@ -192,6 +203,7 @@
                         @endforelse
                     </ul>
                 </article>
+                @endcan
             </div>
         </section>
 

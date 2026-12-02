@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Models\User;
 use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Shared\MenuService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Gate::before(static function ($user, string $ability): ?bool {
+            if (! ($user instanceof User) || ! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
+                return null;
+            }
+
+            return PermissionAccess::allows($user, $ability);
+        });
     }
 
     /**
@@ -34,14 +41,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->booted(static function (): void {
-            Gate::before(static function ($user, string $ability): ?bool {
-                return $user instanceof User && $user->hasAnyRole(['Super Admin', 'super_admin'])
-                    ? true
-                    : null;
-            });
-        });
-
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $this->useDirectConnectionForSchemaCommand($event->command);
         });

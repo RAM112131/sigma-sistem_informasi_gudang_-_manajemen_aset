@@ -10,12 +10,14 @@
                 <h1>Manajemen Pengguna</h1>
                 <p>Kelola akun, status, role, dan penugasan gudang dalam satu tempat.</p>
             </div>
-            <a class="btn btn-primary sa-users-add" href="{{ route('admin.users.create') }}">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                Tambah Pengguna
-            </a>
+            @can('admin.users.create')
+                <a class="btn btn-primary sa-users-add" href="{{ route('admin.users.create') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Tambah Pengguna
+                </a>
+            @endcan
         </header>
 
         @error('user')
@@ -163,14 +165,18 @@
                                 </td>
                                 <td>
                                     <div class="sa-users-actions">
-                                        <a class="btn btn-outline btn-sm"
-                                            href="{{ route('admin.users.edit', $user) }}">Ubah</a>
-                                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                            onsubmit="return confirm('Hapus akun {{ addslashes($user->username) }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
-                                        </form>
+                                        @can('admin.users.update')
+                                            <a class="btn btn-outline btn-sm"
+                                                href="{{ route('admin.users.edit', $user) }}">Ubah</a>
+                                        @endcan
+                                        @can('admin.users.delete')
+                                            <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
+                                                onsubmit="return confirm('Hapus akun {{ addslashes($user->username) }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

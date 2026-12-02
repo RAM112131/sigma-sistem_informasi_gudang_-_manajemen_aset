@@ -15,6 +15,11 @@ use Spatie\Permission\PermissionRegistrar;
 
 final readonly class RoleService
 {
+    private const SUPER_ADMIN_REQUIRED_PERMISSIONS = [
+        'admin.roles.read',
+        'admin.roles.update',
+    ];
+
     public function __construct(
         private PermissionService $permissionService,
         private ActivityLogService $activityLogService,
@@ -40,10 +45,19 @@ final readonly class RoleService
     {
         $role?->loadMissing('permissions');
         $protected = $role !== null && $this->isSuperAdminRole($role);
+        $permissionGroups = $this->permissionService->groupedPermissions();
+
+        if ($protected) {
+            $permissionGroups = array_filter(
+                $permissionGroups,
+                static fn (string $module): bool => $module === 'admin' || str_starts_with($module, 'admin.'),
+                ARRAY_FILTER_USE_KEY,
+            );
+        }
 
         return [
             'role' => $role,
-            'permissionGroups' => $this->permissionService->groupedPermissions(),
+            'permissionGroups' => $permissionGroups,
             'protected' => $protected,
         ];
     }
@@ -107,6 +121,20 @@ final readonly class RoleService
             ]);
         }
 
+        if ($protected) {
+            $permissions = $attributes['permissions'] ?? [];
+            $hasOperationalPermissions = collect($permissions)
+                ->contains(static fn (string $permission): bool => ! str_starts_with($permission, 'admin.'));
+            $hasRequiredPermissions = collect(self::SUPER_ADMIN_REQUIRED_PERMISSIONS)
+                ->every(static fn (string $permission): bool => in_array($permission, $permissions, true));
+
+            if ($hasOperationalPermissions || ! $hasRequiredPermissions) {
+                throw ValidationException::withMessages([
+                    'permissions' => 'Role Super Admin hanya dapat memiliki permission admin.* dan wajib mempertahankan akses baca serta ubah Role & Permission.',
+                ]);
+            }
+        }
+
         return DB::transaction(function () use ($role, $attributes, $actor, $ipAddress, $userAgent): Role {
             $role->loadMissing('permissions');
             $before = [
@@ -128,6 +156,7 @@ final readonly class RoleService
             $role->syncPermissions($permissions);
             $role->load('permissions');
             $this->permissionRegistrar->forgetCachedPermissions();
+            $actor->unsetRelation('roles')->unsetRelation('permissions');
 
             $this->activityLogService->recordAccessChange(
                 $actor,

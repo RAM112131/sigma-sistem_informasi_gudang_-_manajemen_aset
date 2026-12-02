@@ -10,7 +10,9 @@
             <h1 class="page-title">{{ $isEditing ? 'Ubah Gudang' : 'Tambah Gudang' }}</h1>
             <p class="page-subtitle">Integrasi SIGMA2 untuk pengelolaan master gudang.</p>
         </div>
-        <a class="btn btn-outline" href="{{ route('admin.gudang.index') }}">Kembali</a>
+        @can('admin.gudang.read')
+            <a class="btn btn-outline" href="{{ route('admin.gudang.index') }}">Kembali</a>
+        @endcan
     </header>
 
     <form class="card" method="POST"
@@ -64,7 +66,9 @@
             <button class="btn btn-primary" type="submit">
                 {{ $isEditing ? 'Simpan Perubahan' : 'Buat Gudang' }}
             </button>
-            <a class="btn btn-outline" href="{{ route('admin.gudang.index') }}">Batal</a>
+            @can('admin.gudang.read')
+                <a class="btn btn-outline" href="{{ route('admin.gudang.index') }}">Batal</a>
+            @endcan
         </div>
     </form>
 @endsection

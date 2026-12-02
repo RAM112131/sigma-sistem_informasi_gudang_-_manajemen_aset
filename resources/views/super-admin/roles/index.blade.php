@@ -10,12 +10,14 @@
                 <h1>Role &amp; Permission</h1>
                 <p>Atur matriks akses sistem berdasarkan kebutuhan setiap role.</p>
             </div>
-            <a class="btn btn-primary sa-access-heading-action" href="{{ route('admin.roles.create') }}">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                Tambah Role
-            </a>
+            @can('admin.roles.create')
+                <a class="btn btn-primary sa-access-heading-action" href="{{ route('admin.roles.create') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Tambah Role
+                </a>
+            @endcan
         </header>
 
         <section class="sa-access-panel" aria-labelledby="sa-roles-title">
@@ -52,32 +54,30 @@
                                 </td>
                                 <td><span class="sa-access-count">{{ number_format($role->users_count) }}</span></td>
                                 <td>
+                                    <span class="sa-access-count">{{ number_format($role->permissions_count) }}</span>
                                     @if ($protected)
-                                        <span class="sa-access-count">Semua modul</span>
-                                        <small class="sa-access-muted block">Akses penuh sistem</small>
-                                    @else
-                                        <span class="sa-access-count">{{ number_format($role->permissions_count) }}</span>
+                                        <small class="sa-access-muted block">Sesuai permission admin yang diberikan</small>
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($protected)
-                                        <div class="sa-access-row-actions">
+                                    <div class="sa-access-row-actions">
+                                        @can('admin.roles.update')
                                             <a class="btn btn-outline btn-sm"
                                                 href="{{ route('admin.roles.edit', $role) }}">Ubah</a>
+                                        @endcan
+                                        @if ($protected)
                                             <span class="sa-access-muted">Tidak dapat dihapus</span>
-                                        </div>
-                                    @else
-                                        <div class="sa-access-row-actions">
-                                            <a class="btn btn-outline btn-sm"
-                                                href="{{ route('admin.roles.edit', $role) }}">Ubah</a>
+                                        @else
+                                            @can('admin.roles.delete')
                                             <form method="POST" action="{{ route('admin.roles.destroy', $role) }}"
                                                 onsubmit="return confirm('Hapus role {{ addslashes($role->name) }}?')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
                                             </form>
-                                        </div>
-                                    @endif
+                                            @endcan
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty

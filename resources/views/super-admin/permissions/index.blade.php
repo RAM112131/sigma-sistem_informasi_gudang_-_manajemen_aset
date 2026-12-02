@@ -10,10 +10,12 @@
                 <h1>Katalog Permission</h1>
                 <p>Kelola hak akses yang terdeteksi dari middleware route dan menu SIGMA.</p>
             </div>
-            <form method="POST" action="{{ route('admin.permissions.sync') }}">
-                @csrf
-                <button type="submit" class="btn btn-primary sa-access-heading-action">Sinkronkan Permission</button>
-            </form>
+            @can('admin.permissions.sync')
+                <form method="POST" action="{{ route('admin.permissions.sync') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary sa-access-heading-action">Sinkronkan Permission</button>
+                </form>
+            @endcan
         </header>
 
         @error('permission')
@@ -78,14 +80,18 @@
                                                     !$permission['discovered'] &&
                                                     $permission['roles_count'] === 0 &&
                                                     $permission['users_count'] === 0)
-                                                <form method="POST"
-                                                    action="{{ route('admin.permissions.destroy', ['permission' => $permission['id']]) }}">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button class="btn btn-outline btn-sm" type="submit">
-                                                        Hapus usang
-                                                    </button>
-                                                </form>
+                                                @can('admin.permissions.delete')
+                                                    <form method="POST"
+                                                        action="{{ route('admin.permissions.destroy', ['permission' => $permission['id']]) }}">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button class="btn btn-outline btn-sm" type="submit">
+                                                            Hapus usang
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="sa-access-muted">Tidak diizinkan</span>
+                                                @endcan
                                             @else
                                                 <span class="sa-access-muted">Masih digunakan</span>
                                             @endif

@@ -15,11 +15,26 @@ final class PermissionAccess
             return false;
         }
 
+        $permissions = is_array($permissions) ? $permissions : [$permissions];
+
         if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            return true;
+            $adminPermissions = array_values(array_filter(
+                $permissions,
+                static fn (string $permission): bool => str_starts_with($permission, 'admin.'),
+            ));
+
+            if ($adminPermissions === []) {
+                return false;
+            }
+
+            $user->loadMissing('roles.permissions');
+
+            return $user->roles
+                ->flatMap(static fn ($role) => $role->permissions)
+                ->contains(static fn ($permission): bool => $permission->guard_name === 'web'
+                    && in_array($permission->name, $adminPermissions, true));
         }
 
-        $permissions = is_array($permissions) ? $permissions : [$permissions];
         $permissions = array_values(array_unique(array_merge(
             $permissions,
             ...array_map(fn (string $permission): array => [
