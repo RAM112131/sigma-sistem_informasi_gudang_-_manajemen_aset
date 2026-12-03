@@ -29,8 +29,7 @@ final readonly class PengeluaranStoreService
 
     public function canCreateTransfers(User $user): bool
     {
-        return $user->can('store_pengeluaran.create')
-            || $user->can('store.distribusi');
+        return $user->can('store_pengeluaran.create');
     }
 
     /**

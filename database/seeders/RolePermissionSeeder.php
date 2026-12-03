@@ -27,7 +27,6 @@ class RolePermissionSeeder extends Seeder
                 'kategori.create',
                 'satuan.read',
                 'satuan.create',
-                'stok_awal.import',
                 'store_stok.read',
                 'store_stok.create',
                 'store_penerimaan.read',

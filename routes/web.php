@@ -164,39 +164,39 @@ Route::middleware('auth')->group(function () {
             ->name('katalog.index');
 
         // Stok Gudang Store, Kartu Stok, & Import Data Awal
-        Route::middleware('permission:store_stok.read|store.read')->group(function () {
+        Route::middleware('permission:store_stok.read')->group(function () {
             Route::get('/stok', [StokStoreController::class, 'index'])->name('stok.index');
             Route::get('/stok/{barang}/kartu', [StokStoreController::class, 'kartuStok'])->name('stok.kartu');
         });
-        Route::middleware('permission:store_stok.create|stok_awal.import')->group(function () {
+        Route::middleware('permission:store_stok.create')->group(function () {
             Route::get('/stok/import-template', [StokStoreController::class, 'downloadImportTemplate'])->name('stok.import-template');
             Route::post('/stok/import-analyze', [StokStoreController::class, 'analyzeImport'])->name('stok.import-analyze');
             Route::post('/stok/import-process', [StokStoreController::class, 'processImport'])->name('stok.import-process');
         });
 
         // Penerimaan Barang Supplier
-        Route::middleware('permission:store_penerimaan.read|store_penerimaan.create|store.read|store.penerimaan')->group(function () {
+        Route::middleware('permission:store_penerimaan.read|store_penerimaan.create')->group(function () {
             Route::get('/penerimaan', [PenerimaanStoreController::class, 'index'])->name('penerimaan.index');
         });
-        Route::middleware('permission:store_penerimaan.create|store.penerimaan|store.create')->group(function () {
+        Route::middleware('permission:store_penerimaan.create')->group(function () {
             Route::post('/penerimaan', [PenerimaanStoreController::class, 'store'])->name('penerimaan.store');
         });
 
         // Permintaan Barang (incoming requests from unit bisnis)
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create')->group(function () {
             Route::get('/permintaan', [PengeluaranStoreController::class, 'permintaanIndex'])->name('permintaan.index');
         });
 
         // Pengeluaran Barang: incoming requests and transfer dispatch are one workflow.
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
             Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
         });
-        Route::middleware('permission:store_pengeluaran.create|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.create')->group(function () {
             Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'buatPemindahanLangsung'])->name('pengeluaran.pemindahan.store');
             Route::post('/pengeluaran/permintaan/{permintaan}/proses', [PengeluaranStoreController::class, 'prosesPermintaan'])->name('pengeluaran.permintaan.proses');
         });
-        Route::middleware('permission:store_pengeluaran.update|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.update')->group(function () {
             Route::post('/pengeluaran/permintaan/{permintaan}/tolak', [PengeluaranStoreController::class, 'tolakPermintaan'])->name('pengeluaran.permintaan.tolak');
             Route::post('/pengeluaran/pemindahan/{transfer}/kirim', [PengeluaranStoreController::class, 'konfirmasiKirim'])->name('pengeluaran.pemindahan.kirim');
         });

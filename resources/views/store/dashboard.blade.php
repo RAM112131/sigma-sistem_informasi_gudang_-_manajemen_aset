@@ -13,15 +13,15 @@
                 </p>
             </div>
             <div class="store-dashboard-actions">
-                @canany(['store_penerimaan.create', 'store.penerimaan', 'store.create'])
+                @can('store_penerimaan.create')
                     <a href="{{ route('store.penerimaan.index') }}" class="store-action store-action-primary">
                         <svg aria-hidden="true" viewBox="0 0 24 24">
                             <path d="M12 5v14M5 12h14" />
                         </svg>
                         Terima Barang
                     </a>
-                @endcanany
-                @canany(['store_pengeluaran.create', 'store.distribusi'])
+                @endcan
+                @can('store_pengeluaran.create')
                     <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}"
                         class="store-action store-action-secondary">
                         <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -30,7 +30,7 @@
                         </svg>
                         Proses Permintaan
                     </a>
-                @endcanany
+                @endcan
             </div>
         </header>
 
@@ -120,9 +120,9 @@
                                     <th>Nomor PR</th>
                                     <th>Unit Peminta</th>
                                     <th>Jumlah Item</th>
-                                    @canany(['store_pengeluaran.create', 'store.distribusi'])
+                                    @can('store_pengeluaran.create')
                                         <th>Aksi</th>
-                                    @endcanany
+                                    @endcan
                                 </tr>
                             </thead>
                             <tbody>
@@ -134,14 +134,14 @@
                                         </td>
                                         <td>{{ $permintaan->gudangPeminta?->nama ?? 'Unit Bisnis' }}</td>
                                         <td>{{ $permintaan->details_count }} jenis barang</td>
-                                        @canany(['store_pengeluaran.create', 'store.distribusi'])
+                                        @can('store_pengeluaran.create')
                                             <td>
                                                 <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
                                                     class="store-row-action">
                                                     Proses <span aria-hidden="true">→</span>
                                                 </a>
                                             </td>
-                                        @endcanany
+                                        @endcan
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -185,9 +185,9 @@
                                     <th>Barang</th>
                                     <th>Stok Saat Ini</th>
                                     <th>Minimum</th>
-                                    @canany(['store_penerimaan.create', 'store.penerimaan', 'store.create'])
+                                    @can('store_penerimaan.create')
                                         <th>Aksi</th>
-                                    @endcanany
+                                    @endcan
                                 </tr>
                             </thead>
                             <tbody>
@@ -201,13 +201,13 @@
                                                 class="store-stock-value">{{ number_format($barang->stok_aktual) }}</span>
                                             {{ $barang->satuan?->nama }}</td>
                                         <td>{{ number_format($barang->minimum_stok) }} {{ $barang->satuan?->nama }}</td>
-                                        @canany(['store_penerimaan.create', 'store.penerimaan', 'store.create'])
+                                        @can('store_penerimaan.create')
                                             <td>
                                                 <a href="{{ route('store.penerimaan.index') }}" class="store-row-action">
                                                     Tambah stok <span aria-hidden="true">→</span>
                                                 </a>
                                             </td>
-                                        @endcanany
+                                        @endcan
                                     </tr>
                                 @endforeach
                             </tbody>
