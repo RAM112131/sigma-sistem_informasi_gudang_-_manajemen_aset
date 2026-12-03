@@ -391,7 +391,7 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/barang', [MasterBarangController::class, 'index'])
-            ->middleware('permission:barang.read|barang.create|barang.update|barang.delete|barang.import|area.read|area.create|area.update|area.delete')
+            ->middleware('permission:barang.read|barang.create|barang.update|barang.delete|barang.import|kategori.read|kategori.create|kategori.update|kategori.delete|satuan.read|satuan.create|satuan.update|satuan.delete|area.read|area.create|area.update|area.delete')
             ->name('barang.index');
         Route::post('/barang', [MasterBarangController::class, 'store'])
             ->middleware('permission:barang.create')

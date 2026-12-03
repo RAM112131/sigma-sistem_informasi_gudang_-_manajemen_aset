@@ -11,6 +11,7 @@ use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\User;
 use App\Services\SemanticVectorSearch;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,18 +46,21 @@ final class MasterBarangService
     public function getPageData(array $filters, ?User $user, int|string|null $activeWarehouseId = null): array
     {
         $filters['gudang_id'] = array_values($filters['gudang_id'] ?? []);
-        $canImportMasterBarang = $user?->can('barang.import') ?? false;
-        $canCreateMasterBarang = $user?->can('barang.create') ?? false;
+        $canImportMasterBarang = $user !== null && PermissionAccess::allows($user, 'barang.import');
+        $canCreateMasterBarang = $user !== null && PermissionAccess::allows($user, 'barang.create');
+        $canReadMasterBarang = ! $user || PermissionAccess::allows($user, 'barang.read');
 
         $userCanBarang = ! $user
-            || $user->can('barang.read')
-            || $canImportMasterBarang;
-        $userCanKategori = ! $user || $user->can('kategori.read');
-        $userCanSatuan = ! $user || $user->can('satuan.read');
-        $userCanArea = ! $user || $user->can('area.read');
-        $canCreateArea = $user?->can('area.create') ?? false;
-        $canUpdateArea = $user?->can('area.update') ?? false;
-        $canDeleteArea = $user?->can('area.delete') ?? false;
+            || PermissionAccess::allows($user, ['barang.read', 'barang.create', 'barang.update', 'barang.delete', 'barang.import']);
+        $userCanKategori = ! $user
+            || PermissionAccess::allows($user, ['kategori.read', 'kategori.create', 'kategori.update', 'kategori.delete']);
+        $userCanSatuan = ! $user
+            || PermissionAccess::allows($user, ['satuan.read', 'satuan.create', 'satuan.update', 'satuan.delete']);
+        $userCanArea = ! $user
+            || PermissionAccess::allows($user, ['area.read', 'area.create', 'area.update', 'area.delete']);
+        $canCreateArea = $user !== null && PermissionAccess::allows($user, 'area.create');
+        $canUpdateArea = $user !== null && PermissionAccess::allows($user, 'area.update');
+        $canDeleteArea = $user !== null && PermissionAccess::allows($user, 'area.delete');
 
         $activeTab = $filters['tab'] ?? null;
         if ($activeTab === 'barang' && ! $userCanBarang) {
@@ -91,6 +95,8 @@ final class MasterBarangService
                 $activeBarangView = 'import';
             } elseif ($requestedBarangView === 'add' && ($canImportMasterBarang || $canCreateMasterBarang)) {
                 $activeBarangView = 'add';
+            } elseif (! $canReadMasterBarang && ($canImportMasterBarang || $canCreateMasterBarang)) {
+                $activeBarangView = $canImportMasterBarang ? 'import' : 'add';
             }
         }
         $filters['per_page'] = $activeTab === 'satuan'

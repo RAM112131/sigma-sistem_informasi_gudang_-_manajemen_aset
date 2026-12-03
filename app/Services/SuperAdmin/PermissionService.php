@@ -170,8 +170,14 @@ final readonly class PermissionService
             }
             $menu = $menuModules[$module] ?? null;
             $permission = $storedPermissions->get($name);
+            $moduleLabels = [
+                'barang' => 'Master Barang',
+                'kategori' => 'Kategori Barang',
+                'satuan' => 'Satuan Barang',
+                'area' => 'User Peminta / Area',
+            ];
             $groups[$module] ??= [
-                'label' => $menu['label'] ?? Str::of($module)->replace(['.', '_', '-'], ' ')->title()->toString(),
+                'label' => $moduleLabels[$module] ?? $menu['label'] ?? Str::of($module)->replace(['.', '_', '-'], ' ')->title()->toString(),
                 'navigation_group' => $menu['group_label'] ?? null,
                 'permissions' => [],
             ];
