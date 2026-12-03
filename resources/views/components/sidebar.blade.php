@@ -22,20 +22,8 @@
 
     <nav class="sidebar-nav" @click="sidebarOpen = false">
         @foreach ($menusByGroup as $group => $menus)
-            @php
-                $isAdminGroup = $group === 'admin';
-            @endphp
-            <div class="nav-group" @if ($isAdminGroup) x-data="{ open: @js(request()->routeIs('admin.*')) }" @endif>
-                @if ($isAdminGroup)
-                    <button type="button" class="nav-group-title nav-group-toggle" @click.stop="open = !open"
-                        :aria-expanded="open.toString()">
-                        <span>{{ $menus->first()['group_label'] }}</span>
-                        <span aria-hidden="true" x-text="open ? '-' : '+'"></span>
-                    </button>
-                    <div class="nav-group-items" x-cloak x-show="open" x-transition>
-                @else
-                    <div class="nav-group-title">{{ $menus->first()['group_label'] }}</div>
-                @endif
+            <div class="nav-group">
+                <div class="nav-group-title">{{ $menus->first()['group_label'] }}</div>
 
                 @foreach ($menus as $menu)
                     @canany($menu['permissions'] ?? [$menu['permission']])
@@ -137,10 +125,6 @@
                         </a>
                     @endcanany
                 @endforeach
-
-                @if ($isAdminGroup)
-                    </div>
-                @endif
             </div>
         @endforeach
     </nav>
