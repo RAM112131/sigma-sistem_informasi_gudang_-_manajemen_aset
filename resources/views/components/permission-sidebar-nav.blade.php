@@ -18,6 +18,7 @@
             <div class="nav-group-title">{{ $menus->first()['group_label'] }}</div>
         @endif
         @foreach ($menus as $menu)
+            @canany($menu['permissions'] ?? [$menu['permission']])
             @php
                 $icon = $menu['icon'];
             @endphp
@@ -114,6 +115,7 @@
                 </svg>
                 <span>{{ $menu['label'] }}</span>
             </a>
+            @endcanany
         @endforeach
         @if ($isAdminGroup)
             </div>
