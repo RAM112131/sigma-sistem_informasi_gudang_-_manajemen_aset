@@ -58,7 +58,7 @@ final class MasterBarangController extends Controller
 
     public function parseImportExcel(ImportMasterBarangExcelRequest $request): StreamedResponse
     {
-        $this->resolveImportWarehouses($request, $request->validated('warehouse_ids'));
+        $this->resolveImportWarehouses($request, $request->validated('warehouse_ids', []) ?? []);
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Pilih file template Excel yang sudah diisi.');
 
@@ -88,7 +88,7 @@ final class MasterBarangController extends Controller
 
     public function analyzeImport(AnalyzeMasterBarangImportRequest $request): JsonResponse
     {
-        $warehouses = $this->resolveImportWarehouses($request, $request->validated('warehouse_ids'));
+        $warehouses = $this->resolveImportWarehouses($request, $request->validated('warehouse_ids', []) ?? []);
         $analysis = $this->masterBarangService->analyzeRows($request->validated('rows'), $warehouses);
 
         return response()->json($analysis);
@@ -96,7 +96,7 @@ final class MasterBarangController extends Controller
 
     public function confirmImport(ConfirmMasterBarangImportRequest $request): JsonResponse
     {
-        $warehouses = $this->resolveImportWarehouses($request, $request->validated('warehouse_ids'));
+        $warehouses = $this->resolveImportWarehouses($request, $request->validated('warehouse_ids', []) ?? []);
         $result = $this->masterBarangService->confirmRows($request->validated('rows'), $warehouses);
 
         return response()->json($result);
@@ -125,7 +125,7 @@ final class MasterBarangController extends Controller
             : route('master.barang.index');
 
         return redirect($redirect)
-            ->with('success', "Master barang '{$masterBarang->nama}' berhasil dibuat. Daftarkan barang ke gudang yang menggunakannya.");
+            ->with('success', "Master barang '{$masterBarang->nama}' berhasil dibuat.");
     }
 
     public function update(UpdateMasterBarangRequest $request, MasterBarang $masterBarang): RedirectResponse

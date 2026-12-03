@@ -112,7 +112,7 @@ final class MasterBarangService
 
         if ($activeBarangView === 'import' && $user instanceof User) {
             $importWarehouses = $this->availableWarehouses($user);
-            $canSelectImportWarehouses = $importWarehouses->count() > 1;
+            $canSelectImportWarehouses = false;
 
             $categorySuggestions = KategoriBarang::query()
                 ->where('is_aktif', true)
@@ -133,7 +133,7 @@ final class MasterBarangService
                 ->unique()
                 ->values();
 
-            if (! $canSelectImportWarehouses && $importWarehouses->count() === 1) {
+            if (! $canSelectImportWarehouses && $importWarehouses->isNotEmpty()) {
                 $fixedWarehouseIds = $importWarehouses->modelKeys();
                 $fixedWarehouseNames = $importWarehouses->pluck('nama')->values();
             }
@@ -574,17 +574,13 @@ final class MasterBarangService
         return Gudang::query()
             ->where('is_aktif', true)
             ->whereIn('jenis', self::IMPORT_WAREHOUSE_TYPES)
-            ->whereHas(
-                'users',
-                fn (Builder $users): Builder => $users->whereKey($user->getKey()),
-            )
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
     }
 
     public function canSelectImportWarehouses(User $user): bool
     {
-        return $this->availableWarehouses($user)->count() > 1;
+        return false;
     }
 
     /**
@@ -592,16 +588,10 @@ final class MasterBarangService
      */
     public function defaultImportWarehouses(User $user): EloquentCollection
     {
-        if ($this->canSelectImportWarehouses($user)) {
-            throw new AuthorizationException('Pilih satu gudang yang telah ditugaskan kepada akun Anda.');
-        }
-
         $warehouses = $this->availableWarehouses($user);
 
-        if ($warehouses->count() !== 1) {
-            throw new AuthorizationException(
-                'Akun harus memiliki tepat satu gudang aktif yang ditugaskan untuk melakukan impor.',
-            );
+        if ($warehouses->isEmpty()) {
+            throw new AuthorizationException('Belum ada gudang aktif yang tersedia.');
         }
 
         return $warehouses;

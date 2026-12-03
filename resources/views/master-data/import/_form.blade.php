@@ -20,39 +20,6 @@
         @endforeach
     </datalist>
 
-    <section class="mbi-card" aria-label="Lokasi barang">
-        @if ($canSelectWarehouses)
-            <fieldset class="mbi-targets">
-                <legend>Lokasi barang tujuan</legend>
-                <p class="mbi-muted">Pilih satu atau beberapa gudang. Barang akan didaftarkan ke semua lokasi yang
-                    dipilih.</p>
-                <div class="mbi-target-options">
-                    @foreach ($warehouses as $availableWarehouse)
-                        <label class="mbi-target-option">
-                            <input type="checkbox" data-warehouse-option value="{{ $availableWarehouse->id }}"
-                                data-warehouse-name="{{ $availableWarehouse->nama }}">
-                            <span>{{ $availableWarehouse->nama }}</span>
-                        </label>
-                    @endforeach
-                </div>
-                @if ($warehouses->isEmpty())
-                    <p class="mbi-muted" role="status">Belum ada gudang aktif yang dapat dipilih sebagai tujuan impor.
-                    </p>
-                @endif
-            </fieldset>
-        @elseif($fixedWarehouseNames->isNotEmpty())
-            <p class="mbi-target-fixed">
-                <strong>Lokasi gudang:</strong> {{ $fixedWarehouseNames->join(', ') }}
-                <span class="mbi-muted">— ditentukan otomatis berdasarkan role dan penugasan akun.</span>
-            </p>
-        @else
-            <p class="mbi-target-fixed" role="status">
-                Gudang tujuan impor belum tersedia untuk akun ini. Hubungi administrator untuk memeriksa role dan
-                penugasan gudang.
-            </p>
-        @endif
-    </section>
-
     <section class="mbi-card" aria-labelledby="excel-heading">
         <div class="mbi-section-heading">
             <div>

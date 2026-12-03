@@ -17,7 +17,7 @@ final class ConfirmMasterBarangImportRequest extends MasterBarangImportRequest
     public function rules(): array
     {
         return [
-            'warehouse_ids' => ['required', 'array', 'min:1', 'max:20'],
+            'warehouse_ids' => ['nullable', 'array', 'max:20'],
             'warehouse_ids.*' => ['required', 'integer', 'distinct', 'exists:gudangs,id'],
             'rows' => ['required', 'array', 'min:1'],
             'rows.*' => ['required', 'array'],
