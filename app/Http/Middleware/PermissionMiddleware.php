@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Services\Shared\MenuService;
 use App\Support\Authorization\PermissionAccess;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,16 +16,24 @@ final class PermissionMiddleware
     public function handle(Request $request, Closure $next, string $permissions): Response
     {
         $user = $request->user();
-        abort_unless($user !== null, 401);
+        abort_unless($user instanceof User, 401);
 
-        abort_unless(
-            PermissionAccess::allows(
-                $user,
-                array_values(array_filter(explode('|', $permissions))),
-            ),
-            403,
-        );
+        $requiredPermissions = array_values(array_filter(explode('|', $permissions)));
 
-        return $next($request);
+        if (PermissionAccess::allows($user, $requiredPermissions)) {
+            return $next($request);
+        }
+
+        if ($request->isMethod('GET') && ! $request->expectsJson()) {
+            $fallbackRoute = app(MenuService::class)->firstDashboardFor($user);
+
+            if ($fallbackRoute !== null && ! $request->routeIs($fallbackRoute)) {
+                return redirect()
+                    ->route($fallbackRoute)
+                    ->with('error', 'Anda tidak memiliki akses ke halaman tersebut. Dialihkan ke menu yang tersedia.');
+            }
+        }
+
+        abort(403);
     }
 }
