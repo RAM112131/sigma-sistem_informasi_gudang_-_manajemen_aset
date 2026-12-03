@@ -8,7 +8,7 @@
             <div>
                 <span class="sa-users-eyebrow">Administrasi Sistem</span>
                 <h1>Manajemen Pengguna</h1>
-                <p>Kelola akun, status, role, dan penugasan gudang dalam satu tempat.</p>
+                <p>Kelola akun, status, dan role pengguna dalam satu tempat.</p>
             </div>
             @can('admin.users.create')
                 <a class="btn btn-primary sa-users-add" href="{{ route('admin.users.create') }}">
@@ -106,7 +106,6 @@
                         <tr>
                             <th>Pengguna</th>
                             <th>Role</th>
-                            <th>Gudang</th>
                             <th>Status</th>
                             <th>Aksi</th>
                         </tr>
@@ -144,20 +143,6 @@
                                     </div>
                                 </td>
                                 <td>
-                                    @if ($user->gudang->isNotEmpty())
-                                        <div class="sa-users-warehouses">
-                                            @foreach ($user->gudang as $gudang)
-                                                <span>@include('components.search-highlight', [
-                                                    'value' => $gudang->nama,
-                                                    'query' => $filters['search'] ?? '',
-                                                ])</span>
-                                            @endforeach
-                                        </div>
-                                    @else
-                                        <span class="sa-users-empty">Belum ditugaskan</span>
-                                    @endif
-                                </td>
-                                <td>
                                     <span class="sa-users-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
                                         <span aria-hidden="true"></span>
                                         {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
@@ -187,7 +172,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5">
+                                <td colspan="4">
                                     <div class="sa-users-empty-state">
                                         <strong>Tidak ada pengguna yang cocok</strong>
                                         <span>Coba ubah kata kunci atau filter pencarian.</span>

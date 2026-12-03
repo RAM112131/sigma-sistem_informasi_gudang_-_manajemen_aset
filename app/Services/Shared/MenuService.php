@@ -22,8 +22,7 @@ final class MenuService
 
         return $this->activeMenus()
             ->filter(function (Menu $menu) use ($user, $isSuperAdmin): bool {
-                if (! $isSuperAdmin
-                    && $menu->group_key === 'admin') {
+                if ($menu->key === 'admin.gudang') {
                     return false;
                 }
 

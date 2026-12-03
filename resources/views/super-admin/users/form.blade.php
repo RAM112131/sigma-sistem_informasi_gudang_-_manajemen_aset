@@ -7,14 +7,12 @@
         $isEditing = $user !== null;
         $selectedRoles = old('roles', $user?->roles?->pluck('name')->all() ?? []);
         $selectedRoles = is_array($selectedRoles) ? $selectedRoles : [];
-        $selectedGudangIds = old('gudang_ids', $user?->gudang?->pluck('id')->all() ?? []);
-        $selectedGudangIds = is_array($selectedGudangIds) ? array_map('strval', $selectedGudangIds) : [];
     @endphp
 
     <header class="page-header">
         <div>
             <h1 class="page-title">{{ $isEditing ? 'Ubah Pengguna' : 'Tambah Pengguna' }}</h1>
-            <p class="page-subtitle">Tentukan kredensial, role, status akun, dan gudang yang dapat diakses.</p>
+            <p class="page-subtitle">Tentukan kredensial, role, dan status akun pengguna.</p>
         </div>
         @can('admin.users.read')
             <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Kembali</a>
@@ -80,31 +78,6 @@
                     <label class="flex items-center gap-2 rounded border border-slate-200 p-3">
                         <input type="checkbox" name="roles[]" value="{{ $role->name }}" @checked(in_array($role->name, $selectedRoles, true))>
                         <span>{{ $role->name }}</span>
-                    </label>
-                @endforeach
-            </div>
-        </fieldset>
-
-        <fieldset class="mb-6">
-            <legend class="mb-2 text-base font-bold">Penugasan gudang (integrasi SIGMA2)</legend>
-            <p class="mb-2 text-sm text-slate-500">
-                Penugasan gudang membatasi konteks operasional role biasa. Super Admin dapat memilih seluruh gudang aktif tanpa penugasan khusus.
-            </p>
-            @error('gudang_ids')
-                <p class="mb-2 text-sm text-red-700">{{ $message }}</p>
-            @enderror
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                @foreach ($gudangs as $gudang)
-                    <label class="flex items-center gap-2 rounded border border-slate-200 p-3">
-                        <input type="checkbox" name="gudang_ids[]" value="{{ $gudang->id }}"
-                            @checked(in_array((string) $gudang->id, $selectedGudangIds, true))>
-                        <span>
-                            {{ $gudang->nama }}
-                            <small class="block text-slate-500">
-                                {{ $gudang->kode }} · {{ $gudang->jenis_label }} ·
-                                {{ $gudang->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                            </small>
-                        </span>
                     </label>
                 @endforeach
             </div>

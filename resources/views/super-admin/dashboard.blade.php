@@ -6,11 +6,11 @@
     <div class="sa-dashboard">
         <header class="sa-page-heading">
             <h1>Dashboard Super Admin</h1>
-            <p>Kontrol global akun, hak akses, aktivitas, gudang, dan pemulihan sistem SIGMA2.</p>
+            <p>Kontrol global akun, hak akses, aktivitas, keamanan akses, dan pemulihan sistem SIGMA2.</p>
         </header>
 
         <section class="sa-kpi-grid" aria-label="Ringkasan sistem">
-            @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active', 'admin.users.read'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles', 'admin.roles.read'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions', 'admin.permissions.read'], ['Gudang aktif', $summary['active_warehouses'], 'Dari ' . number_format($summary['total_warehouses']) . ' gudang', 'accent', 'warehouse', 'admin.gudang.read'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity', 'admin.activity-log.read']] as [$label, $value, $description, $tone, $icon, $permission])
+            @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active', 'admin.users.read'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles', 'admin.roles.read'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions', 'admin.permissions.read'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity', 'admin.activity-log.read']] as [$label, $value, $description, $tone, $icon, $permission])
                 @can($permission)
                     <article class="sa-kpi-card sa-kpi-{{ $tone }}">
                     <span class="sa-kpi-icon" aria-hidden="true">
@@ -176,38 +176,6 @@
                 </article>
                 @endcan
 
-                @can('admin.gudang.read')
-                <article class="sa-card">
-                    <header class="sa-card-heading">
-                        <div>
-                            <span class="sa-eyebrow">Master Gudang</span>
-                            <h2>Gudang Terdaftar</h2>
-                        </div>
-                        <a class="sa-card-link" href="{{ route('admin.gudang.index') }}">Kelola</a>
-                    </header>
-                    <ul class="sa-dashboard-list">
-                        @forelse ($warehouses as $warehouse)
-                            <li>
-                                <span class="sa-dashboard-warehouse-icon" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="m3 10 9-6 9 6v10H3V10Z" />
-                                        <path d="M7 20v-6h10v6" />
-                                    </svg>
-                                </span>
-                                <span class="sa-dashboard-list-copy">
-                                    <strong>{{ $warehouse->nama }}</strong>
-                                    <small>{{ $warehouse->kode }} · {{ $warehouse->jenis_label }}</small>
-                                </span>
-                                <span class="sa-dashboard-status {{ $warehouse->is_aktif ? 'is-active' : 'is-inactive' }}">
-                                    {{ $warehouse->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                </span>
-                            </li>
-                        @empty
-                            <li class="sa-dashboard-empty">Belum ada gudang terdaftar.</li>
-                        @endforelse
-                    </ul>
-                </article>
-                @endcan
             </div>
         </section>
 
@@ -221,7 +189,7 @@
             </header>
 
             <div class="sa-action-grid">
-                @foreach ([['Pengguna', 'Kelola akun, status, dan penugasan gudang.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog', 'admin.permissions.read'], ['Master Gudang', 'Kelola gudang untuk integrasi SIGMA2.', 'admin.gudang.index', 'warehouse', 'admin.gudang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
+                @foreach ([['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog', 'admin.permissions.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
                     @can($permission)
                         <a class="sa-action-card" href="{{ route($route) }}">
                             <span class="sa-action-icon" aria-hidden="true">

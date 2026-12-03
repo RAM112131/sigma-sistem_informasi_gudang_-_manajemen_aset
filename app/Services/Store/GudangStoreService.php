@@ -6,6 +6,7 @@ namespace App\Services\Store;
 
 use App\Models\Gudang;
 use App\Models\User;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Support\Collection;
 
 final class GudangStoreService
@@ -23,7 +24,7 @@ final class GudangStoreService
     ): Gudang {
         if ($permissions !== []) {
             abort_unless(
-                collect($permissions)->contains(fn (string $permission): bool => $user->can($permission)),
+                PermissionAccess::allows($user, $permissions),
                 403,
             );
         }
@@ -55,7 +56,7 @@ final class GudangStoreService
         array $permissions,
     ): array {
         abort_unless(
-            collect($permissions)->contains(fn (string $permission): bool => $user->can($permission)),
+            PermissionAccess::allows($user, $permissions),
             403,
         );
 
@@ -78,22 +79,10 @@ final class GudangStoreService
      */
     private function availableWarehouses(User $user, array $warehouseTypes): Collection
     {
-        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            return Gudang::query()
-                ->where('is_aktif', true)
-                ->whereIn('jenis', $warehouseTypes)
-                ->orderBy('nama')
-                ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
-        }
-
-        $user->loadMissing([
-            'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
-        ]);
-
-        return $user->gudang
-            ->filter(static fn (Gudang $gudang): bool => (bool) $gudang->is_aktif
-                && in_array($gudang->jenis, $warehouseTypes, true))
-            ->sortBy('nama')
-            ->values();
+        return Gudang::query()
+            ->where('is_aktif', true)
+            ->whereIn('jenis', $warehouseTypes)
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
     }
 }

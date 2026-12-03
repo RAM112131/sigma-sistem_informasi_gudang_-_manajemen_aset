@@ -36,13 +36,13 @@ final readonly class ActiveGudangResolver
 
         $requestedGudangId = $allowQueryOverride ? $request->query('gudang_id') : null;
         $sessionGudangId = $request->session()->get('active_gudang_id');
-        $selectedGudangId = $requestedGudangId ?: $sessionGudangId;
 
         $gudang = $this->gudangStoreService->resolveAssignedWarehouse(
             $user,
-            $selectedGudangId,
+            $requestedGudangId,
             $warehouseTypes,
             $permissions,
+            $sessionGudangId,
         );
 
         $request->session()->put('active_gudang_id', $gudang->id);
@@ -126,16 +126,9 @@ final readonly class ActiveGudangResolver
      */
     public function availableForSelector(User $user): Collection
     {
-        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            return Gudang::query()
-                ->where('is_aktif', true)
-                ->orderBy('nama')
-                ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
-        }
-
-        return $user->gudang()
-            ->where('gudangs.is_aktif', true)
-            ->orderBy('gudangs.nama')
-            ->get(['gudangs.id', 'gudangs.kode', 'gudangs.nama', 'gudangs.jenis', 'gudangs.is_aktif']);
+        return Gudang::query()
+            ->where('is_aktif', true)
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
     }
 }
