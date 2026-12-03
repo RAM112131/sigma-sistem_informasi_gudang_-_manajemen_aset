@@ -13,6 +13,8 @@ class MenuSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function (): void {
+            Menu::query()->where('key', 'admin.gudang')->delete();
+
             foreach ($this->definitions() as $definition) {
                 $permissions = $definition['permissions'];
                 $navigationPermission = $definition['navigation_permission'];

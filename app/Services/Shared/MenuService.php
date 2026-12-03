@@ -38,10 +38,15 @@ final class MenuService
                         && $permission->guard_name === 'web',
                 );
 
+                $menuPermissions = $menu->permissionDefinitions
+                    ->where('guard_name', 'web')
+                    ->pluck('permission_name')
+                    ->values()
+                    ->all();
+
                 return $navigationPermission !== null
                     && ($isSuperAdmin
-                        || $user->can($navigationPermission->permission_name)
-                        || PermissionAccess::allows($user, $navigationPermission->permission_name));
+                        || ($menuPermissions !== [] && PermissionAccess::allows($user, $menuPermissions)));
             })
             ->map(function (Menu $menu): array {
                 $navigationPermission = $menu->permissionDefinitions->first(

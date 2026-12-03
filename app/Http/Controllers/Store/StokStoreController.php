@@ -27,7 +27,7 @@ final class StokStoreController extends Controller
 
     public function index(FilterStokStoreRequest $request): View
     {
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.read', 'store.read']);
+        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.read', 'store_stok.create']);
         $filters = $request->validated();
         $search = trim($filters['search'] ?? '');
         $searchInputKey = 'search';
@@ -81,7 +81,7 @@ final class StokStoreController extends Controller
     public function analyzeImport(AnalyzeStoreStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.create', 'stok_awal.import']);
+        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.create']);
 
         return response()->json(
             $this->stokService->analyzeImportRows(
@@ -99,7 +99,7 @@ final class StokStoreController extends Controller
     {
         $validated = $request->validated();
 
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.create', 'stok_awal.import']);
+        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.create']);
 
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
@@ -121,7 +121,7 @@ final class StokStoreController extends Controller
      */
     public function kartuStok(Request $request, Barang $barang): JsonResponse
     {
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.read', 'store.read']);
+        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.read', 'store_stok.create']);
 
         return response()->json($this->stokService->getStockCardData($barang, $gudangStore));
     }
