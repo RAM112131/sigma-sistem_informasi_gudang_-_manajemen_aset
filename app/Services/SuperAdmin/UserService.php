@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\SuperAdmin;
 
-use App\Models\Gudang;
 use App\Models\User;
 use App\Services\SemanticVectorSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -51,18 +50,15 @@ final readonly class UserService
     }
 
     /**
-     * @return array{user: ?User, roles: Collection<int, Role>, gudangs: Collection<int, Gudang>}
+     * @return array{user: ?User, roles: Collection<int, Role>}
      */
     public function formData(?User $user = null): array
     {
-        $user?->loadMissing(['roles:id,name,guard_name', 'gudang:id,kode,nama,jenis,is_aktif']);
+        $user?->loadMissing(['roles:id,name,guard_name']);
 
         return [
             'user' => $user,
             'roles' => $this->roleOptions(),
-            'gudangs' => Gudang::query()
-                ->orderBy('nama')
-                ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']),
         ];
     }
 

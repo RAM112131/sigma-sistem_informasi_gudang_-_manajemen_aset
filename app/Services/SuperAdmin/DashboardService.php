@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\SuperAdmin;
 
 use App\Models\AuditLog;
-use App\Models\Gudang;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
@@ -16,12 +15,11 @@ final readonly class DashboardService
 {
     /**
      * @return array{
-     *     summary: array{active_users: int, total_roles: int, total_permissions: int, activity_today: int, total_warehouses: int, active_warehouses: int},
+     *     summary: array{active_users: int, total_roles: int, total_permissions: int, activity_today: int},
      *     activity_by_day: list<array{label: string, date: string, total: int}>,
      *     role_distribution: EloquentCollection<int, Role>,
      *     recent_activity: EloquentCollection<int, AuditLog>,
-     *     recent_users: EloquentCollection<int, User>,
-     *     warehouses: EloquentCollection<int, Gudang>
+     *     recent_users: EloquentCollection<int, User>
      * }
      */
     public function dashboard(): array
@@ -37,8 +35,6 @@ final readonly class DashboardService
                 'activity_today' => AuditLog::query()
                     ->where('created_at', '>=', $today)
                     ->count(),
-                'total_warehouses' => Gudang::query()->count(),
-                'active_warehouses' => Gudang::query()->where('is_aktif', true)->count(),
             ],
             'activity_by_day' => $activityByDay,
             'role_distribution' => Role::query()
@@ -60,11 +56,6 @@ final readonly class DashboardService
                 ->orderByDesc('id')
                 ->limit(5)
                 ->get(['id', 'name', 'username', 'is_aktif', 'created_at']),
-            'warehouses' => Gudang::query()
-                ->orderByDesc('is_aktif')
-                ->orderBy('nama')
-                ->limit(6)
-                ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']),
         ];
     }
 

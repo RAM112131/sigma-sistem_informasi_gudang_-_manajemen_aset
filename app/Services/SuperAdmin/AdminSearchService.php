@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\SuperAdmin;
 
 use App\Models\AuditLog;
-use App\Models\Gudang;
 use App\Models\User;
 use App\Services\SemanticVectorSearch;
 
@@ -40,29 +39,6 @@ final readonly class AdminSearchService
                 'id' => (int) $user->id,
                 'primary' => $user->name,
                 'secondary' => trim($user->username.' · '.$user->roles->pluck('name')->join(', '), ' ·'),
-            ])
-            ->all();
-    }
-
-    /**
-     * @return list<array{id: int, primary: string, secondary: string}>
-     */
-    public function gudangs(string $query): array
-    {
-        $gudangs = $this->semanticSearch->apply(
-            Gudang::query()->select(['id', 'kode', 'nama', 'jenis']),
-            'gudangs',
-            $query,
-        )
-            ->orderBy('nama')
-            ->limit(self::LIMIT)
-            ->get();
-
-        return $gudangs
-            ->map(static fn (Gudang $gudang): array => [
-                'id' => (int) $gudang->id,
-                'primary' => $gudang->nama,
-                'secondary' => $gudang->kode.' · '.$gudang->jenis_label,
             ])
             ->all();
     }
