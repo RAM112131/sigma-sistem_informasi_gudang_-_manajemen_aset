@@ -3,7 +3,9 @@
 @endphp
 
 @foreach ($menusByGroup as $group => $menus)
-    @php($isAdminGroup = $group === 'admin')
+    @php
+        $isAdminGroup = $group === 'admin';
+    @endphp
     <div class="nav-group" @if ($isAdminGroup) x-data="{ open: @js(request()->routeIs('admin.*')) }" @endif>
         @if ($isAdminGroup)
             <button type="button" class="nav-group-title nav-group-toggle" @click.stop="open = !open"
@@ -45,6 +47,11 @@
 
                         @case('history')
                             <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
+                        @break
+
+                        @case('database')
+                            <ellipse cx="12" cy="5" rx="8" ry="3" />
+                            <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
                         @break
 
                         @case('box')

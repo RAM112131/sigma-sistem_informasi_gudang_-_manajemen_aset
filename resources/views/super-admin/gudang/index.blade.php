@@ -3,6 +3,7 @@
 @section('title', 'Master Gudang (Integrasi SIGMA2) — SIGMA')
 
 @section('content')
+    <div x-data="{ deleteModal: false, deleteUrl: '', deleteTarget: '' }">
     <header class="page-header">
         <div>
             <h1 class="page-title">Master Gudang</h1>
@@ -111,11 +112,13 @@
                                             href="{{ route('admin.gudang.edit', $gudang) }}">Ubah</a>
                                     @endcan
                                     @can('admin.gudang.delete')
-                                        <form method="POST" action="{{ route('admin.gudang.destroy', $gudang) }}">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
-                                        </form>
+                                        <button
+                                            type="button"
+                                            class="btn btn-danger btn-sm"
+                                            @click="deleteModal = true; deleteUrl = @js(route('admin.gudang.destroy', $gudang)); deleteTarget = @js($gudang->nama)"
+                                        >
+                                            Hapus
+                                        </button>
                                     @endcan
                                 </div>
                             </td>
@@ -130,6 +133,12 @@
         </div>
         <div class="mt-4">{{ $gudangs->links() }}</div>
     </section>
+
+    @include('super-admin.partials.delete-modal', [
+        'title' => 'Hapus Master Gudang?',
+        'description' => 'Tindakan ini tidak dapat dibatalkan. Anda akan menghapus gudang:',
+    ])
+    </div>
 
     @push('styles')
         @vite('resources/css/pages/super-admin/search.css')

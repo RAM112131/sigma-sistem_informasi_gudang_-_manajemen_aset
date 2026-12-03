@@ -617,4 +617,52 @@
     }
 }
 
+/* Super Admin Delete Confirmation Modal */
+.sa-confirm-modal-backdrop {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(15, 23, 42, 0.62);
+}
+
+.sa-confirm-modal {
+    display: grid;
+    width: min(100%, 440px);
+    gap: 12px;
+    padding: 22px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+
+.sa-confirm-modal h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.sa-confirm-modal p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.sa-confirm-modal strong {
+    color: var(--text-primary);
+}
+
+.sa-confirm-modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
 

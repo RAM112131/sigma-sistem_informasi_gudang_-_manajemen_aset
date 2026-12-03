@@ -3,7 +3,7 @@
 @section('title', 'Manajemen Pengguna — SIGMA')
 
 @section('content')
-    <div class="sa-users-page">
+    <div class="sa-users-page" x-data="{ deleteModal: false, deleteUrl: '', deleteTarget: '' }">
         <header class="sa-users-heading">
             <div>
                 <span class="sa-users-eyebrow">Administrasi Sistem</span>
@@ -170,12 +170,17 @@
                                                 href="{{ route('admin.users.edit', $user) }}">Ubah</a>
                                         @endcan
                                         @can('admin.users.delete')
-                                            <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                                onsubmit="return confirm('Hapus akun {{ addslashes($user->username) }}?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
-                                            </form>
+                                            @if (auth()->id() !== $user->id)
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-danger btn-sm"
+                                                    @click="deleteModal = true; deleteUrl = @js(route('admin.users.destroy', $user)); deleteTarget = @js($user->username)"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            @else
+                                                <span class="sa-users-empty">Akun sendiri</span>
+                                            @endif
                                         @endcan
                                     </div>
                                 </td>
@@ -198,6 +203,11 @@
                 <div class="sa-users-pagination">{{ $users->links() }}</div>
             @endif
         </section>
+
+        @include('super-admin.partials.delete-modal', [
+            'title' => 'Hapus Akun Pengguna?',
+            'description' => 'Tindakan ini tidak dapat dibatalkan. Anda akan menghapus akun:',
+        ])
     </div>
 
     @push('styles')

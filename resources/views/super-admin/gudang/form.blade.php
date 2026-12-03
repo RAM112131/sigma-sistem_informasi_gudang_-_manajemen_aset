@@ -3,7 +3,9 @@
 @section('title', ($gudang ? 'Ubah' : 'Tambah') . ' Gudang — SIGMA')
 
 @section('content')
-    @php($isEditing = $gudang !== null)
+    @php
+        $isEditing = $gudang !== null;
+    @endphp
 
     <header class="page-header">
         <div>

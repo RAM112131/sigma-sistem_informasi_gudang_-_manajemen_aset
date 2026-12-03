@@ -110,6 +110,7 @@ return [
 
         'pgsql' => [
             'driver' => 'pgsql',
+            'pooled' => $isPooled,
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
@@ -131,6 +132,7 @@ return [
         'pgsql_direct' => [
             'driver' => 'pgsql',
             'configured' => env('DB_DIRECT_HOST') !== null && env('DB_DIRECT_HOST') !== '',
+            'pooled' => false,
             'host' => env('DB_DIRECT_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('DB_DIRECT_PORT', env('DB_PORT', '5432')),
             'database' => env('DB_DIRECT_DATABASE', env('DB_DATABASE', 'laravel')),

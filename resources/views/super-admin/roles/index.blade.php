@@ -3,7 +3,7 @@
 @section('title', 'Role & Permission — SIGMA')
 
 @section('content')
-    <div class="sa-access-page">
+    <div class="sa-access-page" x-data="{ deleteModal: false, deleteUrl: '', deleteTarget: '' }">
         <header class="sa-access-heading">
             <div>
                 <span class="sa-access-eyebrow">Administrasi Sistem</span>
@@ -41,7 +41,9 @@
                     </thead>
                     <tbody>
                         @forelse ($roles as $role)
-                            @php($protected = in_array($role->name, ['Super Admin', 'super_admin'], true))
+                            @php
+                                $protected = in_array($role->name, ['Super Admin', 'super_admin'], true);
+                            @endphp
                             <tr>
                                 <td>
                                     <span class="sa-access-role-name">{{ $role->name }}</span>
@@ -69,12 +71,13 @@
                                             <span class="sa-access-muted">Tidak dapat dihapus</span>
                                         @else
                                             @can('admin.roles.delete')
-                                            <form method="POST" action="{{ route('admin.roles.destroy', $role) }}"
-                                                onsubmit="return confirm('Hapus role {{ addslashes($role->name) }}?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
-                                            </form>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-danger btn-sm"
+                                                    @click="deleteModal = true; deleteUrl = @js(route('admin.roles.destroy', $role)); deleteTarget = @js($role->name)"
+                                                >
+                                                    Hapus
+                                                </button>
                                             @endcan
                                         @endif
                                     </div>
@@ -97,6 +100,11 @@
                 <div class="sa-access-pagination">{{ $roles->links() }}</div>
             @endif
         </section>
+
+        @include('super-admin.partials.delete-modal', [
+            'title' => 'Hapus Role?',
+            'description' => 'Tindakan ini tidak dapat dibatalkan. Anda akan menghapus role:',
+        ])
     </div>
 
     @push('styles')

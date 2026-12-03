@@ -6,7 +6,7 @@
     <div class="sa-dashboard">
         <header class="sa-page-heading">
             <h1>Dashboard Super Admin</h1>
-            <p>Ringkasan akun, role, permission, dan aktivitas pengelolaan akses.</p>
+            <p>Kontrol global akun, hak akses, aktivitas, gudang, dan pemulihan sistem SIGMA2.</p>
         </header>
 
         <section class="sa-kpi-grid" aria-label="Ringkasan sistem">
@@ -68,7 +68,9 @@
                         <p>Jumlah catatan audit harian untuk perubahan dan akses sistem.</p>
                     </div>
                 </header>
-                @php($maxActivity = max(1, collect($activity_by_day)->max('total') ?? 0))
+                @php
+                    $maxActivity = max(1, collect($activity_by_day)->max('total') ?? 0);
+                @endphp
                 <div class="sa-activity-chart">
                     @foreach ($activity_by_day as $day)
                         <div class="sa-activity-row">
@@ -91,7 +93,9 @@
                         <p>Jumlah akun yang menggunakan setiap role.</p>
                     </div>
                 </header>
-                @php($maxRoleUsers = max(1, $role_distribution->max('users_count') ?? 0))
+                @php
+                    $maxRoleUsers = max(1, $role_distribution->max('users_count') ?? 0);
+                @endphp
                 <div class="sa-role-list">
                     @forelse ($role_distribution as $role)
                         <div class="sa-role-item">
@@ -217,7 +221,7 @@
             </header>
 
             <div class="sa-action-grid">
-                @foreach ([['Pengguna', 'Kelola akun, status, dan penugasan gudang.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog', 'admin.permissions.read'], ['Master Gudang', 'Kelola gudang untuk integrasi SIGMA2.', 'admin.gudang.index', 'warehouse', 'admin.gudang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read']] as [$label, $description, $route, $icon, $permission])
+                @foreach ([['Pengguna', 'Kelola akun, status, dan penugasan gudang.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog', 'admin.permissions.read'], ['Master Gudang', 'Kelola gudang untuk integrasi SIGMA2.', 'admin.gudang.index', 'warehouse', 'admin.gudang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
                     @can($permission)
                         <a class="sa-action-card" href="{{ route($route) }}">
                             <span class="sa-action-icon" aria-hidden="true">
@@ -249,6 +253,13 @@
                                         <svg viewBox="0 0 24 24">
                                             <path d="m3 10 9-6 9 6v10H3V10Z" />
                                             <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
+                                        </svg>
+                                    @break
+
+                                    @case('database')
+                                        <svg viewBox="0 0 24 24">
+                                            <ellipse cx="12" cy="5" rx="8" ry="3" />
+                                            <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
                                         </svg>
                                     @break
 
