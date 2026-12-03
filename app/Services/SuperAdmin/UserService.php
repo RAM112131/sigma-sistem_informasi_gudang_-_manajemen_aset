@@ -141,6 +141,12 @@ final readonly class UserService
             $willBeActiveSuperAdmin = $attributes['is_aktif']
                 && array_intersect($attributes['roles'], ['Super Admin', 'super_admin']) !== [];
 
+            if ($user->is($actor) && $this->isSuperAdmin($user) && ! $willBeActiveSuperAdmin) {
+                throw ValidationException::withMessages([
+                    'roles' => 'Anda tidak dapat menonaktifkan atau menurunkan role Super Admin akun sendiri.',
+                ]);
+            }
+
             if ($wasActiveSuperAdmin && ! $willBeActiveSuperAdmin && $this->activeSuperAdminCount() <= 1) {
                 throw ValidationException::withMessages([
                     'roles' => 'Sistem harus memiliki minimal satu Super Admin aktif.',

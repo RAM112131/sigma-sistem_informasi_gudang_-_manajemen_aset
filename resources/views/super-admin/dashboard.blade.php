@@ -217,56 +217,58 @@
             </header>
 
             <div class="sa-action-grid">
-                @foreach ([['Pengguna', 'Kelola akun, status, dan penugasan gudang.', 'admin.users.index', 'users'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog'], ['Master Gudang', 'Kelola gudang untuk integrasi SIGMA2.', 'admin.gudang.index', 'warehouse'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity']] as [$label, $description, $route, $icon])
-                    <a class="sa-action-card" href="{{ route($route) }}">
-                        <span class="sa-action-icon" aria-hidden="true">
-                            @switch($icon)
-                                @case('users')
-                                    <svg viewBox="0 0 24 24">
-                                        <path
-                                            d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-6a3 3 0 0 1 0 5.8M17 15h1a3 3 0 0 1 3 3v2" />
-                                    </svg>
-                                @break
+                @foreach ([['Pengguna', 'Kelola akun, status, dan penugasan gudang.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog', 'admin.permissions.read'], ['Master Gudang', 'Kelola gudang untuk integrasi SIGMA2.', 'admin.gudang.index', 'warehouse', 'admin.gudang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read']] as [$label, $description, $route, $icon, $permission])
+                    @can($permission)
+                        <a class="sa-action-card" href="{{ route($route) }}">
+                            <span class="sa-action-icon" aria-hidden="true">
+                                @switch($icon)
+                                    @case('users')
+                                        <svg viewBox="0 0 24 24">
+                                            <path
+                                                d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-6a3 3 0 0 1 0 5.8M17 15h1a3 3 0 0 1 3 3v2" />
+                                        </svg>
+                                    @break
 
-                                @case('permissions')
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
-                                        <path d="m9 12 2 2 4-4" />
-                                    </svg>
-                                @break
+                                    @case('permissions')
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
+                                            <path d="m9 12 2 2 4-4" />
+                                        </svg>
+                                    @break
 
-                                @case('catalog')
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="M4 5h16M4 12h16M4 19h16" />
-                                        <circle cx="8" cy="5" r="2" />
-                                        <circle cx="15" cy="12" r="2" />
-                                        <circle cx="10" cy="19" r="2" />
-                                    </svg>
-                                @break
+                                    @case('catalog')
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M4 5h16M4 12h16M4 19h16" />
+                                            <circle cx="8" cy="5" r="2" />
+                                            <circle cx="15" cy="12" r="2" />
+                                            <circle cx="10" cy="19" r="2" />
+                                        </svg>
+                                    @break
 
-                                @case('warehouse')
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="m3 10 9-6 9 6v10H3V10Z" />
-                                        <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
-                                    </svg>
-                                @break
+                                    @case('warehouse')
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="m3 10 9-6 9 6v10H3V10Z" />
+                                            <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
+                                        </svg>
+                                    @break
 
-                                @default
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
-                                    </svg>
-                            @endswitch
-                        </span>
-                        <span class="sa-action-copy">
-                            <strong>{{ $label }}</strong>
-                            <small>{{ $description }}</small>
-                        </span>
-                        <span class="sa-action-arrow" aria-hidden="true">&rarr;</span>
-                    </a>
+                                    @default
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
+                                        </svg>
+                                @endswitch
+                            </span>
+                            <span class="sa-action-copy">
+                                <strong>{{ $label }}</strong>
+                                <small>{{ $description }}</small>
+                            </span>
+                            <span class="sa-action-arrow" aria-hidden="true">&rarr;</span>
+                        </a>
+                    @endcan
                 @endforeach
             </div>
 
-            <p class="sa-card-note">Super Admin dapat mengakses seluruh modul. Role lain tetap mengikuti permission dan penugasan gudang masing-masing.</p>
+            <p class="sa-card-note">Super Admin memiliki akses ke seluruh modul dan data. Pengguna lain tetap mengikuti permission dan penugasan gudang masing-masing.</p>
         </section>
     </div>
 

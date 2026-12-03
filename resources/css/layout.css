@@ -249,6 +249,24 @@ svg[width="24"] {
     padding: 4px 10px 6px;
 }
 
+.nav-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.nav-group-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
 .nav-item {
     display: flex;
     align-items: center;

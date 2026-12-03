@@ -18,10 +18,17 @@ final class MenuService
     public function visibleFor(User $user): array
     {
         $user->loadMissing(['permissions', 'roles.permissions']);
+        $isSuperAdmin = $user->hasAnyRole(['Super Admin', 'super_admin']);
 
         return $this->activeMenus()
-            ->filter(function (Menu $menu) use ($user): bool {
-                if (is_array($menu->required_roles)
+            ->filter(function (Menu $menu) use ($user, $isSuperAdmin): bool {
+                if (! $isSuperAdmin
+                    && $menu->group_key === 'admin') {
+                    return false;
+                }
+
+                if (! $isSuperAdmin
+                    && is_array($menu->required_roles)
                     && $menu->required_roles !== []
                     && ! $user->hasAnyRole($menu->required_roles)) {
                     return false;
@@ -33,7 +40,8 @@ final class MenuService
                 );
 
                 return $navigationPermission !== null
-                    && ($user->can($navigationPermission->permission_name)
+                    && ($isSuperAdmin
+                        || $user->can($navigationPermission->permission_name)
                         || PermissionAccess::allows($user, $navigationPermission->permission_name));
             })
             ->map(function (Menu $menu): array {

@@ -3,8 +3,18 @@
 @endphp
 
 @foreach ($menusByGroup as $group => $menus)
-    <div class="nav-group">
-        <div class="nav-group-title">{{ $menus->first()['group_label'] }}</div>
+    @php($isAdminGroup = $group === 'admin')
+    <div class="nav-group" @if ($isAdminGroup) x-data="{ open: @js(request()->routeIs('admin.*')) }" @endif>
+        @if ($isAdminGroup)
+            <button type="button" class="nav-group-title nav-group-toggle" @click.stop="open = !open"
+                :aria-expanded="open.toString()">
+                <span>{{ $menus->first()['group_label'] }}</span>
+                <span aria-hidden="true" x-text="open ? '-' : '+'"></span>
+            </button>
+            <div class="nav-group-items" x-cloak x-show="open" x-transition>
+        @else
+            <div class="nav-group-title">{{ $menus->first()['group_label'] }}</div>
+        @endif
         @foreach ($menus as $menu)
             @php
                 $icon = $menu['icon'];
@@ -98,5 +108,8 @@
                 <span>{{ $menu['label'] }}</span>
             </a>
         @endforeach
+        @if ($isAdminGroup)
+            </div>
+        @endif
     </div>
 @endforeach

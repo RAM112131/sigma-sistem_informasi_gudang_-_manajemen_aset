@@ -49,6 +49,7 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')
         ->name('admin.')
+        ->middleware('role:Super Admin|super_admin')
         ->group(function (): void {
             Route::get('/', static fn () => redirect()->route('admin.dashboard'))
                 ->middleware('permission:admin.dashboard');
