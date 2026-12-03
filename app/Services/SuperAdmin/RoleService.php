@@ -56,14 +56,6 @@ final readonly class RoleService
             $permissionGroups = $this->permissionService->groupedPermissions();
         }
 
-        if ($protected) {
-            $permissionGroups = array_filter(
-                $permissionGroups,
-                static fn (string $module): bool => $module === 'admin' || str_starts_with($module, 'admin.'),
-                ARRAY_FILTER_USE_KEY,
-            );
-        }
-
         return [
             'role' => $role,
             'permissionGroups' => $permissionGroups,
@@ -132,14 +124,12 @@ final readonly class RoleService
 
         if ($protected) {
             $permissions = $attributes['permissions'] ?? [];
-            $hasOperationalPermissions = collect($permissions)
-                ->contains(static fn (string $permission): bool => ! str_starts_with($permission, 'admin.'));
             $hasRequiredPermissions = collect(self::SUPER_ADMIN_REQUIRED_PERMISSIONS)
                 ->every(static fn (string $permission): bool => in_array($permission, $permissions, true));
 
-            if ($hasOperationalPermissions || ! $hasRequiredPermissions) {
+            if (! $hasRequiredPermissions) {
                 throw ValidationException::withMessages([
-                    'permissions' => 'Role Super Admin hanya dapat memiliki permission admin.* dan wajib mempertahankan akses baca serta ubah Role & Permission.',
+                    'permissions' => 'Role Super Admin wajib mempertahankan akses baca serta ubah Role & Permission.',
                 ]);
             }
         }

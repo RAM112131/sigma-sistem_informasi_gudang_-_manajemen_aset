@@ -165,7 +165,7 @@ final readonly class PermissionService
 
         foreach ($names as $name) {
             [$module, $action] = $this->splitPermission($name);
-            if ($module === 'admin.gudang') {
+            if (in_array($module, ['admin.gudang', 'admin.permissions'], true)) {
                 continue;
             }
             $menu = $menuModules[$module] ?? null;

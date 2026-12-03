@@ -14,12 +14,6 @@
             ...$selectedPermissions,
             ...$requiredSuperAdminPermissions,
         ]));
-        if ($protected) {
-            $selectedPermissions = array_values(array_filter(
-                $selectedPermissions,
-                static fn (string $permission): bool => str_starts_with($permission, 'admin.'),
-            ));
-        }
         $actionColumns = [
             'create' => ['label' => 'Buat'],
             'read' => ['label' => 'Lihat'],
@@ -86,8 +80,8 @@
         @if ($protected)
             <div class="sa-access-protected-notice" role="alert">
                 <strong>Role sistem dilindungi</strong>
-                <span>Nama role tidak dapat diubah atau dihapus. Hak akses mengikuti permission admin yang dipilih;
-                    akses baca dan ubah Role &amp; Permission wajib dipertahankan agar pengelolaan akses tidak terkunci.</span>
+                <span>Nama role tidak dapat diubah atau dihapus. Akses baca dan ubah Role &amp; Permission wajib dipertahankan
+                    agar pengelolaan akses tidak terkunci.</span>
             </div>
         @endif
 
