@@ -47,6 +47,15 @@ final readonly class RoleService
         $protected = $role !== null && $this->isSuperAdminRole($role);
         $permissionGroups = $this->permissionService->groupedPermissions();
 
+        $hasPending = collect($permissionGroups)
+            ->flatMap(static fn (array $group): array => $group['permissions'])
+            ->contains(static fn (array $permission): bool => ! $permission['exists']);
+
+        if ($hasPending) {
+            $this->permissionService->synchronizeDefinitions();
+            $permissionGroups = $this->permissionService->groupedPermissions();
+        }
+
         if ($protected) {
             $permissionGroups = array_filter(
                 $permissionGroups,

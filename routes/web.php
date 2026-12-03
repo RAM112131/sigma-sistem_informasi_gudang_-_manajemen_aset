@@ -16,7 +16,6 @@ use App\Http\Controllers\Store\PengeluaranStoreController;
 use App\Http\Controllers\Store\StokStoreController;
 use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityLogController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
-use App\Http\Controllers\SuperAdmin\PermissionController as SuperAdminPermissionController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\SystemRecoveryController as SuperAdminSystemRecoveryController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
@@ -97,16 +96,6 @@ Route::middleware('auth')->group(function () {
             Route::delete('/roles/{role}', [SuperAdminRoleController::class, 'destroy'])
                 ->middleware('permission:admin.roles.delete')
                 ->name('roles.destroy');
-
-            Route::get('/permissions', [SuperAdminPermissionController::class, 'index'])
-                ->middleware('permission:admin.permissions.read|admin.permissions.sync|admin.permissions.delete')
-                ->name('permissions.index');
-            Route::post('/permissions/sync', [SuperAdminPermissionController::class, 'synchronize'])
-                ->middleware('permission:admin.permissions.sync')
-                ->name('permissions.sync');
-            Route::delete('/permissions/{permission}', [SuperAdminPermissionController::class, 'destroy'])
-                ->middleware('permission:admin.permissions.delete')
-                ->name('permissions.destroy');
 
             Route::get('/activity-log', [SuperAdminActivityLogController::class, 'index'])
                 ->middleware('permission:admin.activity-log.read')

@@ -34,7 +34,8 @@ final class RestoreDatabaseRequest extends SuperAdminRequest
     public function attributes(): array
     {
         return [
-            'backup_file' => 'file backup',
+            ...parent::attributes(),
+            'backup_file' => 'file cadangan',
             'confirmation' => 'konfirmasi pemulihan',
         ];
     }
@@ -45,9 +46,10 @@ final class RestoreDatabaseRequest extends SuperAdminRequest
     public function messages(): array
     {
         return [
-            'backup_file.extensions' => 'Gunakan file backup PostgreSQL berekstensi .sql atau .dump.',
-            'backup_file.max' => 'Ukuran file backup melebihi batas konfigurasi server.',
-            'confirmation.in' => 'Ketik PULIHKAN DATABASE untuk mengonfirmasi tindakan ini.',
+            ...parent::messages(),
+            'backup_file.extensions' => 'Gunakan file cadangan database berekstensi .sql atau .dump.',
+            'backup_file.max' => 'Ukuran file cadangan melebihi batas yang diizinkan server.',
+            'confirmation.in' => 'Ketik PULIHKAN DATABASE dengan benar untuk mengonfirmasi tindakan ini.',
         ];
     }
 }

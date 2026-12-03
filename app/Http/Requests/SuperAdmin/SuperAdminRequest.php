@@ -29,4 +29,62 @@ abstract class SuperAdminRequest extends FormRequest
 
         return $permissions !== [] && $user->canAny($permissions);
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'name' => 'nama',
+            'username' => 'username',
+            'password' => 'kata sandi',
+            'password_confirmation' => 'konfirmasi kata sandi',
+            'is_aktif' => 'status akun',
+            'roles' => 'role',
+            'roles.*' => 'role',
+            'description' => 'keterangan',
+            'permissions' => 'izin akses',
+            'permissions.*' => 'izin akses',
+            'search' => 'kata kunci pencarian',
+            'role' => 'role',
+            'status' => 'status',
+            'per_page' => 'jumlah data per halaman',
+            'date_from' => 'tanggal mulai',
+            'date_to' => 'tanggal akhir',
+            'action' => 'jenis aktivitas',
+            'q' => 'kata kunci pencarian',
+            'backup_file' => 'file cadangan',
+            'confirmation' => 'teks konfirmasi',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'required' => 'Kolom :attribute wajib diisi.',
+            'string' => 'Kolom :attribute harus berupa teks.',
+            'integer' => 'Kolom :attribute harus berupa angka.',
+            'boolean' => 'Pilihan :attribute tidak valid.',
+            'array' => 'Format :attribute tidak valid.',
+            'file' => ':attribute harus berupa file yang valid.',
+            'min.string' => ':attribute minimal harus :min karakter.',
+            'min.array' => 'Pilih minimal :min :attribute.',
+            'max.string' => ':attribute maksimal :max karakter.',
+            'max.file' => 'Ukuran :attribute melebihi batas maksimal yang diizinkan.',
+            'alpha_dash' => ':attribute hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
+            'unique' => ':attribute sudah digunakan oleh data lain. Silakan gunakan yang berbeda.',
+            'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+            'distinct' => 'Terdapat pilihan :attribute yang ganda.',
+            'exists' => ':attribute yang dipilih tidak ditemukan.',
+            'in' => 'Pilihan :attribute tidak valid.',
+            'date_format' => 'Format :attribute harus berupa tanggal yang valid (YYYY-MM-DD).',
+            'password.letters' => 'Kata sandi harus mengandung minimal satu huruf.',
+            'password.numbers' => 'Kata sandi harus mengandung minimal satu angka.',
+            'password.min' => 'Kata sandi minimal harus :min karakter.',
+        ];
+    }
 }

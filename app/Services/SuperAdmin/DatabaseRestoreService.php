@@ -96,7 +96,7 @@ final readonly class DatabaseRestoreService
             ]);
 
             throw ValidationException::withMessages([
-                'backup_file' => 'Tool PostgreSQL tidak tersedia. Pastikan pg_restore dan psql terpasang serta dapat dijalankan oleh server.',
+                'backup_file' => 'Tool pemulihan database tidak tersedia di server. Hubungi administrator server.',
             ]);
         }
 
@@ -111,7 +111,7 @@ final readonly class DatabaseRestoreService
             ]);
 
             throw ValidationException::withMessages([
-                'backup_file' => 'Pemulihan database gagal. Data mungkin tidak berubah karena proses berjalan dalam satu transaksi; periksa log aplikasi.',
+                'backup_file' => 'Pemulihan database gagal. Data tidak diubah; periksa kembali file cadangan atau hubungi administrator server.',
             ]);
         }
 
@@ -193,7 +193,7 @@ final readonly class DatabaseRestoreService
         if ($isPooled) {
             if (! config('database.connections.pgsql_direct.configured', false)) {
                 throw ValidationException::withMessages([
-                    'backup_file' => 'Restore membutuhkan koneksi PostgreSQL langsung; konfigurasi DB_DIRECT_HOST terlebih dahulu.',
+                    'backup_file' => 'Server belum memiliki koneksi langsung ke database untuk proses pemulihan. Hubungi administrator server.',
                 ]);
             }
 
@@ -236,7 +236,7 @@ final readonly class DatabaseRestoreService
         }
 
         throw ValidationException::withMessages([
-            'backup_file' => 'File .dump harus berupa arsip custom PostgreSQL yang dibuat oleh pg_dump.',
+            'backup_file' => 'File .dump tidak valid. Pastikan file berasal dari cadangan database resmi.',
         ]);
     }
 
@@ -299,7 +299,7 @@ final readonly class DatabaseRestoreService
             || ! $containsDropStatement
             || $insideCopy) {
             throw ValidationException::withMessages([
-                'backup_file' => 'File .sql harus merupakan dump pg_dump untuk database PostgreSQL yang dibuat dengan opsi --clean.',
+                'backup_file' => 'File .sql tidak valid atau tidak berasal dari cadangan database yang lengkap.',
             ]);
         }
     }

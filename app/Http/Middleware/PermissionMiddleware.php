@@ -32,6 +32,10 @@ final class PermissionMiddleware
                     ->route($fallbackRoute)
                     ->with('error', 'Anda tidak memiliki akses ke halaman tersebut. Dialihkan ke menu yang tersedia.');
             }
+
+            if ($fallbackRoute === null && ! $request->routeIs('pending-access')) {
+                return redirect()->route('pending-access');
+            }
         }
 
         abort(403);

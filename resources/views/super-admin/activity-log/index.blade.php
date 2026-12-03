@@ -10,6 +10,10 @@
         </div>
     </header>
 
+    @if ($errors->any())
+        <div class="alert-toast alert-toast-danger" role="alert">{{ $errors->first() }}</div>
+    @endif
+
     <div class="sa-vector-search" x-data="superAdminSearch" data-search-endpoint="{{ route('admin.activity-log.search') }}"
         @click.outside="open = false" @keydown.escape="open = false">
         <form class="toolbar" method="GET" action="{{ route('admin.activity-log.index') }}" x-ref="form">

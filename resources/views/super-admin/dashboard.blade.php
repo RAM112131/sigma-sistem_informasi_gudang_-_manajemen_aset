@@ -189,7 +189,7 @@
             </header>
 
             <div class="sa-action-grid">
-                @foreach ([['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Katalog Permission', 'Periksa dan sinkronkan permission sistem.', 'admin.permissions.index', 'catalog', 'admin.permissions.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
+                @foreach ([['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
                     @can($permission)
                         <a class="sa-action-card" href="{{ route($route) }}">
                             <span class="sa-action-icon" aria-hidden="true">

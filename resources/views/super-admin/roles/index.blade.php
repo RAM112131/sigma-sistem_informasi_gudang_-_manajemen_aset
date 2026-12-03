@@ -20,6 +20,10 @@
             @endcan
         </header>
 
+        @error('role')
+            <div class="alert-toast alert-toast-danger" role="alert">{{ $message }}</div>
+        @enderror
+
         <section class="sa-access-panel" aria-labelledby="sa-roles-title">
             <header class="sa-access-panel-heading">
                 <div>
