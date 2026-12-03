@@ -9,6 +9,8 @@ $isVercel = filter_var(env('VERCEL', false), FILTER_VALIDATE_BOOLEAN);
 // keep server-side prepared statements between transactions. Emulating them
 // keeps PDO compatible with the pooler without changing application code.
 $isPooled = filter_var(env('DB_POOLED', (string) env('DB_PORT') === '6543'), FILTER_VALIDATE_BOOLEAN);
+$directHost = env('DB_DIRECT_HOST');
+$hasDirectEndpoint = is_string($directHost) && trim($directHost) !== '';
 $emulatePrepares = env('DB_EMULATE_PREPARES');
 $emulatePrepares = $emulatePrepares === null
     ? $isPooled
@@ -110,7 +112,15 @@ return [
 
         'pgsql' => [
             'driver' => 'pgsql',
-            'pooled' => $isPooled,
+            'pooled' => $isPooled && $hasDirectEndpoint,
+            'direct' => $hasDirectEndpoint ? [
+                'host' => $directHost,
+                'port' => env('DB_DIRECT_PORT', env('DB_PORT', '5432')),
+                'database' => env('DB_DIRECT_DATABASE', env('DB_DATABASE', 'laravel')),
+                'username' => env('DB_DIRECT_USERNAME', env('DB_USERNAME', 'root')),
+                'password' => env('DB_DIRECT_PASSWORD', env('DB_PASSWORD', '')),
+                'sslmode' => env('DB_DIRECT_SSLMODE', env('DB_SSLMODE', 'prefer')),
+            ] : null,
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
@@ -131,7 +141,7 @@ return [
         // run through a transaction-mode pooler.
         'pgsql_direct' => [
             'driver' => 'pgsql',
-            'configured' => env('DB_DIRECT_HOST') !== null && env('DB_DIRECT_HOST') !== '',
+            'configured' => $hasDirectEndpoint,
             'pooled' => false,
             'host' => env('DB_DIRECT_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('DB_DIRECT_PORT', env('DB_PORT', '5432')),
