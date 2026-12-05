@@ -22,7 +22,10 @@ final class DivisiPemintaController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $area = $this->divisiPemintaService->create($request->validated('nama'));
+        $area = $this->divisiPemintaService->create(
+            $request->validated('nama'),
+            $request->validated('unit_bisnis_id') !== null ? (int) $request->validated('unit_bisnis_id') : null,
+        );
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',
@@ -37,7 +40,11 @@ final class DivisiPemintaController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $area = $this->divisiPemintaService->update($area, $request->validated('nama'));
+        $area = $this->divisiPemintaService->update(
+            $area,
+            $request->validated('nama'),
+            $request->validated('unit_bisnis_id') !== null ? (int) $request->validated('unit_bisnis_id') : null,
+        );
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',

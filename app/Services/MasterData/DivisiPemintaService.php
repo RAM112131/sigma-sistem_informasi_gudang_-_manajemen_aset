@@ -6,6 +6,7 @@ namespace App\Services\MasterData;
 
 use App\Models\DivisiPeminta;
 use App\Models\PengeluaranUnit;
+use App\Models\UnitBisnis;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\JoinClause;
@@ -80,12 +81,13 @@ final class DivisiPemintaService
             'areaMonthLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
             'areaPeriods' => $areaPeriods,
             'selectedAreaPeriod' => $selectedPeriod,
+            'unitBisnisList' => UnitBisnis::query()->aktif()->orderBy('nama')->get(['id', 'nama']),
         ];
     }
 
-    public function create(string $name): DivisiPeminta
+    public function create(string $name, ?int $unitBisnisId = null): DivisiPeminta
     {
-        return DB::transaction(function () use ($name): DivisiPeminta {
+        return DB::transaction(function () use ($name, $unitBisnisId): DivisiPeminta {
             $normalizedName = mb_strtolower(trim($name));
             $existingArea = DivisiPeminta::query()
                 ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedName])
@@ -99,6 +101,7 @@ final class DivisiPemintaService
             }
 
             $area = DivisiPeminta::query()->create([
+                'unit_bisnis_id' => $unitBisnisId,
                 'nama' => trim($name),
                 'is_aktif' => true,
             ]);
@@ -109,9 +112,9 @@ final class DivisiPemintaService
         }, attempts: 3);
     }
 
-    public function update(DivisiPeminta $area, string $name): DivisiPeminta
+    public function update(DivisiPeminta $area, string $name, ?int $unitBisnisId = null): DivisiPeminta
     {
-        return DB::transaction(function () use ($area, $name): DivisiPeminta {
+        return DB::transaction(function () use ($area, $name, $unitBisnisId): DivisiPeminta {
             $normalizedName = mb_strtolower(trim($name));
             $duplicate = DivisiPeminta::query()
                 ->where('id', '!=', $area->getKey())
@@ -125,7 +128,10 @@ final class DivisiPemintaService
                 ]);
             }
 
-            $area->update(['nama' => trim($name)]);
+            $area->update([
+                'unit_bisnis_id' => $unitBisnisId,
+                'nama' => trim($name),
+            ]);
             $this->linkLegacyTransactions($area);
 
             return $area->fresh();
@@ -176,6 +182,7 @@ final class DivisiPemintaService
         string $search,
     ): LengthAwarePaginator {
         return DB::table('divisi_pemintas as area')
+            ->leftJoin('unit_bisnis as ub', 'ub.id', '=', 'area.unit_bisnis_id')
             ->leftJoin('pengeluaran_units as issue', function (JoinClause $join) use ($monthStart, $monthEnd): void {
                 $join->whereBetween('issue.tanggal', [$monthStart, $monthEnd])
                     ->where(function (JoinClause $join): void {
@@ -187,6 +194,8 @@ final class DivisiPemintaService
             ->when($search !== '', fn ($query) => $query->where('area.nama', 'LIKE', "%{$search}%"))
             ->select([
                 'area.id',
+                'area.unit_bisnis_id',
+                'ub.nama as unit_bisnis_nama',
                 'area.nama',
                 'area.kode',
                 'area.penanggung_jawab',
@@ -196,6 +205,8 @@ final class DivisiPemintaService
             ->selectRaw('COALESCE(SUM(detail.subtotal_nilai), 0) AS expenditure_total')
             ->groupBy([
                 'area.id',
+                'area.unit_bisnis_id',
+                'ub.nama',
                 'area.nama',
                 'area.kode',
                 'area.penanggung_jawab',

@@ -7,6 +7,7 @@ use App\Http\Controllers\MasterData\DivisiPemintaController;
 use App\Http\Controllers\MasterData\KategoriController;
 use App\Http\Controllers\MasterData\MasterBarangController;
 use App\Http\Controllers\MasterData\SatuanController;
+use App\Http\Controllers\MasterData\SupplierController;
 use App\Http\Controllers\Portal\WelcomeController;
 use App\Http\Controllers\Store\DashboardStoreController;
 use App\Http\Controllers\Store\LaporanExportController;
@@ -415,7 +416,7 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/barang', [MasterBarangController::class, 'index'])
-            ->middleware('permission:barang.read|barang.create|barang.update|barang.delete|barang.import|kategori.read|kategori.create|kategori.update|kategori.delete|satuan.read|satuan.create|satuan.update|satuan.delete|area.read|area.create|area.update|area.delete')
+            ->middleware('permission:barang.read|barang.create|barang.update|barang.delete|barang.import|kategori.read|kategori.create|kategori.update|kategori.delete|satuan.read|satuan.create|satuan.update|satuan.delete|area.read|area.create|area.update|area.delete|supplier.read|supplier.create|supplier.update|supplier.delete')
             ->name('barang.index');
         Route::post('/barang', [MasterBarangController::class, 'store'])
             ->middleware('permission:barang.create')
@@ -468,6 +469,19 @@ Route::middleware('auth')->group(function () {
         Route::patch('/area/{area}/toggle', [DivisiPemintaController::class, 'toggle'])
             ->middleware('permission:area.update')
             ->name('area.toggle');
+
+        Route::post('/supplier', [SupplierController::class, 'store'])
+            ->middleware('permission:supplier.create')
+            ->name('supplier.store');
+        Route::put('/supplier/{supplier}', [SupplierController::class, 'update'])
+            ->middleware('permission:supplier.update')
+            ->name('supplier.update');
+        Route::patch('/supplier/{supplier}/toggle', [SupplierController::class, 'toggle'])
+            ->middleware('permission:supplier.update')
+            ->name('supplier.toggle');
+        Route::delete('/supplier/{supplier}', [SupplierController::class, 'destroy'])
+            ->middleware('permission:supplier.delete')
+            ->name('supplier.destroy');
         Route::delete('/area/{area}', [DivisiPemintaController::class, 'destroy'])
             ->middleware('permission:area.delete')
             ->name('area.destroy');

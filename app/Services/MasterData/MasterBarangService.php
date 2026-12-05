@@ -27,6 +27,7 @@ final class MasterBarangService
         private readonly SatuanService $satuanService,
         private readonly DivisiPemintaService $divisiPemintaService,
         private readonly ?MasterBarangImportService $masterBarangImportService = null,
+        private readonly ?SupplierService $supplierService = null,
     ) {}
 
     /**
@@ -47,9 +48,14 @@ final class MasterBarangService
             || PermissionAccess::allows($user, ['satuan.read', 'satuan.create', 'satuan.update', 'satuan.delete']);
         $userCanArea = ! $user
             || PermissionAccess::allows($user, ['area.read', 'area.create', 'area.update', 'area.delete']);
+        $userCanSupplier = ! $user
+            || PermissionAccess::allows($user, ['supplier.read', 'supplier.create', 'supplier.update', 'supplier.delete']);
         $canCreateArea = $user !== null && PermissionAccess::allows($user, 'area.create');
         $canUpdateArea = $user !== null && PermissionAccess::allows($user, 'area.update');
         $canDeleteArea = $user !== null && PermissionAccess::allows($user, 'area.delete');
+        $canCreateSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.create');
+        $canUpdateSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.update');
+        $canDeleteSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.delete');
 
         $activeTab = $filters['tab'] ?? null;
         if ($activeTab === 'barang' && ! $userCanBarang) {
@@ -59,6 +65,8 @@ final class MasterBarangService
         } elseif ($activeTab === 'satuan' && ! $userCanSatuan) {
             $activeTab = null;
         } elseif ($activeTab === 'area' && ! $userCanArea) {
+            $activeTab = null;
+        } elseif ($activeTab === 'supplier' && ! $userCanSupplier) {
             $activeTab = null;
         }
 
@@ -71,6 +79,8 @@ final class MasterBarangService
                 $activeTab = 'satuan';
             } elseif ($userCanArea) {
                 $activeTab = 'area';
+            } elseif ($userCanSupplier) {
+                $activeTab = 'supplier';
             } else {
                 $activeTab = 'barang';
             }
@@ -139,6 +149,13 @@ final class MasterBarangService
                 trim($filters['search'] ?? ''),
                 $filters['area_periode'] ?? null,
             ),
+            'supplier' => [
+                'suppliers' => ($this->supplierService ?? new SupplierService)->getListingData(
+                    search: trim($filters['search'] ?? ''),
+                    status: $filters['status'] ?? null,
+                    perPage: 20,
+                ),
+            ],
         };
 
         return [
@@ -153,9 +170,13 @@ final class MasterBarangService
             'canViewKategori' => $userCanKategori,
             'canViewSatuan' => $userCanSatuan,
             'canViewArea' => $userCanArea,
+            'canViewSupplier' => $userCanSupplier,
             'canCreateArea' => $canCreateArea,
             'canUpdateArea' => $canUpdateArea,
             'canDeleteArea' => $canDeleteArea,
+            'canCreateSupplier' => $canCreateSupplier,
+            'canUpdateSupplier' => $canUpdateSupplier,
+            'canDeleteSupplier' => $canDeleteSupplier,
             'categorySuggestions' => $categorySuggestions,
             'unitSuggestions' => $unitSuggestions,
             'unitAliases' => SatuanService::aliases(),

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class UnitBisnis extends Model
@@ -41,6 +42,21 @@ class UnitBisnis extends Model
     {
         return $this->belongsToMany(User::class, 'user_unit_bisnis')
             ->withTimestamps();
+    }
+
+    public function divisiPemintas(): HasMany
+    {
+        return $this->hasMany(DivisiPeminta::class, 'unit_bisnis_id');
+    }
+
+    public function lokasiPenyimpanan(): HasMany
+    {
+        return $this->hasMany(LokasiPenyimpanan::class, 'unit_bisnis_id');
+    }
+
+    public function barangUnitBisnis(): HasMany
+    {
+        return $this->hasMany(BarangUnitBisnis::class, 'unit_bisnis_id');
     }
 
     public function scopeAktif(Builder $query): Builder

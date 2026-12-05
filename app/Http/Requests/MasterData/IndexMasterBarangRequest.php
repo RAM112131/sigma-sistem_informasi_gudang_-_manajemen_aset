@@ -29,6 +29,10 @@ final class IndexMasterBarangRequest extends FormRequest
             'area.create',
             'area.update',
             'area.delete',
+            'supplier.read',
+            'supplier.create',
+            'supplier.update',
+            'supplier.delete',
         ]);
     }
 
@@ -47,7 +51,7 @@ final class IndexMasterBarangRequest extends FormRequest
             'area_periode' => ['nullable', 'date_format:Y-m'],
             'kategori_drawer' => ['nullable', 'integer', 'exists:kategori_barangs,id'],
             'drawer_search' => ['nullable', 'string', 'max:255'],
-            'tab' => ['nullable', 'in:barang,kategori,satuan,area'],
+            'tab' => ['nullable', 'in:barang,kategori,satuan,area,supplier'],
             'barang_view' => ['nullable', 'in:catalog,add,import'],
         ];
     }

@@ -25,6 +25,7 @@
                     <thead>
                         <tr>
                             <th>Area / user</th>
+                            <th>Unit Bisnis</th>
                             <th>Permintaan {{ $areaMonthLabel }}</th>
                             <th>Pengeluaran</th>
                             @if ($canUpdateArea || $canDeleteArea)
@@ -41,6 +42,7 @@
                                         <span class="area-master-inactive">Nonaktif</span>
                                     @endunless
                                 </td>
+                                <td>{{ $area->unit_bisnis_nama ?? 'Semua Unit / Global' }}</td>
                                 <td>{{ number_format((int) $area->request_count) }}</td>
                                 <td>Rp {{ number_format((float) $area->expenditure_total, 0, ',', '.') }}</td>
                                 @if ($canUpdateArea || $canDeleteArea)
@@ -99,6 +101,16 @@
                                                             class="form-control" value="{{ $area->nama }}"
                                                             maxlength="255" required>
                                                     </div>
+                                                    <div class="form-group">
+                                                        <label for="edit-area-unit-{{ $area->id }}"
+                                                            class="form-label">Unit Bisnis</label>
+                                                        <select id="edit-area-unit-{{ $area->id }}" name="unit_bisnis_id" class="form-control">
+                                                            <option value="">Semua Unit / Global</option>
+                                                            @foreach ($unitBisnisList as $ub)
+                                                                <option value="{{ $ub->id }}" @selected((int) $area->unit_bisnis_id === (int) $ub->id)>{{ $ub->nama }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
                                                 </div>
                                                 <footer class="modal-footer">
                                                     <button type="button" class="btn btn-outline"
@@ -113,7 +125,7 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 4 : 3 }}" class="area-master-empty">
+                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 5 : 4 }}" class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian.
                                     @else
@@ -194,6 +206,15 @@
                         @error('nama')
                             <span class="form-error" role="alert">{{ $message }}</span>
                         @enderror
+                    </div>
+                    <div class="form-group">
+                        <label for="new-area-unit" class="form-label">Unit Bisnis</label>
+                        <select id="new-area-unit" name="unit_bisnis_id" class="form-control">
+                            <option value="">Semua Unit / Global</option>
+                            @foreach ($unitBisnisList as $ub)
+                                <option value="{{ $ub->id }}" @selected((int) old('unit_bisnis_id') === (int) $ub->id)>{{ $ub->nama }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <button type="submit" class="btn btn-primary">Simpan</button>
                 </form>
