@@ -29,15 +29,26 @@ final class StoreMasterBarangRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kode' => ['required', 'string', 'max:50', 'unique:master_barangs,kode'],
+            'kode' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('master_barangs', 'kode')->whereNull('deleted_at'),
+            ],
             'nama' => ['required', 'string', 'max:255'],
             'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id')->where('is_aktif', true)],
             'satuan_id' => ['required', Rule::exists('satuans', 'id')->where('is_aktif', true)],
-            'harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'deskripsi' => ['nullable', 'string'],
-            'foto_barang' => ['nullable', 'image', 'max:5120'],
             'unit_bisnis_ids' => ['nullable', 'array'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'kode.unique' => 'Kode barang sudah digunakan. Gunakan kode barang yang berbeda.',
         ];
     }
 
@@ -51,7 +62,7 @@ final class StoreMasterBarangRequest extends FormRequest
                 }
 
                 $normalizedName = mb_strtolower(trim((string) $this->input('nama')));
-                $sameNameExists = MasterBarang::withTrashed()
+                $sameNameExists = MasterBarang::query()
                     ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedName])
                     ->exists();
 

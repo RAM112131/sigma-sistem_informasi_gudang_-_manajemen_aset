@@ -96,10 +96,7 @@ final class MasterBarangController extends Controller
 
     public function store(StoreMasterBarangRequest $request): RedirectResponse
     {
-        $masterBarang = $this->masterBarangService->create(
-            $request->validated(),
-            $request->file('foto_barang'),
-        );
+        $masterBarang = $this->masterBarangService->create($request->validated());
         $redirect = $request->boolean('return_to_add')
             ? route('master.barang.index', ['tab' => 'barang', 'barang_view' => 'add'])
             : route('master.barang.index');

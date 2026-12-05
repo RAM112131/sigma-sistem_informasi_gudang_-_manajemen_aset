@@ -264,15 +264,6 @@
                                                                         </select>
                                                                     </div>
                                                                     <div class="form-group">
-                                                                        <label for="edit-harga-{{ $masterBarang->id }}"
-                                                                            class="form-label">Harga Satuan</label>
-                                                                        <input id="edit-harga-{{ $masterBarang->id }}"
-                                                                            type="number" name="harga_satuan"
-                                                                            class="form-control" min="0"
-                                                                            step="0.01" inputmode="decimal"
-                                                                            value="{{ $isEditFormError ? old('harga_satuan', $masterBarang->harga_satuan) : $masterBarang->harga_satuan }}">
-                                                                    </div>
-                                                                    <div class="form-group">
                                                                         <label for="edit-status-{{ $masterBarang->id }}"
                                                                             class="form-label">Status</label>
                                                                         <select id="edit-status-{{ $masterBarang->id }}"
@@ -403,7 +394,7 @@
                             <button type="button" class="modal-close" aria-label="Tutup dialog tambah barang"
                                 @click="modal = null">&times;</button>
                         </header>
-                        <form action="{{ route('master.barang.store') }}" method="POST" enctype="multipart/form-data">
+                        <form action="{{ route('master.barang.store') }}" method="POST">
                             @csrf
                             <input type="hidden" name="_modal" value="create">
                             @if ($activeBarangView === 'add')
@@ -417,6 +408,11 @@
                                         <input id="new-kode" name="kode" class="form-control"
                                             value="{{ $errors->any() && old('_modal') === 'create' ? old('kode') : '' }}"
                                             maxlength="50" required>
+                                        @if ($errors->any() && old('_modal') === 'create')
+                                            @error('kode')
+                                                <span class="form-error" role="alert">{{ $message }}</span>
+                                            @enderror
+                                        @endif
                                     </div>
                                     <div class="form-group">
                                         <label for="new-nama" class="form-label">Nama Barang <span
@@ -424,6 +420,11 @@
                                         <input id="new-nama" name="nama" class="form-control"
                                             value="{{ $errors->any() && old('_modal') === 'create' ? old('nama') : '' }}"
                                             maxlength="255" required>
+                                        @if ($errors->any() && old('_modal') === 'create')
+                                            @error('nama')
+                                                <span class="form-error" role="alert">{{ $message }}</span>
+                                            @enderror
+                                        @endif
                                     </div>
                                     <div class="form-group">
                                         <label for="new-kategori" class="form-label">Kategori <span
@@ -446,17 +447,6 @@
                                                     {{ $satuan->nama }} ({{ $satuan->kode }})</option>
                                             @endforeach
                                         </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="new-harga" class="form-label">Harga Satuan</label>
-                                        <input id="new-harga" type="number" name="harga_satuan" class="form-control"
-                                            min="0" step="0.01" inputmode="decimal"
-                                            value="{{ $errors->any() && old('_modal') === 'create' ? old('harga_satuan', 0) : 0 }}">
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="new-foto" class="form-label">Foto Barang</label>
-                                        <input id="new-foto" type="file" name="foto_barang" class="form-control"
-                                            accept="image/*">
                                     </div>
                                     <div class="form-group form-group-full">
                                         <label for="new-deskripsi" class="form-label">Deskripsi</label>

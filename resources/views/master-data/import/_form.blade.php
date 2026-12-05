@@ -3,7 +3,6 @@
 @endpush
 
 <div class="mbi-page" id="master-barang-import" data-import-mode="input" data-user-id="{{ auth()->id() }}"
-    data-fixed-warehouse-ids='@json($fixedWarehouseIds ?? [])' data-fixed-warehouse-names='@json($fixedWarehouseNames ?? [])'
     data-parse-url="{{ route('master.barang.import.excel') }}"
     data-analyze-url="{{ route('master.barang.import.analyze') }}"
     data-confirm-url="{{ route('master.barang.import.confirm') }}"

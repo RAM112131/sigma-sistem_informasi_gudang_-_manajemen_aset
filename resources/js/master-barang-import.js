@@ -160,7 +160,7 @@ function formatCount(value, label = 'Jumlah data') {
   return count.toLocaleString('id-ID');
 }
 
-async function requestJson(url, rows, warehouseIds, signal) {
+async function requestJson(url, rows, signal) {
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -168,7 +168,7 @@ async function requestJson(url, rows, warehouseIds, signal) {
       'Accept': 'application/json',
       'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
     },
-    body: JSON.stringify({ warehouse_ids: warehouseIds, rows }),
+    body: JSON.stringify({ rows }),
     signal,
   });
   let payload = {};
@@ -471,23 +471,6 @@ function createGrid(root) {
   return { clearPasteHistory };
 }
 
-function selectedWarehouses(root) {
-  const options = [...root.querySelectorAll('[data-warehouse-option]')];
-
-  if (options.length > 0) {
-    const selected = options.filter(option => option.checked);
-    return {
-      ids: selected.map(option => Number(option.value)),
-      names: selected.map(option => option.dataset.warehouseName),
-    };
-  }
-
-  return {
-    ids: JSON.parse(root.dataset.fixedWarehouseIds || '[]').map(Number),
-    names: JSON.parse(root.dataset.fixedWarehouseNames || '[]'),
-  };
-}
-
 function createRunToken() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -511,14 +494,12 @@ function createRunToken() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-function createAnalysisRun(root, total, destinations, source = 'grid') {
+function createAnalysisRun(root, total, source = 'grid') {
   const token = createRunToken();
   return {
     token,
     source,
     userId: Number(root.dataset.userId),
-    warehouseIds: destinations.ids,
-    warehouseNames: destinations.names,
     total,
     createdAt: Date.now(),
     summary: {},
@@ -546,7 +527,7 @@ async function analyzeBatch(root, database, run, batch, seenCodes, totals, proce
     ? `baris ${firstLine}`
     : `baris ${firstLine} sampai ${lastLine}`;
   onStage(`mengirim pemeriksaan ${lineRange} ke server`);
-  const response = await requestJson(root.dataset.analyzeUrl, batch, run.warehouseIds, signal);
+  const response = await requestJson(root.dataset.analyzeUrl, batch, signal);
   if (!Array.isArray(response.rows) || response.rows.length !== batch.length) {
     throw new Error(`Hasil pemeriksaan ${lineRange} dari server tidak lengkap.`);
   }
@@ -580,12 +561,7 @@ async function finalizeAnalysis(database, run, totals) {
 }
 
 async function analyzeRows(root, database, sourceRows, source = 'grid', signal) {
-  const destinations = selectedWarehouses(root);
-  if (destinations.ids.length === 0) {
-    throw new Error('Pilih setidaknya satu gudang tujuan sebelum meninjau data.');
-  }
-
-  const run = createAnalysisRun(root, sourceRows.length, destinations, source);
+  const run = createAnalysisRun(root, sourceRows.length, source);
   await saveRun(database, run);
   const seenCodes = new Map();
   const totals = createAnalysisTotals(sourceRows.length);
@@ -611,12 +587,7 @@ async function analyzeExcelStream(root, database, response, onStage) {
     throw new Error('File Excel tidak menghasilkan data barang yang dapat ditinjau.');
   }
 
-  const destinations = selectedWarehouses(root);
-  if (destinations.ids.length === 0) {
-    throw new Error('Pilih setidaknya satu gudang tujuan sebelum meninjau data.');
-  }
-
-  const run = createAnalysisRun(root, total, destinations, 'excel');
+  const run = createAnalysisRun(root, total, 'excel');
   onStage('menyiapkan tinjauan sementara di browser');
   await saveRun(database, run);
   const reader = response.body.getReader();
@@ -896,26 +867,15 @@ function initializeInput(root) {
     clearRun();
 
     const button = event.currentTarget;
-    const warehouseOptions = [...root.querySelectorAll('[data-warehouse-option]')];
-    const previousDisabledStates = warehouseOptions.map(option => option.disabled);
-    warehouseOptions.forEach(option => {
-      option.disabled = true;
-    });
     button.disabled = true;
     clearMessage(root);
     setBusy(root, '[data-busy]', true, 'Membaca sheet Master Barang…');
     let stage = 'menyiapkan penyimpanan sementara di browser';
 
     try {
-      const destinations = selectedWarehouses(root);
-      if (destinations.ids.length === 0) {
-        throw new Error('Pilih setidaknya satu gudang tujuan sebelum memeriksa file.');
-      }
-
       const database = await openDatabase();
       const form = new FormData();
       form.append('file', file);
-      destinations.ids.forEach(id => form.append('warehouse_ids[]', String(id)));
       stage = 'mengunggah dan membaca file Excel di server';
       const response = await fetch(root.dataset.parseUrl, {
         method: 'POST',
@@ -954,9 +914,6 @@ function initializeInput(root) {
       setBusy(root, '[data-busy]', false);
     } finally {
       button.disabled = false;
-      warehouseOptions.forEach((option, index) => {
-        option.disabled = previousDisabledStates[index];
-      });
     }
   });
 
@@ -976,8 +933,7 @@ function initializeInput(root) {
       );
       return;
     }
-    const destinations = (activeRun.warehouseNames ?? []).join(', ');
-    if (!window.confirm(`Semua ${formatCount(validRows, 'Jumlah baris')} baris sudah lolos pemeriksaan. Simpan semuanya ke ${destinations || 'gudang tujuan'}?`)) {
+    if (!window.confirm(`Semua ${formatCount(validRows, 'Jumlah baris')} baris sudah lolos pemeriksaan. Simpan semuanya ke Master Barang?`)) {
       return;
     }
 
@@ -1015,7 +971,7 @@ function initializeInput(root) {
       }
 
       root.querySelector('[data-confirm-label]').textContent = 'Memeriksa ulang dan menyimpan semua data dalam satu transaksi…';
-      const response = await requestJson(root.dataset.confirmUrl, allRows, activeRun.warehouseIds);
+      const response = await requestJson(root.dataset.confirmUrl, allRows);
       if (
         !Array.isArray(response.rows)
         || response.rows.length !== allRows.length
