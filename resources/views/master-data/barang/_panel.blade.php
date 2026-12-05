@@ -274,11 +274,7 @@
                                                                                 @selected((string) ($isEditFormError ? old('is_aktif', (int) $masterBarang->is_aktif) : (int) $masterBarang->is_aktif) === '0')>Nonaktif</option>
                                                                         </select>
                                                                     </div>
-                                                                    <div class="form-group form-group-full">
-                                                                        <label for="edit-deskripsi-{{ $masterBarang->id }}"
-                                                                            class="form-label">Deskripsi</label>
-                                                                        <textarea id="edit-deskripsi-{{ $masterBarang->id }}" name="deskripsi" class="form-control" rows="3">{{ $isEditFormError ? old('deskripsi', $masterBarang->deskripsi) : $masterBarang->deskripsi }}</textarea>
-                                                                    </div>
+                                                                    
                                                                     <div class="form-group form-group-full">
                                                                         <span class="form-label">Lingkup / Akses Unit Bisnis</span>
                                                                         @php
@@ -296,7 +292,11 @@
                                                                             @endforeach
                                                                         </div>
                                                                     </div>
-
+                                                                    <div class="form-group form-group-full">
+                                                                        <label for="edit-deskripsi-{{ $masterBarang->id }}"
+                                                                            class="form-label">Deskripsi</label>
+                                                                        <textarea id="edit-deskripsi-{{ $masterBarang->id }}" name="deskripsi" class="form-control" rows="3">{{ $isEditFormError ? old('deskripsi', $masterBarang->deskripsi) : $masterBarang->deskripsi }}</textarea>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </form>
@@ -448,10 +448,7 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="form-group form-group-full">
-                                        <label for="new-deskripsi" class="form-label">Deskripsi</label>
-                                        <textarea id="new-deskripsi" name="deskripsi" class="form-control" rows="3">{{ $errors->any() && old('_modal') === 'create' ? old('deskripsi') : '' }}</textarea>
-                                    </div>
+                                    
                                     <div class="form-group form-group-full">
                                         <span class="form-label">Lingkup / Akses Unit Bisnis</span>
                                         @php
@@ -468,6 +465,10 @@
                                                 </label>
                                             @endforeach
                                         </div>
+                                    </div>
+                                    <div class="form-group form-group-full">
+                                        <label for="new-deskripsi" class="form-label">Deskripsi</label>
+                                        <textarea id="new-deskripsi" name="deskripsi" class="form-control" rows="3">{{ $errors->any() && old('_modal') === 'create' ? old('deskripsi') : '' }}</textarea>
                                     </div>
                                 </div>
                             </div>
