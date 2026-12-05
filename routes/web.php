@@ -67,6 +67,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/unit-bisnis', [SuperAdminUnitBisnisController::class, 'store'])
                 ->middleware('permission:admin.unit-bisnis.create')
                 ->name('unit-bisnis.store');
+            Route::get('/unit-bisnis/search', [SuperAdminUnitBisnisController::class, 'search'])
+                ->middleware('permission:admin.unit-bisnis.read')
+                ->name('unit-bisnis.search');
             Route::get('/unit-bisnis/{unitBisnis}/edit', [SuperAdminUnitBisnisController::class, 'edit'])
                 ->middleware('permission:admin.unit-bisnis.update')
                 ->name('unit-bisnis.edit');

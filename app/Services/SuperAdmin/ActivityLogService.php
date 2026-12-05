@@ -6,7 +6,7 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 
 final readonly class ActivityLogService
 {
-    public function __construct(private SemanticVectorSearch $semanticSearch) {}
+    public function __construct(private SemanticSearchService $semanticSearch) {}
 
     /**
      * @param  array<string, mixed>  $before

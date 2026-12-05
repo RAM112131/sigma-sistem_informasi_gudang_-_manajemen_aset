@@ -197,6 +197,5 @@
 
     @push('styles')
         @vite('resources/css/pages/super-admin/users/index.css')
-        @vite('resources/css/pages/super-admin/search.css')
     @endpush
 @endsection

@@ -11,7 +11,7 @@ use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\StokAwal;
 use App\Services\MasterData\MasterBarangService;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -27,7 +27,7 @@ final readonly class StockImportService
 {
     public function __construct(
         private MasterBarangService $masterBarangService,
-        private ?SemanticVectorSearch $semanticSearch = null,
+        private ?SemanticSearchService $semanticSearch = null,
     ) {}
 
     /**
@@ -122,7 +122,7 @@ final readonly class StockImportService
             return [];
         }
 
-        $semanticSearch = $this->semanticSearch ?? app(SemanticVectorSearch::class);
+        $semanticSearch = $this->semanticSearch ?? app(SemanticSearchService::class);
         $fetchLimit = max($limit, 8);
 
         $barangQuery = Barang::query()

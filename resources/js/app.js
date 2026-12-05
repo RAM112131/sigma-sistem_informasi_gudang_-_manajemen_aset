@@ -5,14 +5,15 @@
   import { createRecordingGuIssue } from './recording-gu-issue.js';
   import { createRecordingGuReceipt } from './recording-gu-receipt.js';
   import { createStocktakeRow } from './stok-opname.js';
-  import { createSuperAdminSearch } from './pages/super-admin/search.js';
+  import { createLiveSearch } from './components/live-search.js';
 
   window.Alpine = Alpine;
   Alpine.data('quickAddModal', createQuickAddModal);
   Alpine.data('recordingGuReceipt', createRecordingGuReceipt);
   Alpine.data('recordingGuIssue', createRecordingGuIssue);
   Alpine.data('stocktakeRow', createStocktakeRow);
-  Alpine.data('superAdminSearch', createSuperAdminSearch);
+  Alpine.data('liveSearch', createLiveSearch);
+  Alpine.data('superAdminSearch', createLiveSearch);
   Alpine.start();
 
   document.addEventListener('turbo:before-cache', () => {

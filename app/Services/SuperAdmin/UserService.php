@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SuperAdmin;
 
 use App\Models\User;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -21,7 +21,7 @@ final readonly class UserService
     public function __construct(
         private ActivityLogService $activityLogService,
         private PermissionRegistrar $permissionRegistrar,
-        private SemanticVectorSearch $semanticSearch,
+        private SemanticSearchService $semanticSearch,
     ) {}
 
     /**

@@ -9,7 +9,7 @@ use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\Satuan;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class PenerimaanStoreService
 {
     public function __construct(
-        private SemanticVectorSearch $semanticSearch,
+        private SemanticSearchService $semanticSearch,
     ) {}
 
     /**

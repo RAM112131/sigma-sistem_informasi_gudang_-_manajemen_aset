@@ -9,7 +9,7 @@ use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
 use App\Models\TransferBarang;
 use App\Models\User;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +23,7 @@ final readonly class PengeluaranStoreService
 {
     public function __construct(
         private StokService $stokService,
-        private SemanticVectorSearch $semanticSearch,
+        private SemanticSearchService $semanticSearch,
     ) {}
 
     public function canCreateTransfers(User $user): bool

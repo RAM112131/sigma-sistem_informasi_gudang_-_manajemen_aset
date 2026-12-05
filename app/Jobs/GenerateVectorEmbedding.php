@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
-use App\Services\EmbeddingGenerator;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
@@ -15,27 +17,21 @@ class GenerateVectorEmbedding implements ShouldQueue
 
     protected Model $model;
 
-    protected $textToEmbed;
+    protected string $textToEmbed;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(Model $model, string $textToEmbed)
     {
         $this->model = $model;
         $this->textToEmbed = $textToEmbed;
     }
 
-    /**
-     * Execute the job.
-     */
-    public function handle(EmbeddingGenerator $embeddingGenerator): void
+    public function handle(SemanticSearchService $semanticSearch): void
     {
         if (trim($this->textToEmbed) === '') {
             return;
         }
 
-        $this->model->embedding_search = $embeddingGenerator->generateVector($this->textToEmbed);
+        $this->model->embedding_search = $semanticSearch->generateVector($this->textToEmbed);
         $this->model->saveQuietly();
     }
 

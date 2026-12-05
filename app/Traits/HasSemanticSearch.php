@@ -1,30 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use App\Jobs\GenerateVectorEmbedding;
-use App\Support\SemanticVectorSchema;
+use App\Services\SemanticSearchService;
 
 trait HasSemanticSearch
 {
-    /**
-     * Boot the trait.
-     */
-    protected static function bootHasSemanticSearch()
+    protected static function bootHasSemanticSearch(): void
     {
-        static::saved(function ($model) {
-            if (empty(env('OPENAI_API_KEY')) && empty(config('ai.providers.openai.key'))) {
+        static::saved(function ($model): void {
+            $searchService = app(SemanticSearchService::class);
+
+            if (! $searchService->isProviderConfigured()) {
                 return;
             }
 
-            // Kita ingin memicu pembuatan vektor secara asynchronous setiap kali model disimpan.
-            // Model harus mengimplementasikan method `getSemanticText()`
             if (method_exists($model, 'getSemanticText')
-                && SemanticVectorSchema::hasVectorColumn($model->getTable())) {
-                $text = $model->getSemanticText();
-
-                // Dispatch job ke background
-                GenerateVectorEmbedding::dispatch($model, $text)->afterCommit();
+                && $searchService->hasVectorColumn($model->getTable())) {
+                GenerateVectorEmbedding::dispatch($model, $model->getSemanticText())->afterCommit();
             }
         });
     }

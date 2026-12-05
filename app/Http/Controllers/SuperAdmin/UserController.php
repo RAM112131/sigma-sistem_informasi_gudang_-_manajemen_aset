@@ -11,7 +11,7 @@ use App\Http\Requests\SuperAdmin\SearchSuperAdminRequest;
 use App\Http\Requests\SuperAdmin\StoreUserRequest;
 use App\Http\Requests\SuperAdmin\UpdateUserRequest;
 use App\Models\User;
-use App\Services\SuperAdmin\AdminSearchService;
+use App\Services\SemanticSearchService;
 use App\Services\SuperAdmin\UserService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +35,10 @@ final class UserController extends Controller
         ]);
     }
 
-    public function search(SearchSuperAdminRequest $request, AdminSearchService $search): JsonResponse
+    public function search(SearchSuperAdminRequest $request, SemanticSearchService $search): JsonResponse
     {
         $query = $request->validated('q');
-        $data = $search->users($query);
+        $data = $search->suggest('users', $query);
 
         return response()->json([
             'query' => $query,

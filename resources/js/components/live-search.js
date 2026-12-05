@@ -40,7 +40,7 @@ export function toSegments(value, query) {
     return segments;
 }
 
-export function createSuperAdminSearch() {
+export function createLiveSearch() {
     return {
         query: '',
         results: [],
@@ -49,11 +49,16 @@ export function createSuperAdminSearch() {
         loading: false,
         submitting: false,
         endpoint: '',
+        minLength: MIN_QUERY_LENGTH,
         timer: null,
         controller: null,
 
         init() {
             this.endpoint = this.$el.dataset.searchEndpoint || '';
+            const parsedMinLength = Number(this.$el.dataset.minLength);
+            this.minLength = Number.isFinite(parsedMinLength) && parsedMinLength > 0
+                ? parsedMinLength
+                : MIN_QUERY_LENGTH;
             this.$watch('query', (value) => this.schedule(value));
         },
 
@@ -78,7 +83,7 @@ export function createSuperAdminSearch() {
             this.results = [];
             this.message = '';
 
-            if (Array.from(query).length < MIN_QUERY_LENGTH) {
+            if (Array.from(query).length < this.minLength) {
                 this.open = false;
                 return;
             }
@@ -98,6 +103,12 @@ export function createSuperAdminSearch() {
                 });
 
                 if (!response.ok) {
+                    const errorPayload = await response.json().catch(() => null);
+                    if (response.status === 422 && errorPayload?.message) {
+                        this.results = [];
+                        this.message = errorPayload.message;
+                        return;
+                    }
                     throw new Error('Search request failed');
                 }
 
@@ -128,3 +139,4 @@ export function createSuperAdminSearch() {
         },
     };
 }
+

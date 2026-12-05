@@ -6,8 +6,6 @@
     position: relative;
 }
 
-/* Keep search, date range, and filters on one aligned row on wide screens.
-   Global .form-control is width:100%, which otherwise wraps each date input. */
 .sa-vector-search .toolbar {
     flex-wrap: nowrap;
     align-items: center;
@@ -134,3 +132,4 @@ mark.sa-search-match {
     color: inherit;
     font-weight: 750;
 }
+

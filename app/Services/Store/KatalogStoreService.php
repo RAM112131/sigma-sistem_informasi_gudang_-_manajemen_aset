@@ -10,7 +10,7 @@ use App\Models\KategoriBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\Satuan;
 use App\Services\MasterData\MasterBarangService;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 final readonly class KatalogStoreService
 {
     public function __construct(
-        private SemanticVectorSearch $semanticSearch,
+        private SemanticSearchService $semanticSearch,
         private MasterBarangService $masterBarangService,
     ) {}
 

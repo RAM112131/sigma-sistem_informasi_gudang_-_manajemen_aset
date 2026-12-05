@@ -9,7 +9,7 @@ use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\User;
-use App\Services\SemanticVectorSearch;
+use App\Services\SemanticSearchService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 final class MasterBarangService
 {
     public function __construct(
-        private readonly SemanticVectorSearch $semanticSearch,
+        private readonly SemanticSearchService $semanticSearch,
         private readonly KategoriService $kategoriService,
         private readonly SatuanService $satuanService,
         private readonly DivisiPemintaService $divisiPemintaService,

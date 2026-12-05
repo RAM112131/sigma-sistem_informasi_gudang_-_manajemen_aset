@@ -115,8 +115,4 @@
         </div>
         <div class="mt-4">{{ $logs->links() }}</div>
     </section>
-
-    @push('styles')
-        @vite('resources/css/pages/super-admin/search.css')
-    @endpush
 @endsection
