@@ -42,6 +42,7 @@
                         <table class="data-table kategori-table">
                             <thead>
                                 <tr>
+                                    <th scope="col" class="catalog-row-number">No</th>
                                     <th scope="col">Nama Kategori</th>
                                     <th scope="col">Deskripsi</th>
                                     <th scope="col" style="text-align: right;">Jumlah Barang</th>
@@ -53,6 +54,7 @@
                             <tbody>
                                 @forelse($kategoris as $kategori)
                                     <tr>
+                                        <td class="catalog-row-number">{{ $kategoris->firstItem() + $loop->index }}</td>
                                         <td><span class="kategori-name">{{ $kategori->nama }}</span></td>
                                         <td>
                                             @if ($kategori->deskripsi)
@@ -71,40 +73,30 @@
                                             </span>
                                         </td>
                                         <td>{{ $kategori->updated_at?->format('d M Y') ?? '—' }}</td>
-                                        <td>
-                                            <details class="satuan-actions">
-                                                <summary aria-label="Aksi untuk kategori {{ $kategori->nama }}">
-                                                    Aksi
-                                                    <svg aria-hidden="true" width="14" height="14"
-                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                        stroke-width="2">
-                                                        <path d="m6 9 6 6 6-6" />
-                                                    </svg>
-                                                </summary>
-                                                <div class="satuan-action-menu kategori-action-menu">
-                                                    @can('kategori.update')
-                                                        <button type="button"
-                                                            @click="modal = 'kategori-edit-{{ $kategori->id }}'">Edit</button>
-                                                    @endcan
-                                                    <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null, 'kategori_drawer' => $kategori->id]) }}"
-                                                        style="display: flex; min-height: 44px; align-items: center; padding: 8px 10px; border-radius: 5px; color: var(--text-primary); font-size: .82rem; text-decoration: none;">Lihat
-                                                        Barang</a>
-                                                    @can('kategori.update')
-                                                        @if ($kategori->is_aktif)
-                                                            <button type="button" class="kategori-deactivate-action"
-                                                                @click="modal = 'kategori-toggle-{{ $kategori->id }}'">Nonaktifkan</button>
-                                                        @else
-                                                            <form
-                                                                action="{{ route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
-                                                                method="POST">
-                                                                @csrf
-                                                                @method('PATCH')
-                                                                <button type="submit">Aktifkan</button>
-                                                            </form>
-                                                        @endif
-                                                    @endcan
-                                                </div>
-                                            </details>
+                                        <td style="text-align: right;">
+                                            <div class="catalog-row-actions">
+                                                @can('kategori.update')
+                                                    <button type="button" class="btn btn-outline btn-sm"
+                                                        @click="modal = 'kategori-edit-{{ $kategori->id }}'">Edit</button>
+                                                @endcan
+                                                <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null, 'kategori_drawer' => $kategori->id]) }}"
+                                                    class="btn btn-outline btn-sm">Lihat Barang</a>
+                                                @can('kategori.update')
+                                                    @if ($kategori->is_aktif)
+                                                        <button type="button" class="btn btn-outline btn-sm"
+                                                            style="color: var(--status-critical, #e53e3e);"
+                                                            @click="modal = 'kategori-toggle-{{ $kategori->id }}'">Nonaktifkan</button>
+                                                    @else
+                                                        <form
+                                                            action="{{ route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
+                                                            method="POST" style="display: inline;">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit" class="btn btn-outline btn-sm">Aktifkan</button>
+                                                        </form>
+                                                    @endif
+                                                @endcan
+                                            </div>
                                         </td>
                                     </tr>
                                     @can('kategori.update')
@@ -227,7 +219,7 @@
                                     @endcan
                                 @empty
                                     <tr>
-                                        <td colspan="6">
+                                        <td colspan="7">
                                             <div class="kategori-empty-state">
                                                 <svg aria-hidden="true" width="38" height="38"
                                                     viewBox="0 0 24 24" fill="none" stroke="currentColor"

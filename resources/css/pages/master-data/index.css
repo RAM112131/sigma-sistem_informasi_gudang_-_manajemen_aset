@@ -1437,7 +1437,11 @@
 
         .catalog-row-actions {
             justify-content: flex-end;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+        }
+
+        .catalog-row-actions .btn {
+            white-space: nowrap;
         }
 
         .catalog-results-footer {

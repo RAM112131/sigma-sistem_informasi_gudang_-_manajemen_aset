@@ -42,6 +42,7 @@
                         <table class="data-table satuan-table">
                             <thead>
                                 <tr>
+                                    <th scope="col" class="catalog-row-number">No</th>
                                     <th scope="col">Satuan</th>
                                     <th scope="col">Nama Panjang</th>
                                     <th scope="col" style="text-align: right;">Dipakai oleh</th>
@@ -61,6 +62,7 @@
                                         $hasMasterBarangUsage = $satuan->master_barangs_count > 0;
                                     @endphp
                                     <tr>
+                                        <td class="catalog-row-number">{{ $satuans->firstItem() + $loop->index }}</td>
                                         <td><code class="satuan-code">{{ $satuan->kode }}</code></td>
                                         <td style="font-weight: 700;">{{ $satuan->nama }}</td>
                                         <td class="satuan-usage-count">{{ number_format($satuan->master_barangs_count) }}
@@ -70,33 +72,24 @@
                                         </td>
                                         <td>{{ $satuan->created_at?->format('d M Y') ?? '—' }}</td>
                                         @can('satuan.update')
-                                            <td>
-                                                <details class="satuan-actions">
-                                                    <summary aria-label="Aksi untuk satuan {{ $satuan->kode }}">
-                                                        Aksi
-                                                        <svg aria-hidden="true" width="14" height="14"
-                                                            viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                            stroke-width="2">
-                                                            <path d="m6 9 6 6 6-6" />
-                                                        </svg>
-                                                    </summary>
-                                                    <div class="satuan-action-menu">
-                                                        <button type="button"
-                                                            @click="modal = '{{ $editSatuanModalKey }}'">Edit</button>
-                                                        @if ($satuan->is_aktif)
-                                                            <button type="button" class="satuan-deactivate-action"
-                                                                @click="modal = '{{ $toggleSatuanModalKey }}'">Nonaktifkan</button>
-                                                        @else
-                                                            <form
-                                                                action="{{ route('master.satuan.toggle', ['satuan' => $satuan, 'tab' => 'satuan']) }}"
-                                                                method="POST">
-                                                                @csrf
-                                                                @method('PATCH')
-                                                                <button type="submit">Aktifkan</button>
-                                                            </form>
-                                                        @endif
-                                                    </div>
-                                                </details>
+                                            <td style="text-align: right;">
+                                                <div class="catalog-row-actions">
+                                                    <button type="button" class="btn btn-outline btn-sm"
+                                                        @click="modal = '{{ $editSatuanModalKey }}'">Edit</button>
+                                                    @if ($satuan->is_aktif)
+                                                        <button type="button" class="btn btn-outline btn-sm"
+                                                            style="color: var(--status-critical, #e53e3e);"
+                                                            @click="modal = '{{ $toggleSatuanModalKey }}'">Nonaktifkan</button>
+                                                    @else
+                                                        <form
+                                                            action="{{ route('master.satuan.toggle', ['satuan' => $satuan, 'tab' => 'satuan']) }}"
+                                                            method="POST" style="display: inline;">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit" class="btn btn-outline btn-sm">Aktifkan</button>
+                                                        </form>
+                                                    @endif
+                                                </div>
                                             </td>
                                         @endcan
                                     </tr>
@@ -248,7 +241,7 @@
                                     @endcan
                                 @empty
                                     <tr>
-                                        <td colspan="@can('satuan.update') 6 @else 5 @endcan"
+                                        <td colspan="@can('satuan.update') 7 @else 6 @endcan"
                                             style="text-align: center; padding: 32px 16px; color: var(--text-muted);">
                                             @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                                                 Tidak ada satuan yang sesuai dengan pencarian atau filter.
