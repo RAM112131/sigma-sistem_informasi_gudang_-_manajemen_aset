@@ -13,7 +13,7 @@
                     aria-label="Cari dan filter kategori">
                     <input type="hidden" name="tab" value="kategori">
                     <div class="form-group">
-                        <label for="kategori-search" class="form-label">Cari Kategori</label>
+                        <label for="kategori-search" class="sr-only">Cari Kategori</label>
                         <div class="catalog-search-field">
                             <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
                                 height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -27,7 +27,7 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="kategori-status-filter" class="form-label">Status</label>
+                        <label for="kategori-status-filter" class="sr-only">Status</label>
                         <select id="kategori-status-filter" name="status" class="form-control"
                             @change="$el.form.requestSubmit()">
                             <option value="">Semua Status</option>

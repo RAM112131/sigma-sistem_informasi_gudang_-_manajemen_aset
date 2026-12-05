@@ -14,7 +14,7 @@
                     <input type="hidden" name="tab" value="satuan">
                     <input type="hidden" name="per_page" value="20">
                     <div class="form-group">
-                        <label for="satuan-search" class="form-label">Cari Satuan</label>
+                        <label for="satuan-search" class="sr-only">Cari Satuan</label>
                         <div class="catalog-search-field">
                             <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
                                 height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -27,7 +27,7 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="satuan-status-filter" class="form-label">Status</label>
+                        <label for="satuan-status-filter" class="sr-only">Status</label>
                         <select id="satuan-status-filter" name="status" class="form-control">
                             <option value="">Semua Status</option>
                             <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>

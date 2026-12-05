@@ -12,7 +12,7 @@
                         <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
                         <div class="catalog-filter-primary">
                             <div class="form-group">
-                                <label for="filter-search" class="form-label">Cari Barang</label>
+                                <label for="filter-search" class="sr-only">Cari Barang</label>
                                 <div class="catalog-search-field">
                                     <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
                                         height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -30,7 +30,7 @@
                                 @enderror
                             </div>
                             <div class="form-group">
-                                <label for="filter-kategori" class="form-label">Kategori Master</label>
+                                <label for="filter-kategori" class="sr-only">Kategori Master</label>
                                 <select id="filter-kategori" name="kategori_id" class="form-control"
                                     @change="$el.form.requestSubmit()">
                                     <option value="">Semua Kategori</option>
@@ -41,7 +41,7 @@
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label for="filter-satuan" class="form-label">Satuan Ukur</label>
+                                <label for="filter-satuan" class="sr-only">Satuan Ukur</label>
                                 <select id="filter-satuan" name="satuan_id" class="form-control"
                                     @change="$el.form.requestSubmit()">
                                     <option value="">Semua Satuan</option>
@@ -54,7 +54,7 @@
                         </div>
                         <div class="catalog-filter-secondary">
                             <div class="form-group">
-                                <label for="filter-status" class="form-label">Status Master</label>
+                                <label for="filter-status" class="sr-only">Status Master</label>
                                 <select id="filter-status" name="status" class="form-control"
                                     @change="$el.form.requestSubmit()">
                                     <option value="">Semua Status</option>
