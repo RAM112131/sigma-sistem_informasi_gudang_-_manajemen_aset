@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\MasterData;
 
 use App\Support\Authorization\PermissionAccess;
+use Illuminate\Validation\Rule;
 
 final class ConfirmMasterBarangImportRequest extends MasterBarangImportRequest
 {
@@ -17,6 +18,8 @@ final class ConfirmMasterBarangImportRequest extends MasterBarangImportRequest
     public function rules(): array
     {
         return [
+            'unit_bisnis_ids' => ['nullable', 'array'],
+            'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
             'rows' => ['required', 'array', 'min:1'],
             'rows.*' => ['required', 'array'],
             'rows.*.line' => ['required', 'integer', 'min:1'],

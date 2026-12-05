@@ -89,7 +89,10 @@ final class MasterBarangController extends Controller
 
     public function confirmImport(ConfirmMasterBarangImportRequest $request): JsonResponse
     {
-        $result = $this->masterBarangService->confirmRows($request->validated('rows'));
+        $result = $this->masterBarangService->confirmRows(
+            $request->validated('rows'),
+            $request->validated('unit_bisnis_ids', []) ?? [],
+        );
 
         return response()->json($result);
     }

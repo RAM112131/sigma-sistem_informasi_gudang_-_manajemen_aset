@@ -19,6 +19,31 @@
         @endforeach
     </datalist>
 
+    @if (isset($unitBisnisList) && $unitBisnisList->isNotEmpty())
+        @php
+            $userUnitIds = auth()->user()?->unitBisnis()->pluck('unit_bisnis.id')->map(static fn ($id): int => (int) $id)->all() ?? [];
+        @endphp
+        <section class="mbi-card" aria-labelledby="unit-bisnis-scope-heading">
+            <div class="mbi-section-heading">
+                <div>
+                    <h2 id="unit-bisnis-scope-heading">Lingkup / Akses Unit Bisnis (Opsional)</h2>
+                    <p class="mbi-muted">Pilih Unit Bisnis yang langsung diaktifkan untuk barang hasil impor. Jika dikosongkan, barang disimpan sebagai Master Global (status lingkup: Belum diaktifkan).</p>
+                </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;">
+                @foreach ($unitBisnisList as $ub)
+                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer; background: #fff;">
+                        <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
+                            data-unit-bisnis-option
+                            data-unit-bisnis-name="{{ $ub->nama }}"
+                            @checked(count($userUnitIds) === 1 && in_array((int) $ub->id, $userUnitIds, true))>
+                        <span>{{ $ub->nama }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="mbi-card" aria-labelledby="excel-heading">
         <div class="mbi-section-heading">
             <div>

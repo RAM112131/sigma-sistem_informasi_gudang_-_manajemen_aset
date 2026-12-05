@@ -9,6 +9,7 @@ use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
+use App\Models\Stok;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -75,7 +76,7 @@ final class MasterBarangImportService
      * @param  list<string>  $scopes
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */
-    public function analyzeRows(array $rows, array $scopes = ['store', 'unit_bisnis']): array
+    public function analyzeRows(array $rows, array $scopes = ['unit_bisnis']): array
     {
         $analysisByScope = collect($scopes)
             ->map(fn (string $scope): array => $this->analyzeRowsForScope($rows, $scope)['rows'])
@@ -144,14 +145,16 @@ final class MasterBarangImportService
 
     /**
      * @param  list<array<string, mixed>>  $rows
-     * @param  list<string>  $scopes
+     * @param  list<int|string>  $unitBisnisIds
      * @return array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, registered_warehouse_count: int}
      */
     public function confirmRows(
         array $rows,
-        array $scopes,
-        MasterBarangService $masterBarangService,
+        array $unitBisnisIds = [],
+        ?MasterBarangService $masterBarangService = null,
     ): array {
+        $scopes = ['unit_bisnis'];
+        $targetUnitBisnisIds = array_values(array_unique(array_filter(array_map('intval', $unitBisnisIds), static fn (int $id): bool => $id > 0)));
         $analysis = $this->analyzeRows($rows, $scopes);
         $resultRows = $analysis['rows'];
         $successCount = 0;
@@ -168,7 +171,7 @@ final class MasterBarangImportService
             ];
         }
 
-        DB::transaction(function () use ($scopes, $masterBarangService, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
+        DB::transaction(function () use ($scopes, $targetUnitBisnisIds, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
             $createdCategories = [];
             $createdUnits = [];
 
@@ -228,6 +231,9 @@ final class MasterBarangImportService
                     $barangsByScopeMaster[$existingBarang->scope][(int) $existingBarang->master_barang_id] = $existingBarang;
                 }
             }
+
+            $stokUpserts = [];
+            $now = now();
 
             foreach ($resultRows as &$row) {
                 if (! in_array($row['status'], ['new', 'reused'], true)) {
@@ -295,53 +301,79 @@ final class MasterBarangImportService
                 }
 
                 if (! $master instanceof MasterBarang) {
-                    $master = $masterBarangService->create([
-                        'kode' => $row['kode_barang'],
-                        'nama' => $row['nama_barang'],
+                    $master = MasterBarang::query()->create([
+                        'kode' => strtoupper(trim((string) $row['kode_barang'])),
+                        'nama' => trim((string) $row['nama_barang']),
                         'kategori_id' => $row['kategori_id'],
                         'satuan_id' => $row['satuan_id'],
+                        'harga_satuan' => 0,
                         'deskripsi' => $row['deskripsi'] !== '' ? $row['deskripsi'] : null,
+                        'foto_path' => null,
+                        'is_aktif' => true,
                     ]);
                     $mastersByCode->put($master->kode, $master);
                 }
 
-                $registeredForRow = 0;
+                $existingBarang = $barangsByScopeMaster['unit_bisnis'][(int) $master->id] ?? null;
 
-                foreach ($scopes as $scope) {
-                    $existingBarang = $barangsByScopeMaster[$scope][(int) $master->id] ?? null;
-
-                    if ($existingBarang instanceof Barang && ! $existingBarang->trashed()) {
-                        continue;
+                if ($existingBarang instanceof Barang) {
+                    if ($existingBarang->trashed()) {
+                        $existingBarang->restore();
+                        $existingBarang->update([
+                            'kategori_id' => $row['kategori_id'],
+                            'satuan_id' => $row['satuan_id'],
+                            'kode' => $master->kode,
+                            'nama' => $master->nama,
+                            'deskripsi' => $master->deskripsi,
+                            'is_aktif' => true,
+                        ]);
                     }
-
-                    $targetReference = collect($row['target_references'])
-                        ->firstWhere('scope', $scope);
-
-                    $registeredBarang = $masterBarangService->registerInScope(
-                        $master,
-                        $scope,
-                        null,
-                        0,
-                        (int) $targetReference['kategori_id'],
-                        (int) $targetReference['satuan_id'],
-                    );
-                    $barangsByScopeMaster[$scope][(int) $master->id] = $registeredBarang;
-                    $registeredForRow++;
-                }
-
-                if ($registeredForRow > 0) {
-                    $row['status'] = 'imported';
-                    $row['status_label'] = 'Berhasil diimpor';
-                    $row['issues'] = [];
-                    $successCount++;
-                    $registeredWarehouseCount += $registeredForRow;
+                    $registeredBarang = $existingBarang;
                 } else {
-                    throw ValidationException::withMessages([
-                        'rows' => "Barang pada baris {$row['line']} sudah terdaftar. Tidak ada data yang disimpan; periksa ulang seluruh data.",
+                    $registeredBarang = Barang::query()->create([
+                        'scope' => 'unit_bisnis',
+                        'master_barang_id' => $master->id,
+                        'kategori_id' => $row['kategori_id'],
+                        'satuan_id' => $row['satuan_id'],
+                        'kode' => $master->kode,
+                        'nama' => $master->nama,
+                        'minimum_stok' => 0,
+                        'harga_satuan' => 0,
+                        'deskripsi' => $master->deskripsi,
+                        'foto_path' => null,
+                        'is_aktif' => true,
                     ]);
+                    $barangsByScopeMaster['unit_bisnis'][(int) $master->id] = $registeredBarang;
                 }
+
+                foreach ($targetUnitBisnisIds as $unitBisnisId) {
+                    $stokUpserts[] = [
+                        'unit_bisnis_id' => $unitBisnisId,
+                        'barang_id' => $registeredBarang->getKey(),
+                        'qty' => 0,
+                        'minimum_stok' => 0,
+                        'hpp_terakhir' => 0,
+                        'is_aktif' => true,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
+
+                $row['status'] = 'imported';
+                $row['status_label'] = 'Berhasil diimpor';
+                $row['issues'] = [];
+                $successCount++;
+                $registeredWarehouseCount += count($targetUnitBisnisIds);
             }
             unset($row);
+
+            if ($stokUpserts !== []) {
+                Stok::query()->upsert(
+                    $stokUpserts,
+                    ['unit_bisnis_id', 'barang_id'],
+                    ['is_aktif', 'updated_at'],
+                );
+            }
         });
 
         MasterBarangService::clearReferenceCache();

@@ -160,7 +160,12 @@ function formatCount(value, label = 'Jumlah data') {
   return count.toLocaleString('id-ID');
 }
 
-async function requestJson(url, rows, signal) {
+async function requestJson(url, rows, signal, unitBisnisIds = []) {
+  const payloadBody = { rows };
+  if (Array.isArray(unitBisnisIds) && unitBisnisIds.length > 0) {
+    payloadBody.unit_bisnis_ids = unitBisnisIds;
+  }
+
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -168,7 +173,7 @@ async function requestJson(url, rows, signal) {
       'Accept': 'application/json',
       'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
     },
-    body: JSON.stringify({ rows }),
+    body: JSON.stringify(payloadBody),
     signal,
   });
   let payload = {};
@@ -469,6 +474,15 @@ function createGrid(root) {
   });
 
   return { clearPasteHistory };
+}
+
+function selectedUnitBisnis(root) {
+  const checked = [...root.querySelectorAll('[data-unit-bisnis-option]:checked')];
+
+  return {
+    ids: checked.map(option => Number(option.value)).filter(id => Number.isSafeInteger(id) && id > 0),
+    names: checked.map(option => option.dataset.unitBisnisName).filter(Boolean),
+  };
 }
 
 function createRunToken() {
@@ -933,7 +947,12 @@ function initializeInput(root) {
       );
       return;
     }
-    if (!window.confirm(`Semua ${formatCount(validRows, 'Jumlah baris')} baris sudah lolos pemeriksaan. Simpan semuanya ke Master Barang?`)) {
+    const selectedUnits = selectedUnitBisnis(root);
+    const targetLabel = selectedUnits.names.length > 0
+      ? selectedUnits.names.join(', ')
+      : 'Master Barang Global (tanpa aktivasi unit)';
+
+    if (!window.confirm(`Semua ${formatCount(validRows, 'Jumlah baris')} baris sudah lolos pemeriksaan. Simpan semuanya ke ${targetLabel}?`)) {
       return;
     }
 
@@ -971,7 +990,7 @@ function initializeInput(root) {
       }
 
       root.querySelector('[data-confirm-label]').textContent = 'Memeriksa ulang dan menyimpan semua data dalam satu transaksi…';
-      const response = await requestJson(root.dataset.confirmUrl, allRows);
+      const response = await requestJson(root.dataset.confirmUrl, allRows, undefined, selectedUnits.ids);
       if (
         !Array.isArray(response.rows)
         || response.rows.length !== allRows.length

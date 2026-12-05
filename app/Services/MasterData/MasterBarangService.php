@@ -610,22 +610,21 @@ final class MasterBarangService
 
     /**
      * @param  list<array<string, mixed>>  $rows
-     * @param  list<string>  $scopes
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */
-    public function analyzeRows(array $rows, array $scopes = ['store', 'unit_bisnis']): array
+    public function analyzeRows(array $rows): array
     {
-        return $this->importService()->analyzeRows($rows, $scopes);
+        return $this->importService()->analyzeRows($rows);
     }
 
     /**
      * @param  list<array<string, mixed>>  $rows
-     * @param  list<string>  $scopes
+     * @param  list<int|string>  $unitBisnisIds
      * @return array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, registered_warehouse_count: int}
      */
-    public function confirmRows(array $rows, array $scopes = ['store', 'unit_bisnis']): array
+    public function confirmRows(array $rows, array $unitBisnisIds = []): array
     {
-        return $this->importService()->confirmRows($rows, $scopes, $this);
+        return $this->importService()->confirmRows($rows, $unitBisnisIds, $this);
     }
 
     private function importService(): MasterBarangImportService
