@@ -42,20 +42,10 @@
                         <path d="m16 16 4 4" />
                     </svg>
                     <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" autocomplete="off"
-                        placeholder="Cari kode, nama, atau alamat unit bisnis">
+                        placeholder="Cari nama atau alamat unit bisnis">
                 </label>
 
                 <div class="sa-users-filters">
-                    <label class="sr-only" for="unit-jenis-filter">Filter jenis unit</label>
-                    <select class="select-filter" id="unit-jenis-filter" name="jenis">
-                        <option value="">Semua jenis</option>
-                        @foreach ($jenisOptions as $key => $label)
-                            <option value="{{ $key }}" @selected(($filters['jenis'] ?? '') === $key)>
-                                {{ $label }}
-                            </option>
-                        @endforeach
-                    </select>
-
                     <label class="sr-only" for="unit-status-filter">Filter status</label>
                     <select class="select-filter" id="unit-status-filter" name="status">
                         <option value="">Semua status</option>
@@ -72,8 +62,7 @@
                 <table class="data-table sa-users-table">
                     <thead>
                         <tr>
-                            <th>Kode &amp; Nama Unit</th>
-                            <th>Jenis</th>
+                            <th>Nama Unit Bisnis</th>
                             <th>Pengguna</th>
                             <th>Status</th>
                             <th>Aksi</th>
@@ -85,16 +74,15 @@
                                 <td>
                                     <div class="sa-users-identity">
                                         <span class="sa-users-avatar" aria-hidden="true">
-                                            {{ strtoupper(substr($unit->kode, 0, 2)) }}
+                                            {{ strtoupper(substr($unit->nama, 0, 2)) }}
                                         </span>
                                         <span>
                                             <strong>{{ $unit->nama }}</strong>
-                                            <small>{{ $unit->kode }}@if ($unit->alamat) · {{ $unit->alamat }}@endif</small>
+                                            @if ($unit->alamat)
+                                                <small>{{ $unit->alamat }}</small>
+                                            @endif
                                         </span>
                                     </div>
-                                </td>
-                                <td>
-                                    <span class="sa-users-role">{{ $unit->jenisLabel() }}</span>
                                 </td>
                                 <td>
                                     <span class="text-sm font-medium text-slate-700">{{ number_format($unit->users_count) }} user</span>
@@ -113,7 +101,7 @@
                                         @endcan
                                         @can('admin.unit-bisnis.delete')
                                             <button type="button" class="btn btn-danger btn-sm"
-                                                @click="deleteModal = true; deleteUrl = @js(route('admin.unit-bisnis.destroy', $unit)); deleteTarget = @js($unit->nama . ' (' . $unit->kode . ')')">
+                                                @click="deleteModal = true; deleteUrl = @js(route('admin.unit-bisnis.destroy', $unit)); deleteTarget = @js($unit->nama)">
                                                 Hapus
                                             </button>
                                         @endcan
@@ -122,7 +110,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5">
+                                <td colspan="4">
                                     <div class="sa-users-empty-state">
                                         <strong>Belum ada unit bisnis</strong>
                                         <span>Tambahkan unit bisnis baru atau ubah filter pencarian.</span>
@@ -149,4 +137,3 @@
         @vite('resources/css/pages/super-admin/users/index.css')
     @endpush
 @endsection
-

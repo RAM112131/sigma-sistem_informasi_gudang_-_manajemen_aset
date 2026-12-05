@@ -19,26 +19,23 @@ final readonly class UnitBisnisService
     ) {}
 
     /**
-     * @param  array{search?: string|null, jenis?: string|null, status?: string|null}  $filters
+     * @param  array{search?: string|null, status?: string|null}  $filters
      */
     public function paginate(array $filters): LengthAwarePaginator
     {
         $search = trim((string) ($filters['search'] ?? ''));
-        $jenis = trim((string) ($filters['jenis'] ?? ''));
         $status = trim((string) ($filters['status'] ?? ''));
 
         return UnitBisnis::query()
-            ->select(['id', 'kode', 'nama', 'jenis', 'alamat', 'keterangan', 'is_aktif', 'updated_at'])
+            ->select(['id', 'nama', 'alamat', 'keterangan', 'is_aktif', 'updated_at'])
             ->withCount('users')
             ->when($search !== '', static function (Builder $query) use ($search): void {
                 $pattern = '%'.strtolower($search).'%';
                 $query->where(static function (Builder $subQuery) use ($pattern): void {
-                    $subQuery->whereRaw('LOWER(kode) LIKE ?', [$pattern])
-                        ->orWhereRaw('LOWER(nama) LIKE ?', [$pattern])
+                    $subQuery->whereRaw('LOWER(nama) LIKE ?', [$pattern])
                         ->orWhereRaw('LOWER(COALESCE(alamat, \'\')) LIKE ?', [$pattern]);
                 });
             })
-            ->when($jenis !== '', static fn (Builder $query): Builder => $query->where('jenis', $jenis))
             ->when($status === 'active', static fn (Builder $query): Builder => $query->where('is_aktif', true))
             ->when($status === 'inactive', static fn (Builder $query): Builder => $query->where('is_aktif', false))
             ->orderBy('nama')
@@ -47,7 +44,7 @@ final readonly class UnitBisnisService
     }
 
     /**
-     * @return array{unitBisnis: ?UnitBisnis, users: Collection<int, User>, assignedUserIds: list<int>, jenisOptions: array<string, string>}
+     * @return array{unitBisnis: ?UnitBisnis, users: Collection<int, User>, assignedUserIds: list<int>}
      */
     public function formData(?UnitBisnis $unitBisnis = null): array
     {
@@ -66,12 +63,11 @@ final readonly class UnitBisnisService
             'unitBisnis' => $unitBisnis,
             'users' => $users,
             'assignedUserIds' => $assignedUserIds,
-            'jenisOptions' => UnitBisnis::JENIS_LABELS,
         ];
     }
 
     /**
-     * @param  array{kode: string, nama: string, jenis: string, alamat?: ?string, keterangan?: ?string, is_aktif: bool, user_ids?: list<int>}  $attributes
+     * @param  array{nama: string, alamat?: ?string, keterangan?: ?string, is_aktif: bool, user_ids?: list<int>}  $attributes
      */
     public function create(
         array $attributes,
@@ -81,9 +77,7 @@ final readonly class UnitBisnisService
     ): UnitBisnis {
         return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): UnitBisnis {
             $unitBisnis = UnitBisnis::query()->create([
-                'kode' => $attributes['kode'],
                 'nama' => trim($attributes['nama']),
-                'jenis' => $attributes['jenis'],
                 'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
@@ -98,15 +92,13 @@ final readonly class UnitBisnisService
                 $unitBisnis,
                 [],
                 [
-                    'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
-                    'jenis' => $unitBisnis->jenis,
                     'is_aktif' => $unitBisnis->is_aktif,
                     'user_ids' => $userIds,
                 ],
                 $ipAddress,
                 $userAgent,
-                "Menambahkan unit bisnis {$unitBisnis->nama} ({$unitBisnis->kode}).",
+                "Menambahkan unit bisnis {$unitBisnis->nama}.",
             );
 
             return $unitBisnis;
@@ -114,7 +106,7 @@ final readonly class UnitBisnisService
     }
 
     /**
-     * @param  array{kode: string, nama: string, jenis: string, alamat?: ?string, keterangan?: ?string, is_aktif: bool, user_ids?: list<int>}  $attributes
+     * @param  array{nama: string, alamat?: ?string, keterangan?: ?string, is_aktif: bool, user_ids?: list<int>}  $attributes
      */
     public function update(
         UnitBisnis $unitBisnis,
@@ -125,17 +117,13 @@ final readonly class UnitBisnisService
     ): UnitBisnis {
         return DB::transaction(function () use ($unitBisnis, $attributes, $actor, $ipAddress, $userAgent): UnitBisnis {
             $before = [
-                'kode' => $unitBisnis->kode,
                 'nama' => $unitBisnis->nama,
-                'jenis' => $unitBisnis->jenis,
                 'is_aktif' => $unitBisnis->is_aktif,
                 'user_ids' => $unitBisnis->users()->pluck('users.id')->map(static fn ($id): int => (int) $id)->all(),
             ];
 
             $unitBisnis->update([
-                'kode' => $attributes['kode'],
                 'nama' => trim($attributes['nama']),
-                'jenis' => $attributes['jenis'],
                 'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
@@ -150,15 +138,13 @@ final readonly class UnitBisnisService
                 $unitBisnis,
                 $before,
                 [
-                    'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
-                    'jenis' => $unitBisnis->jenis,
                     'is_aktif' => $unitBisnis->is_aktif,
                     'user_ids' => $userIds,
                 ],
                 $ipAddress,
                 $userAgent,
-                "Memperbarui unit bisnis {$unitBisnis->nama} ({$unitBisnis->kode}).",
+                "Memperbarui unit bisnis {$unitBisnis->nama}.",
             );
 
             return $unitBisnis;
@@ -180,9 +166,7 @@ final readonly class UnitBisnisService
 
             $name = $unitBisnis->nama;
             $before = [
-                'kode' => $unitBisnis->kode,
                 'nama' => $unitBisnis->nama,
-                'jenis' => $unitBisnis->jenis,
                 'is_aktif' => $unitBisnis->is_aktif,
             ];
 
@@ -196,7 +180,7 @@ final readonly class UnitBisnisService
                 [],
                 $ipAddress,
                 $userAgent,
-                "Menghapus unit bisnis {$name} ({$before['kode']}).",
+                "Menghapus unit bisnis {$name}.",
             );
 
             return $name;

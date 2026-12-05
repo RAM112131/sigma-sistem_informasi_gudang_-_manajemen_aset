@@ -13,17 +13,13 @@ class UnitBisnisMasterSeeder extends Seeder
     {
         $units = [
             [
-                'kode' => 'STORE',
                 'nama' => 'Tamanhati Store',
-                'jenis' => 'store',
                 'alamat' => 'Unit Bisnis Tamanhati Store',
                 'keterangan' => 'Unit bisnis sentral yang dikelola AdminStore.',
                 'is_aktif' => true,
             ],
             [
-                'kode' => 'SUKAHATI',
                 'nama' => 'Sukahati',
-                'jenis' => 'gudang_umum',
                 'alamat' => 'Unit Bisnis Sukahati',
                 'keterangan' => 'Unit bisnis dengan proses Gudang Umum (RecordingGU & AdminGU).',
                 'is_aktif' => true,
@@ -32,7 +28,7 @@ class UnitBisnisMasterSeeder extends Seeder
 
         foreach ($units as $unit) {
             UnitBisnis::query()->updateOrCreate(
-                ['kode' => $unit['kode']],
+                ['nama' => $unit['nama']],
                 $unit,
             );
         }

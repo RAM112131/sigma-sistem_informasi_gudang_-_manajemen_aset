@@ -29,33 +29,10 @@
 
         <div class="grid grid-cols-1 gap-x-6 md:grid-cols-2">
             <div class="form-group">
-                <label class="form-label" for="kode">Kode Unit Bisnis <span class="text-red-700">*</span></label>
-                <input class="form-control" id="kode" name="kode" value="{{ old('kode', $unitBisnis?->kode) }}"
-                    placeholder="Contoh: STORE, SUKAHATI" maxlength="50" required>
-                @error('kode')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="form-group">
                 <label class="form-label" for="nama">Nama Unit Bisnis <span class="text-red-700">*</span></label>
                 <input class="form-control" id="nama" name="nama" value="{{ old('nama', $unitBisnis?->nama) }}"
                     placeholder="Contoh: Tamanhati Store" required>
                 @error('nama')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="jenis">Jenis Unit <span class="text-red-700">*</span></label>
-                <select class="form-control" id="jenis" name="jenis" required>
-                    @foreach ($jenisOptions as $key => $label)
-                        <option value="{{ $key }}" @selected(old('jenis', $unitBisnis?->jenis ?? 'operasional') === $key)>
-                            {{ $label }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('jenis')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror
             </div>
@@ -124,4 +101,3 @@
         </div>
     </form>
 @endsection
-

@@ -28,7 +28,6 @@ final class UnitBisnisController extends Controller
         return view('super-admin.unit-bisnis.index', [
             'unitBisnisList' => $this->unitBisnisService->paginate($filters),
             'filters' => $filters,
-            'jenisOptions' => UnitBisnis::JENIS_LABELS,
         ]);
     }
 
@@ -91,4 +90,3 @@ final class UnitBisnisController extends Controller
             ->with('success', "Unit bisnis '{$deletedName}' berhasil dihapus.");
     }
 }
-

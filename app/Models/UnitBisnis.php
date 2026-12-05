@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Traits\Loggable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -16,21 +15,13 @@ class UnitBisnis extends Model
 {
     use HasFactory, Loggable, SoftDeletes;
 
-    public const array JENIS_LABELS = [
-        'store' => 'Store / Sentral',
-        'gudang_umum' => 'Gudang Umum',
-        'operasional' => 'Unit Operasional',
-    ];
-
     protected $table = 'unit_bisnis';
 
     /**
      * @var list<string>
      */
     protected $fillable = [
-        'kode',
         'nama',
-        'jenis',
         'alamat',
         'keterangan',
         'is_aktif',
@@ -46,13 +37,6 @@ class UnitBisnis extends Model
         ];
     }
 
-    protected function kode(): Attribute
-    {
-        return Attribute::make(
-            set: static fn (?string $value): ?string => $value !== null ? strtoupper(trim($value)) : null,
-        );
-    }
-
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_unit_bisnis')
@@ -63,10 +47,4 @@ class UnitBisnis extends Model
     {
         return $query->where('is_aktif', true);
     }
-
-    public function jenisLabel(): string
-    {
-        return self::JENIS_LABELS[$this->jenis] ?? ucfirst(str_replace('_', ' ', (string) $this->jenis));
-    }
 }
-

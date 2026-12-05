@@ -15,9 +15,7 @@ final class IndexUnitBisnisRequest extends SuperAdminRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:100'],
-            'jenis' => ['nullable', 'string', Rule::in(['store', 'gudang_umum', 'operasional'])],
             'status' => ['nullable', 'string', Rule::in(['active', 'inactive'])],
         ];
     }
 }
-
