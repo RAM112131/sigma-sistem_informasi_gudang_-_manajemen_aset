@@ -155,14 +155,27 @@
                                                 </div>
                                             </td>
                                             <td style="text-align: right;">
-                                                @can('barang.update')
+                                                @canany(['barang.update', 'barang.delete'])
                                                     <div class="catalog-row-actions">
-                                                        <button type="button" class="btn btn-outline btn-sm"
-                                                            @click="modal = '{{ $editModalKey }}'">Edit</button>
+                                                        @can('barang.update')
+                                                            <button type="button" class="btn btn-outline btn-sm"
+                                                                @click="modal = '{{ $editModalKey }}'">Edit</button>
+                                                        @endcan
+                                                        @can('barang.delete')
+                                                            <form action="{{ route('master.barang.destroy', $masterBarang) }}"
+                                                                method="POST"
+                                                                onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')"
+                                                                style="display: inline;">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="btn btn-outline btn-sm"
+                                                                    style="color: var(--status-critical, #e53e3e);">Hapus</button>
+                                                            </form>
+                                                        @endcan
                                                     </div>
                                                 @else
                                                     <span class="catalog-summary-note">—</span>
-                                                @endcan
+                                                @endcanany
                                             </td>
                                         </tr>
 
@@ -293,18 +306,18 @@
                                                                     <button class="btn btn-outline btn-sm"
                                                                         type="submit">{{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                                                 </form>
-                                                                @if ($masterBarang->barangs_count === 0)
+                                                                @can('barang.delete')
                                                                     <form class="master-barang-inline-form"
                                                                         action="{{ route('master.barang.destroy', $masterBarang) }}"
                                                                         method="POST"
-                                                                        onsubmit="return confirm('Hapus master barang ini?')">
+                                                                        onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')">
                                                                         @csrf
                                                                         @method('DELETE')
                                                                         <button class="btn btn-outline btn-sm"
                                                                             style="color: var(--status-critical);"
                                                                             type="submit">Hapus</button>
                                                                     </form>
-                                                                @endif
+                                                                @endcan
                                                             </div>
                                                             <button type="button" class="btn btn-outline"
                                                                 @click="modal = null">Batal</button>

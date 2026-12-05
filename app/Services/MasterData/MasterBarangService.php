@@ -537,17 +537,49 @@ final class MasterBarangService
     public function delete(MasterBarang $masterBarang): string
     {
         return DB::transaction(function () use ($masterBarang): string {
-            if ($masterBarang->barangs()->exists()) {
+            $barangIds = $masterBarang->barangs()->pluck('id');
+
+            if ($barangIds->isNotEmpty() && $this->hasOperationalTransactions($barangIds->all())) {
                 throw ValidationException::withMessages([
-                    'master_barang' => 'Master barang yang sudah digunakan oleh gudang tidak dapat dihapus. Nonaktifkan master tersebut.',
+                    'master_barang' => 'Master barang sudah digunakan dalam transaksi sehingga tidak dapat dihapus. Nonaktifkan master barang tersebut.',
                 ]);
+            }
+
+            if ($barangIds->isNotEmpty()) {
+                BarangUnitBisnis::query()->whereIn('barang_id', $barangIds)->delete();
+                $masterBarang->barangs()->delete();
             }
 
             $name = $masterBarang->nama;
             $masterBarang->delete();
+            self::clearReferenceCache();
 
             return $name;
         });
+    }
+
+    /**
+     * @param  list<int>  $barangIds
+     */
+    private function hasOperationalTransactions(array $barangIds): bool
+    {
+        $tables = [
+            'stok_awals',
+            'stok_opname_details',
+            'permintaan_barang_details',
+            'penerimaan_barang_store_details',
+            'penerimaan_unit_details',
+            'pengeluaran_unit_details',
+            'pengembalian_units',
+        ];
+
+        foreach ($tables as $table) {
+            if (DB::table($table)->whereIn('barang_id', $barangIds)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
