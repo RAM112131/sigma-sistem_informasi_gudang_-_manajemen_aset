@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Traits\Loggable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class BarangUnitBisnis extends Model
+class Stok extends Model
 {
     use HasFactory, Loggable;
 
-    protected $table = 'barang_unit_bisnis';
+    protected $table = 'stoks';
 
     /**
      * @var list<string>
@@ -22,7 +23,9 @@ class BarangUnitBisnis extends Model
         'unit_bisnis_id',
         'barang_id',
         'lokasi_id',
+        'qty',
         'minimum_stok',
+        'hpp_terakhir',
         'is_aktif',
     ];
 
@@ -32,7 +35,9 @@ class BarangUnitBisnis extends Model
     protected function casts(): array
     {
         return [
+            'qty' => 'decimal:3',
             'minimum_stok' => 'decimal:3',
+            'hpp_terakhir' => 'decimal:2',
             'is_aktif' => 'boolean',
         ];
     }
@@ -50,5 +55,15 @@ class BarangUnitBisnis extends Model
     public function lokasi(): BelongsTo
     {
         return $this->belongsTo(LokasiPenyimpanan::class, 'lokasi_id');
+    }
+
+    public function scopeAktif(Builder $query): Builder
+    {
+        return $query->where('is_aktif', true);
+    }
+
+    public function scopeForUnitBisnis(Builder $query, int $unitBisnisId): Builder
+    {
+        return $query->where('unit_bisnis_id', $unitBisnisId);
     }
 }

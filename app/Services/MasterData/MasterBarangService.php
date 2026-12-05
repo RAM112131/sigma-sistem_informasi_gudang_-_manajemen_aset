@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Services\MasterData;
 
 use App\Models\Barang;
-use App\Models\BarangUnitBisnis;
 use App\Models\KategoriBarang;
+use App\Models\LokasiPenyimpanan;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
+use App\Models\Stok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\SemanticSearchService;
@@ -215,8 +216,8 @@ final class MasterBarangService
                 'kategori:id,nama',
                 'satuan:id,nama,kode',
                 'barangs:id,master_barang_id,scope',
-                'barangs.unitBisnisActivations:id,unit_bisnis_id,barang_id,is_aktif',
-                'barangs.unitBisnisActivations.unitBisnis:id,nama',
+                'barangs.stoks:id,unit_bisnis_id,barang_id,lokasi_id,qty,is_aktif',
+                'barangs.stoks.unitBisnis:id,nama',
             ])
             ->withCount('barangs');
 
@@ -383,21 +384,41 @@ final class MasterBarangService
 
         $barangIds = $masterBarang->barangs()->pluck('id');
 
-        BarangUnitBisnis::query()
+        Stok::query()
             ->whereIn('barang_id', $barangIds)
             ->whereNotIn('unit_bisnis_id', $targetUnitIds)
             ->update(['is_aktif' => false]);
 
         foreach ($targetUnitIds as $unitBisnisId) {
-            BarangUnitBisnis::query()->updateOrCreate(
+            $lokasi = LokasiPenyimpanan::query()->firstOrCreate(
                 [
                     'unit_bisnis_id' => $unitBisnisId,
-                    'barang_id' => $barang->getKey(),
+                    'nama' => 'Gudang Utama',
                 ],
                 [
+                    'kode' => 'UTAMA',
                     'is_aktif' => true,
                 ],
             );
+
+            $existingStok = Stok::query()
+                ->where('unit_bisnis_id', $unitBisnisId)
+                ->whereIn('barang_id', $barangIds)
+                ->first();
+
+            if ($existingStok instanceof Stok) {
+                $existingStok->update(['is_aktif' => true]);
+            } else {
+                Stok::query()->create([
+                    'unit_bisnis_id' => $unitBisnisId,
+                    'barang_id' => $barang->getKey(),
+                    'lokasi_id' => $lokasi->getKey(),
+                    'qty' => 0,
+                    'minimum_stok' => 0,
+                    'hpp_terakhir' => 0,
+                    'is_aktif' => true,
+                ]);
+            }
         }
     }
 
@@ -546,7 +567,7 @@ final class MasterBarangService
             }
 
             if ($barangIds->isNotEmpty()) {
-                BarangUnitBisnis::query()->whereIn('barang_id', $barangIds)->delete();
+                Stok::query()->whereIn('barang_id', $barangIds)->delete();
                 $masterBarang->barangs()->delete();
             }
 
@@ -563,7 +584,12 @@ final class MasterBarangService
      */
     private function hasOperationalTransactions(array $barangIds): bool
     {
+        if (Stok::query()->whereIn('barang_id', $barangIds)->where('qty', '!=', 0)->exists()) {
+            return true;
+        }
+
         $tables = [
+            'mutasi_stoks',
             'stok_awals',
             'stok_opname_details',
             'permintaan_barang_details',

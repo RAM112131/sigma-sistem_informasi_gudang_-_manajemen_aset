@@ -44,9 +44,9 @@ class LokasiPenyimpanan extends Model
         return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
     }
 
-    public function barangUnitBisnis(): HasMany
+    public function stoks(): HasMany
     {
-        return $this->hasMany(BarangUnitBisnis::class, 'lokasi_id');
+        return $this->hasMany(Stok::class, 'lokasi_id');
     }
 
     public function scopeAktif(Builder $query): Builder

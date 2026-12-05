@@ -58,9 +58,14 @@ class Barang extends Model
         return $this->belongsTo(Satuan::class, 'satuan_id');
     }
 
-    public function unitBisnisActivations(): HasMany
+    public function stoks(): HasMany
     {
-        return $this->hasMany(BarangUnitBisnis::class, 'barang_id');
+        return $this->hasMany(Stok::class, 'barang_id');
+    }
+
+    public function mutasiStoks(): HasMany
+    {
+        return $this->hasMany(MutasiStok::class, 'barang_id');
     }
 
     public function getSemanticText(): string

@@ -54,9 +54,14 @@ class UnitBisnis extends Model
         return $this->hasMany(LokasiPenyimpanan::class, 'unit_bisnis_id');
     }
 
-    public function barangUnitBisnis(): HasMany
+    public function stoks(): HasMany
     {
-        return $this->hasMany(BarangUnitBisnis::class, 'unit_bisnis_id');
+        return $this->hasMany(Stok::class, 'unit_bisnis_id');
+    }
+
+    public function mutasiStoks(): HasMany
+    {
+        return $this->hasMany(MutasiStok::class, 'unit_bisnis_id');
     }
 
     public function scopeAktif(Builder $query): Builder

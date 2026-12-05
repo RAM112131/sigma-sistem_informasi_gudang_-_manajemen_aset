@@ -130,14 +130,14 @@
                                             <td>
                                                 @php
                                                     $activeUnits = $masterBarang->barangs
-                                                        ->flatMap(static fn ($b) => $b->unitBisnisActivations)
+                                                        ->flatMap(static fn ($b) => $b->stoks)
                                                         ->where('is_aktif', true)
-                                                        ->map(static fn ($act) => $act->unitBisnis?->nama)
+                                                        ->map(static fn ($stok) => $stok->unitBisnis?->nama)
                                                         ->filter()
                                                         ->unique()
                                                         ->values();
                                                     $assignedUnitIds = $masterBarang->barangs
-                                                        ->flatMap(static fn ($b) => $b->unitBisnisActivations)
+                                                        ->flatMap(static fn ($b) => $b->stoks)
                                                         ->where('is_aktif', true)
                                                         ->pluck('unit_bisnis_id')
                                                         ->map(static fn ($id): int => (int) $id)
