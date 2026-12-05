@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
@@ -20,13 +19,6 @@ class UnitBisnisSeeder extends Seeder
      */
     public function run(): void
     {
-        $gudangSukahati = Gudang::where('kode', 'SUKAHATI')->first();
-        $gudangTamansari = Gudang::where('kode', 'TAMANSARI')->first();
-
-        if (! $gudangSukahati) {
-            return;
-        }
-
         $userAdmin = User::where('username', 'admingu')->first()
             ?? User::first();
 
@@ -45,7 +37,7 @@ class UnitBisnisSeeder extends Seeder
         // Kategori
         $katKarkas = KategoriBarang::firstOrCreate(
             ['nama' => 'Karkas Ayam & Parting Sukahati'],
-            ['gudang_id' => $gudangSukahati->id, 'is_aktif' => true]
+            ['is_aktif' => true]
         );
         $katBumbu = KategoriBarang::firstOrCreate(
             ['nama' => 'Bumbu & Bahan Olahan'],
@@ -164,7 +156,7 @@ class UnitBisnisSeeder extends Seeder
 
             $barang = Barang::updateOrCreate(
                 [
-                    'gudang_id' => $gudangSukahati->id,
+                    'scope' => 'unit_bisnis',
                     'kode' => $item['kode'],
                 ],
                 [
@@ -179,7 +171,6 @@ class UnitBisnisSeeder extends Seeder
 
             StokAwal::updateOrCreate(
                 [
-                    'gudang_id' => $gudangSukahati->id,
                     'barang_id' => $barang->id,
                 ],
                 [
@@ -191,73 +182,70 @@ class UnitBisnisSeeder extends Seeder
             );
         }
 
-        if ($gudangTamansari) {
-            $tamansariItems = [
+        $tamansariItems = [
+            [
+                'kode' => 'TMS-001',
+                'nama' => 'Ayam Pejantan Segar Tamansari',
+                'kategori_id' => $katKarkas->id,
+                'satuan_id' => $satuanEkor->id,
+                'minimum_stok' => 60,
+                'stok_awal' => 80,
+            ],
+            [
+                'kode' => 'TMS-002',
+                'nama' => 'Ceker Ayam Olahan Bersih',
+                'kategori_id' => $katKarkas->id,
+                'satuan_id' => $satuanKg->id,
+                'minimum_stok' => 35,
+                'stok_awal' => 50,
+            ],
+            [
+                'kode' => 'BMB-MRN-001',
+                'nama' => 'Bumbu Marinasi Original',
+                'kategori_id' => $katBumbu->id,
+                'satuan_id' => $satuanKg->id,
+                'minimum_stok' => 10,
+                'stok_awal' => 20,
+            ],
+        ];
+
+        foreach ($tamansariItems as $item) {
+            $master = MasterBarang::firstOrCreate(
+                ['kode' => $item['kode']],
                 [
-                    'kode' => 'TMS-001',
-                    'nama' => 'Ayam Pejantan Segar Tamansari',
-                    'kategori_id' => $katKarkas->id,
-                    'satuan_id' => $satuanEkor->id,
-                    'minimum_stok' => 60,
-                    'stok_awal' => 80,
+                    'nama' => $item['nama'],
+                    'kategori_id' => $item['kategori_id'],
+                    'satuan_id' => $item['satuan_id'],
+                    'is_aktif' => true,
+                ]
+            );
+
+            $barang = Barang::updateOrCreate(
+                [
+                    'scope' => 'unit_bisnis',
+                    'kode' => $item['kode'],
                 ],
                 [
-                    'kode' => 'TMS-002',
-                    'nama' => 'Ceker Ayam Olahan Bersih',
-                    'kategori_id' => $katKarkas->id,
-                    'satuan_id' => $satuanKg->id,
-                    'minimum_stok' => 35,
-                    'stok_awal' => 50,
+                    'master_barang_id' => $master->id,
+                    'nama' => $item['nama'],
+                    'kategori_id' => $item['kategori_id'],
+                    'satuan_id' => $item['satuan_id'],
+                    'minimum_stok' => $item['minimum_stok'],
+                    'is_aktif' => true,
+                ]
+            );
+
+            StokAwal::updateOrCreate(
+                [
+                    'barang_id' => $barang->id,
                 ],
                 [
-                    'kode' => 'BMB-MRN-001',
-                    'nama' => 'Bumbu Marinasi Original',
-                    'kategori_id' => $katBumbu->id,
-                    'satuan_id' => $satuanKg->id,
-                    'minimum_stok' => 10,
-                    'stok_awal' => 20,
-                ],
-            ];
-
-            foreach ($tamansariItems as $item) {
-                $master = MasterBarang::firstOrCreate(
-                    ['kode' => $item['kode']],
-                    [
-                        'nama' => $item['nama'],
-                        'kategori_id' => $item['kategori_id'],
-                        'satuan_id' => $item['satuan_id'],
-                        'is_aktif' => true,
-                    ]
-                );
-
-                $barang = Barang::updateOrCreate(
-                    [
-                        'gudang_id' => $gudangTamansari->id,
-                        'kode' => $item['kode'],
-                    ],
-                    [
-                        'master_barang_id' => $master->id,
-                        'nama' => $item['nama'],
-                        'kategori_id' => $item['kategori_id'],
-                        'satuan_id' => $item['satuan_id'],
-                        'minimum_stok' => $item['minimum_stok'],
-                        'is_aktif' => true,
-                    ]
-                );
-
-                StokAwal::updateOrCreate(
-                    [
-                        'gudang_id' => $gudangTamansari->id,
-                        'barang_id' => $barang->id,
-                    ],
-                    [
-                        'qty' => $item['stok_awal'],
-                        'tanggal_acuan' => '2026-10-01',
-                        'catatan' => 'Saldo awal opname fisik unit Tamansari',
-                        'diinput_oleh' => $userAdmin?->id,
-                    ]
-                );
-            }
+                    'qty' => $item['stok_awal'],
+                    'tanggal_acuan' => '2026-10-01',
+                    'catatan' => 'Saldo awal opname fisik unit Tamansari',
+                    'diinput_oleh' => $userAdmin?->id,
+                ]
+            );
         }
     }
 }

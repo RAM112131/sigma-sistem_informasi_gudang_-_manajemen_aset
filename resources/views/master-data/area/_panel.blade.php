@@ -8,34 +8,12 @@
     <div class="area-master-card">
         <h2>Daftar user peminta / area</h2>
         <p>
-            @if ($activeAreaWarehouse)
-                {{ $activeAreaWarehouse->nama }} · Jumlah permintaan dan nilai pengeluaran bulan {{ $areaMonthLabel }}.
-            @else
-                Pilih gudang unit bisnis untuk melihat daftar area dan aktivitasnya.
-            @endif
+            Unit Bisnis · Jumlah permintaan dan nilai pengeluaran bulan {{ $areaMonthLabel }}.
         </p>
 
-        @if (!$activeAreaWarehouse)
-            @if ($areaWarehouses->isNotEmpty())
-                <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-warehouse-picker">
-                    <input type="hidden" name="tab" value="area">
-                    <label for="area-gudang-picker" class="form-label">Gudang unit bisnis</label>
-                    <select id="area-gudang-picker" name="area_gudang_id" class="form-control" required>
-                        <option value="">Pilih gudang</option>
-                        @foreach ($areaWarehouses as $warehouse)
-                            <option value="{{ $warehouse->id }}">{{ $warehouse->nama }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="btn btn-primary">Tampilkan area</button>
-                </form>
-            @else
-                <div class="area-master-empty">Tidak ada gudang unit bisnis aktif yang dapat diakses akun ini.</div>
-            @endif
-        @else
-            <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-search">
-                <input type="hidden" name="tab" value="area">
-                <input type="hidden" name="area_gudang_id" value="{{ $activeAreaWarehouse->id }}">
-                <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
+        <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-search">
+            <input type="hidden" name="tab" value="area">
+            <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
                 <label for="area-search" class="sr-only">Cari nama area atau user</label>
                 <input id="area-search" type="search" name="search" class="form-control"
                     value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama area atau user">
@@ -80,8 +58,6 @@
                                                     style="display:inline;">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <input type="hidden" name="area_gudang_id"
-                                                        value="{{ $activeAreaWarehouse->id }}">
                                                     <input type="hidden" name="area_periode"
                                                         value="{{ $selectedAreaPeriod }}">
                                                     <button type="submit" class="btn btn-outline"
@@ -112,8 +88,6 @@
                                             <form action="{{ route('master.area.update', $area->id) }}" method="POST">
                                                 @csrf
                                                 @method('PUT')
-                                                <input type="hidden" name="area_gudang_id"
-                                                    value="{{ $activeAreaWarehouse->id }}">
                                                 <input type="hidden" name="area_periode"
                                                     value="{{ $selectedAreaPeriod }}">
                                                 <div class="modal-body">
@@ -162,75 +136,68 @@
                 </span>
                 {{ $areas->links() }}
             </footer>
-        @endif
     </div>
 
-    @if ($activeAreaWarehouse)
-        <aside class="area-master-side" aria-label="Aksi data area">
-            <div class="area-master-period-group">
-                <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-period-picker">
-                    <input type="hidden" name="tab" value="area">
-                    <input type="hidden" name="area_gudang_id" value="{{ $activeAreaWarehouse->id }}">
-                    @if (($filters['search'] ?? '') !== '')
-                        <input type="hidden" name="search" value="{{ $filters['search'] }}">
-                    @endif
-                    <label for="area-period" class="form-label">Periode</label>
-                    <select id="area-period" name="area_periode" class="form-control"
-                        @change="$el.form.requestSubmit()">
-                        @foreach ($areaPeriods as $period)
-                            <option value="{{ $period['value'] }}" @selected($selectedAreaPeriod === $period['value'])>
-                                {{ $period['label'] }}</option>
+    <aside class="area-master-side" aria-label="Aksi data area">
+        <div class="area-master-period-group">
+            <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-period-picker">
+                <input type="hidden" name="tab" value="area">
+                @if (($filters['search'] ?? '') !== '')
+                    <input type="hidden" name="search" value="{{ $filters['search'] }}">
+                @endif
+                <label for="area-period" class="form-label">Periode</label>
+                <select id="area-period" name="area_periode" class="form-control"
+                    @change="$el.form.requestSubmit()">
+                    @foreach ($areaPeriods as $period)
+                        <option value="{{ $period['value'] }}" @selected($selectedAreaPeriod === $period['value'])>
+                            {{ $period['label'] }}</option>
+                    @endforeach
+                </select>
+            </form>
+
+            <section class="area-master-card area-master-card--warning">
+                <h2>Nama peminta belum terdaftar</h2>
+                <p>{{ number_format($orphanedAreaCount) }} nama muncul di transaksi bulan {{ $areaMonthLabel }}
+                    tanpa pasangan area master.</p>
+                @if ($orphanedAreaNames->isNotEmpty())
+                    <div class="area-master-orphans">
+                        @foreach ($orphanedAreaNames as $orphan)
+                            <form action="{{ route('master.area.store') }}" method="POST"
+                                class="area-master-orphan-form">
+                                @csrf
+                                <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
+                                <input type="hidden" name="nama" value="{{ $orphan->nama }}">
+                                <span>{{ $orphan->nama }} · {{ number_format((int) $orphan->request_count) }}
+                                    transaksi</span>
+                                @if ($canCreateArea)
+                                    <button type="submit" class="btn btn-outline"
+                                        aria-label="Daftarkan {{ $orphan->nama }}">Daftarkan</button>
+                                @endif
+                            </form>
                         @endforeach
-                    </select>
+                    </div>
+                @endif
+            </section>
+        </div>
+
+        @if ($canCreateArea)
+            <section class="area-master-card">
+                <h2>Tambah cepat</h2>
+                <p>Nama yang ditambahkan tersedia sebagai pilihan di form Recording.</p>
+                <form action="{{ route('master.area.store') }}" method="POST" class="area-master-quick-form">
+                    @csrf
+                    <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
+                    <div class="form-group">
+                        <label for="new-area-name" class="form-label">Nama area / user</label>
+                        <input id="new-area-name" name="nama" class="form-control"
+                            value="{{ old('nama') }}" maxlength="255" required>
+                        @error('nama')
+                            <span class="form-error" role="alert">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
                 </form>
-
-                <section class="area-master-card area-master-card--warning">
-                    <h2>Nama peminta belum terdaftar</h2>
-                    <p>{{ number_format($orphanedAreaCount) }} nama muncul di transaksi bulan {{ $areaMonthLabel }}
-                        tanpa pasangan area master.</p>
-                    @if ($orphanedAreaNames->isNotEmpty())
-                        <div class="area-master-orphans">
-                            @foreach ($orphanedAreaNames as $orphan)
-                                <form action="{{ route('master.area.store') }}" method="POST"
-                                    class="area-master-orphan-form">
-                                    @csrf
-                                    <input type="hidden" name="area_gudang_id"
-                                        value="{{ $activeAreaWarehouse->id }}">
-                                    <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
-                                    <input type="hidden" name="nama" value="{{ $orphan->nama }}">
-                                    <span>{{ $orphan->nama }} · {{ number_format((int) $orphan->request_count) }}
-                                        transaksi</span>
-                                    @if ($canCreateArea)
-                                        <button type="submit" class="btn btn-outline"
-                                            aria-label="Daftarkan {{ $orphan->nama }}">Daftarkan</button>
-                                    @endif
-                                </form>
-                            @endforeach
-                        </div>
-                    @endif
-                </section>
-            </div>
-
-            @if ($canCreateArea)
-                <section class="area-master-card">
-                    <h2>Tambah cepat</h2>
-                    <p>Nama yang ditambahkan tersedia sebagai pilihan di form Recording.</p>
-                    <form action="{{ route('master.area.store') }}" method="POST" class="area-master-quick-form">
-                        @csrf
-                        <input type="hidden" name="area_gudang_id" value="{{ $activeAreaWarehouse->id }}">
-                        <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
-                        <div class="form-group">
-                            <label for="new-area-name" class="form-label">Nama area / user</label>
-                            <input id="new-area-name" name="nama" class="form-control"
-                                value="{{ old('nama') }}" maxlength="255" required>
-                            @error('nama')
-                                <span class="form-error" role="alert">{{ $message }}</span>
-                            @enderror
-                        </div>
-                        <button type="submit" class="btn btn-primary">Simpan</button>
-                    </form>
-                </section>
-            @endif
-        </aside>
-    @endif
+            </section>
+        @endif
+    </aside>
 </section>

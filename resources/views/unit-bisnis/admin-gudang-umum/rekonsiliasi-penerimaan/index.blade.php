@@ -40,13 +40,6 @@
             </div>
         </header>
 
-        @if (!$activeGudang)
-            <section class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
-                <h2 class="font-bold">Gudang aktif belum tersedia</h2>
-                <p class="mt-1">Akun ini belum memiliki penugasan gudang yang dapat direkonsiliasi.</p>
-            </section>
-        @endif
-
         @if ($errors->any())
             <section class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
                 <h2 class="font-bold">Rekonsiliasi belum dapat disimpan</h2>
@@ -145,7 +138,6 @@
         <section class="receipt-panel">
             <form id="receipt-filter-form" method="GET"
                 action="{{ route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index') }}" class="receipt-user-filters">
-                <input type="hidden" name="gudang_id" value="{{ $filters['gudang_id'] }}">
                 <input type="hidden" name="status" value="{{ $filters['status'] }}">
                 <label class="receipt-search">
                     <span class="sr-only">Cari nomor RCV, surat jalan, supplier, atau nomor permintaan</span>
@@ -487,7 +479,6 @@
                                 saving: false
                             }" x-on:submit="saving = true">
                             @csrf
-                            <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                             <input type="hidden" name="sumber_penerimaan"
                                 value="{{ $selectedReceipt->sumber_penerimaan }}">
                     @endif
@@ -673,7 +664,6 @@
                             action="{{ route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.follow-up', $selectedReceipt->id) }}"
                             class="border-t border-[#E4E2DC] bg-[#F7F6F3]/70 p-4">
                             @csrf
-                            <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                             <input type="hidden" name="sumber_penerimaan"
                                 value="{{ $selectedReceipt->sumber_penerimaan }}">
                             <label class="block">

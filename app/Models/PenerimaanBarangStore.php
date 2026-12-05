@@ -15,7 +15,6 @@ class PenerimaanBarangStore extends Model
 
     protected $fillable = [
         'nomor_penerimaan',
-        'gudang_id',
         'barang_id',
         'qty_diterima',
         'satuan_id',
@@ -45,11 +44,6 @@ class PenerimaanBarangStore extends Model
             'tanggal_diterima' => 'datetime',
             'source_groups' => 'array',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_id');
     }
 
     public function barang(): BelongsTo

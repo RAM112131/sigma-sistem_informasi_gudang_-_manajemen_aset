@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Stok Barang ' . ($activeGudang?->nama ?? 'Gudang Unit') . ' — ' . config('app.name', 'SIGMA'))
+@section('title', 'Stok Barang Gudang Unit — ' . config('app.name', 'SIGMA'))
 
 @php
     $u = auth()->user();
@@ -173,26 +173,9 @@
         <header class="physical-stock-header">
             <div>
                 <h1>Stok Barang Fisik</h1>
-                <p>Kelola stok fisik dan data stok awal pada gudang aktif.</p>
+                <p>Kelola stok fisik dan data stok awal.</p>
             </div>
         </header>
-
-        @if (isset($gudangUnits) && $gudangUnits->count() > 1)
-            <div class="filter-actions"
-                style="display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
-                <form action="{{ route('unit-bisnis.stok.index') }}" method="GET" style="display:inline-flex;">
-                    <input type="hidden" name="tab" :value="currentTab">
-                    <select name="gudang_id" class="select-filter" onchange="this.form.submit()" style="font-weight: 600;">
-                        @foreach ($gudangUnits as $gu)
-                            <option value="{{ $gu->id }}"
-                                {{ (int) $activeGudang?->id === (int) $gu->id ? 'selected' : '' }}>
-                                {{ $gu->nama }}
-                            </option>
-                        @endforeach
-                    </select>
-                </form>
-            </div>
-        @endif
 
         {{-- Tab Navigation --}}
         <div style="display:flex;gap:8px;border-bottom:2px solid var(--surface-border);margin-bottom:20px;">
@@ -505,8 +488,7 @@
                         <header class="stock-card-modal-header">
                             <div>
                                 <h2 id="unit-stock-import-confirm-title">Konfirmasi &amp; Simpan Stok Awal Unit</h2>
-                                <div class="stock-card-modal-subtitle">Periksa kembali data untuk Gudang Unit
-                                    {{ $activeGudang?->nama }}.</div>
+                                <div class="stock-card-modal-subtitle">Periksa kembali data untuk Gudang Unit.</div>
                             </div>
                             <button class="stock-card-close" type="button" aria-label="Kembali ke data"
                                 @click="closeConfirm()">
@@ -1562,9 +1544,6 @@
                         const url = new URL('{{ route('unit-bisnis.stok.import-search') }}', window.location.origin);
                         url.searchParams.set('q', query);
                         url.searchParams.set('field', field);
-                        @if ($activeGudang?->id)
-                            url.searchParams.set('gudang_id', '{{ $activeGudang->id }}');
-                        @endif
 
                         const response = await fetch(url, {
                             headers: {

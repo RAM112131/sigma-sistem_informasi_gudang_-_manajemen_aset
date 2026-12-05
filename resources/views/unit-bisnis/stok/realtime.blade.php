@@ -11,7 +11,7 @@
                     {{ number_format($stockSummary['total_barang'], 0, ',', '.') }}
                     <small>Barang</small>
                 </div>
-                <span class="physical-stock-metric-note">Aktif di {{ $activeGudang?->nama }}</span>
+                <span class="physical-stock-metric-note">Aktif di Gudang Unit</span>
             </div>
             <span class="physical-stock-metric-icon">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -72,9 +72,6 @@
         <form x-ref="stockSearchForm" action="{{ route('unit-bisnis.stok.index') }}" method="GET"
             class="physical-stock-search">
             <input type="hidden" name="tab" value="stok_saat_ini">
-            @if ($activeGudang)
-                <input type="hidden" name="gudang_id" value="{{ $activeGudang->id }}">
-            @endif
             <label for="physical-stock-search" class="sr-only">Cari kode barang atau nama barang</label>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="11" cy="11" r="8" />
@@ -89,9 +86,6 @@
         <form x-ref="stockFilterForm" action="{{ route('unit-bisnis.stok.index') }}" method="GET"
             class="physical-stock-controls">
             <input type="hidden" name="tab" value="stok_saat_ini">
-            @if ($activeGudang)
-                <input type="hidden" name="gudang_id" value="{{ $activeGudang->id }}">
-            @endif
             @if ($search)
                 <input type="hidden" name="search" value="{{ $search }}">
             @endif
@@ -199,7 +193,7 @@
                                 <div class="physical-stock-actions">
                                     <button class="physical-stock-action" type="button" title="Lihat Kartu Stok"
                                         aria-label="Lihat kartu stok {{ $brg->nama }}"
-                                        @click="openStockCard('{{ route('unit-bisnis.stok.kartu', ['barang' => $brg->id, 'gudang_id' => $activeGudang?->id]) }}')">
+                                        @click="openStockCard('{{ route('unit-bisnis.stok.kartu', ['barang' => $brg->id]) }}')">
                                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
                                             stroke="currentColor" stroke-width="1.8">
                                             <path d="M6 3h9l4 4v14H6z" />
@@ -210,7 +204,7 @@
                                     @if ($canEditStok)
                                         <button class="physical-stock-action" type="button"
                                             data-id="{{ $brg->id }}"
-                                            data-action="{{ route('unit-bisnis.stok.update', ['barang' => $brg->id, 'gudang_id' => $activeGudang?->id]) }}"
+                                            data-action="{{ route('unit-bisnis.stok.update', ['barang' => $brg->id]) }}"
                                             data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                             data-kategori-id="{{ $brg->kategori_id ?? '' }}"
                                             data-satuan-id="{{ $brg->satuan_id ?? '' }}"
@@ -229,7 +223,7 @@
                                     @endif
                                     @if ($canDeleteStok)
                                         <button class="physical-stock-action is-delete" type="button"
-                                            data-action="{{ route('unit-bisnis.stok.destroy', ['barang' => $brg->id, 'gudang_id' => $activeGudang?->id]) }}"
+                                            data-action="{{ route('unit-bisnis.stok.destroy', ['barang' => $brg->id]) }}"
                                             data-name="{{ $brg->nama }}"
                                             aria-label="Hapus {{ $brg->nama }} dari daftar stok"
                                             title="Hapus barang dari daftar stok"
@@ -428,7 +422,7 @@
 <div x-show="stockEditOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
     @click.self="closeStockEdit()" @keydown.escape.window="closeStockEdit()"
     @if ($stockEditOldId) data-id="{{ $stockEditOldId }}"
-    data-action="{{ route('unit-bisnis.stok.update', ['barang' => $stockEditOldId, 'gudang_id' => $activeGudang?->id]) }}"
+    data-action="{{ route('unit-bisnis.stok.update', ['barang' => $stockEditOldId]) }}"
     data-kode="{{ old('kode') }}"
     data-nama="{{ old('nama') }}"
     data-kategori-id="{{ old('kategori_id') }}"

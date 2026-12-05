@@ -22,15 +22,10 @@ final class DivisiPemintaController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $area = $this->divisiPemintaService->create(
-            $user,
-            $request->validated('area_gudang_id') ?? $request->session()->get('active_gudang_id'),
-            $request->validated('nama'),
-        );
+        $area = $this->divisiPemintaService->create($request->validated('nama'));
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',
-            'area_gudang_id' => $area->gudang_id,
             'area_periode' => $request->validated('area_periode'),
         ])->with('success', "Area/peminta {$area->nama} berhasil ditambahkan.");
     }
@@ -42,16 +37,10 @@ final class DivisiPemintaController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $area = $this->divisiPemintaService->update(
-            $user,
-            $area,
-            $request->validated('area_gudang_id') ?? $request->session()->get('active_gudang_id'),
-            $request->validated('nama'),
-        );
+        $area = $this->divisiPemintaService->update($area, $request->validated('nama'));
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',
-            'area_gudang_id' => $area->gudang_id,
             'area_periode' => $request->validated('area_periode'),
         ])->with('success', 'Nama area/peminta berhasil diperbarui.');
     }
@@ -62,16 +51,11 @@ final class DivisiPemintaController extends Controller
         abort_unless($user instanceof User, 401);
         $filters = $request->validated();
 
-        $area = $this->divisiPemintaService->toggle(
-            $user,
-            $area,
-            $request->input('area_gudang_id') ?? $request->session()->get('active_gudang_id'),
-        );
+        $area = $this->divisiPemintaService->toggle($area);
         $status = $area->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',
-            'area_gudang_id' => $area->gudang_id,
             'area_periode' => $filters['area_periode'] ?? null,
         ])->with('success', "Area/peminta {$area->nama} berhasil {$status}.");
     }
@@ -82,17 +66,10 @@ final class DivisiPemintaController extends Controller
         abort_unless($user instanceof User, 401);
 
         $name = $area->nama;
-        $warehouseId = $area->gudang_id;
-
-        $this->divisiPemintaService->delete(
-            $user,
-            $area,
-            $request->input('area_gudang_id') ?? $request->session()->get('active_gudang_id'),
-        );
+        $this->divisiPemintaService->delete($area);
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',
-            'area_gudang_id' => $warehouseId,
             'area_periode' => $request->input('area_periode'),
         ])->with('success', "Area/peminta {$name} berhasil dihapus.");
     }

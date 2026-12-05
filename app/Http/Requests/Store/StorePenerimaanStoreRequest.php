@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Store;
 
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\PenerimaanStoreService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,15 +35,8 @@ final class StorePenerimaanStoreRequest extends FormRequest
      * @return array<string, mixed>
      */
     public function rules(
-        ActiveGudangResolver $gudangResolver,
         PenerimaanStoreService $penerimaanService,
     ): array {
-        $gudangStore = $gudangResolver->resolveStore($this, [
-            'store_penerimaan.create',
-            'store.penerimaan',
-            'store.create',
-        ]);
-
         $receiptDate = now();
         $today = $receiptDate->toDateString();
         $sourceGroups = is_array($this->input('source_groups')) ? $this->input('source_groups') : [];
@@ -85,7 +77,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
 
             'source_groups.*.items.*.barang_id' => [
                 'required',
-                Rule::exists('barangs', 'id')->where(fn ($query) => $query->where('gudang_id', $gudangStore->id)->where('is_aktif', true)),
+                Rule::exists('barangs', 'id')->where(fn ($query) => $query->where('scope', 'store')->where('is_aktif', true)),
             ],
             'source_groups.*.items.*.qty_diterima' => ['required', 'integer', 'min:1'],
             'source_groups.*.items.*.qty_rusak' => ['nullable', 'integer', 'min:0'],

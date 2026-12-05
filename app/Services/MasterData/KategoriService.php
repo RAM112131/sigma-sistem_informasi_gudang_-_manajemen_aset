@@ -76,7 +76,6 @@ class KategoriService
         return DB::transaction(static fn (): KategoriBarang => KategoriBarang::create([
             'nama' => trim($attributes['nama']),
             'deskripsi' => $attributes['deskripsi'] ?? null,
-            'gudang_id' => null,
             'is_aktif' => (bool) ($attributes['is_aktif'] ?? true),
         ]));
     }

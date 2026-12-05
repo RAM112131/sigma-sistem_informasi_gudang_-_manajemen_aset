@@ -13,7 +13,6 @@ final class PengembalianUnit extends Model
     use HasFactory;
 
     protected $fillable = [
-        'gudang_id',
         'pengeluaran_unit_id',
         'pengeluaran_unit_detail_id',
         'barang_id',
@@ -32,11 +31,6 @@ final class PengembalianUnit extends Model
             'qty_kembali' => 'decimal:3',
             'tanggal_kembali' => 'date',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class);
     }
 
     public function pengeluaranUnit(): BelongsTo

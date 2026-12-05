@@ -1,13 +1,7 @@
 @extends('layouts.app')
 
 @php
-    $issueGudangIdentifier = strtoupper(
-        preg_replace('/[^A-Z0-9]/', '', (string) ($activeGudang?->kode ?: $activeGudang?->nama)) ?? '',
-    );
-    $issueUnitPrefix = str_contains($issueGudangIdentifier, 'SUKAHATI')
-        ? 'SHT'
-        : (substr($issueGudangIdentifier, 0, 3) ?:
-        'UNT');
+    $issueUnitPrefix = 'UNT';
     $isAdminGU = \App\Support\Authorization\PermissionAccess::allows(
         auth()->user(),
         'admin_gu.rekonsiliasi_pengeluaran.update',
@@ -31,7 +25,7 @@
     config('app.name', 'SIGMA'))
 
 @section('content')
-    <div class="gu-issue-page" data-draft-scope="{{ auth()->id() }}-{{ $activeGudang?->getKey() ?? 'unit' }}"
+    <div class="gu-issue-page" data-draft-scope="{{ auth()->id() }}-unit"
         data-operator-name="{{ auth()->user()?->name ?? 'Recording GU' }}" data-unit-prefix="{{ $issueUnitPrefix }}"
         data-store-url="{{ route('unit-bisnis.recording-gu.pengeluaran.store') }}"
         data-requester-store-url="{{ route('unit-bisnis.recording-gu.pengeluaran.requester.store') }}"
@@ -48,7 +42,7 @@
                     class="receipt-eyebrow gu-issue-eyebrow">{{ $isAdminGU ? 'Admin Gudang Umum' : 'Recording Gudang Umum' }}
                     <span aria-hidden="true">/</span> Operasional &amp; Verifikasi</span>
                 <h1>Pengeluaran &amp; Verifikasi Barang</h1>
-                <p class="gu-issue-page-description">{{ $activeGudang?->nama ?? 'Gudang Unit aktif' }} <span
+                <p class="gu-issue-page-description">Unit Bisnis <span
                         aria-hidden="true">·</span>
                     {{ $isAdminGU ? 'Periksa, cocokkan nota fisik bon, dan sahkan pengeluaran barang' : 'Catat barang saat keluar; dokumen fisik dicocokkan Admin GU' }}.
                 </p>

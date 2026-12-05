@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreQuickAddBarangRequest;
 use App\Http\Requests\Api\StoreQuickAddKategoriRequest;
 use App\Http\Requests\Api\StoreQuickAddSatuanRequest;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Shared\QuickAddService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +15,6 @@ use Illuminate\Http\Request;
 final class QuickAddController extends Controller
 {
     public function __construct(
-        private readonly ActiveGudangResolver $gudangResolver,
         private readonly QuickAddService $quickAddService,
     ) {}
 
@@ -27,8 +25,8 @@ final class QuickAddController extends Controller
             return response()->json(['has_similar' => false, 'similar_items' => []]);
         }
 
-        $gudang = $this->gudangResolver->resolveForQuickAdd($request);
-        $similarItems = $this->quickAddService->findSimilarItems($gudang, $name);
+        $scope = $this->resolveScope($request);
+        $similarItems = $this->quickAddService->findSimilarItems($scope, $name);
 
         return response()->json([
             'has_similar' => $similarItems !== [],
@@ -38,12 +36,12 @@ final class QuickAddController extends Controller
 
     public function storeBarang(StoreQuickAddBarangRequest $request): JsonResponse
     {
-        $gudang = $this->gudangResolver->resolveForQuickAdd($request);
-        $barang = $this->quickAddService->registerBarang($gudang, $request->validated());
+        $scope = $this->resolveScope($request);
+        $barang = $this->quickAddService->registerBarang($scope, $request->validated());
 
         return response()->json([
             'success' => true,
-            'message' => "Barang '{$barang['nama']}' berhasil didaftarkan ke {$gudang->nama}.",
+            'message' => "Barang '{$barang['nama']}' berhasil didaftarkan.",
             'barang' => $barang,
         ]);
     }
@@ -69,5 +67,17 @@ final class QuickAddController extends Controller
             'message' => "Satuan '{$satuan->nama}' ({$satuan->kode}) berhasil dibuat.",
             'satuan' => ['id' => $satuan->id, 'kode' => $satuan->kode, 'nama' => $satuan->nama],
         ]);
+    }
+
+    private function resolveScope(Request $request): string
+    {
+        $scope = (string) $request->input('scope', '');
+        if (in_array($scope, ['store', 'unit_bisnis'], true)) {
+            return $scope;
+        }
+
+        $referer = (string) $request->headers->get('referer', '');
+
+        return str_contains($referer, '/unit-bisnis') ? 'unit_bisnis' : 'store';
     }
 }

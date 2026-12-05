@@ -21,13 +21,6 @@
                 inventaris.</p>
         </header>
 
-        @if (!$activeGudang)
-            <div class="gu-alert" role="alert">
-                <strong>Gudang aktif belum tersedia</strong>
-                <span>Akun ini belum memiliki penugasan gudang yang dapat direkonsiliasi.</span>
-            </div>
-        @endif
-
         @if ($errors->any())
             <section class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
                 <h2 class="font-bold">Rekonsiliasi belum dapat disimpan</h2>
@@ -111,7 +104,6 @@
 
                 <form method="GET" action="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index') }}"
                     x-data="{}" class="gu-bpb-filter-form">
-                    <input type="hidden" name="gudang_id" value="{{ $filters['gudang_id'] }}">
                     <input type="hidden" name="status" value="{{ $filters['status'] }}">
                     <label class="gu-bpb-search">
                         <span class="sr-only">Cari nomor BPB, bagian, atau SPK</span>
@@ -370,7 +362,6 @@
                         saving: false
                     }" x-on:submit="saving = true">
                     @csrf
-                    <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
 
                     <div class="gu-table-wrap" role="region" aria-label="Rincian rekonsiliasi pengeluaran"
                         tabindex="0">

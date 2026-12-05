@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\UnitBisnis;
 
-use App\Models\Gudang;
 use App\Models\PenerimaanPemindahanUnit;
 use App\Models\PenerimaanUnit;
 use App\Models\PenerimaanUnitDetail;
@@ -23,12 +22,9 @@ use stdClass;
 
 final class RekonsiliasiPenerimaanService
 {
-    public function __construct(private readonly UnitGudangService $unitGudangService) {}
-
     /**
      * @param  array<string, mixed>  $filters
      * @return array{
-     *     activeGudang: ?Gudang,
      *     receipts: LengthAwarePaginator,
      *     selectedReceipt: ?stdClass,
      *     workspaceItems: array<int, array{id: int, qty_diperiksa: float, qty_rusak_diperiksa: float, harga_beli: float}>,
@@ -37,20 +33,9 @@ final class RekonsiliasiPenerimaanService
      *     metrics: array{pending_count: int, verified_count: int, verified_today_count: int, follow_up_count: int, month_value: float}
      * }
      */
-    public function getPageData(User $user, int|string|null $selectedGudangId, array $filters): array
+    public function getPageData(array $filters): array
     {
-        $activeGudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-
-        if (! $activeGudang instanceof Gudang) {
-            return $this->emptyPageData($filters);
-        }
-
         $normalizedFilters = [
-            'gudang_id' => $activeGudang->getKey(),
             'status' => $filters['status'] ?? 'menunggu_verifikasi',
             'q' => trim((string) ($filters['q'] ?? '')),
             'sumber_penerimaan' => $filters['sumber_penerimaan'] ?? null,
@@ -60,11 +45,11 @@ final class RekonsiliasiPenerimaanService
             'tanggal' => $filters['tanggal'] ?? null,
         ];
 
-        $receipts = $this->paginateGroupedReceipts($activeGudang, $normalizedFilters, $filters);
+        $receipts = $this->paginateGroupedReceipts($normalizedFilters, $filters);
 
         $receiverFilters = $normalizedFilters;
         $receiverFilters['diterima_oleh'] = null;
-        $receiverIds = $this->collectReceiverIds($activeGudang, $receiverFilters);
+        $receiverIds = $this->collectReceiverIds($receiverFilters);
         $receivers = $receiverIds === []
             ? []
             : User::withTrashed()
@@ -81,14 +66,12 @@ final class RekonsiliasiPenerimaanService
 
         if ($selectedReceiptId !== null && $selectedReceiptId !== '' && $selectedReceiptSource !== null) {
             $selectedReceipt = $this->findSelectedReceipt(
-                $activeGudang,
                 (int) $selectedReceiptId,
                 (string) $selectedReceiptSource,
             );
         }
 
         return [
-            'activeGudang' => $activeGudang,
             'receipts' => $receipts,
             'selectedReceipt' => $selectedReceipt,
             'workspaceItems' => $selectedReceipt instanceof stdClass
@@ -96,7 +79,7 @@ final class RekonsiliasiPenerimaanService
                 : [],
             'receivers' => $receivers,
             'filters' => $normalizedFilters,
-            'metrics' => $this->metricsForGudang($activeGudang),
+            'metrics' => $this->metrics(),
         ];
     }
 
@@ -105,15 +88,12 @@ final class RekonsiliasiPenerimaanService
      */
     public function verify(
         User $user,
-        int|string|null $selectedGudangId,
         int $penerimaanId,
         array $validated,
     ): bool {
-        $activeGudang = $this->requireActiveGudang($user, $selectedGudangId);
-
         return match ($validated['sumber_penerimaan']) {
-            'permintaan' => $this->verifyTransferReceipt($user, $activeGudang, $penerimaanId, $validated),
-            default => $this->verifySupplierReceipt($user, $activeGudang, $penerimaanId, $validated),
+            'permintaan' => $this->verifyTransferReceipt($user, $penerimaanId, $validated),
+            default => $this->verifySupplierReceipt($user, $penerimaanId, $validated),
         };
     }
 
@@ -122,13 +102,11 @@ final class RekonsiliasiPenerimaanService
      */
     private function verifySupplierReceipt(
         User $user,
-        Gudang $gudang,
         int $penerimaanId,
         array $validated,
     ): bool {
-        return DB::transaction(function () use ($user, $gudang, $penerimaanId, $validated): bool {
+        return DB::transaction(function () use ($user, $penerimaanId, $validated): bool {
             $receipt = PenerimaanUnit::query()
-                ->where('gudang_id', $gudang->getKey())
                 ->whereKey($penerimaanId)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -206,20 +184,18 @@ final class RekonsiliasiPenerimaanService
      */
     private function verifyTransferReceipt(
         User $user,
-        Gudang $gudang,
         int $penerimaanId,
         array $validated,
     ): bool {
-        return DB::transaction(function () use ($user, $gudang, $penerimaanId, $validated): bool {
+        return DB::transaction(function () use ($user, $penerimaanId, $validated): bool {
             $representative = PenerimaanPemindahanUnit::query()
-                ->where('gudang_id', $gudang->getKey())
                 ->with('transfer:id,nomor_sj')
                 ->whereKey($penerimaanId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             $baseSj = $this->baseSuratJalan($representative->transfer?->nomor_sj);
-            $receipts = $this->findTransferGroupReceipts($gudang, $baseSj, lockForUpdate: true);
+            $receipts = $this->findTransferGroupReceipts($baseSj, lockForUpdate: true);
 
             if ($receipts->isEmpty()) {
                 $receipts = collect([$representative]);
@@ -292,23 +268,19 @@ final class RekonsiliasiPenerimaanService
      */
     public function recordFollowUp(
         User $user,
-        int|string|null $selectedGudangId,
         int $penerimaanId,
         array $validated,
     ): void {
-        $activeGudang = $this->requireActiveGudang($user, $selectedGudangId);
-
         if ($validated['sumber_penerimaan'] === 'permintaan') {
-            DB::transaction(function () use ($user, $activeGudang, $penerimaanId, $validated): void {
+            DB::transaction(function () use ($user, $penerimaanId, $validated): void {
                 $representative = PenerimaanPemindahanUnit::query()
-                    ->where('gudang_id', $activeGudang->getKey())
                     ->with('transfer:id,nomor_sj')
                     ->whereKey($penerimaanId)
                     ->lockForUpdate()
                     ->firstOrFail();
 
                 $baseSj = $this->baseSuratJalan($representative->transfer?->nomor_sj);
-                $receipts = $this->findTransferGroupReceipts($activeGudang, $baseSj, lockForUpdate: true);
+                $receipts = $this->findTransferGroupReceipts($baseSj, lockForUpdate: true);
                 if ($receipts->isEmpty()) {
                     $receipts = collect([$representative]);
                 }
@@ -340,9 +312,8 @@ final class RekonsiliasiPenerimaanService
             return;
         }
 
-        DB::transaction(function () use ($user, $activeGudang, $penerimaanId, $validated): void {
+        DB::transaction(function () use ($user, $penerimaanId, $validated): void {
             $receipt = PenerimaanUnit::query()
-                ->where('gudang_id', $activeGudang->getKey())
                 ->whereKey($penerimaanId)
                 ->with(['details' => static fn (HasMany $query): HasMany => $query->orderBy('id')])
                 ->lockForUpdate()
@@ -378,29 +349,11 @@ final class RekonsiliasiPenerimaanService
         return $existingNotes === '' ? $entry : $existingNotes."\n".$entry;
     }
 
-    private function requireActiveGudang(User $user, int|string|null $selectedGudangId): Gudang
-    {
-        $activeGudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-
-        abort_unless($activeGudang instanceof Gudang, 403, 'Akun ini belum memiliki gudang aktif.');
-
-        return $activeGudang;
-    }
-
-    /**
-     * @param  array<string, mixed>  $normalizedFilters
-     * @param  array<string, mixed>  $rawFilters
-     */
     private function paginateGroupedReceipts(
-        Gudang $gudang,
         array $normalizedFilters,
         array $rawFilters,
     ): LengthAwarePaginator {
-        $allReceipts = $this->buildGroupedReceipts($gudang, $normalizedFilters);
+        $allReceipts = $this->buildGroupedReceipts($normalizedFilters);
         $perPage = 12;
         $currentPage = Paginator::resolveCurrentPage();
         $total = $allReceipts->count();
@@ -419,9 +372,9 @@ final class RekonsiliasiPenerimaanService
      * @param  array<string, mixed>  $filters
      * @return list<int>
      */
-    private function collectReceiverIds(Gudang $gudang, array $filters): array
+    private function collectReceiverIds(array $filters): array
     {
-        return $this->buildGroupedReceipts($gudang, $filters)
+        return $this->buildGroupedReceipts($filters)
             ->flatMap(static fn (stdClass $receipt): array => $receipt->receiver_ids ?? [$receipt->diterima_oleh])
             ->filter(static fn (mixed $id): bool => $id !== null)
             ->map(static fn (mixed $id): int => (int) $id)
@@ -434,9 +387,9 @@ final class RekonsiliasiPenerimaanService
      * @param  array<string, mixed>  $filters
      * @return Collection<int, stdClass>
      */
-    private function buildGroupedReceipts(Gudang $gudang, array $filters): Collection
+    private function buildGroupedReceipts(array $filters): Collection
     {
-        $supplierReceipts = $this->supplierReceiptsQuery($gudang, $filters)
+        $supplierReceipts = $this->supplierReceiptsQuery($filters)
             ->get()
             ->map(static function (stdClass $receipt): stdClass {
                 $receipt->received_at = Carbon::parse($receipt->received_at);
@@ -445,7 +398,7 @@ final class RekonsiliasiPenerimaanService
                 return $receipt;
             });
 
-        $transferReceipts = $this->buildGroupedTransferReceipts($gudang, $filters);
+        $transferReceipts = $this->buildGroupedTransferReceipts($filters);
 
         return $supplierReceipts
             ->concat($transferReceipts)
@@ -469,14 +422,12 @@ final class RekonsiliasiPenerimaanService
      * @param  array<string, mixed>  $filters
      * @return Collection<int, stdClass>
      */
-    private function buildGroupedTransferReceipts(Gudang $gudang, array $filters): Collection
+    private function buildGroupedTransferReceipts(array $filters): Collection
     {
         $rows = DB::table('penerimaan_pemindahan_units as receipts')
             ->join('transfer_barangs as transfers', 'transfers.id', '=', 'receipts.transfer_barang_id')
             ->leftJoin('permintaan_barangs', 'permintaan_barangs.id', '=', 'transfers.permintaan_barang_id')
-            ->leftJoin('gudangs as source_warehouses', 'source_warehouses.id', '=', 'transfers.gudang_asal_id')
             ->leftJoin('barangs', 'barangs.id', '=', 'receipts.barang_id')
-            ->where('receipts.gudang_id', $gudang->getKey())
             ->orderBy('transfers.nomor_sj')
             ->orderBy('receipts.id')
             ->get([
@@ -491,7 +442,7 @@ final class RekonsiliasiPenerimaanService
                 'receipts.qty_diperiksa',
                 'receipts.qty_rusak_diperiksa',
                 'transfers.nomor_sj',
-                DB::raw("COALESCE(source_warehouses.nama, 'Gudang Store') AS nama_supplier"),
+                DB::raw("'Gudang Store' AS nama_supplier"),
                 DB::raw("COALESCE(permintaan_barangs.nomor_pr, '') AS po_referensi"),
                 DB::raw("COALESCE(barangs.kode, '') AS barang_kode"),
                 DB::raw("COALESCE(barangs.nama, '') AS barang_nama"),
@@ -580,17 +531,15 @@ final class RekonsiliasiPenerimaanService
     /**
      * @return Collection<int, PenerimaanPemindahanUnit>
      */
-    private function findTransferGroupReceipts(Gudang $gudang, string $baseSj, bool $lockForUpdate = false): Collection
+    private function findTransferGroupReceipts(string $baseSj, bool $lockForUpdate = false): Collection
     {
         $query = PenerimaanPemindahanUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->whereHas('transfer', static function (Builder $q) use ($baseSj): void {
                 $q->where('nomor_sj', $baseSj)
                     ->orWhere('nomor_sj', 'like', $baseSj.'-%');
             })
             ->with([
                 'transfer.permintaanBarang',
-                'transfer.gudangAsal',
                 'barang' => static function (BelongsTo $q): void {
                     $q->withTrashed();
                 },
@@ -657,10 +606,9 @@ final class RekonsiliasiPenerimaanService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function supplierReceiptsQuery(Gudang $gudang, array $filters): QueryBuilder
+    private function supplierReceiptsQuery(array $filters): QueryBuilder
     {
         $query = DB::table('penerimaan_units as receipts')
-            ->where('receipts.gudang_id', $gudang->getKey())
             ->selectRaw(
                 "'supplier' AS sumber_penerimaan, receipts.id, receipts.nomor_rcv, receipts.nama_supplier, ".
                 'receipts.po_referensi, receipts.status_verifikasi, receipts.diterima_oleh, receipts.diverifikasi_at, '.
@@ -724,18 +672,17 @@ final class RekonsiliasiPenerimaanService
             });
     }
 
-    private function findSelectedReceipt(Gudang $gudang, int $receiptId, string $source): stdClass
+    private function findSelectedReceipt(int $receiptId, string $source): stdClass
     {
         if ($source === 'permintaan') {
             $representative = PenerimaanPemindahanUnit::query()
-                ->where('gudang_id', $gudang->getKey())
                 ->with('transfer:id,nomor_sj')
                 ->find($receiptId);
 
             abort_unless($representative instanceof PenerimaanPemindahanUnit, 404);
 
             $baseSj = $this->baseSuratJalan($representative->transfer?->nomor_sj);
-            $groupReceipts = $this->findTransferGroupReceipts($gudang, $baseSj);
+            $groupReceipts = $this->findTransferGroupReceipts($baseSj);
             if ($groupReceipts->isEmpty()) {
                 $groupReceipts = collect([$representative]);
             }
@@ -773,7 +720,7 @@ final class RekonsiliasiPenerimaanService
                 'id' => (int) $groupReceipts->min('id'),
                 'sumber_penerimaan' => 'permintaan',
                 'nomor_rcv' => $baseSj,
-                'nama_supplier' => $transfer?->gudangAsal?->nama ?? 'Gudang Store',
+                'nama_supplier' => 'Gudang Store',
                 'po_referensi' => $transfer?->permintaanBarang?->nomor_pr,
                 'nomor_surat_jalan' => $baseSj,
                 'tanggal_terima' => $first->diterima_at,
@@ -791,7 +738,6 @@ final class RekonsiliasiPenerimaanService
         }
 
         $receipt = PenerimaanUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->with([
                 'details' => static fn (HasMany $query): HasMany => $query->orderBy('id'),
                 'penerima:id,name',
@@ -886,15 +832,15 @@ final class RekonsiliasiPenerimaanService
     /**
      * @return array{pending_count: int, verified_count: int, verified_today_count: int, follow_up_count: int, month_value: float}
      */
-    private function metricsForGudang(Gudang $gudang): array
+    private function metrics(): array
     {
         $today = today();
         $todayDate = $today->toDateString();
         $monthStart = $today->copy()->startOfMonth();
         $monthEnd = $today->copy()->endOfMonth();
 
-        $supplierMetrics = $this->supplierReceiptMetricsQuery($gudang, $today)->first();
-        $transferGroups = $this->buildGroupedTransferReceipts($gudang, [
+        $supplierMetrics = $this->supplierReceiptMetricsQuery($today)->first();
+        $transferGroups = $this->buildGroupedTransferReceipts([
             'status' => 'semua',
             'diterima_oleh' => null,
             'tanggal' => null,
@@ -917,17 +863,15 @@ final class RekonsiliasiPenerimaanService
             'follow_up_count' => (int) $supplierMetrics->follow_up_count + $transferFollowUp,
             'month_value' => (float) PenerimaanUnitDetail::query()
                 ->whereHas('penerimaanUnit', static fn (Builder $query): Builder => $query
-                    ->where('gudang_id', $gudang->getKey())
                     ->whereIn('status_verifikasi', ['terverifikasi', 'perlu_tindak_lanjut', 'sesuai'])
                     ->whereBetween('tanggal_terima', [$monthStart, $monthEnd]))
                 ->sum('subtotal_nilai'),
         ];
     }
 
-    private function supplierReceiptMetricsQuery(Gudang $gudang, Carbon $today): QueryBuilder
+    private function supplierReceiptMetricsQuery(Carbon $today): QueryBuilder
     {
         $receipts = DB::table('penerimaan_units as receipts')
-            ->where('receipts.gudang_id', $gudang->getKey())
             ->select([
                 'receipts.status_verifikasi',
                 'receipts.diverifikasi_at',
@@ -946,45 +890,5 @@ final class RekonsiliasiPenerimaanService
                     'AND DATE(diverifikasi_at) = ? THEN 1 END) AS verified_today_count',
                 [$today->toDateString()],
             );
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array{
-     *     activeGudang: null,
-     *     receipts: LengthAwarePaginator,
-     *     selectedReceipt: null,
-     *     workspaceItems: array<never, never>,
-     *     receivers: array<never, never>,
-     *     filters: array<string, mixed>,
-     *     metrics: array{pending_count: int, verified_count: int, verified_today_count: int, follow_up_count: int, month_value: float}
-     * }
-     */
-    private function emptyPageData(array $filters): array
-    {
-        return [
-            'activeGudang' => null,
-            'receipts' => new Paginator([], 0, 12, 1, ['path' => request()->url()]),
-            'selectedReceipt' => null,
-            'workspaceItems' => [],
-            'receivers' => [],
-            'filters' => [
-                'gudang_id' => $filters['gudang_id'] ?? null,
-                'status' => $filters['status'] ?? 'menunggu_verifikasi',
-                'sumber_penerimaan' => $filters['sumber_penerimaan'] ?? null,
-                'q' => trim((string) ($filters['q'] ?? '')),
-                'diterima_oleh' => isset($filters['diterima_oleh']) && $filters['diterima_oleh'] !== ''
-                    ? (int) $filters['diterima_oleh']
-                    : null,
-                'tanggal' => $filters['tanggal'] ?? null,
-            ],
-            'metrics' => [
-                'pending_count' => 0,
-                'verified_count' => 0,
-                'verified_today_count' => 0,
-                'follow_up_count' => 0,
-                'month_value' => 0.0,
-            ],
-        ];
     }
 }

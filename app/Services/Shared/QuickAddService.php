@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Shared;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
 use App\Services\MasterData\MasterBarangService;
@@ -27,7 +26,7 @@ final readonly class QuickAddService
      *
      * @return array<int, array{id: int, kode: string, nama: string, kategori: string, satuan: string}>
      */
-    public function findSimilarItems(Gudang $gudang, string $name): array
+    public function findSimilarItems(string $scope, string $name): array
     {
         $trimmedName = trim($name);
         if (mb_strlen($trimmedName) < 2) {
@@ -41,7 +40,7 @@ final readonly class QuickAddService
 
         $similarItems = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->where('gudang_id', $gudang->id)
+            ->where('scope', $scope)
             ->where('is_aktif', true)
             ->where(function (Builder $query) use ($trimmedName, $keywords): void {
                 $query->where('nama', 'like', "%{$trimmedName}%");
@@ -85,7 +84,7 @@ final readonly class QuickAddService
      *
      * @throws ValidationException
      */
-    public function registerBarang(Gudang $gudang, array $validated): array
+    public function registerBarang(string $scope, array $validated): array
     {
         $kategori = KategoriBarang::query()
             ->whereKey((int) $validated['kategori_id'])
@@ -109,7 +108,7 @@ final readonly class QuickAddService
             throw ValidationException::withMessages($errors);
         }
 
-        return DB::transaction(function () use ($gudang, $validated, $kategori, $satuan): array {
+        return DB::transaction(function () use ($scope, $validated, $kategori, $satuan): array {
             $companyCode = strtoupper(trim((string) ($validated['kode'] ?? '')));
             if ($companyCode === '') {
                 $companyCode = 'BRG-'.strtoupper(Str::random(10));
@@ -125,9 +124,9 @@ final readonly class QuickAddService
                 $satuan->kode,
             );
 
-            $barang = $this->masterBarangService->registerInWarehouse(
+            $barang = $this->masterBarangService->registerInScope(
                 $masterBarang,
-                $gudang,
+                $scope,
                 null,
                 (int) ($validated['minimum_stok'] ?? 10),
                 returnExisting: true,
@@ -170,7 +169,6 @@ final readonly class QuickAddService
             }
 
             return KategoriBarang::create([
-                'gudang_id' => null,
                 'nama' => $trimmedNama,
                 'is_aktif' => true,
             ]);

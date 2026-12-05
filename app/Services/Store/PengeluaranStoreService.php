@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
 use App\Models\TransferBarang;
@@ -36,9 +35,9 @@ final readonly class PengeluaranStoreService
      * @param  Collection<int, PermintaanBarangDetail>  $details
      * @return Collection<int, PermintaanBarangDetail>
      */
-    public function withAvailableStock(Collection $details, int $gudangId): Collection
+    public function withAvailableStock(Collection $details): Collection
     {
-        $availableStock = $this->availableStock($details->pluck('barang_id'), $gudangId);
+        $availableStock = $this->availableStock($details->pluck('barang_id'));
 
         return $details->each(function (PermintaanBarangDetail $detail) use ($availableStock): void {
             $barangId = $detail->barang_id;
@@ -51,16 +50,15 @@ final readonly class PengeluaranStoreService
      * @param  Collection<int, int|string>|array<int, int|string>  $barangIds
      * @return Collection<int|string, int>
      */
-    public function availableStock(Collection|array $barangIds, int $gudangId): Collection
+    public function availableStock(Collection|array $barangIds): Collection
     {
         $ids = collect($barangIds)->unique()->filter()->values();
         if ($ids->isEmpty()) {
             return collect();
         }
 
-        $stockTotals = $this->stokService->totals($ids, $gudangId);
+        $stockTotals = $this->stokService->totals($ids, 'store');
         $pendingReservations = TransferBarang::query()
-            ->where('gudang_asal_id', $gudangId)
             ->whereIn('barang_id', $ids)
             ->where('status', 'diminta')
             ->select('barang_id')
@@ -87,13 +85,13 @@ final readonly class PengeluaranStoreService
      *
      * @return array{countMenunggu: int, countSiapProses: int}
      */
-    public function getNoticeCounters(int $gudangStoreId): array
+    public function getNoticeCounters(): array
     {
-        $countMenunggu = PermintaanBarang::where('gudang_tujuan_id', $gudangStoreId)
+        $countMenunggu = PermintaanBarang::query()
             ->where('status', 'baru')
             ->count();
 
-        $countSiapProses = PermintaanBarang::where('gudang_tujuan_id', $gudangStoreId)
+        $countSiapProses = PermintaanBarang::query()
             ->where('status', 'diproses')
             ->whereHas('details', fn (Builder $d) => $d->whereColumn('qty_diproses', '<', 'qty_diminta'))
             ->count();
@@ -106,7 +104,7 @@ final readonly class PengeluaranStoreService
      *
      * @param  array{status?: ?string, search?: ?string}  $filters
      */
-    public function getPermintaanListing(int $gudangStoreId, array $filters, int $perPage = 15): LengthAwarePaginator
+    public function getPermintaanListing(array $filters, int $perPage = 15): LengthAwarePaginator
     {
         $status = $filters['status'] ?? '';
         $search = trim($filters['search'] ?? '');
@@ -115,8 +113,6 @@ final readonly class PengeluaranStoreService
             ->select([
                 'id',
                 'nomor_pr',
-                'gudang_peminta_id',
-                'gudang_tujuan_id',
                 'status',
                 'catatan',
                 'alasan_penolakan',
@@ -129,7 +125,6 @@ final readonly class PengeluaranStoreService
                     ->whereColumn('qty_diproses', '<', 'qty_diminta'),
             ])
             ->with([
-                'gudangPeminta:id,nama',
                 'peminta:id,name',
                 'transfers' => fn ($t) => $t->select([
                     'id', 'permintaan_barang_id', 'nomor_sj', 'status', 'qty_diminta', 'qty_dikirim', 'supir_pengantar', 'dikirim_at',
@@ -149,13 +144,11 @@ final readonly class PengeluaranStoreService
                         'satuan:id,nama',
                     ]);
                 },
-            ])
-            ->where('gudang_tujuan_id', $gudangStoreId);
+            ]);
 
         if ($search !== '') {
             $permintaanQuery->where(function (Builder $q) use ($search): void {
                 $q->where('nomor_pr', 'LIKE', "%{$search}%")
-                    ->orWhereHas('gudangPeminta', fn (Builder $g) => $g->where('nama', 'LIKE', "%{$search}%"))
                     ->orWhereHas('peminta', fn (Builder $u) => $u->where('name', 'LIKE', "%{$search}%"))
                     ->orWhereHas('details.barang', fn (Builder $b) => $b->where('nama', 'LIKE', "%{$search}%"));
             });
@@ -177,7 +170,7 @@ final readonly class PengeluaranStoreService
             ->withQueryString();
 
         $allDetails = $paginated->getCollection()->pluck('details')->flatten();
-        $this->withAvailableStock($allDetails, $gudangStoreId);
+        $this->withAvailableStock($allDetails);
 
         return $paginated;
     }
@@ -186,8 +179,7 @@ final readonly class PengeluaranStoreService
      * Get data required to render the direct transfer / allocation form tab.
      *
      * @return array{
-     *     unitGudangs: Collection<int, Gudang>,
-     *     unitUsersMap: Collection<string, Collection<int, User>>,
+     *     unitUsers: Collection<int, User>,
      *     approvedPermintaans: Collection<int, PermintaanBarang>,
      *     activePermintaan: ?PermintaanBarang,
      *     allocationDetails: Collection<int, PermintaanBarangDetail>,
@@ -195,38 +187,21 @@ final readonly class PengeluaranStoreService
      *     nomorReqLangsung: string
      * }
      */
-    public function getPemindahanFormData(int $gudangStoreId, ?int $activePermintaanId = null): array
+    public function getPemindahanFormData(?int $activePermintaanId = null): array
     {
-        $unitGudangs = Gudang::query()
-            ->where('is_aktif', true)
-            ->whereIn('jenis', ['unit_bisnis', 'gudang_umum', 'gudang_sukahati'])
-            ->orderBy('nama')
-            ->get(['id', 'nama']);
-
-        $relevantUsers = User::query()
+        $unitUsers = User::query()
             ->whereHas('roles', fn (Builder $q) => $q->whereIn('name', [
                 'Admin Gudang Umum',
                 'Recording Gudang Umum',
             ]))
             ->where('is_aktif', true)
-            ->with(['gudang:id'])
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $unitUsersMap = $unitGudangs->mapWithKeys(function (Gudang $gudang) use ($relevantUsers): array {
-            $users = $relevantUsers->filter(
-                fn (User $u) => $u->gudang->contains('id', $gudang->id)
-            )->values();
-
-            return [(string) $gudang->id => $users];
-        });
-
         $approvedPermintaans = PermintaanBarang::query()
-            ->where('gudang_tujuan_id', $gudangStoreId)
             ->whereIn('status', ['baru', 'diproses'])
             ->whereHas('details', fn (Builder $d) => $d->whereColumn('qty_diproses', '<', 'qty_diminta'))
             ->with([
-                'gudangPeminta:id,nama',
                 'peminta:id,name',
                 'details' => fn (HasMany $d) => $d->with(['barang:id,nama,satuan_id', 'barang.satuan:id,nama', 'satuan:id,nama']),
             ])
@@ -240,10 +215,8 @@ final readonly class PengeluaranStoreService
         if ($activePermintaanId !== null) {
             $activePermintaan = PermintaanBarang::query()
                 ->whereKey($activePermintaanId)
-                ->where('gudang_tujuan_id', $gudangStoreId)
                 ->whereIn('status', ['baru', 'diproses'])
                 ->with([
-                    'gudangPeminta:id,nama',
                     'peminta:id,name',
                     'details' => fn (HasMany $details) => $details
                         ->with([
@@ -258,17 +231,13 @@ final readonly class PengeluaranStoreService
 
             abort_unless($activePermintaan, 404);
 
-            $allocationDetails = $this->withAvailableStock(
-                $activePermintaan->details,
-                $gudangStoreId
-            );
+            $allocationDetails = $this->withAvailableStock($activePermintaan->details);
         }
 
         $nomorKeluar = $this->generateNomorKeluar();
 
         return [
-            'unitGudangs' => $unitGudangs,
-            'unitUsersMap' => $unitUsersMap,
+            'unitUsers' => $unitUsers,
             'approvedPermintaans' => $approvedPermintaans,
             'activePermintaan' => $activePermintaan,
             'allocationDetails' => $allocationDetails,
@@ -280,16 +249,14 @@ final readonly class PengeluaranStoreService
     /**
      * Get transfers waiting to be shipped.
      */
-    public function getTransfersMenungguKirim(int $gudangStoreId, int $perPage = 15): LengthAwarePaginator
+    public function getTransfersMenungguKirim(int $perPage = 15): LengthAwarePaginator
     {
         return TransferBarang::query()
             ->with([
                 'barang:id,nama,satuan_id',
                 'barang.satuan:id,nama',
-                'gudangTujuan:id,nama',
                 'permintaanBarang:id,nomor_pr',
             ])
-            ->where('gudang_asal_id', $gudangStoreId)
             ->where('status', 'diminta')
             ->orderBy('created_at')
             ->paginate($perPage)
@@ -302,7 +269,7 @@ final readonly class PengeluaranStoreService
      * @param  array{search?: ?string, tgl_awal?: ?string, tgl_akhir?: ?string}  $filters
      * @return array{paginatedDocs: LengthAwarePaginator, allTransfers: Collection}
      */
-    public function getHistoriDocuments(int $gudangStoreId, array $filters, int $perPage = 15): array
+    public function getHistoriDocuments(array $filters, int $perPage = 15): array
     {
         $search = trim($filters['search'] ?? '');
         $status = $filters['status'] ?? '';
@@ -316,7 +283,6 @@ final readonly class PengeluaranStoreService
                 DB::raw('MAX(dikirim_at) as max_dikirim_at'),
                 DB::raw('MAX(created_at) as max_created_at')
             )
-            ->where('gudang_asal_id', $gudangStoreId)
             ->whereIn('status', ['diminta', 'dikirim', 'diterima'])
             ->groupBy('permintaan_barang_id', DB::raw("REGEXP_REPLACE(nomor_sj, '-\\d+$', '')"));
 
@@ -328,7 +294,6 @@ final readonly class PengeluaranStoreService
             $docQuery->where(function (Builder $q) use ($search): void {
                 $q->where('nomor_sj', 'LIKE', "%{$search}%")
                     ->orWhereHas('barang', fn (Builder $b) => $b->where('nama', 'LIKE', "%{$search}%")->orWhere('kode', 'LIKE', "%{$search}%"))
-                    ->orWhereHas('gudangTujuan', fn (Builder $g) => $g->where('nama', 'LIKE', "%{$search}%"))
                     ->orWhereHas('permintaanBarang', fn (Builder $p) => $p->where('nomor_pr', 'LIKE', "%{$search}%"));
             });
         }
@@ -358,22 +323,19 @@ final readonly class PengeluaranStoreService
 
         $allTransfers = TransferBarang::query()
             ->select([
-                'id', 'nomor_sj', 'permintaan_barang_id', 'gudang_asal_id', 'gudang_tujuan_id',
+                'id', 'nomor_sj', 'permintaan_barang_id',
                 'barang_id', 'qty_diminta', 'qty_dikirim', 'qty_diterima',
                 'status', 'dikirim_at', 'dikirim_oleh', 'diterima_oleh', 'created_at', 'supir_pengantar',
             ])
             ->with([
-                'permintaanBarang:id,nomor_pr,catatan,dibuat_oleh,gudang_peminta_id',
+                'permintaanBarang:id,nomor_pr,catatan,dibuat_oleh',
                 'permintaanBarang.peminta:id,name',
-                'permintaanBarang.gudangPeminta:id,nama',
-                'gudangTujuan:id,nama',
                 'barang:id,nama,satuan_id,kategori_id,kode',
                 'barang.satuan:id,nama',
                 'barang.kategori:id,nama',
                 'pengirim:id,name',
                 'penerima:id,name',
             ])
-            ->where('gudang_asal_id', $gudangStoreId)
             ->where(function (Builder $q) use ($prIds, $nomorKelurs): void {
                 if (! empty($prIds)) {
                     $q->whereIn('permintaan_barang_id', $prIds);
@@ -400,10 +362,10 @@ final readonly class PengeluaranStoreService
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function searchBarang(string $term, int $gudangStoreId, int $limit = 20): Collection
+    public function searchBarang(string $term, int $limit = 20): Collection
     {
         $query = Barang::query()
-            ->forGudang($gudangStoreId)
+            ->forScope('store')
             ->where('is_aktif', true)
             ->with(['satuan:id,nama', 'kategori:id,nama']);
 
@@ -414,7 +376,7 @@ final readonly class PengeluaranStoreService
         $barangs = $query->limit($limit)
             ->get(['id', 'kode', 'nama', 'satuan_id', 'kategori_id']);
 
-        $availableStock = $this->availableStock($barangs->pluck('id'), $gudangStoreId);
+        $availableStock = $this->availableStock($barangs->pluck('id'));
 
         return $barangs->map(fn (Barang $barang): array => [
             'id' => $barang->id,
@@ -437,20 +399,17 @@ final readonly class PengeluaranStoreService
         PermintaanBarang $permintaan,
         array $qtyDialokasikan,
         ?string $customNomorKeluar,
-        Gudang $gudangStore,
         ?int $userId = null,
     ): string {
         $nomorKeluar = ! empty($customNomorKeluar)
             ? strtoupper(trim($customNomorKeluar))
             : $this->generateNomorKeluar();
 
-        DB::transaction(function () use ($qtyDialokasikan, $permintaan, $gudangStore, $nomorKeluar, $userId): void {
+        DB::transaction(function () use ($qtyDialokasikan, $permintaan, $nomorKeluar, $userId): void {
             $lockedRequest = PermintaanBarang::query()
                 ->whereKey($permintaan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            abort_unless((int) $lockedRequest->gudang_tujuan_id === (int) $gudangStore->id, 404);
 
             if (! in_array($lockedRequest->status, ['baru', 'diproses'], true)) {
                 throw ValidationException::withMessages([
@@ -496,9 +455,8 @@ final readonly class PengeluaranStoreService
                 ->lockForUpdate()
                 ->get(['id']);
 
-            $stockTotals = $this->stokService->totals(array_keys($allocationByBarang), $gudangStore->id);
+            $stockTotals = $this->stokService->totals(array_keys($allocationByBarang), 'store');
             $reserved = TransferBarang::query()
-                ->where('gudang_asal_id', $gudangStore->id)
                 ->whereIn('barang_id', array_keys($allocationByBarang))
                 ->where('status', 'diminta')
                 ->select('barang_id')
@@ -529,8 +487,6 @@ final readonly class PengeluaranStoreService
                 TransferBarang::create([
                     'nomor_sj' => $nomorKeluar.'-'.str_pad((string) $lineIdx, 2, '0', STR_PAD_LEFT),
                     'permintaan_barang_id' => $lockedRequest->id,
-                    'gudang_asal_id' => $gudangStore->id,
-                    'gudang_tujuan_id' => $lockedRequest->gudang_peminta_id,
                     'barang_id' => $detail->barang_id,
                     'qty_diminta' => $qty,
                     'qty_dikirim' => $qty,
@@ -567,7 +523,7 @@ final readonly class PengeluaranStoreService
      *
      * @throws ValidationException
      */
-    public function createDirectTransfer(array $validated, Gudang $gudangStore, ?int $userId = null): string
+    public function createDirectTransfer(array $validated, ?int $userId = null): string
     {
         $nomorKeluar = ! empty($validated['nomor_keluar'])
             ? strtoupper(trim($validated['nomor_keluar']))
@@ -577,34 +533,15 @@ final readonly class PengeluaranStoreService
             'barang_id' => $validated['barang_id'],
             'qty' => $validated['qty_diminta'],
         ]];
-        $unitName = trim((string) ($validated['unit_peminta_teks'] ?? ''));
 
-        DB::transaction(function () use ($validated, $gudangStore, $nomorKeluar, $items, $unitName): void {
-            $gudangTujuanId = $validated['gudang_tujuan_id'] ?? null;
-            if (! $gudangTujuanId && $unitName !== '') {
-                $gudangTujuanId = Gudang::query()
-                    ->where('is_aktif', true)
-                    ->whereIn('jenis', ['unit_bisnis', 'gudang_umum', 'gudang_sukahati'])
-                    ->where('nama', $unitName)
-                    ->value('id');
-            }
-
-            if ($gudangTujuanId) {
-                Gudang::query()
-                    ->whereKey($gudangTujuanId)
-                    ->where('is_aktif', true)
-                    ->whereIn('jenis', ['unit_bisnis', 'gudang_umum', 'gudang_sukahati'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
-            }
-
+        DB::transaction(function () use ($nomorKeluar, $items, $userId): void {
             $lineIdx = 1;
             foreach ($items as $item) {
                 $barangId = (int) $item['barang_id'];
                 $qty = (int) $item['qty'];
 
                 $barang = Barang::query()
-                    ->forGudang((int) $gudangStore->id)
+                    ->forScope('store')
                     ->where('is_aktif', true)
                     ->whereKey($barangId)
                     ->lockForUpdate()
@@ -616,7 +553,7 @@ final readonly class PengeluaranStoreService
                     ]);
                 }
 
-                $availableStock = $this->availableStock([$barang->id], (int) $gudangStore->id);
+                $availableStock = $this->availableStock([$barang->id]);
                 $available = (int) ($availableStock[$barang->id] ?? 0);
 
                 if ($qty > $available) {
@@ -628,8 +565,6 @@ final readonly class PengeluaranStoreService
                 TransferBarang::create([
                     'nomor_sj' => $nomorKeluar.'-'.str_pad((string) $lineIdx, 2, '0', STR_PAD_LEFT),
                     'permintaan_barang_id' => null,
-                    'gudang_asal_id' => $gudangStore->id,
-                    'gudang_tujuan_id' => $gudangTujuanId,
                     'barang_id' => $barang->id,
                     'qty_diminta' => $qty,
                     'qty_dikirim' => $qty,
@@ -652,15 +587,13 @@ final readonly class PengeluaranStoreService
      *
      * @throws ValidationException
      */
-    public function rejectRequest(PermintaanBarang $permintaan, string $alasanPenolakan, Gudang $gudangStore): void
+    public function rejectRequest(PermintaanBarang $permintaan, string $alasanPenolakan): void
     {
-        DB::transaction(function () use ($permintaan, $gudangStore, $alasanPenolakan): void {
+        DB::transaction(function () use ($permintaan, $alasanPenolakan): void {
             $lockedRequest = PermintaanBarang::query()
                 ->whereKey($permintaan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            abort_unless((int) $lockedRequest->gudang_tujuan_id === (int) $gudangStore->id, 404);
 
             if ($lockedRequest->status !== 'baru' || $lockedRequest->details()->where('qty_diproses', '>', 0)->exists()) {
                 throw ValidationException::withMessages([
@@ -686,15 +619,12 @@ final readonly class PengeluaranStoreService
         ?string $supirPengantar,
         ?string $fotoPath,
         int $userId,
-        Gudang $gudangStore
     ): string {
-        DB::transaction(function () use ($transfer, $gudangStore, $qtyDikirim, $supirPengantar, $fotoPath, $userId): void {
+        DB::transaction(function () use ($transfer, $qtyDikirim, $supirPengantar, $fotoPath, $userId): void {
             $lockedTransfer = TransferBarang::query()
                 ->whereKey($transfer->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            abort_unless((int) $lockedTransfer->gudang_asal_id === (int) $gudangStore->id, 404);
 
             if ($lockedTransfer->status !== 'diminta') {
                 throw ValidationException::withMessages([
@@ -709,13 +639,12 @@ final readonly class PengeluaranStoreService
             }
 
             Barang::query()->whereKey($lockedTransfer->barang_id)->lockForUpdate()->firstOrFail();
-            $stockTotals = $this->stokService->totals([$lockedTransfer->barang_id], $gudangStore->id);
+            $stockTotals = $this->stokService->totals([$lockedTransfer->barang_id], 'store');
             $physicalStock = (int) ($stockTotals['awal'][$lockedTransfer->barang_id] ?? 0)
                 + (int) ($stockTotals['masuk'][$lockedTransfer->barang_id] ?? 0)
                 - (int) ($stockTotals['keluar'][$lockedTransfer->barang_id] ?? 0);
 
             $otherReservations = (int) TransferBarang::query()
-                ->where('gudang_asal_id', $gudangStore->id)
                 ->where('barang_id', $lockedTransfer->barang_id)
                 ->where('status', 'diminta')
                 ->where('id', '<>', $lockedTransfer->id)
@@ -769,16 +698,13 @@ final readonly class PengeluaranStoreService
      *
      * @return array<string, mixed>|null
      */
-    public function getPrintDocument(string $sjTarget, int $gudangStoreId): ?array
+    public function getPrintDocument(string $sjTarget): ?array
     {
         $sjTransfers = TransferBarang::query()
-            ->where('gudang_asal_id', $gudangStoreId)
             ->where('nomor_sj', 'LIKE', $sjTarget.'%')
             ->with([
-                'permintaanBarang:id,nomor_pr,catatan,gudang_peminta_id',
+                'permintaanBarang:id,nomor_pr,catatan',
                 'permintaanBarang.peminta:id,name',
-                'permintaanBarang.gudangPeminta:id,nama',
-                'gudangTujuan:id,nama',
                 'barang:id,nama,satuan_id,kategori_id,kode',
                 'barang.satuan:id,nama',
                 'barang.kategori:id,nama',
@@ -821,14 +747,8 @@ final readonly class PengeluaranStoreService
             $petugas = trim($m2[1]);
         }
 
-        $tujuan = null;
-        if ($first?->gudang_tujuan_id && (int) $first->gudang_tujuan_id !== (int) $first->gudang_asal_id) {
-            $tujuan = optional($first->gudangTujuan)->nama;
-        }
-        if (! $tujuan && $first?->permintaanBarang?->gudang_peminta_id && (int) $first->permintaanBarang->gudang_peminta_id !== (int) $first->gudang_asal_id) {
-            $tujuan = optional($first->permintaanBarang->gudangPeminta)->nama;
-        }
-        if ((! $tujuan || $tujuan === 'Gudang Store') && preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $mk)) {
+        $tujuan = 'Unit Bisnis';
+        if (preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $mk)) {
             $tujuan = trim($mk[1]);
         }
         $hasTujuan = ! empty($tujuan) && $tujuan !== '—' && $tujuan !== 'Gudang Store';

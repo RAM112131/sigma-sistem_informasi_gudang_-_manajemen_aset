@@ -84,8 +84,7 @@
                             <p style="font-size:0.8rem; color:#64748B; margin:0;">
                                 Diajukan oleh <strong
                                     style="color:#334155;">{{ $permintaan->peminta?->name ?? '—' }}</strong>
-                                ke unit <strong
-                                    style="color:#334155;">{{ $permintaan->gudangPeminta?->nama ?? 'Gudang' }}</strong>
+                                ke unit <strong style="color:#334155;">Unit Bisnis</strong>
                                 pada {{ $permintaan->created_at->translatedFormat('d M Y, H:i') }}
                             </p>
                         </div>

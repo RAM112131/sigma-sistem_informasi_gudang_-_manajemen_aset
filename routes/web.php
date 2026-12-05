@@ -18,6 +18,7 @@ use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityL
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\SystemRecoveryController as SuperAdminSystemRecoveryController;
+use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnisController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
@@ -55,6 +56,26 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:admin.dashboard')
                 ->middleware(LogReadActivity::class)
                 ->name('dashboard');
+
+            Route::get('/unit-bisnis', [SuperAdminUnitBisnisController::class, 'index'])
+                ->middleware('permission:admin.unit-bisnis.read|admin.unit-bisnis.create|admin.unit-bisnis.update|admin.unit-bisnis.delete')
+                ->middleware(LogReadActivity::class)
+                ->name('unit-bisnis.index');
+            Route::get('/unit-bisnis/create', [SuperAdminUnitBisnisController::class, 'create'])
+                ->middleware('permission:admin.unit-bisnis.create')
+                ->name('unit-bisnis.create');
+            Route::post('/unit-bisnis', [SuperAdminUnitBisnisController::class, 'store'])
+                ->middleware('permission:admin.unit-bisnis.create')
+                ->name('unit-bisnis.store');
+            Route::get('/unit-bisnis/{unitBisnis}/edit', [SuperAdminUnitBisnisController::class, 'edit'])
+                ->middleware('permission:admin.unit-bisnis.update')
+                ->name('unit-bisnis.edit');
+            Route::put('/unit-bisnis/{unitBisnis}', [SuperAdminUnitBisnisController::class, 'update'])
+                ->middleware('permission:admin.unit-bisnis.update')
+                ->name('unit-bisnis.update');
+            Route::delete('/unit-bisnis/{unitBisnis}', [SuperAdminUnitBisnisController::class, 'destroy'])
+                ->middleware('permission:admin.unit-bisnis.delete')
+                ->name('unit-bisnis.destroy');
 
             Route::get('/users', [SuperAdminUserController::class, 'index'])
                 ->middleware('permission:admin.users.read|admin.users.create|admin.users.update|admin.users.delete')
@@ -399,9 +420,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/barang/{masterBarang}', [MasterBarangController::class, 'update'])
             ->middleware('permission:barang.update')
             ->name('barang.update');
-        Route::post('/barang/{masterBarang}/gudang', [MasterBarangController::class, 'register'])
-            ->middleware('permission:barang.update')
-            ->name('barang.register');
         Route::patch('/barang/{masterBarang}/toggle', [MasterBarangController::class, 'toggle'])
             ->middleware('permission:barang.update')
             ->name('barang.toggle');

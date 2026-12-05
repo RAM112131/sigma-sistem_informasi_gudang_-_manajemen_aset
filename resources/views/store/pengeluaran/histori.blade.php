@@ -31,18 +31,8 @@
             $dPetugas = trim($m2[1]);
         }
 
-        $dTujuan = null;
-        if ($dFirst?->gudang_tujuan_id && (int) $dFirst->gudang_tujuan_id !== (int) $dFirst->gudang_asal_id) {
-            $dTujuan = optional($dFirst->gudangTujuan)->nama;
-        }
-        if (
-            !$dTujuan &&
-            $dFirst?->permintaanBarang?->gudang_peminta_id &&
-            (int) $dFirst->permintaanBarang->gudang_peminta_id !== (int) $dFirst->gudang_asal_id
-        ) {
-            $dTujuan = optional($dFirst->permintaanBarang->gudangPeminta)->nama;
-        }
-        if ((!$dTujuan || $dTujuan === 'Gudang Store') && preg_match('/Keterangan:\s*([^,]+)/i', $dCatatan, $mk)) {
+        $dTujuan = 'Unit Bisnis';
+        if (preg_match('/Keterangan:\s*([^,]+)/i', $dCatatan, $mk)) {
             $dTujuan = trim($mk[1]);
         }
         $dHasTujuan = !empty($dTujuan) && $dTujuan !== '—' && $dTujuan !== 'Gudang Store';
@@ -213,21 +203,8 @@
                     $isLangsung = empty($nomorPrRaw) || str_starts_with((string) $nomorPrRaw, 'REQLANG-');
                     $nomorPr = $isLangsung ? null : $nomorPrRaw;
 
-                    $tujuan = null;
-                    if ($first?->gudang_tujuan_id && (int) $first->gudang_tujuan_id !== (int) $first->gudang_asal_id) {
-                        $tujuan = optional($first->gudangTujuan)->nama;
-                    }
-                    if (
-                        !$tujuan &&
-                        $first?->permintaanBarang?->gudang_peminta_id &&
-                        (int) $first->permintaanBarang->gudang_peminta_id !== (int) $first->gudang_asal_id
-                    ) {
-                        $tujuan = optional($first->permintaanBarang->gudangPeminta)->nama;
-                    }
-                    if (
-                        (!$tujuan || $tujuan === 'Gudang Store') &&
-                        preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $tujuanMatch)
-                    ) {
+                    $tujuan = 'Unit Bisnis';
+                    if (preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $tujuanMatch)) {
                         $tujuan = trim($tujuanMatch[1]);
                     }
                     $tujuan = !empty($tujuan) && $tujuan !== '—' && $tujuan !== 'Gudang Store' ? $tujuan : '—';

@@ -27,7 +27,6 @@ final class IndexStokOpnameRequest extends FormRequest
     public function rules(StokOpnameService $service): array
     {
         return [
-            'gudang_id' => ['nullable', 'integer'],
             'periode' => ['nullable', 'date_format:Y-m', Rule::in($service->availablePeriods())],
             'status' => ['nullable', Rule::in(['semua', 'kurang', 'sesuai', 'lebih', 'belum'])],
             'q' => ['nullable', 'string', 'max:255'],

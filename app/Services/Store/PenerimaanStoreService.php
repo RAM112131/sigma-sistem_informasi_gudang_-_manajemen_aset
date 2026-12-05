@@ -6,7 +6,6 @@ namespace App\Services\Store;
 
 use App\Jobs\GenerateVectorEmbedding;
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\Satuan;
@@ -37,14 +36,13 @@ final readonly class PenerimaanStoreService
      *
      * @throws ValidationException
      */
-    public function getListingData(Gudang $gudangStore, array $filters, int $perPage = 20): array
+    public function getListingData(array $filters, int $perPage = 20): array
     {
         $supplier = trim($filters['supplier'] ?? '');
         $search = trim($filters['search'] ?? '');
         $today = today();
 
         $firstReceiptDate = PenerimaanBarangStore::query()
-            ->where('gudang_id', $gudangStore->id)
             ->min('tanggal_diterima');
 
         $dateFrom = $filters['date_from']
@@ -70,8 +68,7 @@ final readonly class PenerimaanStoreService
             $now,
         );
 
-        $receiptQuery = PenerimaanBarangStore::query()
-            ->where('gudang_id', $gudangStore->id);
+        $receiptQuery = PenerimaanBarangStore::query();
 
         if ($supplier !== '') {
             $receiptQuery->where('sumber_supplier', $supplier);
@@ -105,7 +102,6 @@ final readonly class PenerimaanStoreService
             ->withQueryString();
 
         $suppliers = PenerimaanBarangStore::query()
-            ->where('gudang_id', $gudangStore->id)
             ->whereNotNull('sumber_supplier')
             ->where('sumber_supplier', '<>', '')
             ->distinct()
@@ -114,7 +110,7 @@ final readonly class PenerimaanStoreService
 
         $barangs = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->where('gudang_id', $gudangStore->id)
+            ->forScope('store')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
@@ -124,10 +120,6 @@ final readonly class PenerimaanStoreService
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama']);
         $kategoriList = KategoriBarang::query()
-            ->where(static function ($query) use ($gudangStore): void {
-                $query->where('gudang_id', $gudangStore->id)
-                    ->orWhereNull('gudang_id');
-            })
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'nama']);
@@ -160,7 +152,6 @@ final readonly class PenerimaanStoreService
     public function createReceipts(
         array $validated,
         array $sourceGroups,
-        Gudang $gudangStore,
         ?string $fotoPath,
         int $userId
     ): array {
@@ -169,14 +160,16 @@ final readonly class PenerimaanStoreService
             $sourceGroups,
         ));
 
-        return DB::transaction(function () use ($validated, $sourceGroups, $gudangStore, $fotoPath, $userId, $itemCount): array {
-            // RCV tokens are date-wide, so serialize allocation across store warehouses.
-            Gudang::query()->orderBy('id')->lockForUpdate()->get(['id']);
-
+        return DB::transaction(function () use ($validated, $sourceGroups, $fotoPath, $userId, $itemCount): array {
             $date = Carbon::parse($validated['tanggal_diterima']);
+            if (DB::connection()->getDriverName() === 'pgsql') {
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('penerimaan_store_rcv_'.$date->toDateString())]);
+            }
+
             $existingReceipts = PenerimaanBarangStore::query()
                 ->where('tanggal_diterima', '>=', $date->copy()->startOfDay())
                 ->where('tanggal_diterima', '<', $date->copy()->addDay()->startOfDay())
+                ->lockForUpdate()
                 ->get(['nomor_penerimaan', 'sumber_supplier']);
 
             $prefixesBySupplier = $this->validateReceiptPrefixesForGroups($sourceGroups, $existingReceipts->all(), $date);
@@ -202,7 +195,6 @@ final readonly class PenerimaanStoreService
 
                 $penerimaanHeader = PenerimaanBarangStore::create([
                     'nomor_penerimaan' => $nomorPenerimaan,
-                    'gudang_id' => $gudangStore->id,
                     'barang_id' => $firstItem['barang_id'],
                     'qty_diterima' => $totalQty,
                     'satuan_id' => $firstItem['satuan_id'],

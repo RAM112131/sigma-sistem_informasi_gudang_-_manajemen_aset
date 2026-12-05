@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Shared\MenuService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -82,53 +81,6 @@ final readonly class PermissionService
                 'total' => count($discoveredPermissions),
                 'assigned_to_super_admin' => (int) $assignedToSuperAdmin,
             ];
-        });
-    }
-
-    public function deleteUnusedPermission(
-        Permission $permission,
-        User $actor,
-        ?string $ipAddress,
-        ?string $userAgent,
-    ): void {
-        if ($permission->guard_name !== 'web') {
-            throw ValidationException::withMessages([
-                'permission' => 'Hanya permission web yang dapat dikelola di halaman ini.',
-            ]);
-        }
-
-        if (in_array($permission->name, $this->discoveredPermissionNames(), true)) {
-            throw ValidationException::withMessages([
-                'permission' => 'Permission yang masih terhubung ke menu tidak dapat dihapus.',
-            ]);
-        }
-
-        DB::transaction(function () use ($permission, $actor, $ipAddress, $userAgent): void {
-            $permission = Permission::query()
-                ->whereKey($permission->getKey())
-                ->where('guard_name', 'web')
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($permission->roles()->exists() || $permission->users()->exists()) {
-                throw ValidationException::withMessages([
-                    'permission' => 'Permission yang masih diberikan kepada user atau role tidak dapat dihapus.',
-                ]);
-            }
-
-            $this->activityLogService->recordAccessChange(
-                $actor,
-                'DELETE_PERMISSION',
-                $permission,
-                ['name' => $permission->name, 'guard_name' => $permission->guard_name],
-                [],
-                $ipAddress,
-                $userAgent,
-                "Menghapus permission yang tidak lagi digunakan: {$permission->name}.",
-            );
-
-            $permission->delete();
-            $this->permissionRegistrar->forgetCachedPermissions();
         });
     }
 

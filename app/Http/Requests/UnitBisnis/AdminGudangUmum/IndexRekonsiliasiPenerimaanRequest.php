@@ -20,7 +20,6 @@ final class IndexRekonsiliasiPenerimaanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'gudang_id' => ['nullable', 'integer'],
             'penerimaan_id' => ['nullable', 'integer'],
             'sumber_penerimaan' => ['nullable', 'in:supplier,permintaan'],
             'status' => ['nullable', 'in:menunggu_verifikasi,sudah_diverifikasi,tindak_lanjut,semua'],

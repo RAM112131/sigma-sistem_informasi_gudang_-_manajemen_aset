@@ -65,7 +65,7 @@
                                 <td class="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">
                                     {{ $transfer->nomor_sj }}
                                     <span class="mt-1 block text-xs font-normal text-slate-500">
-                                        {{ $transfer->gudangAsal?->nama ?? 'Gudang Store' }}
+                                        Gudang Store
                                     </span>
                                 </td>
                                 <td class="px-4 py-3">{{ $transfer->permintaanBarang?->nomor_pr ?? '-' }}</td>

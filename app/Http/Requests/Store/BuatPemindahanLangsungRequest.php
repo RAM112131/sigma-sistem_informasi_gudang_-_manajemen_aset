@@ -6,7 +6,6 @@ namespace App\Http\Requests\Store;
 
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class BuatPemindahanLangsungRequest extends FormRequest
 {
@@ -22,13 +21,6 @@ final class BuatPemindahanLangsungRequest extends FormRequest
     {
         return [
             'nomor_keluar' => ['nullable', 'string', 'max:60'],
-            'gudang_tujuan_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('gudangs', 'id')->where(fn ($query) => $query
-                    ->where('is_aktif', true)
-                    ->whereIn('jenis', ['unit_bisnis', 'gudang_umum', 'gudang_sukahati'])),
-            ],
             'unit_peminta_teks' => ['nullable', 'string', 'max:255'],
             'pemohon' => ['nullable', 'string', 'max:255'],
             'petugas' => ['nullable', 'string', 'max:255'],

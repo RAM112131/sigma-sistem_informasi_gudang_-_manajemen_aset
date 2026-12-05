@@ -26,7 +26,6 @@ final class IndexPermintaanBarangRequest extends FormRequest
         return [
             'status' => ['nullable', Rule::in(['baru', 'diproses', 'selesai', 'ditolak'])],
             'search' => ['nullable', 'string', 'max:100'],
-            'gudang_id' => ['nullable', 'integer'],
         ];
     }
 }

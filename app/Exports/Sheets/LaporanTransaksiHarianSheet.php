@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Exports\Sheets;
 
-use App\Models\Gudang;
 use App\Services\Laporan\LaporanQueryService;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -26,7 +25,6 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
     private int $baris = 0;
 
     public function __construct(
-        private readonly Gudang $gudang,
         private readonly string $periode,
         private readonly int $tanggal,
         private readonly string $jenis,
@@ -42,9 +40,9 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $service = app(LaporanQueryService::class);
 
         return match ($this->jenis) {
-            'barang_masuk' => $service->barangMasuk($this->gudang, $this->periode, $this->tanggal),
-            'barang_keluar' => $service->barangKeluar($this->gudang, $this->periode, $this->tanggal),
-            'pembelian_tunai_transfer' => $service->pembelianTunaiTransfer($this->gudang, $this->periode, $this->tanggal),
+            'barang_masuk' => $service->barangMasuk($this->periode, $this->tanggal),
+            'barang_keluar' => $service->barangKeluar($this->periode, $this->tanggal),
+            'pembelian_tunai_transfer' => $service->pembelianTunaiTransfer($this->periode, $this->tanggal),
         };
     }
 

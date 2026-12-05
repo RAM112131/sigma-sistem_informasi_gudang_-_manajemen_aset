@@ -6,8 +6,6 @@ namespace App\Http\Controllers\Store;
 
 use App\Exports\StoreReportExport;
 use App\Http\Controllers\Controller;
-use App\Models\Gudang;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\LaporanStoreService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Query\Builder;
@@ -20,7 +18,6 @@ final class LaporanStoreController extends Controller
 {
     public function __construct(
         private readonly LaporanStoreService $laporanService,
-        private readonly ActiveGudangResolver $gudangResolver,
     ) {}
 
     /**
@@ -45,8 +42,6 @@ final class LaporanStoreController extends Controller
             ? (int) $tanggalDiminta
             : null;
         $hanyaPerluRestock = $request->boolean('hanya_perlu_restock');
-
-        $this->resolveStoreGudang($request);
 
         return view('store.laporan.index', compact('periode', 'jenisAktif', 'tanggalAktif', 'hanyaPerluRestock'));
     }
@@ -77,9 +72,8 @@ final class LaporanStoreController extends Controller
         $categoryId = $request->query('kategori_id');
         $start = $request->query('tanggal_mulai', date('Y-m-01'));
         $end = $request->query('tanggal_selesai', date('Y-m-d'));
-        $store = $this->resolveStoreGudang($request);
 
-        return $this->laporanService->exportData($store, $type, $categoryId, $start, $end);
+        return $this->laporanService->exportData($type, $categoryId, $start, $end);
     }
 
     /**
@@ -91,13 +85,7 @@ final class LaporanStoreController extends Controller
         $categoryId = $request->query('kategori_id');
         $start = $request->query('tanggal_mulai', date('Y-m-01'));
         $end = $request->query('tanggal_selesai', date('Y-m-d'));
-        $store = $this->resolveStoreGudang($request);
 
-        return $this->laporanService->exportQueryData($store, $type, $categoryId, $start, $end);
-    }
-
-    private function resolveStoreGudang(Request $request): Gudang
-    {
-        return $this->gudangResolver->resolveStore($request, []);
+        return $this->laporanService->exportQueryData($type, $categoryId, $start, $end);
     }
 }

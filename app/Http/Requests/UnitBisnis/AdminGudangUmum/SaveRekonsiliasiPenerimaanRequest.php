@@ -20,7 +20,6 @@ final class SaveRekonsiliasiPenerimaanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'gudang_id' => ['nullable', 'integer'],
             'sumber_penerimaan' => ['required', 'in:supplier,permintaan'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.detail_id' => ['required', 'integer', 'distinct'],

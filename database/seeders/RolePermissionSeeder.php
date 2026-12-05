@@ -14,7 +14,6 @@ class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(MenuSeeder::class);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $permissionService = app(PermissionService::class);

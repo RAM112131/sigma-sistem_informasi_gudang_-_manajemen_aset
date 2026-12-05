@@ -16,7 +16,6 @@ final class SemanticVectorSearch
      */
     private const FALLBACK_COLUMNS = [
         'users' => ['name', 'username'],
-        'gudangs' => ['kode', 'nama'],
         'barangs' => ['kode', 'nama', 'deskripsi'],
         'master_barangs' => ['kode', 'nama', 'deskripsi'],
         'penerimaan_barang_stores' => ['nomor_penerimaan', 'sumber_supplier', 'catatan', 'catatan_rekap'],
@@ -105,8 +104,7 @@ final class SemanticVectorSearch
             }
 
             if ($table === 'users') {
-                $matching->orWhereHas('roles', static fn (Builder $roles) => $roles->where('name', $operator, $pattern))
-                    ->orWhereHas('gudang', static fn (Builder $gudangs) => $gudangs->where('nama', $operator, $pattern));
+                $matching->orWhereHas('roles', static fn (Builder $roles) => $roles->where('name', $operator, $pattern));
             }
 
             if (in_array($table, ['barangs', 'master_barangs'], true)) {

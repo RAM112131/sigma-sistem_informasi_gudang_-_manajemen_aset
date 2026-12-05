@@ -6,7 +6,6 @@ namespace App\Services\Store;
 
 use App\Models\AuditLog;
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\Satuan;
@@ -38,7 +37,7 @@ final readonly class KatalogStoreService
         string|int|null $statusFilter,
         int $perPage = 15
     ): array {
-        $query = Barang::with(['kategori', 'satuan', 'gudang']);
+        $query = Barang::with(['kategori', 'satuan']);
 
         if ($search !== '') {
             $this->semanticSearch->apply($query, 'barangs', $search, $searchInputKey);
@@ -75,9 +74,6 @@ final readonly class KatalogStoreService
     public function create(array $attributes, ?string $fotoPath, int $userId): Barang
     {
         return DB::transaction(function () use ($attributes, $fotoPath, $userId): Barang {
-            $gudangStore = Gudang::query()
-                ->whereIn('jenis', ['holding', 'global_master', 'gudang_store'])
-                ->firstOrFail();
             $kode = strtoupper(trim($attributes['kode']));
             $masterBarang = $this->masterBarangService->findOrCreateForLocalCode(
                 $kode,
@@ -90,9 +86,9 @@ final readonly class KatalogStoreService
                 $masterBarang->update(['foto_path' => $fotoPath]);
             }
 
-            $barang = $this->masterBarangService->registerInWarehouse(
+            $barang = $this->masterBarangService->registerInScope(
                 $masterBarang,
-                $gudangStore,
+                'store',
                 $kode,
                 (int) $attributes['minimum_stok'],
             );
@@ -101,10 +97,9 @@ final readonly class KatalogStoreService
             }
 
             $stokAwal = (int) ($attributes['stok_awal'] ?? 0);
-            if ($stokAwal > 0 && $gudangStore) {
+            if ($stokAwal > 0) {
                 PenerimaanBarangStore::create([
                     'nomor_penerimaan' => 'RCV-INIT-'.now()->format('Ymd').'-'.sprintf('%04d', $barang->id),
-                    'gudang_id' => $gudangStore->id,
                     'barang_id' => $barang->id,
                     'qty_diterima' => $stokAwal,
                     'satuan_id' => $attributes['satuan_id'],

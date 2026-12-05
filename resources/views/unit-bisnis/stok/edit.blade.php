@@ -11,13 +11,13 @@
         <header class="physical-stock-edit-header">
             <div class="physical-stock-breadcrumb">
                 <a
-                    href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini', 'gudang_id' => $activeGudang->id]) }}">Stok
+                    href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini']) }}">Stok
                     Barang Fisik</a>
                 <span aria-hidden="true">/</span>
                 <strong>Edit Barang</strong>
             </div>
             <h1>Edit Data Barang</h1>
-            <p>{{ $barang->kode }} · {{ $barang->nama }} — {{ $activeGudang->nama }}</p>
+            <p>{{ $barang->kode }} · {{ $barang->nama }}</p>
         </header>
 
         <section class="physical-stock-edit-card">
@@ -27,7 +27,7 @@
             </div>
 
             <form
-                action="{{ route('unit-bisnis.stok.update', ['barang' => $barang->id, 'gudang_id' => $activeGudang->id]) }}"
+                action="{{ route('unit-bisnis.stok.update', ['barang' => $barang->id]) }}"
                 method="POST">
                 @csrf
                 @method('PUT')
@@ -102,7 +102,7 @@
 
                 <div class="physical-stock-edit-actions">
                     <a class="physical-stock-edit-button"
-                        href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini', 'gudang_id' => $activeGudang->id]) }}">Batal</a>
+                        href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini']) }}">Batal</a>
                     <button class="physical-stock-edit-button is-primary" type="submit">Simpan Perubahan</button>
                 </div>
             </form>

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\UnitBisnis;
 
-use App\Models\Gudang;
 use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\User;
@@ -12,18 +11,14 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RekonsiliasiPengeluaranService
 {
-    public function __construct(private readonly UnitGudangService $unitGudangService) {}
-
     /**
      * @param  array<string, mixed>  $filters
      * @return array{
-     *     activeGudang: ?Gudang,
      *     issues: LengthAwarePaginator,
      *     selectedIssue: ?PengeluaranUnit,
      *     workspaceItems: array<int, array<string, mixed>>,
@@ -32,20 +27,9 @@ final class RekonsiliasiPengeluaranService
      *     metrics: array<string, int|float|string|null>
      * }
      */
-    public function getPageData(User $user, int|string|null $selectedGudangId, array $filters): array
+    public function getPageData(array $filters): array
     {
-        $activeGudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-
-        if (! $activeGudang instanceof Gudang) {
-            return $this->emptyPageData($filters);
-        }
-
         $normalizedFilters = [
-            'gudang_id' => $activeGudang->getKey(),
             'status' => $filters['status'] ?? 'menunggu_verifikasi',
             'q' => trim((string) ($filters['q'] ?? '')),
             'bagian_peminta' => isset($filters['bagian_peminta']) && $filters['bagian_peminta'] !== ''
@@ -54,7 +38,7 @@ final class RekonsiliasiPengeluaranService
             'tanggal' => $filters['tanggal'] ?? null,
         ];
 
-        $issues = $this->filteredIssuesQuery($activeGudang, $normalizedFilters)
+        $issues = $this->filteredIssuesQuery($normalizedFilters)
             ->with('details.barang:id,harga_satuan')
             ->withCount([
                 'details',
@@ -69,7 +53,7 @@ final class RekonsiliasiPengeluaranService
 
         $requesterFilters = $normalizedFilters;
         $requesterFilters['bagian_peminta'] = null;
-        $pemintas = $this->filteredIssuesQuery($activeGudang, $requesterFilters)
+        $pemintas = $this->filteredIssuesQuery($requesterFilters)
             ->whereNotNull('bagian_peminta')
             ->select('bagian_peminta')
             ->distinct();
@@ -87,7 +71,6 @@ final class RekonsiliasiPengeluaranService
 
         if ($selectedIssueId !== null) {
             $selectedIssue = PengeluaranUnit::query()
-                ->where('gudang_id', $activeGudang->getKey())
                 ->with([
                     'details' => static fn (HasMany $query): HasMany => $query->orderBy('id'),
                     'details.barang:id,harga_satuan',
@@ -101,7 +84,6 @@ final class RekonsiliasiPengeluaranService
         }
 
         return [
-            'activeGudang' => $activeGudang,
             'issues' => $issues,
             'selectedIssue' => $selectedIssue,
             'workspaceItems' => $selectedIssue instanceof PengeluaranUnit
@@ -109,7 +91,7 @@ final class RekonsiliasiPengeluaranService
                 : [],
             'pemintas' => $pemintas,
             'filters' => $normalizedFilters,
-            'metrics' => $this->metricsForGudang($activeGudang),
+            'metrics' => $this->metrics(),
         ];
     }
 
@@ -117,15 +99,11 @@ final class RekonsiliasiPengeluaranService
      * @param  array<string, mixed>  $validated
      */
     public function saveDraft(
-        User $user,
-        int|string|null $selectedGudangId,
         int $pengeluaranId,
         array $validated,
     ): void {
-        $activeGudang = $this->requireActiveGudang($user, $selectedGudangId);
-
-        DB::transaction(function () use ($activeGudang, $pengeluaranId, $validated): void {
-            [, $details] = $this->lockPendingIssue($activeGudang, $pengeluaranId);
+        DB::transaction(function () use ($pengeluaranId, $validated): void {
+            [, $details] = $this->lockPendingIssue($pengeluaranId);
             $quantities = $this->normalizeReconciliationQuantities($details, $validated['items']);
 
             foreach ($details as $detail) {
@@ -142,14 +120,11 @@ final class RekonsiliasiPengeluaranService
      */
     public function verify(
         User $user,
-        int|string|null $selectedGudangId,
         int $pengeluaranId,
         array $validated,
     ): void {
-        $activeGudang = $this->requireActiveGudang($user, $selectedGudangId);
-
-        DB::transaction(function () use ($user, $activeGudang, $pengeluaranId, $validated): void {
-            [$issue, $details] = $this->lockPendingIssue($activeGudang, $pengeluaranId);
+        DB::transaction(function () use ($user, $pengeluaranId, $validated): void {
+            [$issue, $details] = $this->lockPendingIssue($pengeluaranId);
             $quantities = $this->normalizeReconciliationQuantities($details, $validated['items']);
 
             foreach ($details as $detail) {
@@ -183,26 +158,12 @@ final class RekonsiliasiPengeluaranService
         }, attempts: 3);
     }
 
-    private function requireActiveGudang(User $user, int|string|null $selectedGudangId): Gudang
-    {
-        $activeGudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-
-        abort_unless($activeGudang instanceof Gudang, 403, 'Akun ini belum memiliki gudang aktif.');
-
-        return $activeGudang;
-    }
-
     /**
      * @return array{0: PengeluaranUnit, 1: Collection<int, PengeluaranUnitDetail>}
      */
-    private function lockPendingIssue(Gudang $gudang, int $pengeluaranId): array
+    private function lockPendingIssue(int $pengeluaranId): array
     {
         $issue = PengeluaranUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->whereKey($pengeluaranId)
             ->lockForUpdate()
             ->firstOrFail();
@@ -272,9 +233,9 @@ final class RekonsiliasiPengeluaranService
      * @param  array<string, mixed>  $filters
      * @return Builder<PengeluaranUnit>
      */
-    private function filteredIssuesQuery(Gudang $gudang, array $filters): Builder
+    private function filteredIssuesQuery(array $filters): Builder
     {
-        $query = PengeluaranUnit::query()->where('gudang_id', $gudang->getKey());
+        $query = PengeluaranUnit::query();
 
         match ($filters['status']) {
             'terverifikasi' => $query->whereIn('status_verifikasi', ['terverifikasi', 'sesuai']),
@@ -357,10 +318,9 @@ final class RekonsiliasiPengeluaranService
     /**
      * @return array<string, int|float|string|null>
      */
-    private function metricsForGudang(Gudang $gudang): array
+    private function metrics(): array
     {
         $pendingIssues = PengeluaranUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->where('status_verifikasi', 'menunggu_verifikasi');
 
         $today = today();
@@ -371,7 +331,6 @@ final class RekonsiliasiPengeluaranService
 
         $topDepartment = DB::table('pengeluaran_unit_details as details')
             ->join('pengeluaran_units as headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
-            ->where('headers.gudang_id', $gudang->getKey())
             ->whereIn('headers.status_verifikasi', ['terverifikasi', 'sesuai'])
             ->where('headers.tanggal', $today->toDateString())
             ->groupBy('headers.bagian_peminta')
@@ -381,7 +340,6 @@ final class RekonsiliasiPengeluaranService
         $pendingValue = DB::table('pengeluaran_unit_details as details')
             ->join('pengeluaran_units as headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
             ->leftJoin('barangs as items', 'items.id', '=', 'details.barang_id')
-            ->where('headers.gudang_id', $gudang->getKey())
             ->where('headers.status_verifikasi', 'menunggu_verifikasi')
             ->selectRaw('SUM(CASE WHEN COALESCE(details.qty_keluar_rekonsiliasi, details.qty) > COALESCE(details.qty_kembali_rekonsiliasi, details.qty_kembali, 0) THEN (COALESCE(details.qty_keluar_rekonsiliasi, details.qty) - COALESCE(details.qty_kembali_rekonsiliasi, details.qty_kembali, 0)) * COALESCE(NULLIF(details.harga_hpp, 0), items.harga_satuan, 0) ELSE 0 END) AS total')
             ->value('total');
@@ -390,57 +348,16 @@ final class RekonsiliasiPengeluaranService
             'pending_count' => (int) (clone $pendingIssues)->count(),
             'pending_value' => (float) ($pendingValue ?? 0),
             'verified_today_count' => (int) PengeluaranUnit::query()
-                ->where('gudang_id', $gudang->getKey())
                 ->whereIn('status_verifikasi', ['terverifikasi', 'sesuai'])
                 ->where('diverifikasi_at', '>=', $todayStart)
                 ->where('diverifikasi_at', '<', $tomorrowStart)
                 ->count(),
             'month_value' => (float) PengeluaranUnitDetail::query()
                 ->whereHas('pengeluaranUnit', static fn (Builder $query): Builder => $query
-                    ->where('gudang_id', $gudang->getKey())
                     ->whereIn('status_verifikasi', ['terverifikasi', 'sesuai'])
                     ->whereBetween('tanggal', [$monthStart, $monthEnd]))
                 ->sum('subtotal_nilai'),
             'top_department' => $topDepartment,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array{
-     *     activeGudang: null,
-     *     issues: LengthAwarePaginator,
-     *     selectedIssue: null,
-     *     workspaceItems: array{},
-     *     pemintas: array{},
-     *     filters: array<string, mixed>,
-     *     metrics: array<string, int|float|string|null>
-     * }
-     */
-    private function emptyPageData(array $filters): array
-    {
-        return [
-            'activeGudang' => null,
-            'issues' => new Paginator([], 0, 12, 1, ['path' => Paginator::resolveCurrentPath()]),
-            'selectedIssue' => null,
-            'workspaceItems' => [],
-            'pemintas' => [],
-            'filters' => [
-                'gudang_id' => $filters['gudang_id'] ?? null,
-                'status' => $filters['status'] ?? 'menunggu_verifikasi',
-                'q' => trim((string) ($filters['q'] ?? '')),
-                'bagian_peminta' => isset($filters['bagian_peminta']) && $filters['bagian_peminta'] !== ''
-                    ? trim((string) $filters['bagian_peminta'])
-                    : null,
-                'tanggal' => $filters['tanggal'] ?? null,
-            ],
-            'metrics' => [
-                'pending_count' => 0,
-                'pending_value' => 0.0,
-                'verified_today_count' => 0,
-                'month_value' => 0.0,
-                'top_department' => null,
-            ],
         ];
     }
 }

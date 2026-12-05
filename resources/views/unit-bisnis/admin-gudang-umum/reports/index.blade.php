@@ -38,7 +38,7 @@
                 </div>
                 <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Rekapitulasi Laporan Matriks</h1>
                 <p class="report-location mt-1 text-sm text-slate-600">
-                    {{ $activeGudang?->nama ?? 'Gudang belum dipilih' }} <span class="mx-1 text-slate-300">·</span>
+                    Unit Bisnis <span class="mx-1 text-slate-300">·</span>
                     {{ $periodLabel }}
                 </p>
                 <p class="report-description mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
@@ -57,13 +57,8 @@
             </div>
         </header>
 
-        @if ($activeGudang === null)
-            <section class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="status">
-                Gudang Umum aktif belum tersedia untuk akun Anda. Hubungi Admin Sistem untuk memeriksa penugasan gudang.
-            </section>
-        @else
-            <section
-                class="report-surface report-filter-panel rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <section
+            class="report-surface report-filter-panel rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <form method="GET" action="{{ route('unit-bisnis.admin-gu.laporan.index') }}"
                     class="report-filter-form grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[170px_minmax(180px,1fr)_minmax(220px,1.3fr)_auto] xl:items-end">
                     <input type="hidden" name="tab" value="{{ $filters['tab'] }}">
@@ -134,6 +129,5 @@
                         @include('unit-bisnis.admin-gudang-umum.reports._tab-mutasi')
                 @endswitch
             </main>
-        @endif
     </div>
 @endsection

@@ -15,11 +15,9 @@ use App\Http\Requests\Store\KonfirmasiKirimStoreRequest;
 use App\Http\Requests\Store\ProsesPermintaanStoreRequest;
 use App\Http\Requests\Store\SearchBarangStoreRequest;
 use App\Http\Requests\Store\TolakPermintaanStoreRequest;
-use App\Models\Gudang;
 use App\Models\PermintaanBarang;
 use App\Models\TransferBarang;
 use App\Models\User;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\PengeluaranStoreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,32 +28,21 @@ final class PengeluaranStoreController extends Controller
 {
     public function __construct(
         private readonly PengeluaranStoreService $pengeluaranService,
-        private readonly ActiveGudangResolver $gudangResolver,
     ) {}
 
     public function permintaanIndex(FilterPengeluaranStoreRequest $request): View
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.read',
-            'store_pengeluaran.create',
-            'store.distribusi',
-        ]);
         $filters = $request->validated();
 
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
 
-        return $this->renderPermintaanTab($gudangStore, $filters, $canCreatePengeluaran);
+        return $this->renderPermintaanTab($filters, $canCreatePengeluaran);
     }
 
     public function index(FilterPengeluaranStoreRequest $request): View
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.read',
-            'store_pengeluaran.create',
-            'store.distribusi',
-        ]);
         $filters = $request->validated();
 
         $tab = $filters['tab'] ?? 'permintaan';
@@ -74,17 +61,14 @@ final class PengeluaranStoreController extends Controller
         }
 
         if ($tab === 'permintaan') {
-            return $this->renderPermintaanTab($gudangStore, $filters, $canCreatePengeluaran);
+            return $this->renderPermintaanTab($filters, $canCreatePengeluaran);
         }
 
-        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters((int) $gudangStore->id);
+        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters();
 
         $printDoc = null;
         if (session('print_sj')) {
-            $printDoc = $this->pengeluaranService->getPrintDocument(
-                (string) session('print_sj'),
-                (int) $gudangStore->id
-            );
+            $printDoc = $this->pengeluaranService->getPrintDocument((string) session('print_sj'));
         }
 
         if ($tab === 'histori') {
@@ -92,7 +76,6 @@ final class PengeluaranStoreController extends Controller
             $tglAkhir = $filters['tgl_akhir'] ?? null;
 
             $historiData = $this->pengeluaranService->getHistoriDocuments(
-                (int) $gudangStore->id,
                 compact('search', 'status', 'tglAwal', 'tglAkhir')
             );
 
@@ -100,7 +83,6 @@ final class PengeluaranStoreController extends Controller
             $allTransfers = $historiData['allTransfers'];
 
             return view('store.pengeluaran.histori', compact(
-                'gudangStore',
                 'tab',
                 'status',
                 'search',
@@ -116,12 +98,10 @@ final class PengeluaranStoreController extends Controller
         }
 
         $formData = $this->pengeluaranService->getPemindahanFormData(
-            (int) $gudangStore->id,
             isset($filters['permintaan_id']) ? (int) $filters['permintaan_id'] : null
         );
 
         return view('store.pengeluaran.pemindahan', [
-            'gudangStore' => $gudangStore,
             'tab' => $tab,
             'status' => $status,
             'countMenunggu' => $countMenunggu,
@@ -129,8 +109,7 @@ final class PengeluaranStoreController extends Controller
             'canCreatePengeluaran' => $canCreatePengeluaran,
             'activePermintaan' => $formData['activePermintaan'],
             'allocationDetails' => $formData['allocationDetails'],
-            'unitGudangs' => $formData['unitGudangs'],
-            'unitUsersMap' => $formData['unitUsersMap'],
+            'unitUsers' => $formData['unitUsers'],
             'approvedPermintaans' => $formData['approvedPermintaans'],
             'nomorKeluar' => $formData['nomorKeluar'],
             'nomorReqLangsung' => $formData['nomorReqLangsung'],
@@ -142,20 +121,16 @@ final class PengeluaranStoreController extends Controller
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function renderPermintaanTab(Gudang $gudangStore, array $filters, bool $canCreatePengeluaran): View
+    private function renderPermintaanTab(array $filters, bool $canCreatePengeluaran): View
     {
         $status = $filters['status'] ?? '';
         $search = trim($filters['search'] ?? ($filters['q'] ?? ''));
 
-        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters((int) $gudangStore->id);
+        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters();
 
-        $permintaans = $this->pengeluaranService->getPermintaanListing(
-            (int) $gudangStore->id,
-            compact('status', 'search')
-        );
+        $permintaans = $this->pengeluaranService->getPermintaanListing(compact('status', 'search'));
 
         return view('store.permintaan.index', [
-            'gudangStore' => $gudangStore,
             'tab' => 'permintaan',
             'status' => $status,
             'search' => $search,
@@ -168,17 +143,12 @@ final class PengeluaranStoreController extends Controller
 
     public function prosesPermintaan(ProsesPermintaanStoreRequest $request, PermintaanBarang $permintaan): RedirectResponse
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.create',
-            'store.distribusi',
-        ]);
         $validated = $request->validated();
 
         $nomorKeluar = $this->pengeluaranService->allocateRequest(
             $permintaan,
             $validated['qty_dialokasikan'],
             $validated['nomor_keluar'] ?? null,
-            $gudangStore,
             (int) Auth::id(),
         );
 
@@ -189,27 +159,18 @@ final class PengeluaranStoreController extends Controller
 
     public function cariBarangPemindahan(SearchBarangStoreRequest $request): JsonResponse
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.read',
-            'store_pengeluaran.create',
-            'store.distribusi',
-        ]);
         $validated = $request->validated();
 
-        $results = $this->pengeluaranService->searchBarang(trim($validated['q']), (int) $gudangStore->id);
+        $results = $this->pengeluaranService->searchBarang(trim($validated['q']));
 
         return response()->json(['data' => $results]);
     }
 
     public function buatPemindahanLangsung(BuatPemindahanLangsungRequest $request): RedirectResponse
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.create',
-            'store.distribusi',
-        ]);
         $validated = $request->validated();
 
-        $nomorKeluar = $this->pengeluaranService->createDirectTransfer($validated, $gudangStore, (int) Auth::id());
+        $nomorKeluar = $this->pengeluaranService->createDirectTransfer($validated, (int) Auth::id());
 
         return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
             ->with('success', "Pengiriman barang dokumen {$nomorKeluar} berhasil diproses dan dikirim.")
@@ -218,13 +179,9 @@ final class PengeluaranStoreController extends Controller
 
     public function tolakPermintaan(TolakPermintaanStoreRequest $request, PermintaanBarang $permintaan): RedirectResponse
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.update',
-            'store.distribusi',
-        ]);
         $validated = $request->validated();
 
-        $this->pengeluaranService->rejectRequest($permintaan, $validated['alasan_penolakan'], $gudangStore);
+        $this->pengeluaranService->rejectRequest($permintaan, $validated['alasan_penolakan']);
 
         return redirect()->route('store.permintaan.index')
             ->with('success', "Permintaan {$permintaan->nomor_pr} ditolak.");
@@ -232,10 +189,6 @@ final class PengeluaranStoreController extends Controller
 
     public function konfirmasiKirim(KonfirmasiKirimStoreRequest $request, TransferBarang $transfer): RedirectResponse
     {
-        $gudangStore = $this->resolveStoreGudang([
-            'store_pengeluaran.update',
-            'store.distribusi',
-        ]);
         $validated = $request->validated();
 
         $fotoPath = null;
@@ -249,24 +202,10 @@ final class PengeluaranStoreController extends Controller
             $validated['supir_pengantar'] ?? null,
             $fotoPath,
             (int) Auth::id(),
-            $gudangStore
         );
 
         return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
             ->with('success', "Pengiriman {$transfer->nomor_sj} berhasil dikonfirmasi dikirim.")
             ->with('print_sj', $nomorBase);
-    }
-
-    /**
-     * @param  array<int, string>  $permissions
-     */
-    private function resolveStoreGudang(array $permissions): Gudang
-    {
-        return $this->gudangResolver->resolveStore(
-            request(),
-            $permissions,
-            ['gudang_store'],
-            false,
-        );
     }
 }

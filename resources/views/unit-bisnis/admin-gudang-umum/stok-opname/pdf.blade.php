@@ -85,8 +85,8 @@
 
     <table class="meta">
         <tr>
-            <td><strong>Gudang</strong></td>
-            <td>{{ $opname->gudang->nama }} ({{ $opname->gudang->kode }})</td>
+            <td><strong>Unit</strong></td>
+            <td>Unit Bisnis</td>
             <td><strong>Periode</strong></td>
             <td>{{ $opname->periode->translatedFormat('F Y') }}</td>
         </tr>

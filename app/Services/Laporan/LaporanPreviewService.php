@@ -6,7 +6,6 @@ namespace App\Services\Laporan;
 
 use App\Exports\Sheets\LaporanTransaksiHarianSheet;
 use App\Exports\Sheets\StokHarianSheet;
-use App\Models\Gudang;
 
 final class LaporanPreviewService
 {
@@ -23,7 +22,6 @@ final class LaporanPreviewService
      * }
      */
     public function preview(
-        Gudang $gudang,
         string $jenis,
         string $periode,
         int $tanggal,
@@ -31,15 +29,14 @@ final class LaporanPreviewService
         LaporanQueryService $queryService,
     ): array {
         $sheet = match ($jenis) {
-            'stok' => new StokHarianSheet($gudang, $periode, $tanggal, $hanyaPerluRestock),
-            'barang_masuk' => new LaporanTransaksiHarianSheet($gudang, $periode, $tanggal, 'barang_masuk'),
-            'barang_keluar' => new LaporanTransaksiHarianSheet($gudang, $periode, $tanggal, 'barang_keluar'),
-            'pembelian_tunai_transfer' => new LaporanTransaksiHarianSheet($gudang, $periode, $tanggal, 'pembelian_tunai_transfer'),
+            'stok' => new StokHarianSheet($periode, $tanggal, $hanyaPerluRestock),
+            'barang_masuk' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'barang_masuk'),
+            'barang_keluar' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'barang_keluar'),
+            'pembelian_tunai_transfer' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'pembelian_tunai_transfer'),
         };
 
         if ($sheet instanceof StokHarianSheet) {
             $stokPreview = $queryService->stokPerTanggalPreview(
-                $gudang,
                 $periode,
                 $tanggal,
                 $hanyaPerluRestock,

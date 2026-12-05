@@ -21,20 +21,18 @@ final class StokOpnameController extends Controller
 
     public function index(IndexStokOpnameRequest $request): View
     {
+        $this->user($request);
         $filters = $request->validated();
         $filters['periode'] ??= StokOpnameService::defaultPeriod();
-        $pageData = $this->service->getPageData($this->user($request), $filters);
-
-        if ($pageData['activeGudang'] !== null) {
-            session(['active_gudang_id' => $pageData['activeGudang']->getKey()]);
-        }
+        $pageData = $this->service->getPageData($filters);
 
         return view('unit-bisnis.admin-gudang-umum.stok-opname.index', $pageData);
     }
 
     public function drafts(IndexStokOpnameRequest $request): View
     {
-        $pageData = $this->service->getDraftsPageData($this->user($request));
+        $this->user($request);
+        $pageData = $this->service->getDraftsPageData();
 
         return view('unit-bisnis.admin-gudang-umum.stok-opname.drafts', $pageData);
     }
@@ -44,7 +42,6 @@ final class StokOpnameController extends Controller
         $validated = $request->validated();
         $opname = $this->service->saveDraft(
             $this->user($request),
-            $validated['gudang_id'] ?? session('active_gudang_id'),
             $validated['periode'],
             $validated['items'],
             isset($validated['snapshot_barang_id']) ? (int) $validated['snapshot_barang_id'] : null,
@@ -59,7 +56,6 @@ final class StokOpnameController extends Controller
         $validated = $request->validated();
         $opname = $this->service->apply(
             $this->user($request),
-            $validated['gudang_id'] ?? session('active_gudang_id'),
             $validated['periode'],
             $validated['items'],
         );
@@ -70,14 +66,13 @@ final class StokOpnameController extends Controller
 
     public function reset(IndexStokOpnameRequest $request): RedirectResponse
     {
+        $this->user($request);
         $filters = $request->validated();
         $periode = $filters['periode'] ?? StokOpnameService::defaultPeriod();
-        $gudangId = $filters['gudang_id'] ?? session('active_gudang_id');
-        $this->service->resetDraft($this->user($request), $gudangId, $periode);
+        $this->service->resetDraft($periode);
 
         return redirect()->route('unit-bisnis.admin-gu.stok-opname.index', [
             'periode' => $periode,
-            'gudang_id' => $gudangId,
             'status' => $filters['status'] ?? null,
             'q' => $filters['q'] ?? null,
             'per_page' => $filters['per_page'] ?? null,
@@ -87,13 +82,10 @@ final class StokOpnameController extends Controller
 
     public function pdf(IndexStokOpnameRequest $request): Response
     {
+        $this->user($request);
         $filters = $request->validated();
         $periode = $filters['periode'] ?? StokOpnameService::defaultPeriod();
-        $opname = $this->service->appliedOpname(
-            $this->user($request),
-            $filters['gudang_id'] ?? session('active_gudang_id'),
-            $periode,
-        )->load(['gudang', 'diterapkanOleh']);
+        $opname = $this->service->appliedOpname($periode)->load('diterapkanOleh');
 
         return Pdf::loadView('unit-bisnis.admin-gudang-umum.stok-opname.pdf', compact('opname'))
             ->setPaper('a4', 'landscape')
@@ -115,7 +107,6 @@ final class StokOpnameController extends Controller
     {
         return redirect()->route('unit-bisnis.admin-gu.stok-opname.index', array_filter([
             'periode' => $filters['periode'] ?? $opname->periode->format('Y-m'),
-            'gudang_id' => $opname->gudang_id,
             'status' => $filters['status'] ?? null,
             'q' => $filters['q'] ?? null,
             'per_page' => $filters['per_page'] ?? null,

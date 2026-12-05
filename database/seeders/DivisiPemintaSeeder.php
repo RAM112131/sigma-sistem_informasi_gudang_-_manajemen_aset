@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\DivisiPeminta;
-use App\Models\Gudang;
 use Illuminate\Database\Seeder;
 
 class DivisiPemintaSeeder extends Seeder
@@ -15,10 +14,6 @@ class DivisiPemintaSeeder extends Seeder
      */
     public function run(): void
     {
-        $gudangs = Gudang::query()
-            ->whereIn('jenis', ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'])
-            ->get();
-
         $divisiList = [
             ['kode' => 'JER', 'nama' => 'Area Jeroan', 'pj' => 'Supervisor Jeroan'],
             ['kode' => 'BON', 'nama' => 'Boneless', 'pj' => 'Supervisor Boneless'],
@@ -49,20 +44,15 @@ class DivisiPemintaSeeder extends Seeder
             ['kode' => 'RPA', 'nama' => 'RPA', 'pj' => 'Kepala Unit RPA'],
         ];
 
-        foreach ($gudangs as $gudang) {
-            foreach ($divisiList as $item) {
-                DivisiPeminta::query()->updateOrCreate(
-                    [
-                        'gudang_id' => $gudang->id,
-                        'nama' => $item['nama'],
-                    ],
-                    [
-                        'kode' => $item['kode'],
-                        'penanggung_jawab' => $item['pj'],
-                        'is_aktif' => true,
-                    ]
-                );
-            }
+        foreach ($divisiList as $item) {
+            DivisiPeminta::query()->updateOrCreate(
+                ['nama' => $item['nama']],
+                [
+                    'kode' => $item['kode'],
+                    'penanggung_jawab' => $item['pj'],
+                    'is_aktif' => true,
+                ]
+            );
         }
     }
 }

@@ -83,25 +83,10 @@
                             @endforeach
                         </select>
                     </label>
-                    @if ($gudangUnits->count() > 1)
-                        <label class="block">
-                            <span class="mb-1 block text-[11px] font-semibold text-[#5B6B79]">Gudang</span>
-                            <select name="gudang_id"
-                                class="stocktake-control min-h-11 max-w-56 rounded-lg border border-[#D7DDD9] bg-white px-3 text-xs font-semibold text-[#1F2523] outline-none focus:border-[#145C54] focus:ring-2 focus:ring-[#145C54]/15 lg:min-h-9 lg:px-2.5"
-                                onchange="this.form.requestSubmit()">
-                                @foreach ($gudangUnits as $gudang)
-                                    <option value="{{ $gudang->getKey() }}" @selected((int) $activeGudang?->getKey() === (int) $gudang->getKey())>{{ $gudang->nama }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </label>
-                    @else
-                        <input type="hidden" name="gudang_id" value="{{ $activeGudang?->getKey() }}">
-                    @endif
                 </form>
 
                 @if ($isApplied)
-                    <a href="{{ route('unit-bisnis.admin-gu.stok-opname.pdf', ['periode' => $period, 'gudang_id' => $activeGudang?->getKey()]) }}"
+                    <a href="{{ route('unit-bisnis.admin-gu.stok-opname.pdf', ['periode' => $period]) }}"
                         class="stocktake-print-action inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#D7DDD9] bg-white px-3.5 text-xs font-semibold text-[#1F2523] transition hover:bg-[#F2F5F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 lg:min-h-9 lg:px-3">
                         <svg aria-hidden="true" class="h-[18px] w-[18px] text-[#145C54]" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="1.8">
@@ -128,15 +113,7 @@
             </section>
         @endif
 
-        @if (!$activeGudang)
-            <section
-                class="stocktake-feedback is-warning rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
-                role="alert">
-                <h2 class="font-bold">Gudang aktif belum tersedia</h2>
-                <p class="mt-1">Akun ini belum memiliki penugasan Gudang Umum aktif.</p>
-            </section>
-        @else
-            @if ($metrics['needs_snapshot'] > 0)
+        @if ($metrics['needs_snapshot'] > 0)
                 <div class="stocktake-feedback is-warning rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
                     role="alert">
                     {{ number_format($metrics['needs_snapshot']) }} hitungan draf lama belum memiliki waktu snapshot. Hitung
@@ -175,7 +152,7 @@
                     class="stocktake-filter-bar flex flex-col gap-3 border-b border-[#E4E2DC] p-4 sm:flex-row sm:items-center sm:justify-between">
                     <nav class="stocktake-status-filters flex flex-wrap gap-1.5" aria-label="Filter status opname">
                         @foreach ($statusFilters as $statusKey => [$statusLabel, $count])
-                            <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index', array_filter(['periode' => $period, 'gudang_id' => $activeGudang->getKey(), 'status' => $statusKey, 'q' => $filters['q'], 'per_page' => $filters['per_page']])) }}"
+                            <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index', array_filter(['periode' => $period, 'status' => $statusKey, 'q' => $filters['q'], 'per_page' => $filters['per_page']])) }}"
                                 @if ($filters['status'] === $statusKey) aria-current="page" @endif
                                 class="stocktake-status-tab inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 {{ $filters['status'] === $statusKey ? 'bg-[#145C54] text-white' : 'bg-white text-[#52615D] hover:bg-[#E8F1EF]' }}">
                                 {{ $statusLabel }} <span
@@ -187,7 +164,6 @@
                     <form method="GET" action="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
                         class="stocktake-search-form flex w-full gap-2 sm:w-auto">
                         <input type="hidden" name="periode" value="{{ $period }}">
-                        <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                         <input type="hidden" name="status" value="{{ $filters['status'] }}">
                         <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
                         <label class="stocktake-search relative block w-full sm:w-72">
@@ -227,7 +203,6 @@
                     }" @submit="prepareSubmit($event)">
                     @csrf
                     <input type="hidden" name="periode" value="{{ $period }}">
-                    <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                     <input type="hidden" name="status" value="{{ $filters['status'] }}">
                     <input type="hidden" name="q" value="{{ $filters['q'] }}">
                     <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
@@ -450,7 +425,6 @@
                         <form method="GET" action="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
                             class="flex items-center gap-2">
                             <input type="hidden" name="periode" value="{{ $period }}">
-                            <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                             <input type="hidden" name="status" value="{{ $filters['status'] }}">
                             <input type="hidden" name="q" value="{{ $filters['q'] }}">
                             <label for="stok-opname-per-page" class="text-xs font-medium text-[#52615D]">Tampil:</label>
@@ -492,7 +466,6 @@
                         <form method="GET" action="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
                             class="flex items-center gap-2">
                             <input type="hidden" name="periode" value="{{ $period }}">
-                            <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                             <input type="hidden" name="status" value="{{ $filters['status'] }}">
                             <input type="hidden" name="q" value="{{ $filters['q'] }}">
                             <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
@@ -580,7 +553,6 @@
                             onsubmit="return confirm('Kosongkan seluruh hitungan draf periode ini?')">
                             @csrf
                             <input type="hidden" name="periode" value="{{ $period }}">
-                            <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                             <input type="hidden" name="status" value="{{ $filters['status'] }}">
                             <input type="hidden" name="q" value="{{ $filters['q'] }}">
                             <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
@@ -611,7 +583,6 @@
                     </div>
                 @endunless
             </section>
-        @endif
     </div>
     @push('styles')
         @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/stok-opname/index.css')

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Shared\MenuService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Console\Events\CommandStarting;
@@ -57,14 +56,11 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // Eager-load access and warehouse relations once for layout partials.
-        View::composer(['components.sidebar', 'components.header', 'components.active-gudang-selector'], function (): void {
+        // Eager-load access relations once for layout partials.
+        View::composer(['components.sidebar', 'components.header'], function (): void {
             $user = Auth::user();
             if ($user !== null) {
                 $user->loadMissing(['permissions', 'roles.permissions']);
-                $user->loadMissing([
-                    'gudang' => static fn ($query) => $query->orderBy('gudangs.nama'),
-                ]);
             }
         });
 
@@ -73,16 +69,6 @@ class AppServiceProvider extends ServiceProvider
             $view->with(
                 'visibleMenus',
                 $user instanceof User ? app(MenuService::class)->visibleFor($user) : [],
-            );
-        });
-
-        View::composer('components.active-gudang-selector', function (ViewInstance $view): void {
-            $user = Auth::user();
-            $view->with(
-                'availableGudangs',
-                $user instanceof User
-                    ? app(ActiveGudangResolver::class)->availableForSelector($user)
-                    : collect(),
             );
         });
     }

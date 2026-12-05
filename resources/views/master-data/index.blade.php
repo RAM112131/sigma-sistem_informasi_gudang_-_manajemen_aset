@@ -137,7 +137,7 @@
             @endif
             @if ($canViewArea)
                 <a id="master-tab-area"
-                    href="{{ route('master.barang.index', ['tab' => 'area', 'area_gudang_id' => request()->query('area_gudang_id')]) }}"
+                    href="{{ route('master.barang.index', ['tab' => 'area']) }}"
                     class="btn {{ $activeTab === 'area' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'area') aria-current="page" @endif>User Peminta / Area</a>
             @endif
@@ -174,8 +174,6 @@
         @if ($activeTab === 'barang')
             @if ($activeBarangView === 'import' && $canImportMasterBarang)
                 @include('master-data.import._form', [
-                    'warehouses' => $importWarehouses,
-                    'canSelectWarehouses' => $canSelectImportWarehouses,
                     'categorySuggestions' => $categorySuggestions,
                     'unitSuggestions' => $unitSuggestions,
                 ])
@@ -229,78 +227,6 @@
                             </div>
                         </div>
                         <div class="catalog-filter-secondary">
-                            <div class="form-group catalog-warehouse-filter" x-data="{
-                                options: @js($gudangList->map(fn($gudang) => ['id' => (string) $gudang->id, 'nama' => $gudang->nama])->values()),
-                                selected: @js(array_map('strval', $filters['gudang_id'])),
-                                search: '',
-                                isOpen: false,
-                                warehouseName(id) {
-                                    return this.options.find(option => option.id === String(id))?.nama || '';
-                                },
-                                visibleWarehouses() {
-                                    const query = this.search.trim().toLocaleLowerCase();
-                                    return this.options.filter(option => option.nama.toLocaleLowerCase().includes(query));
-                                },
-                                toggleWarehouse(id) {
-                                    const warehouseId = String(id);
-                                    this.selected.includes(warehouseId) ?
-                                        this.selected = this.selected.filter(selectedId => selectedId !== warehouseId) :
-                                        this.selected.push(warehouseId);
-                                },
-                                removeWarehouse(id) {
-                                    this.selected = this.selected.filter(selectedId => selectedId !== String(id));
-                                }
-                            }"
-                                @keydown.escape.stop="isOpen = false">
-                                <span id="filter-gudang-label" class="form-label">Gudang</span>
-                                <div class="catalog-warehouse-control" aria-labelledby="filter-gudang-label">
-                                    <template x-for="warehouseId in selected" :key="warehouseId">
-                                        <span class="catalog-warehouse-chip">
-                                            <span class="catalog-warehouse-chip-label"
-                                                x-text="warehouseName(warehouseId)"></span>
-                                            <button type="button" class="catalog-warehouse-chip-remove"
-                                                :aria-label="'Hapus filter ' + warehouseName(warehouseId)"
-                                                @click="removeWarehouse(warehouseId); $nextTick(() => $el.closest('form').requestSubmit())">
-                                                <svg aria-hidden="true" width="13" height="13"
-                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="2.5">
-                                                    <path d="m18 6-12 12M6 6l12 12" />
-                                                </svg>
-                                            </button>
-                                        </span>
-                                    </template>
-                                    <button type="button" class="catalog-warehouse-picker-trigger"
-                                        aria-haspopup="listbox" :aria-expanded="isOpen.toString()"
-                                        @click="isOpen = !isOpen">
-                                        <span x-show="selected.length === 0">Pilih satu/beberapa gudang</span>
-                                        <span x-show="selected.length > 0">Tambah gudang</span>
-                                    </button>
-                                    <template x-for="warehouseId in selected" :key="'warehouse-input-' + warehouseId">
-                                        <input type="hidden" name="gudang_id[]" :value="warehouseId">
-                                    </template>
-                                </div>
-                                <div class="catalog-warehouse-picker" x-show="isOpen" x-cloak x-transition
-                                    @click.outside="isOpen = false" role="listbox" aria-labelledby="filter-gudang-label"
-                                    aria-multiselectable="true">
-                                    <input type="search" class="form-control catalog-warehouse-picker-search"
-                                        x-model="search" placeholder="Cari gudang…" aria-label="Cari pilihan gudang">
-                                    <div class="catalog-warehouse-picker-list">
-                                        <template x-for="gudang in visibleWarehouses()" :key="gudang.id">
-                                            <label class="catalog-warehouse-picker-option">
-                                                <input type="checkbox" :value="gudang.id"
-                                                    :checked="selected.includes(gudang.id)"
-                                                    @change="toggleWarehouse(gudang.id); $nextTick(() => $el.closest('form').requestSubmit())">
-                                                <span x-text="gudang.nama"></span>
-                                            </label>
-                                        </template>
-                                        <span class="catalog-warehouse-picker-empty"
-                                            x-show="visibleWarehouses().length === 0">Gudang tidak ditemukan.</span>
-                                    </div>
-                                    <button type="button" class="catalog-warehouse-picker-clear"
-                                        @click="selected = []; $nextTick(() => $el.closest('form').requestSubmit())">Hapus
-                                        semua pilihan</button>
-                                </div>
-                            </div>
                             <div class="form-group">
                                 <label for="filter-status" class="form-label">Status Master</label>
                                 <select id="filter-status" name="status" class="form-control"
@@ -335,7 +261,7 @@
                                         <th scope="col">Nama Barang</th>
                                         <th scope="col">Kategori Barang</th>
                                         <th scope="col">Satuan</th>
-                                        <th scope="col">Gudang</th>
+                                        <th scope="col">Lingkup</th>
                                         <th scope="col" style="text-align: right;">Aksi Master</th>
                                     </tr>
                                 </thead>
@@ -343,16 +269,7 @@
                                     @forelse($masterBarangs as $masterBarang)
                                         @php
                                             $editModalKey = 'edit-' . $masterBarang->id;
-                                            $registerModalKey = 'register-' . $masterBarang->id;
                                             $isEditFormError = $errors->any() && old('_modal') === $editModalKey;
-                                            $isRegisterFormError =
-                                                $errors->any() && old('_modal') === $registerModalKey;
-                                            $availableGudangs = $gudangList->reject(
-                                                fn($gudang): bool => $masterBarang->barangs->contains(
-                                                    'gudang_id',
-                                                    $gudang->id,
-                                                ),
-                                            );
                                         @endphp
                                         <tr>
                                             <td class="catalog-row-number">
@@ -384,14 +301,16 @@
                                             <td data-search-value="{{ $masterBarang->satuan?->nama ?? '—' }}"
                                                 x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->satuan?->nama ?? '—') !!}</td>
                                             <td>
-                                                <div class="catalog-warehouse-list" aria-label="Gudang terdaftar">
+                                                <div class="catalog-warehouse-list" aria-label="Lingkup terdaftar">
                                                     @forelse($masterBarang->barangs as $barangLokal)
+                                                        @php
+                                                            $scopeLabel = $barangLokal->scope === 'store' ? 'Gudang Store' : 'Unit Bisnis';
+                                                        @endphp
                                                         <span class="badge badge-brand"
-                                                            data-search-value="{{ $barangLokal->gudang?->nama ?? 'Gudang tidak diketahui' }}"
-                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($barangLokal->gudang?->nama ?? 'Gudang tidak diketahui') !!}</span>
+                                                            data-search-value="{{ $scopeLabel }}"
+                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{{ $scopeLabel }}</span>
                                                     @empty
-                                                        <span class="catalog-warehouse-empty">Belum terdaftar di gudang
-                                                            mana pun</span>
+                                                        <span class="catalog-warehouse-empty">Belum terdaftar</span>
                                                     @endforelse
                                                 </div>
                                             </td>
@@ -502,134 +421,6 @@
                                                                         <textarea id="edit-deskripsi-{{ $masterBarang->id }}" name="deskripsi" class="form-control" rows="3">{{ $isEditFormError ? old('deskripsi', $masterBarang->deskripsi) : $masterBarang->deskripsi }}</textarea>
                                                                     </div>
 
-                                                                    {{-- Section Penugasan Gudang --}}
-                                                                    <div class="form-group form-group-full"
-                                                                        x-data="{
-                                                                            registered: @js(
-    $masterBarang->barangs
-        ->map(
-            fn($b) => [
-                'id' => $b->gudang_id,
-                'nama' => $b->gudang?->nama ?? 'Gudang #' . $b->gudang_id,
-            ],
-        )
-        ->values(),
-),
-                                                                            available: @js(
-    $availableGudangs
-        ->map(
-            fn($g) => [
-                'id' => $g->id,
-                'nama' => $g->nama,
-            ],
-        )
-        ->values(),
-),
-                                                                            selectedGudangId: '',
-                                                                            addWarehouse() {
-                                                                                if (!this.selectedGudangId) return;
-                                                                                const found = this.available.find(g => String(g.id) === String(this.selectedGudangId));
-                                                                                if (found) {
-                                                                                    this.registered.push(found);
-                                                                                    this.available = this.available.filter(g => String(g.id) !== String(this.selectedGudangId));
-                                                                                    this.selectedGudangId = '';
-                                                                                }
-                                                                            },
-                                                                            removeWarehouse(item) {
-                                                                                this.registered = this.registered.filter(g => String(g.id) !== String(item.id));
-                                                                                this.available.push(item);
-                                                                                this.available.sort((a, b) => a.nama.localeCompare(b.nama));
-                                                                            }
-                                                                        }">
-                                                                        <input type="hidden" name="has_gudang_sync"
-                                                                            value="1">
-                                                                        <template x-for="item in registered"
-                                                                            :key="item.id">
-                                                                            <input type="hidden" name="gudang_ids[]"
-                                                                                :value="item.id">
-                                                                        </template>
-
-                                                                        <div
-                                                                            style="border-top: 1px solid var(--surface-border, #e2e8f0); padding-top: 16px; margin-top: 4px;">
-                                                                            <label class="form-label"
-                                                                                style="font-weight: 700; display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                                                                                <span>Fasilitas Gudang Terdaftar</span>
-                                                                                <span
-                                                                                    style="font-size: 11px; font-weight: normal; color: var(--text-muted);"
-                                                                                    x-text="registered.length + ' gudang terhubung'"></span>
-                                                                            </label>
-                                                                            <p
-                                                                                style="margin: 0 0 10px; font-size: 12px; color: var(--text-muted);">
-                                                                                Daftar gudang yang memiliki alokasi barang ini.
-                                                                                Anda dapat menambahkan beberapa gudang atau
-                                                                                menghapus penugasan gudang yang ada.
-                                                                            </p>
-
-                                                                            {{-- Daftar Gudang Terdaftar --}}
-                                                                            <div
-                                                                                style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 42px; align-items: center; background: var(--surface-base, #f8fafc); padding: 8px 12px; border-radius: var(--radius-sm, 6px); border: 1px solid var(--surface-border, #e2e8f0);">
-                                                                                <template x-if="registered.length === 0">
-                                                                                    <span
-                                                                                        style="font-size: 12px; color: var(--text-muted); font-style: italic;">Belum
-                                                                                        terdaftar di fasilitas gudang mana pun.
-                                                                                        Pilih gudang di bawah untuk
-                                                                                        mendaftarkan.</span>
-                                                                                </template>
-                                                                                <template x-for="item in registered"
-                                                                                    :key="item.id">
-                                                                                    <div
-                                                                                        style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--surface-card, #ffffff); border: 1px solid var(--surface-border, #cbd5e1); border-radius: var(--radius-sm, 6px); font-size: 12.5px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
-                                                                                        <svg style="width: 14px; height: 14px; color: var(--brand-primary, #145c54); flex-shrink: 0;"
-                                                                                            viewBox="0 0 24 24" fill="none"
-                                                                                            stroke="currentColor"
-                                                                                            stroke-width="2">
-                                                                                            <path
-                                                                                                d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                                                                                            <polyline
-                                                                                                points="9 22 9 12 15 12 15 22" />
-                                                                                        </svg>
-                                                                                        <span
-                                                                                            style="font-weight: 600; color: var(--text-primary);"
-                                                                                            x-text="item.nama"></span>
-                                                                                        <button type="button"
-                                                                                            @click="removeWarehouse(item)"
-                                                                                            title="Hapus dari gudang ini"
-                                                                                            style="background: none; border: none; cursor: pointer; color: var(--status-critical, #c1443c); padding: 0 2px; display: inline-flex; align-items: center; font-size: 16px; line-height: 1; font-weight: bold; margin-left: 2px;">&times;</button>
-                                                                                    </div>
-                                                                                </template>
-                                                                            </div>
-
-                                                                            {{-- Pilihan Tambah Gudang --}}
-                                                                            <div
-                                                                                style="display: flex; gap: 8px; align-items: center;">
-                                                                                <select x-model="selectedGudangId"
-                                                                                    class="form-control"
-                                                                                    style="flex: 1; min-width: 0;"
-                                                                                    :disabled="available.length === 0">
-                                                                                    <option value="">-- Pilih Fasilitas
-                                                                                        Gudang untuk Ditambahkan --</option>
-                                                                                    <template x-for="g in available"
-                                                                                        :key="g.id">
-                                                                                        <option :value="g.id"
-                                                                                            x-text="g.nama"></option>
-                                                                                    </template>
-                                                                                </select>
-                                                                                <button type="button" class="btn btn-outline"
-                                                                                    style="white-space: nowrap; flex-shrink: 0;"
-                                                                                    @click="addWarehouse()"
-                                                                                    :disabled="!selectedGudangId">
-                                                                                    + Daftarkan ke Gudang
-                                                                                </button>
-                                                                            </div>
-                                                                            <template
-                                                                                x-if="available.length === 0 && registered.length > 0">
-                                                                                <span
-                                                                                    style="font-size: 11px; color: var(--text-muted); margin-top: 5px; display: block;">Seluruh
-                                                                                    fasilitas gudang aktif telah terdaftar untuk
-                                                                                    barang ini.</span>
-                                                                            </template>
-                                                                        </div>
-                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </form>
@@ -699,9 +490,6 @@
                                 <input type="hidden" name="search" value="{{ $filters['search'] ?? '' }}">
                                 <input type="hidden" name="kategori_id" value="{{ $filters['kategori_id'] ?? '' }}">
                                 <input type="hidden" name="satuan_id" value="{{ $filters['satuan_id'] ?? '' }}">
-                                @foreach ($filters['gudang_id'] as $selectedGudangId)
-                                    <input type="hidden" name="gudang_id[]" value="{{ $selectedGudangId }}">
-                                @endforeach
                                 <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
                                 <input type="hidden" name="registrasi" value="{{ $filters['registrasi'] ?? 'semua' }}">
                                 <label for="catalog-per-page">Baris:</label>

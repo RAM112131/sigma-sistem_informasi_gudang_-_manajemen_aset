@@ -132,7 +132,7 @@
                                             <strong class="store-document-number">{{ $permintaan->nomor_pr }}</strong>
                                             <small>{{ $permintaan->created_at->diffForHumans() }}</small>
                                         </td>
-                                        <td>{{ $permintaan->gudangPeminta?->nama ?? 'Unit Bisnis' }}</td>
+                                        <td>Unit Bisnis</td>
                                         <td>{{ $permintaan->details_count }} jenis barang</td>
                                         @can('store_pengeluaran.create')
                                             <td>

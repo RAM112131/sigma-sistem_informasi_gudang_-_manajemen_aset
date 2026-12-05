@@ -13,13 +13,10 @@ use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ProcessUnitStockImportReque
 use App\Http\Requests\UnitBisnis\RecordingGudangUmum\SearchUnitStockImportRequest;
 use App\Http\Requests\UnitBisnis\UpdateUnitStockRequest;
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
 use App\Models\User;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\StokService;
-use App\Services\UnitBisnis\UnitGudangService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -35,15 +32,10 @@ final class StokController extends Controller
 {
     public function __construct(
         protected readonly StokService $stokService,
-        protected readonly UnitGudangService $unitGudangService,
-        protected readonly ActiveGudangResolver $gudangResolver,
     ) {}
 
     public function index(FilterUnitStockRequest $request): View
     {
-        $activeGudang = $this->resolveUnitGudang($request);
-        $user = $request->user();
-
         $filters = $request->validated();
         $search = trim($filters['search'] ?? '');
         $searchInputKey = 'search';
@@ -55,21 +47,15 @@ final class StokController extends Controller
         $statusFilter = $filters['status'] ?? null;
         $activeTab = $request->query('tab', 'stok_saat_ini');
 
-        $listingData = $this->stokService->getListingData($activeGudang, [
+        $listingData = $this->stokService->getListingData([
             'search' => $filters['search'] ?? null,
             'q' => $filters['q'] ?? null,
             'search_key' => $searchInputKey,
             'kategori_id' => is_scalar($kategoriId) ? $kategoriId : null,
             'status' => is_string($statusFilter) ? $statusFilter : null,
-        ]);
+        ], 'unit_bisnis');
 
-        $gudangUnits = $user instanceof User
-            ? $this->unitGudangService->getAssignedGudangUnits($user)
-            : collect();
-
-        $stockEditSatuanList = $listingData['satuanList']
-            ->filter(static fn (Satuan $satuan): bool => $satuan->gudang_id === null || (int) $satuan->gudang_id === (int) $activeGudang->id)
-            ->values();
+        $stockEditSatuanList = $listingData['satuanList']->values();
 
         return view('unit-bisnis.stok.index', [
             ...$listingData,
@@ -77,34 +63,27 @@ final class StokController extends Controller
             'kategoriId' => $kategoriId,
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
-            'activeGudang' => $activeGudang,
-            'gudangUnits' => $gudangUnits,
-            'importCatalogItems' => $this->stokService->getImportCatalogItems($activeGudang),
-            'stockSummary' => $this->stokService->getStockSummary($activeGudang),
+            'importCatalogItems' => $this->stokService->getImportCatalogItems('unit_bisnis'),
+            'stockSummary' => $this->stokService->getStockSummary('unit_bisnis'),
             'stockEditSatuanList' => $stockEditSatuanList,
         ]);
     }
 
     public function edit(Request $request, Barang $barang): View
     {
-        $activeGudang = $this->resolveUnitGudang($request);
         $this->authorizeStockMutation(
             $request,
             $barang,
-            $activeGudang,
             'admin_gu.stok.update',
         );
 
         return view('unit-bisnis.stok.edit', [
-            'activeGudang' => $activeGudang,
             'barang' => $barang->load(['kategori', 'satuan']),
             'kategoriList' => KategoriBarang::query()
-                ->forGudang((int) $activeGudang->id)
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'nama']),
             'satuanList' => Satuan::query()
-                ->forGudang((int) $activeGudang->id)
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'nama']),
@@ -113,11 +92,9 @@ final class StokController extends Controller
 
     public function update(UpdateUnitStockRequest $request, Barang $barang): RedirectResponse
     {
-        $activeGudang = $this->resolveUnitGudang($request);
         $this->authorizeStockMutation(
             $request,
             $barang,
-            $activeGudang,
             'admin_gu.stok.update',
         );
 
@@ -126,36 +103,33 @@ final class StokController extends Controller
         $this->stokService->updateUnitBarang($barang, $validated);
 
         return redirect()
-            ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini', 'gudang_id' => $activeGudang->id])
+            ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])
             ->with('success', "Data barang {$barang->nama} berhasil diperbarui. Saldo fisik tidak berubah.");
     }
 
     public function destroy(Request $request, Barang $barang): RedirectResponse
     {
-        $activeGudang = $this->resolveUnitGudang($request);
         $this->authorizeStockMutation(
             $request,
             $barang,
-            $activeGudang,
             'admin_gu.stok.delete',
         );
 
-        $this->stokService->deleteUnitBarang($barang, (int) $activeGudang->id);
+        $this->stokService->deleteUnitBarang($barang, 'unit_bisnis');
 
         return redirect()
-            ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini', 'gudang_id' => $activeGudang->id])
+            ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])
             ->with('success', "{$barang->nama} berhasil dihapus dari daftar stok. Riwayat transaksi tetap disimpan.");
     }
 
     public function downloadExport(FilterUnitStockRequest $request): StreamedResponse
     {
-        $activeGudang = $this->resolveUnitGudang($request);
         $filters = $request->validated();
         $searchInputKey = trim($filters['search'] ?? '') === '' ? 'q' : 'search';
-        $rows = $this->stokService->getExportRows($activeGudang, [
+        $rows = $this->stokService->getExportRows([
             ...$filters,
             'search_key' => $searchInputKey,
-        ]);
+        ], 'unit_bisnis');
 
         return response()->streamDownload(static function () use ($rows): void {
             $handle = fopen('php://output', 'wb');
@@ -186,7 +160,7 @@ final class StokController extends Controller
             }
 
             fclose($handle);
-        }, 'stok-gudang-'.$activeGudang->id.'-'.now()->format('Ymd').'.csv', [
+        }, 'stok-unit-bisnis-'.now()->format('Ymd').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
@@ -216,10 +190,9 @@ final class StokController extends Controller
     public function searchImportCatalog(SearchUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $activeGudang = $this->resolveUnitGudang($request);
 
         $items = $this->stokService->searchImportCatalog(
-            $activeGudang,
+            'unit_bisnis',
             $validated['q'],
             $validated['field'] ?? null,
         );
@@ -235,12 +208,11 @@ final class StokController extends Controller
     public function analyzeImport(AnalyzeUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $activeGudang = $this->resolveUnitGudang($request);
 
         return response()->json(
             $this->stokService->analyzeImportRows(
                 $validated['rows'],
-                (int) $activeGudang->id,
+                'unit_bisnis',
             )
         );
     }
@@ -251,11 +223,10 @@ final class StokController extends Controller
     public function processImport(ProcessUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $activeGudang = $this->resolveUnitGudang($request);
 
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
-            (int) $activeGudang->id,
+            'unit_bisnis',
             (int) Auth::id(),
             $validated['tanggal_acuan'],
             $validated['catatan_umum'] ?? null,
@@ -271,25 +242,14 @@ final class StokController extends Controller
     /**
      * Display Kartu Stok mutasi chronological for this item.
      */
-    public function kartuStok(Request $request, Barang $barang): JsonResponse
+    public function kartuStok(Barang $barang): JsonResponse
     {
-        $activeGudang = $this->resolveUnitGudang($request);
-
-        return response()->json($this->stokService->getStockCardData($barang, $activeGudang));
+        return response()->json($this->stokService->getStockCardData($barang, 'unit_bisnis'));
     }
 
-    protected function resolveUnitGudang(Request $request): Gudang
-    {
-        return $this->gudangResolver->resolveUnit($request);
-    }
-
-    /**
-     * @param  list<string>  $roles
-     */
     private function authorizeStockMutation(
         Request $request,
         Barang $barang,
-        Gudang $activeGudang,
         string $permission,
     ): void {
         $user = $request->user();
@@ -297,7 +257,7 @@ final class StokController extends Controller
 
         abort_unless($authorized, 403);
         abort_unless(
-            (int) $barang->gudang_id === (int) $activeGudang->id && $barang->is_aktif,
+            ($barang->scope ?: 'store') === 'unit_bisnis' && $barang->is_aktif,
             404,
         );
     }

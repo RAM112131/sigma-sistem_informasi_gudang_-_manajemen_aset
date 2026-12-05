@@ -32,11 +32,10 @@
         penerima: @js(old('penerima', '')),
         petugas: @js(old('petugas', auth()->user()->name ?? '')),
         selectedPrId: @js($activePermintaan ? (string) $activePermintaan->id : old('permintaan_id', '')),
-        selectedGudangId: @js(old('gudang_tujuan_id', '')),
-        unitUsersMap: @js($unitUsersMap->map(fn($users) => $users->map(fn($u) => ['id' => $u->id, 'name' => $u->name])->values())->toArray()),
+        unitUsers: @js(($unitUsers ?? collect())->map(fn($u) => ['id' => $u->id, 'name' => $u->name])->values()->toArray()),
     
         get receiverOptions() {
-            return this.unitUsersMap[String(this.selectedGudangId)] ?? [];
+            return this.unitUsers;
         },
     
         onPrChange(e) {
@@ -124,7 +123,7 @@
                             <option value="">Pilih permintaan yang akan diproses</option>
                             @foreach ($approvedPermintaans as $approvedPr)
                                 <option value="{{ $approvedPr->id }}" @selected($activePermintaan && $activePermintaan->id === $approvedPr->id)>
-                                    {{ $approvedPr->nomor_pr }} — {{ $approvedPr->gudangPeminta?->nama }} (Pemohon:
+                                    {{ $approvedPr->nomor_pr }} — Unit Bisnis (Pemohon:
                                     {{ $approvedPr->peminta?->name ?? '—' }})
                                 </option>
                             @endforeach
@@ -151,7 +150,7 @@
                                 <span
                                     style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); font-weight:700; display:block;">Unit
                                     Peminta</span>
-                                <strong style="color:#1E293B;">{{ $activePermintaan->gudangPeminta?->nama }}</strong>
+                                <strong style="color:#1E293B;">Unit Bisnis</strong>
                             </div>
                             <div>
                                 <span
@@ -274,7 +273,6 @@
             <div class="card mb-4" style="padding:22px;" x-data="{
                 nomorKeluar: @js($nomorKeluar),
                 nomorReqLangsung: @js($nomorReqLangsung),
-                selectedGudangId: @js(old('gudang_tujuan_id', '')),
                 pemohon: @js(old('pemohon', '')),
                 petugas: @js(old('petugas', auth()->user()->name ?? '')),
                 items: [
@@ -409,13 +407,8 @@
                                 </div>
                             </label>
                             <input id="unit-peminta-input" type="text" name="unit_peminta_teks" class="form-control"
-                                list="gudang-list" placeholder="Ketik nama unit (opsional)..."
+                                placeholder="Ketik nama unit / keterangan (opsional)..."
                                 style="font-size:0.8rem; padding:7px 9px;" value="{{ old('unit_peminta_teks') }}">
-                            <datalist id="gudang-list">
-                                @foreach ($unitGudangs as $unitGudang)
-                                    <option value="{{ $unitGudang->nama }}"></option>
-                                @endforeach
-                            </datalist>
                         </div>
 
                         <!-- Pemohon (Pendek) -->

@@ -15,7 +15,6 @@ final class PenerimaanUnit extends Model
 
     protected $fillable = [
         'nomor_rcv',
-        'gudang_id',
         'nama_supplier',
         'tanggal_terima',
         'waktu_terima',
@@ -39,11 +38,6 @@ final class PenerimaanUnit extends Model
             'has_surat_jalan' => 'boolean',
             'diverifikasi_at' => 'datetime',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class);
     }
 
     public function details(): HasMany

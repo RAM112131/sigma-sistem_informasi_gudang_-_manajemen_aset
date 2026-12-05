@@ -30,7 +30,6 @@ final class SaveStokOpnameRequest extends FormRequest
     public function rules(StokOpnameService $service): array
     {
         return [
-            'gudang_id' => ['nullable', 'integer'],
             'periode' => ['required', 'date_format:Y-m', Rule::in($service->availablePeriods())],
             'snapshot_barang_id' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', Rule::in(StokOpnameService::PAGE_SIZES)],

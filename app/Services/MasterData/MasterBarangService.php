@@ -5,18 +5,15 @@ declare(strict_types=1);
 namespace App\Services\MasterData;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\User;
 use App\Services\SemanticVectorSearch;
 use App\Support\Authorization\PermissionAccess;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,13 +21,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class MasterBarangService
 {
-    private const array IMPORT_WAREHOUSE_TYPES = [
-        'gudang_store',
-        'unit_bisnis',
-        'gudang_sukahati',
-        'gudang_umum',
-    ];
-
     public function __construct(
         private readonly SemanticVectorSearch $semanticSearch,
         private readonly KategoriService $kategoriService,
@@ -43,9 +33,8 @@ final class MasterBarangService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function getPageData(array $filters, ?User $user, int|string|null $activeWarehouseId = null): array
+    public function getPageData(array $filters, ?User $user): array
     {
-        $filters['gudang_id'] = array_values($filters['gudang_id'] ?? []);
         $canImportMasterBarang = $user !== null && PermissionAccess::allows($user, 'barang.import');
         $canCreateMasterBarang = $user !== null && PermissionAccess::allows($user, 'barang.create');
         $canReadMasterBarang = ! $user || PermissionAccess::allows($user, 'barang.read');
@@ -103,23 +92,12 @@ final class MasterBarangService
             ? 20
             : (int) ($filters['per_page'] ?? 8);
 
-        $importWarehouses = new EloquentCollection;
-        $canSelectImportWarehouses = false;
-        $fixedWarehouseIds = [];
-        $fixedWarehouseNames = collect();
         $categorySuggestions = collect();
         $unitSuggestions = collect();
 
         if ($activeBarangView === 'import' && $user instanceof User) {
-            $importWarehouses = $this->availableWarehouses($user);
-            $canSelectImportWarehouses = false;
-
             $categorySuggestions = KategoriBarang::query()
                 ->where('is_aktif', true)
-                ->where(function (Builder $query) use ($importWarehouses): void {
-                    $query->whereNull('gudang_id')
-                        ->orWhereIn('gudang_id', $importWarehouses->modelKeys());
-                })
                 ->orderBy('nama')
                 ->pluck('nama')
                 ->unique()
@@ -132,18 +110,12 @@ final class MasterBarangService
                 ->filter()
                 ->unique()
                 ->values();
-
-            if (! $canSelectImportWarehouses && $importWarehouses->isNotEmpty()) {
-                $fixedWarehouseIds = $importWarehouses->modelKeys();
-                $fixedWarehouseNames = $importWarehouses->pluck('nama')->values();
-            }
         }
 
         $listingData = match ($activeTab) {
             'barang' => $this->getListingData(
                 search: trim($filters['search'] ?? ''),
                 kategoriId: $filters['kategori_id'] ?? null,
-                gudangIds: $filters['gudang_id'],
                 status: $filters['status'] ?? null,
                 perPage: $filters['per_page'],
                 satuanId: $filters['satuan_id'] ?? null,
@@ -164,8 +136,6 @@ final class MasterBarangService
                 ),
             ],
             'area' => $this->divisiPemintaService->getPageData(
-                $user,
-                $filters['area_gudang_id'] ?? $activeWarehouseId,
                 trim($filters['search'] ?? ''),
                 $filters['area_periode'] ?? null,
             ),
@@ -186,10 +156,6 @@ final class MasterBarangService
             'canCreateArea' => $canCreateArea,
             'canUpdateArea' => $canUpdateArea,
             'canDeleteArea' => $canDeleteArea,
-            'importWarehouses' => $importWarehouses,
-            'canSelectImportWarehouses' => $canSelectImportWarehouses,
-            'fixedWarehouseIds' => $fixedWarehouseIds,
-            'fixedWarehouseNames' => $fixedWarehouseNames,
             'categorySuggestions' => $categorySuggestions,
             'unitSuggestions' => $unitSuggestions,
             'unitAliases' => SatuanService::aliases(),
@@ -197,18 +163,15 @@ final class MasterBarangService
     }
 
     /**
-     * @param  list<int|string>  $gudangIds
      * @return array{
      *     masterBarangs: LengthAwarePaginator,
      *     kategoriList: Collection<int, KategoriBarang>,
-     *     satuanList: Collection<int, Satuan>,
-     *     gudangList: Collection<int, Gudang>
+     *     satuanList: Collection<int, Satuan>
      * }
      */
     public function getListingData(
         string $search = '',
         string|int|null $kategoriId = null,
-        array $gudangIds = [],
         string|int|null $status = null,
         int $perPage = 8,
         string|int|null $satuanId = null,
@@ -228,8 +191,7 @@ final class MasterBarangService
             ->with([
                 'kategori:id,nama',
                 'satuan:id,nama,kode',
-                'barangs:id,master_barang_id,gudang_id',
-                'barangs.gudang:id,nama',
+                'barangs:id,master_barang_id,scope',
             ])
             ->withCount('barangs');
 
@@ -245,15 +207,7 @@ final class MasterBarangService
             $query->where('satuan_id', $satuanId);
         }
 
-        if ($gudangIds !== []) {
-            if ($registrasi === 'belum') {
-                $query->whereDoesntHave('barangs', fn (Builder $barangs): Builder => $barangs
-                    ->whereIn('gudang_id', $gudangIds));
-            } else {
-                $query->whereHas('barangs', fn (Builder $barangs): Builder => $barangs
-                    ->whereIn('gudang_id', $gudangIds));
-            }
-        } elseif ($registrasi === 'terdaftar') {
+        if ($registrasi === 'terdaftar') {
             $query->whereHas('barangs');
         } elseif ($registrasi === 'belum') {
             $query->whereDoesntHave('barangs');
@@ -275,18 +229,11 @@ final class MasterBarangService
             ->get(['id', 'kode', 'nama'])
             ->map(static fn (Satuan $item): array => $item->getAttributes())
             ->all());
-        $gudangs = Cache::remember('ref:gudangs:active', 300, static fn (): array => Gudang::query()
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id', 'nama'])
-            ->map(static fn (Gudang $item): array => $item->getAttributes())
-            ->all());
 
         return [
             'masterBarangs' => $query->orderBy('nama')->paginate($perPage)->withQueryString(),
             'kategoriList' => KategoriBarang::hydrate($kategoris),
             'satuanList' => Satuan::hydrate($satuans),
-            'gudangList' => Gudang::hydrate($gudangs),
         ];
     }
 
@@ -319,7 +266,6 @@ final class MasterBarangService
     {
         Cache::forget('ref:kategoris:active');
         Cache::forget('ref:satuans:active');
-        Cache::forget('ref:gudangs:active');
         Cache::forget('master_barang:summary');
     }
 
@@ -373,30 +319,6 @@ final class MasterBarangService
                 'foto_path' => $masterBarang->foto_path,
             ]);
 
-            if (array_key_exists('gudang_ids', $attributes)) {
-                $targetGudangIds = array_map('intval', (array) ($attributes['gudang_ids'] ?? []));
-                $currentBarangs = $masterBarang->barangs()->with('gudang')->get();
-                $currentGudangIds = $currentBarangs->pluck('gudang_id')->map(static fn ($id): int => (int) $id)->all();
-
-                // 1. Remove from warehouses that are not in target
-                $toRemove = array_diff($currentGudangIds, $targetGudangIds);
-                foreach ($toRemove as $removeGudangId) {
-                    $barang = $currentBarangs->firstWhere('gudang_id', $removeGudangId);
-                    if ($barang) {
-                        $barang->delete();
-                    }
-                }
-
-                // 2. Add to newly selected warehouses
-                $toAdd = array_diff($targetGudangIds, $currentGudangIds);
-                foreach ($toAdd as $addGudangId) {
-                    $gudang = Gudang::query()->find($addGudangId);
-                    if ($gudang && $gudang->is_aktif) {
-                        $this->registerInWarehouse($masterBarang, $gudang, null, 0);
-                    }
-                }
-            }
-
             return $masterBarang->fresh();
         });
 
@@ -405,25 +327,25 @@ final class MasterBarangService
         return $updated;
     }
 
-    public function registerInWarehouse(
+    public function registerInScope(
         MasterBarang $masterBarang,
-        Gudang $gudang,
+        string $scope,
         ?string $localCode,
         int $minimumStock = 0,
         ?int $kategoriId = null,
         ?int $satuanId = null,
         bool $returnExisting = false,
     ): Barang {
-        return DB::transaction(function () use ($masterBarang, $gudang, $localCode, $minimumStock, $kategoriId, $satuanId, $returnExisting): Barang {
-            if (! $masterBarang->is_aktif || ! $gudang->is_aktif) {
+        return DB::transaction(function () use ($masterBarang, $scope, $localCode, $minimumStock, $kategoriId, $satuanId, $returnExisting): Barang {
+            if (! $masterBarang->is_aktif) {
                 throw ValidationException::withMessages([
-                    'gudang_id' => 'Master barang dan gudang harus berstatus aktif untuk didaftarkan.',
+                    'scope' => 'Master barang harus berstatus aktif untuk didaftarkan.',
                 ]);
             }
 
             $existingBarang = $masterBarang->barangs()
                 ->withTrashed()
-                ->where('gudang_id', $gudang->id)
+                ->where('scope', $scope)
                 ->first();
 
             if ($existingBarang && ! $existingBarang->trashed()) {
@@ -433,30 +355,30 @@ final class MasterBarangService
 
                 if ($returnExisting) {
                     throw ValidationException::withMessages([
-                        'kode' => "Barang '{$existingBarang->nama}' telah terdaftar tetapi dinonaktifkan di {$gudang->nama}.",
+                        'kode' => "Barang '{$existingBarang->nama}' telah terdaftar tetapi dinonaktifkan.",
                     ]);
                 }
 
                 throw ValidationException::withMessages([
-                    'gudang_id' => 'Barang ini sudah terdaftar di gudang tersebut.',
+                    'scope' => 'Barang ini sudah terdaftar.',
                 ]);
             }
 
             $code = strtoupper(trim($localCode ?? $existingBarang?->kode ?? $masterBarang->kode));
             $codeExists = Barang::withTrashed()
-                ->where('gudang_id', $gudang->id)
+                ->where('scope', $scope)
                 ->where('kode', $code)
                 ->when($existingBarang, fn (Builder $query): Builder => $query->where('id', '!=', $existingBarang->id))
                 ->exists();
 
             if ($codeExists) {
                 throw ValidationException::withMessages([
-                    'kode_lokal' => 'Kode barang tersebut sudah digunakan di gudang yang dipilih.',
+                    'kode_lokal' => 'Kode barang tersebut sudah digunakan.',
                 ]);
             }
 
             $attributes = [
-                'gudang_id' => $gudang->id,
+                'scope' => $scope,
                 'master_barang_id' => $masterBarang->id,
                 'kategori_id' => $kategoriId ?? $masterBarang->kategori_id,
                 'satuan_id' => $satuanId ?? $masterBarang->satuan_id,
@@ -478,18 +400,6 @@ final class MasterBarangService
 
             return Barang::create($attributes);
         });
-    }
-
-    public function registerInWarehouseById(
-        MasterBarang $masterBarang,
-        int $warehouseId,
-        ?string $localCode,
-        int $minimumStock,
-    ): Gudang {
-        $warehouse = Gudang::query()->findOrFail($warehouseId);
-        $this->registerInWarehouse($masterBarang, $warehouse, $localCode, $minimumStock);
-
-        return $warehouse;
     }
 
     public function findOrCreateForLocalCode(
@@ -567,103 +477,23 @@ final class MasterBarangService
     }
 
     /**
-     * @return EloquentCollection<int, Gudang>
-     */
-    public function availableWarehouses(User $user): EloquentCollection
-    {
-        return Gudang::query()
-            ->where('is_aktif', true)
-            ->whereIn('jenis', self::IMPORT_WAREHOUSE_TYPES)
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'jenis', 'is_aktif']);
-    }
-
-    public function canSelectImportWarehouses(User $user): bool
-    {
-        return false;
-    }
-
-    /**
-     * @return EloquentCollection<int, Gudang>
-     */
-    public function defaultImportWarehouses(User $user): EloquentCollection
-    {
-        $warehouses = $this->availableWarehouses($user);
-
-        if ($warehouses->isEmpty()) {
-            throw new AuthorizationException('Belum ada gudang aktif yang tersedia.');
-        }
-
-        return $warehouses;
-    }
-
-    /**
-     * @param  list<int|string>  $warehouseIds
-     * @return EloquentCollection<int, Gudang>
-     */
-    public function resolveImportWarehouses(User $user, array $warehouseIds): EloquentCollection
-    {
-        $requestedIds = collect($warehouseIds)
-            ->map(static fn (int|string $id): int|false => filter_var($id, FILTER_VALIDATE_INT))
-            ->filter(static fn (int|false $id): bool => is_int($id))
-            ->map(static fn (int $id): int => $id)
-            ->unique()
-            ->values();
-
-        if ($this->canSelectImportWarehouses($user)) {
-            if ($requestedIds->isEmpty()) {
-                throw ValidationException::withMessages([
-                    'warehouse_ids' => 'Pilih setidaknya satu gudang tujuan.',
-                ]);
-            }
-
-            $warehouses = $this->availableWarehouses($user);
-
-            if (
-                $requestedIds->diff($warehouses->modelKeys())->isNotEmpty()
-                || $requestedIds->count() !== count($warehouseIds)
-            ) {
-                throw new AuthorizationException(
-                    'Satu atau beberapa gudang tujuan tidak aktif atau tidak tersedia untuk impor.',
-                );
-            }
-
-            return $warehouses->whereIn('id', $requestedIds)->values();
-        }
-
-        $warehouses = $this->defaultImportWarehouses($user);
-        $defaultIds = $warehouses->modelKeys();
-        $requestedIds = $requestedIds->sort()->values();
-
-        if ($requestedIds->isNotEmpty() && $requestedIds->all() !== collect($defaultIds)->sort()->values()->all()) {
-            throw new AuthorizationException('Gudang tujuan impor ditentukan oleh penugasan akun Anda.');
-        }
-
-        return $warehouses;
-    }
-
-    /** @return array{stream: resource, total: int} */
-    public function readExcel(UploadedFile $file): array
-    {
-        return $this->importService()->readExcel($file);
-    }
-
-    /**
      * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $scopes
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */
-    public function analyzeRows(array $rows, EloquentCollection $warehouses): array
+    public function analyzeRows(array $rows, array $scopes = ['store', 'unit_bisnis']): array
     {
-        return $this->importService()->analyzeRows($rows, $warehouses);
+        return $this->importService()->analyzeRows($rows, $scopes);
     }
 
     /**
      * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $scopes
      * @return array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, registered_warehouse_count: int}
      */
-    public function confirmRows(array $rows, EloquentCollection $warehouses): array
+    public function confirmRows(array $rows, array $scopes = ['store', 'unit_bisnis']): array
     {
-        return $this->importService()->confirmRows($rows, $warehouses, $this);
+        return $this->importService()->confirmRows($rows, $scopes, $this);
     }
 
     private function importService(): MasterBarangImportService

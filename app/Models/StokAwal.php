@@ -17,7 +17,6 @@ class StokAwal extends Model
     protected $table = 'stok_awals';
 
     protected $fillable = [
-        'gudang_id',
         'barang_id',
         'qty',
         'harga_awal',
@@ -38,11 +37,6 @@ class StokAwal extends Model
             'harga_awal' => 'decimal:2',
             'tanggal_acuan' => 'date',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_id');
     }
 
     public function barang(): BelongsTo

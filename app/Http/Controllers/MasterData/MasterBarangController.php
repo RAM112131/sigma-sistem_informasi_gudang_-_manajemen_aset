@@ -10,17 +10,13 @@ use App\Http\Requests\MasterData\AnalyzeMasterBarangImportRequest;
 use App\Http\Requests\MasterData\ConfirmMasterBarangImportRequest;
 use App\Http\Requests\MasterData\ImportMasterBarangExcelRequest;
 use App\Http\Requests\MasterData\IndexMasterBarangRequest;
-use App\Http\Requests\MasterData\RegisterMasterBarangGudangRequest;
 use App\Http\Requests\MasterData\StoreMasterBarangRequest;
 use App\Http\Requests\MasterData\UpdateMasterBarangRequest;
-use App\Models\Gudang;
 use App\Models\MasterBarang;
 use App\Models\User;
 use App\Services\MasterData\MasterBarangService;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -39,7 +35,6 @@ final class MasterBarangController extends Controller
         return view('master-data.index', $this->masterBarangService->getPageData(
             $filters,
             $user instanceof User ? $user : null,
-            $request->session()->get('active_gudang_id'),
         ));
     }
 
@@ -58,7 +53,6 @@ final class MasterBarangController extends Controller
 
     public function parseImportExcel(ImportMasterBarangExcelRequest $request): StreamedResponse
     {
-        $this->resolveImportWarehouses($request, $request->validated('warehouse_ids', []) ?? []);
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Pilih file template Excel yang sudah diisi.');
 
@@ -88,30 +82,16 @@ final class MasterBarangController extends Controller
 
     public function analyzeImport(AnalyzeMasterBarangImportRequest $request): JsonResponse
     {
-        $warehouses = $this->resolveImportWarehouses($request, $request->validated('warehouse_ids', []) ?? []);
-        $analysis = $this->masterBarangService->analyzeRows($request->validated('rows'), $warehouses);
+        $analysis = $this->masterBarangService->analyzeRows($request->validated('rows'));
 
         return response()->json($analysis);
     }
 
     public function confirmImport(ConfirmMasterBarangImportRequest $request): JsonResponse
     {
-        $warehouses = $this->resolveImportWarehouses($request, $request->validated('warehouse_ids', []) ?? []);
-        $result = $this->masterBarangService->confirmRows($request->validated('rows'), $warehouses);
+        $result = $this->masterBarangService->confirmRows($request->validated('rows'));
 
         return response()->json($result);
-    }
-
-    /**
-     * @param  list<int|string>  $warehouseIds
-     * @return EloquentCollection<int, Gudang>
-     */
-    private function resolveImportWarehouses(Request $request, array $warehouseIds): EloquentCollection
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        return $this->masterBarangService->resolveImportWarehouses($user, $warehouseIds);
     }
 
     public function store(StoreMasterBarangRequest $request): RedirectResponse
@@ -133,21 +113,6 @@ final class MasterBarangController extends Controller
         $this->masterBarangService->update($masterBarang, $request->validated());
 
         return redirect()->route('master.barang.index')->with('success', 'Master barang berhasil diperbarui.');
-    }
-
-    public function register(
-        RegisterMasterBarangGudangRequest $request,
-        MasterBarang $masterBarang,
-    ): RedirectResponse {
-        $gudang = $this->masterBarangService->registerInWarehouseById(
-            $masterBarang,
-            (int) $request->validated('gudang_id'),
-            $request->validated('kode_lokal'),
-            (int) $request->validated('minimum_stok', 0),
-        );
-
-        return redirect()->route('master.barang.index')
-            ->with('success', "Barang berhasil didaftarkan ke {$gudang->nama}.");
     }
 
     public function toggle(MasterBarang $masterBarang): RedirectResponse

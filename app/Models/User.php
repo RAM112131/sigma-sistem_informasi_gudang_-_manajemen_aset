@@ -54,12 +54,10 @@ class User extends Authenticatable
         ];
     }
 
-    /**
-     * Gudang locations assigned to this user.
-     */
-    public function gudang(): BelongsToMany
+    public function unitBisnis(): BelongsToMany
     {
-        return $this->belongsToMany(Gudang::class, 'user_gudang');
+        return $this->belongsToMany(UnitBisnis::class, 'user_unit_bisnis')
+            ->withTimestamps();
     }
 
     public function getSemanticText(): string
@@ -70,16 +68,11 @@ class User extends Authenticatable
             return $text;
         }
 
-        $this->loadMissing(['roles:id,name', 'gudang:id,nama']);
+        $this->loadMissing(['roles:id,name']);
 
         $roles = $this->roles->pluck('name')->filter()->values();
         if ($roles->isNotEmpty()) {
             $text .= ' Role: '.$roles->join(', ').'.';
-        }
-
-        $gudangs = $this->gudang->pluck('nama')->filter()->values();
-        if ($gudangs->isNotEmpty()) {
-            $text .= ' Penugasan gudang: '.$gudangs->join(', ').'.';
         }
 
         return $text;

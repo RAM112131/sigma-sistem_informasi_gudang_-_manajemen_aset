@@ -10,13 +10,6 @@
         </header>
         <script type="application/json" data-admin-gu-chart-data>@json($chartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
 
-        @if (!$activeGudang)
-            <div class="gu-alert" role="alert">
-                <strong>Data dashboard belum dapat ditampilkan.</strong>
-                <span>Akun ini belum memiliki gudang aktif yang ditugaskan.</span>
-            </div>
-        @endif
-
         <section class="gu-kpi-grid" aria-label="Ringkasan gudang">
             <article class="gu-kpi-card gu-kpi-success">
                 <span class="gu-kpi-icon gu-kpi-icon-primary" aria-hidden="true">
@@ -28,7 +21,7 @@
                 <div>
                     <span class="gu-kpi-label">Barang Aktif</span>
                     <strong class="gu-kpi-value">
-                        @if (!$activeGudang || $stats['active_sku_count'] === 0)
+                        @if ($stats['active_sku_count'] === 0)
                             Belum ada data
                         @else
                             {{ number_format($stats['active_sku_count']) }}
@@ -84,7 +77,7 @@
                 <div>
                     <span class="gu-kpi-label">Estimasi nilai persediaan</span>
                     <strong class="gu-kpi-value gu-kpi-value-money">
-                        @if (!$activeGudang || $stats['active_sku_count'] === 0)
+                        @if ($stats['active_sku_count'] === 0)
                             Belum ada data
                         @elseif($stats['estimated_inventory_value'] === null)
                             Belum tersedia
@@ -108,11 +101,9 @@
             <article class="gu-card gu-chart-card gu-movement-chart-card">
                 <div class="gu-card-heading">
                     <h2>Transaksi Mingguan</h2>
-                    @if ($activeGudang)
                         <form class="gu-chart-controls" method="GET"
                             action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
                             aria-label="Filter rentang grafik transaksi" data-admin-gu-chart-form>
-                            <input type="hidden" name="gudang_id" value="{{ $activeGudang->getKey() }}">
                             <input type="hidden" name="period" value="custom" data-chart-period>
                             <div class="gu-chart-period-tabs" role="group" aria-label="Periode grafik">
                                 <button
@@ -142,15 +133,14 @@
                     @if ($chartRange['errors'] !== [])
                         Rentang tanggal tidak valid. Filter direset ke 7 hari terakhir.
                         {{ implode(' ', $chartRange['errors']) }}
-                    @endif
                 </div>
                 <p class="gu-chart-filter-status" role="status" aria-live="polite" data-chart-filter-status hidden></p>
                 <div class="gu-chart-frame gu-chart-frame-wide" data-movement-chart-panel
-                    @if (!$activeGudang || !$chartData['movements']['has_data']) hidden @endif>
+                    @if (!$chartData['movements']['has_data']) hidden @endif>
                     <canvas data-admin-gu-movement-chart role="img"
                         aria-label="Grafik jumlah transaksi masuk dan keluar untuk periode terpilih"></canvas>
                 </div>
-                <div class="gu-chart-footer" data-movement-chart-footer @if (!$activeGudang || !$chartData['movements']['has_data']) hidden @endif>
+                <div class="gu-chart-footer" data-movement-chart-footer @if (!$chartData['movements']['has_data']) hidden @endif>
                     <div class="gu-chart-average">
                         <span>Rata-rata transaksi keluar per hari:</span>
                         <strong
@@ -172,7 +162,7 @@
                         @endif
                     </div>
                 </div>
-                <div class="gu-empty-state" data-movement-chart-empty @if ($activeGudang && $chartData['movements']['has_data']) hidden @endif>
+                <div class="gu-empty-state" data-movement-chart-empty @if ($chartData['movements']['has_data']) hidden @endif>
                     <span class="gu-empty-state-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                             <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" />
@@ -191,7 +181,7 @@
                     </div>
                 </div>
                 <p class="gu-card-description">Jumlah dokumen pengeluaran per divisi pada seluruh riwayat gudang ini.</p>
-                @if ($activeGudang && $chartData['divisions']['has_data'])
+                @if ($chartData['divisions']['has_data'])
                     <div class="gu-chart-frame gu-division-chart-frame">
                         <canvas data-admin-gu-division-chart role="img"
                             aria-label="Peringkat lima divisi berdasarkan jumlah transaksi pengeluaran"></canvas>
@@ -203,8 +193,8 @@
                                 <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" />
                             </svg>
                         </span>
-                        <strong>{{ $activeGudang ? 'Belum ada transaksi pengeluaran' : 'Pilih gudang aktif' }}</strong>
-                        <span>{{ $activeGudang ? 'Transaksi per divisi akan muncul setelah dokumen pengeluaran tercatat.' : 'Pilih gudang untuk melihat transaksi pengeluaran per divisi.' }}</span>
+                        <strong>Belum ada transaksi pengeluaran</strong>
+                        <span>Transaksi per divisi akan muncul setelah dokumen pengeluaran tercatat.</span>
                     </div>
                 @endif
             </article>
@@ -251,11 +241,7 @@
                             @empty
                                 <tr>
                                     <td class="gu-table-empty" colspan="4">
-                                        @if (!$activeGudang)
-                                            Pilih gudang aktif untuk melihat antrean verifikasi.
-                                        @else
-                                            Belum ada transaksi yang menunggu verifikasi.
-                                        @endif
+                                        Belum ada transaksi yang menunggu verifikasi.
                                     </td>
                                 </tr>
                             @endforelse
@@ -271,10 +257,8 @@
                         <span class="gu-eyebrow">Kontrol persediaan</span>
                         <h2>Kontrol Stok di Bawah Minimum</h2>
                     </div>
-                    @if ($activeGudang)
                         <a class="gu-stock-action gu-stock-action-header"
                             href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">Ajukan ke Store</a>
-                    @endif
                 </div>
                 <p class="gu-card-description">Prioritas pengajuan permintaan barang ke Gudang Store Armada.</p>
 
@@ -313,9 +297,7 @@
                         </div>
                     @empty
                         <div class="gu-empty-inline">
-                            @if (!$activeGudang)
-                                Pilih gudang aktif untuk melihat peringatan stok.
-                            @elseif($stats['active_sku_count'] === 0)
+                            @if ($stats['active_sku_count'] === 0)
                                 Belum ada data master barang untuk gudang ini.
                             @elseif($stats['minimum_configured_sku_count'] === 0)
                                 Batas stok minimum belum dikonfigurasi pada katalog barang.
@@ -359,11 +341,7 @@
                         @empty
                             <tr>
                                 <td class="gu-table-empty" colspan="5">
-                                    @if (!$activeGudang)
-                                        Riwayat belum dapat ditampilkan karena gudang aktif belum tersedia.
-                                    @else
-                                        Belum ada verifikasi pengeluaran atau pengembalian yang selesai hari ini.
-                                    @endif
+                                    Belum ada verifikasi pengeluaran atau pengembalian yang selesai hari ini.
                                 </td>
                             </tr>
                         @endforelse

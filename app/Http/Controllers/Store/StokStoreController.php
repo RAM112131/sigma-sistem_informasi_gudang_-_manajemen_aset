@@ -9,11 +9,8 @@ use App\Http\Requests\Store\AnalyzeStoreStockImportRequest;
 use App\Http\Requests\Store\FilterStokStoreRequest;
 use App\Http\Requests\Store\ProcessStoreStockImportRequest;
 use App\Models\Barang;
-use App\Models\Gudang;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\StokService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,12 +19,10 @@ final class StokStoreController extends Controller
 {
     public function __construct(
         private readonly StokService $stokService,
-        private readonly ActiveGudangResolver $gudangResolver,
     ) {}
 
     public function index(FilterStokStoreRequest $request): View
     {
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.read', 'store_stok.create']);
         $filters = $request->validated();
         $search = trim($filters['search'] ?? '');
         $searchInputKey = 'search';
@@ -38,13 +33,13 @@ final class StokStoreController extends Controller
         $kategoriId = $request->query('kategori_id');
         $statusFilter = $request->query('status');
         $activeTab = $request->query('tab', 'stok_saat_ini');
-        $listingData = $this->stokService->getListingData($gudangStore, [
+        $listingData = $this->stokService->getListingData([
             'search' => $filters['search'] ?? null,
             'q' => $filters['q'] ?? null,
             'search_key' => $searchInputKey,
             'kategori_id' => is_scalar($kategoriId) ? $kategoriId : null,
             'status' => is_string($statusFilter) ? $statusFilter : null,
-        ]);
+        ], 'store');
 
         return view('store.stok.index', [
             ...$listingData,
@@ -52,7 +47,6 @@ final class StokStoreController extends Controller
             'kategoriId' => $kategoriId,
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
-            'gudangStore' => $gudangStore,
         ]);
     }
 
@@ -81,12 +75,11 @@ final class StokStoreController extends Controller
     public function analyzeImport(AnalyzeStoreStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.create']);
 
         return response()->json(
             $this->stokService->analyzeImportRows(
                 $validated['rows'],
-                (int) $gudangStore->id,
+                'store',
             )
         );
     }
@@ -99,11 +92,9 @@ final class StokStoreController extends Controller
     {
         $validated = $request->validated();
 
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.create']);
-
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
-            (int) $gudangStore->id,
+            'store',
             (int) Auth::id(),
             $validated['tanggal_acuan'],
             $validated['catatan_umum'] ?? null,
@@ -119,18 +110,8 @@ final class StokStoreController extends Controller
     /**
      * Display Kartu Stok mutasi per barang.
      */
-    public function kartuStok(Request $request, Barang $barang): JsonResponse
+    public function kartuStok(Barang $barang): JsonResponse
     {
-        $gudangStore = $this->resolveStoreGudang($request, ['store_stok.read', 'store_stok.create']);
-
-        return response()->json($this->stokService->getStockCardData($barang, $gudangStore));
-    }
-
-    /**
-     * @param  string|array<int, string>  $permission
-     */
-    private function resolveStoreGudang(Request $request, string|array $permission): Gudang
-    {
-        return $this->gudangResolver->resolveStoreStock($request, $permission);
+        return response()->json($this->stokService->getStockCardData($barang, 'store'));
     }
 }

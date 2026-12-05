@@ -6,7 +6,6 @@ namespace App\Services\UnitBisnis;
 
 use App\Models\Barang;
 use App\Models\DivisiPeminta;
-use App\Models\Gudang;
 use App\Models\PenerimaanPemindahanUnit;
 use App\Models\PenerimaanUnit;
 use App\Models\PengeluaranUnit;
@@ -23,7 +22,6 @@ use Illuminate\Validation\ValidationException;
 final class RecordingGudangUmumService
 {
     public function __construct(
-        private readonly UnitGudangService $unitGudangService,
         private readonly StokService $stokService,
         private readonly DivisiPemintaService $divisiPemintaService,
         private readonly ?RecordingPengembalianService $pengembalianService = null,
@@ -44,31 +42,6 @@ final class RecordingGudangUmumService
         ];
     }
 
-    /**
-     * @return array{
-     *     activeGudang: ?Gudang,
-     *     gudangUnits: Collection<int, Gudang>
-     * }
-     */
-    public function getGudangContext(User $user, int|string|null $selectedGudangId): array
-    {
-        $activeGudang = $this->resolveActiveGudang($user, $selectedGudangId);
-
-        return [
-            'activeGudang' => $activeGudang,
-            'gudangUnits' => $this->unitGudangService->getAssignedGudangUnits($user),
-        ];
-    }
-
-    public function resolveActiveGudang(User $user, int|string|null $selectedGudangId): ?Gudang
-    {
-        return $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'],
-        );
-    }
-
     public function isAdminGudangUmum(User $user): bool
     {
         return $user->hasAnyRole(['Super Admin', 'super_admin', 'Admin Gudang Umum', 'admin_gudang_umum']);
@@ -79,51 +52,31 @@ final class RecordingGudangUmumService
      *     penerimaans: array<int, array<string, mixed>>,
      *     directItemCatalog: array<int, array<string, mixed>>,
      *     storeRequests: array<int, array<string, mixed>>,
+     *     storeReceipts: array<int, array<string, mixed>>,
      *     barangs: Collection<int, Barang>,
-     *     gudangUnits: Collection<int, Gudang>,
-     *     activeGudang: ?Gudang,
      *     isStore: bool,
      *     nextDirectReceiptNumber: string
      * }
      */
-    public function getPenerimaanPageData(User $user, int|string|null $selectedGudangId): array
+    public function getPenerimaanPageData(): array
     {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
-
-        $identifier = strtoupper(preg_replace(
-            '/[^A-Z0-9]/',
-            '',
-            (string) ($activeGudang?->kode ?: $activeGudang?->nama),
-        ) ?? '');
-        $unitPrefix = match (true) {
-            str_contains($identifier, 'SUKAHATI') => 'SHT',
-            str_contains($identifier, 'TAMANSARI') => 'TMS',
-            default => substr($identifier, 0, 3) ?: 'UNT',
-        };
-
         $dateNum = now()->format('Ymd');
-        $todayCount = $activeGudang !== null
-            ? PenerimaanUnit::query()
-                ->where('gudang_id', $activeGudang->getKey())
-                ->where('tanggal_terima', today()->toDateString())
-                ->count() + 1
-            : 1;
-        $nextDirectReceiptNumber = sprintf('RCV-%s-%s001-%04d', $unitPrefix, $dateNum, $todayCount);
+        $todayCount = PenerimaanUnit::query()
+            ->where('tanggal_terima', today()->toDateString())
+            ->count() + 1;
+        $nextDirectReceiptNumber = sprintf('RCV-UNT-%s001-%04d', $dateNum, $todayCount);
 
-        $directCatalog = $this->barangOptionsWithStock($activeGudang);
-        $storeRequests = $this->getStoreRequestsForGudang($activeGudang);
-        $storeReceipts = $this->getStoreReceiptsHistoryForGudang($activeGudang);
-        $directReceipts = $this->getDirectReceiptsForGudang($activeGudang);
+        $directCatalog = $this->barangOptionsWithStock();
+        $storeRequests = $this->getStoreRequests();
+        $storeReceipts = $this->getStoreReceiptsHistory();
+        $directReceipts = $this->getDirectReceipts();
 
         return [
             'penerimaans' => $directReceipts,
             'directItemCatalog' => $directCatalog,
             'storeRequests' => $storeRequests,
             'storeReceipts' => $storeReceipts,
-            'barangs' => $this->barangOptions($activeGudang),
-            'gudangUnits' => $context['gudangUnits'],
-            'activeGudang' => $activeGudang,
+            'barangs' => $this->barangOptions(),
             'isStore' => false,
             'nextDirectReceiptNumber' => $nextDirectReceiptNumber,
         ];
@@ -153,13 +106,8 @@ final class RecordingGudangUmumService
      */
     public function saveDirectReceipt(
         User $user,
-        int|string|null $selectedGudangId,
         array $validated,
     ): PenerimaanUnit {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
-        abort_unless($activeGudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
         $barangIds = collect($validated['items'])
             ->pluck('barang_id')
             ->map(static fn (int|string $id): int => (int) $id)
@@ -167,7 +115,7 @@ final class RecordingGudangUmumService
             ->values();
 
         $barangs = Barang::query()
-            ->where('gudang_id', $activeGudang->getKey())
+            ->forScope('unit_bisnis')
             ->where('is_aktif', true)
             ->whereKey($barangIds)
             ->with(['kategori:id,nama', 'satuan:id,nama'])
@@ -176,28 +124,16 @@ final class RecordingGudangUmumService
 
         if ($barangs->count() !== $barangIds->count()) {
             throw ValidationException::withMessages([
-                'items' => 'Barang yang dipilih tidak tersedia di gudang aktif.',
+                'items' => 'Barang yang dipilih tidak tersedia di Unit Bisnis.',
             ]);
         }
 
-        return DB::transaction(function () use ($activeGudang, $barangs, $validated, $user): PenerimaanUnit {
-            $lockedGudang = Gudang::query()
-                ->whereKey($activeGudang->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $identifier = strtoupper(preg_replace(
-                '/[^A-Z0-9]/',
-                '',
-                (string) ($lockedGudang->kode ?: $lockedGudang->nama),
-            ) ?? '');
-            $unitPrefix = match (true) {
-                str_contains($identifier, 'SUKAHATI') => 'SHT',
-                str_contains($identifier, 'TAMANSARI') => 'TMS',
-                default => substr($identifier, 0, 3) ?: 'UNT',
-            };
-
+        return DB::transaction(function () use ($barangs, $validated, $user): PenerimaanUnit {
             $tanggalTerima = $validated['tanggal_terima'] ?? now()->format('Y-m-d');
+            if (DB::connection()->getDriverName() === 'pgsql') {
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('penerimaan_unit_rcv_'.$tanggalTerima)]);
+            }
+
             $waktuTerima = $validated['waktu_terima'] ?? now()->format('H:i:s');
             if (strlen((string) $waktuTerima) === 5) {
                 $waktuTerima .= ':00';
@@ -205,15 +141,13 @@ final class RecordingGudangUmumService
 
             $dateNum = str_replace('-', '', (string) $tanggalTerima);
             $sequence = PenerimaanUnit::query()
-                ->where('gudang_id', $lockedGudang->getKey())
                 ->whereDate('tanggal_terima', $tanggalTerima)
                 ->count() + 1;
 
-            $nomorRcv = sprintf('RCV-%s-%s001-%04d', $unitPrefix, $dateNum, $sequence);
+            $nomorRcv = sprintf('RCV-UNT-%s001-%04d', $dateNum, $sequence);
 
             $penerimaan = PenerimaanUnit::create([
                 'nomor_rcv' => $nomorRcv,
-                'gudang_id' => $lockedGudang->getKey(),
                 'nama_supplier' => trim($validated['nama_supplier']),
                 'tanggal_terima' => $tanggalTerima,
                 'waktu_terima' => $waktuTerima,
@@ -270,14 +204,9 @@ final class RecordingGudangUmumService
      */
     public function confirmStoreTransfer(
         User $user,
-        int|string|null $selectedGudangId,
         array $validated,
     ): array {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
-        abort_unless($activeGudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
-        return DB::transaction(function () use ($activeGudang, $user, $validated): array {
+        return DB::transaction(function () use ($user, $validated): array {
             $confirmedCount = 0;
             $transferIds = collect($validated['items'])
                 ->pluck('transfer_id')
@@ -288,7 +217,6 @@ final class RecordingGudangUmumService
 
             $transfers = TransferBarang::query()
                 ->whereIn('id', $transferIds)
-                ->where('gudang_tujuan_id', $activeGudang->getKey())
                 ->where('status', 'dikirim')
                 ->lockForUpdate()
                 ->get()
@@ -336,7 +264,6 @@ final class RecordingGudangUmumService
                 $existing = $existingReceipts->get($transfer->getKey());
                 if ($existing instanceof PenerimaanPemindahanUnit) {
                     $existing->update([
-                        'gudang_id' => $activeGudang->getKey(),
                         'barang_id' => $transfer->barang_id,
                         'qty_dikirim' => $transfer->qty_dikirim,
                         'qty_diterima' => $qtyDiterima,
@@ -348,7 +275,6 @@ final class RecordingGudangUmumService
                 } else {
                     PenerimaanPemindahanUnit::create([
                         'transfer_barang_id' => $transfer->getKey(),
-                        'gudang_id' => $activeGudang->getKey(),
                         'barang_id' => $transfer->barang_id,
                         'qty_dikirim' => $transfer->qty_dikirim,
                         'qty_diterima' => $qtyDiterima,
@@ -389,14 +315,9 @@ final class RecordingGudangUmumService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getDirectReceiptsForGudang(?Gudang $activeGudang): array
+    public function getDirectReceipts(): array
     {
-        if ($activeGudang === null) {
-            return [];
-        }
-
         return PenerimaanUnit::query()
-            ->where('gudang_id', $activeGudang->getKey())
             ->with(['details', 'penerima'])
             ->orderByDesc('tanggal_terima')
             ->orderByDesc('waktu_terima')
@@ -435,19 +356,13 @@ final class RecordingGudangUmumService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getStoreRequestsForGudang(?Gudang $activeGudang): array
+    public function getStoreRequests(): array
     {
-        if ($activeGudang === null) {
-            return [];
-        }
-
         // Hanya muat pengiriman barang yang berstatus 'dikirim' (menunggu diterima secara fisik)
         $transfers = TransferBarang::query()
-            ->where('gudang_tujuan_id', $activeGudang->getKey())
             ->where('status', 'dikirim')
             ->with([
                 'permintaanBarang.peminta',
-                'gudangAsal',
                 'barang.satuan',
                 'penerimaanUnit',
             ])
@@ -474,7 +389,7 @@ final class RecordingGudangUmumService
             $permintaan = $first->permintaanBarang;
             $deliveryNote = (string) ($first->nomor_sj ? preg_replace('/-\d+$/', '', (string) $first->nomor_sj) : '—');
             $reqId = $deliveryNote !== '—' ? $deliveryNote : ($permintaan?->nomor_pr ?? 'TRF-'.$first->id);
-            $vendorName = $first->gudangAsal?->nama ?? 'Gudang Store Pusat';
+            $vendorName = 'Gudang Store Pusat';
             $poNumber = $first->permintaanBarang?->nomor_pr ?? $deliveryNote;
 
             $status = 'menunggu_diterima';
@@ -527,7 +442,7 @@ final class RecordingGudangUmumService
                 'requestDate' => $reqDate,
                 'receivedAt' => null,
                 'requestedBy' => $permintaan?->peminta?->name ?? 'Admin Gudang',
-                'destinationUnit' => $activeGudang->nama,
+                'destinationUnit' => 'Unit Bisnis',
                 'notes' => $permintaan?->catatan ?? ($first->supir_pengantar ? 'Supir: '.$first->supir_pengantar : 'Kiriman Store ke Unit'),
                 'items' => $itemRows,
             ];
@@ -553,18 +468,12 @@ final class RecordingGudangUmumService
      *     penerima: string
      * }>
      */
-    public function getStoreReceiptsHistoryForGudang(?Gudang $activeGudang, int $limit = 50): array
+    public function getStoreReceiptsHistory(int $limit = 50): array
     {
-        if ($activeGudang === null) {
-            return [];
-        }
-
         return TransferBarang::query()
-            ->where('gudang_tujuan_id', $activeGudang->getKey())
             ->where('status', 'diterima')
             ->with([
                 'permintaanBarang:id,nomor_pr',
-                'gudangAsal:id,nama',
                 'barang:id,nama,satuan_id',
                 'barang.satuan:id,nama',
                 'penerima:id,name',
@@ -585,7 +494,7 @@ final class RecordingGudangUmumService
                     'nomor_sj' => (string) $t->nomor_sj,
                     'nomor_pr' => $t->permintaanBarang?->nomor_pr,
                     'tanggal_terima' => ($t->diterima_at ?? $t->updated_at)?->format('d M Y, H:i') ?? '—',
-                    'gudang_asal' => $t->gudangAsal?->nama ?? 'Gudang Store Pusat',
+                    'gudang_asal' => 'Gudang Store Pusat',
                     'barang' => $t->barang?->nama ?? '—',
                     'qty_dikirim' => (int) $t->qty_dikirim,
                     'qty_diterima' => $receivedQty,
@@ -626,85 +535,62 @@ final class RecordingGudangUmumService
      * @return array{
      *     pengeluarans: array<int, array<string, mixed>>,
      *     barangs: Collection<int, Barang>,
-     *     gudangUnits: Collection<int, Gudang>,
-     *     activeGudang: ?Gudang,
+     *     dynamicItems: array<int, array<string, mixed>>,
      *     isStore: bool,
      *     transactions: array<int, array<string, mixed>>,
-     *     knownRequesters: array<int, string>
+     *     knownRequesters: array<int, string>,
+     *     returnDepartmentOptions: array<int, array{name: string, label: string, sortOrder: int}>,
+     *     initialReturnRecords: array<int, array<string, mixed>>
      * }
      */
-    public function getPengeluaranPageData(User $user, int|string|null $selectedGudangId): array
+    public function getPengeluaranPageData(): array
     {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
+        $pengeluaranQuery = PengeluaranUnit::query()
+            ->with(['details.barang', 'pencatat', 'verifier'])
+            ->orderByDesc('tanggal')
+            ->orderByDesc('waktu_keluar')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
 
-        $pengeluaranQuery = $activeGudang === null
-            ? null
-            : PengeluaranUnit::query()
-                ->where('gudang_id', $activeGudang->getKey())
-                ->with(['details.barang', 'pencatat', 'verifier'])
-                ->orderByDesc('tanggal')
-                ->orderByDesc('waktu_keluar')
-                ->orderByDesc('id')
-                ->limit(100)
-                ->get();
-
-        $transactions = $pengeluaranQuery === null
-            ? []
-            : $pengeluaranQuery
-                ->map(fn (PengeluaranUnit $transaction): array => $this->mapIssueRecord($transaction))
-                ->all();
+        $transactions = $pengeluaranQuery
+            ->map(fn (PengeluaranUnit $transaction): array => $this->mapIssueRecord($transaction))
+            ->all();
 
         /** @var array<int, string> $knownRequesters */
-        $knownRequesters = $activeGudang === null
-            ? []
-            : DivisiPeminta::query()
-                ->where('gudang_id', $activeGudang->getKey())
-                ->where('is_aktif', true)
-                ->orderBy('nama')
-                ->pluck('nama')
-                ->merge(PengeluaranUnit::query()
-                    ->where('gudang_id', $activeGudang->getKey())
-                    ->distinct()
-                    ->orderBy('bagian_peminta')
-                    ->pluck('bagian_peminta')
-                )
-                ->filter(static fn (string $name): bool => trim($name) !== '')
-                ->unique(static fn (string $name): string => mb_strtolower(trim($name)))
-                ->sort()
-                ->values()
-                ->all();
+        $knownRequesters = DivisiPeminta::query()
+            ->where('is_aktif', true)
+            ->orderBy('nama')
+            ->pluck('nama')
+            ->merge(PengeluaranUnit::query()
+                ->distinct()
+                ->orderBy('bagian_peminta')
+                ->pluck('bagian_peminta')
+            )
+            ->filter(static fn (string $name): bool => trim($name) !== '')
+            ->unique(static fn (string $name): string => mb_strtolower(trim($name)))
+            ->sort()
+            ->values()
+            ->all();
 
         return [
             'pengeluarans' => [],
-            'barangs' => $this->barangOptions($activeGudang),
-            'dynamicItems' => $this->barangOptionsWithStock($activeGudang),
-            'gudangUnits' => $context['gudangUnits'],
-            'activeGudang' => $activeGudang,
+            'barangs' => $this->barangOptions(),
+            'dynamicItems' => $this->barangOptionsWithStock(),
             'isStore' => false,
             'transactions' => $transactions,
             'knownRequesters' => $knownRequesters,
-            'returnDepartmentOptions' => $activeGudang instanceof Gudang
-                ? $this->returnDepartmentOptionsForGudang($activeGudang)
-                : [],
-            'initialReturnRecords' => $this->getRecentReturns($activeGudang),
+            'returnDepartmentOptions' => $this->pengembalian()->returnDepartmentOptions(),
+            'initialReturnRecords' => $this->getRecentReturns(),
         ];
     }
 
-    public function quickAddRequester(User $user, int|string|null $selectedGudangId, string $name): DivisiPeminta
+    public function quickAddRequester(string $name): DivisiPeminta
     {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
-        abort_unless($activeGudang instanceof Gudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
-        return DB::transaction(function () use ($activeGudang, $name): DivisiPeminta {
-            $lockedGudang = Gudang::query()
-                ->whereKey($activeGudang->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            return $this->divisiPemintaService->findOrCreateForRecording($lockedGudang, $name);
-        }, attempts: 3);
+        return DB::transaction(
+            fn (): DivisiPeminta => $this->divisiPemintaService->findOrCreateForRecording($name),
+            attempts: 3,
+        );
     }
 
     /**
@@ -720,20 +606,15 @@ final class RecordingGudangUmumService
      */
     public function storePengeluaran(
         User $user,
-        int|string|null $selectedGudangId,
         array $validated,
     ): array {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
-        abort_unless($activeGudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
         $barangIds = collect($validated['items'])
             ->pluck('barang_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->unique()
             ->values();
         $barangs = Barang::query()
-            ->where('gudang_id', $activeGudang->getKey())
+            ->forScope('unit_bisnis')
             ->where('is_aktif', true)
             ->whereKey($barangIds)
             ->with(['kategori:id,nama', 'satuan:id,nama'])
@@ -742,24 +623,18 @@ final class RecordingGudangUmumService
 
         if ($barangs->count() !== $barangIds->count()) {
             throw ValidationException::withMessages([
-                'items' => 'Barang yang dipilih tidak tersedia di gudang aktif.',
+                'items' => 'Barang yang dipilih tidak tersedia di Unit Bisnis.',
             ]);
         }
 
-        $transaction = DB::transaction(function () use ($activeGudang, $barangs, $barangIds, $validated, $user): PengeluaranUnit {
-            $lockedGudang = Gudang::query()
-                ->whereKey($activeGudang->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+        $transaction = DB::transaction(function () use ($barangs, $barangIds, $validated, $user): PengeluaranUnit {
             $area = $this->divisiPemintaService->findOrCreateForRecording(
-                $lockedGudang,
                 trim($validated['bagian_peminta']),
             );
             $department = $area->nama;
             $normalizedDepartment = mb_strtolower($department);
 
             $transaction = PengeluaranUnit::query()
-                ->where('gudang_id', $lockedGudang->getKey())
                 ->where('tanggal', $validated['tanggal'])
                 ->whereRaw('LOWER(bagian_peminta) = ?', [$normalizedDepartment])
                 ->where('status_verifikasi', 'menunggu_verifikasi')
@@ -767,25 +642,14 @@ final class RecordingGudangUmumService
                 ->first();
 
             if ($transaction === null) {
-                $identifier = strtoupper(preg_replace(
-                    '/[^A-Z0-9]/',
-                    '',
-                    (string) ($lockedGudang->kode ?: $lockedGudang->nama),
-                ) ?? '');
-                $unitPrefix = match (true) {
-                    str_contains($identifier, 'SUKAHATI') => 'SHT',
-                    str_contains($identifier, 'TAMANSARI') => 'TMS',
-                    default => substr($identifier, 0, 3) ?: 'UNT',
-                };
                 $tanggal = $validated['tanggal'];
+                if (DB::connection()->getDriverName() === 'pgsql') {
+                    DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('pengeluaran_unit_bpb_'.$tanggal)]);
+                }
+
                 $dateNum = str_replace('-', '', (string) $tanggal);
-                $nomorPrefix = sprintf(
-                    'OUT-%s-%s001-',
-                    $unitPrefix,
-                    $dateNum,
-                );
+                $nomorPrefix = sprintf('OUT-UNT-%s001-', $dateNum);
                 $sequence = PengeluaranUnit::query()
-                    ->where('gudang_id', $lockedGudang->getKey())
                     ->where('tanggal', $tanggal)
                     ->count() + 1;
                 $usedNumbers = PengeluaranUnit::query()
@@ -801,7 +665,6 @@ final class RecordingGudangUmumService
 
                 $transaction = PengeluaranUnit::query()->create([
                     'nomor_bpb' => $nomorBpb,
-                    'gudang_id' => $lockedGudang->getKey(),
                     'tanggal' => $tanggal,
                     'waktu_keluar' => $validated['waktu_keluar'],
                     'bagian_peminta' => $department,
@@ -1002,16 +865,12 @@ final class RecordingGudangUmumService
     }
 
     /** @return array<int, array{id: int, code: string, name: string, category: string, unit: string, stock: int}> */
-    public function barangOptionsWithStock(?Gudang $activeGudang): array
+    public function barangOptionsWithStock(): array
     {
-        if ($activeGudang === null) {
-            return [];
-        }
-
         $barangs = Barang::query()
-            ->select(['id', 'gudang_id', 'master_barang_id', 'kategori_id', 'satuan_id', 'kode', 'nama', 'minimum_stok'])
+            ->select(['id', 'master_barang_id', 'kategori_id', 'satuan_id', 'kode', 'nama', 'minimum_stok'])
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->where('gudang_id', $activeGudang->getKey())
+            ->forScope('unit_bisnis')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get();
@@ -1020,7 +879,7 @@ final class RecordingGudangUmumService
             return [];
         }
 
-        $totals = $this->stokService->totals($barangs->pluck('id'), (int) $activeGudang->getKey());
+        $totals = $this->stokService->totals($barangs->pluck('id'), 'unit_bisnis');
 
         return $barangs->map(function (Barang $b) use ($totals) {
             $awal = (int) ($totals['awal'][$b->id] ?? 0);
@@ -1040,40 +899,23 @@ final class RecordingGudangUmumService
     }
 
     /** @return Collection<int, Barang> */
-    private function barangOptions(?Gudang $activeGudang): Collection
+    private function barangOptions(): Collection
     {
-        if ($activeGudang === null) {
-            return new Collection;
-        }
-
         return Barang::query()
-            ->select(['id', 'gudang_id', 'kategori_id', 'satuan_id', 'kode', 'nama'])
+            ->select(['id', 'kategori_id', 'satuan_id', 'kode', 'nama'])
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->where('gudang_id', $activeGudang->getKey())
+            ->forScope('unit_bisnis')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get();
     }
 
     /**
-     * @return array<int, array{name: string, label: string}>
-     */
-    public function getReturnDepartmentOptions(User $user, int|string|null $selectedGudangId): array
-    {
-        $activeGudang = $this->resolveActiveGudang($user, $selectedGudangId);
-        if (! $activeGudang instanceof Gudang) {
-            return [];
-        }
-
-        return $this->returnDepartmentOptionsForGudang($activeGudang);
-    }
-
-    /**
      * @return array<int, array{name: string, label: string, sortOrder: int}>
      */
-    private function returnDepartmentOptionsForGudang(Gudang $activeGudang): array
+    public function getReturnDepartmentOptions(): array
     {
-        return $this->pengembalian()->returnDepartmentOptionsForGudang($activeGudang);
+        return $this->pengembalian()->returnDepartmentOptions();
     }
 
     /**
@@ -1088,17 +930,9 @@ final class RecordingGudangUmumService
      *     hpp: float
      * }>
      */
-    public function getBorrowedItemsForDepartment(
-        User $user,
-        int|string|null $selectedGudangId,
-        string $department,
-    ): array {
-        $activeGudang = $this->resolveActiveGudang($user, $selectedGudangId);
-        if (! $activeGudang instanceof Gudang) {
-            return [];
-        }
-
-        return $this->pengembalian()->borrowedItemsForGudang($activeGudang, $department);
+    public function getBorrowedItemsForDepartment(string $department): array
+    {
+        return $this->pengembalian()->borrowedItems($department);
     }
 
     /**
@@ -1111,16 +945,10 @@ final class RecordingGudangUmumService
      */
     public function storePengembalian(
         User $user,
-        int|string|null $selectedGudangId,
         array $validated,
     ): array {
-        $context = $this->getGudangContext($user, $selectedGudangId);
-        $activeGudang = $context['activeGudang'];
-        abort_unless($activeGudang instanceof Gudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
-        return $this->pengembalian()->storeForGudang(
+        return $this->pengembalian()->store(
             $user,
-            $activeGudang,
             $validated,
             fn (PengeluaranUnit $tx): array => $this->mapIssueRecord($tx),
         );
@@ -1129,9 +957,9 @@ final class RecordingGudangUmumService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getRecentReturns(?Gudang $activeGudang): array
+    public function getRecentReturns(): array
     {
-        return $this->pengembalian()->getRecentReturns($activeGudang);
+        return $this->pengembalian()->getRecentReturns();
     }
 
     private function pengembalian(): RecordingPengembalianService

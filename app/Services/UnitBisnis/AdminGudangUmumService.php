@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\UnitBisnis;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\PenerimaanPemindahanUnit;
 use App\Models\PenerimaanUnit;
 use App\Models\PenerimaanUnitDetail;
@@ -21,7 +20,6 @@ use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -31,7 +29,6 @@ use Illuminate\Validation\ValidationException;
 final class AdminGudangUmumService
 {
     public function __construct(
-        private readonly UnitGudangService $unitGudangService,
         private readonly PengeluaranStoreService $pengeluaranStoreService,
         private readonly StokService $stokService,
     ) {}
@@ -66,50 +63,19 @@ final class AdminGudangUmumService
      * }
      */
     public function getDashboardData(
-        ?Gudang $gudang,
         string $chartStartDate,
         string $chartEndDate,
         string $chartPeriod,
     ): array {
-        if ($gudang === null) {
-            return [
-                'stats' => [
-                    'pending_receipt_count' => 0,
-                    'low_stock_count' => 0,
-                    'active_sku_count' => 0,
-                    'minimum_configured_sku_count' => 0,
-                    'received_today_count' => 0,
-                    'estimated_inventory_value' => null,
-                    'unpriced_sku_count' => 0,
-                ],
-                'verificationQueue' => [],
-                'lowStockItems' => [],
-                'chartData' => [
-                    'movements' => [
-                        'labels' => [],
-                        'incoming' => [],
-                        'outgoing' => [],
-                        'incoming_total' => 0,
-                        'outgoing_total' => 0,
-                        'average_outgoing_transactions_per_day' => 0.0,
-                        'incoming_ratio' => null,
-                        'has_data' => false,
-                    ],
-                    'divisions' => ['labels' => [], 'values' => [], 'has_data' => false],
-                ],
-                'verificationHistory' => [],
-            ];
-        }
+        $cacheKey = "dashboard_admin_gu_{$chartStartDate}_{$chartEndDate}_{$chartPeriod}";
 
-        $cacheKey = "dashboard_admin_gu_{$gudang->getKey()}_{$chartStartDate}_{$chartEndDate}_{$chartPeriod}";
-
-        return Cache::remember($cacheKey, 30, function () use ($gudang, $chartStartDate, $chartEndDate, $chartPeriod): array {
+        return Cache::remember($cacheKey, 30, function () use ($chartStartDate, $chartEndDate, $chartPeriod): array {
             $barangs = Barang::query()
                 ->with(['satuan:id,nama', 'kategori:id,nama'])
-                ->where('gudang_id', $gudang->getKey())
+                ->forScope('unit_bisnis')
                 ->where('is_aktif', true)
                 ->get(['id', 'kode', 'nama', 'minimum_stok', 'satuan_id', 'kategori_id', 'harga_satuan']);
-            $stockTotals = $this->stokService->totals($barangs->modelKeys(), (int) $gudang->getKey());
+            $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis');
             $lowStockItems = [];
             $minimumConfiguredSkuCount = 0;
             $unpricedSkuCount = 0;
@@ -150,7 +116,6 @@ final class AdminGudangUmumService
                 ?: strcmp($first['nama'], $second['nama']));
 
             $pendingTransferQuery = TransferBarang::query()
-                ->where('gudang_tujuan_id', $gudang->getKey())
                 ->where('status', 'dikirim');
 
             return [
@@ -160,7 +125,6 @@ final class AdminGudangUmumService
                     'active_sku_count' => $barangs->count(),
                     'minimum_configured_sku_count' => $minimumConfiguredSkuCount,
                     'received_today_count' => TransferBarang::query()
-                        ->where('gudang_tujuan_id', $gudang->getKey())
                         ->where('status', 'diterima')
                         ->whereDate('diterima_at', today())
                         ->count(),
@@ -169,15 +133,14 @@ final class AdminGudangUmumService
                         : null,
                     'unpriced_sku_count' => $unpricedSkuCount,
                 ],
-                'verificationQueue' => $this->getVerificationQueue($gudang),
+                'verificationQueue' => $this->getVerificationQueue(),
                 'lowStockItems' => $lowStockItems,
                 'chartData' => $this->getDashboardChartData(
-                    $gudang,
                     $chartStartDate,
                     $chartEndDate,
                     $chartPeriod,
                 ),
-                'verificationHistory' => $this->getDashboardVerificationHistory($gudang),
+                'verificationHistory' => $this->getDashboardVerificationHistory(),
             ];
         });
     }
@@ -185,12 +148,11 @@ final class AdminGudangUmumService
     /**
      * @return array<int, array{document: string, type: string, source: string, task: string}>
      */
-    private function getVerificationQueue(Gudang $gudang): array
+    private function getVerificationQueue(): array
     {
         $queue = collect();
 
         PenerimaanUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->where('status_verifikasi', 'menunggu_verifikasi')
             ->whereHas('details')
             ->with(['details:id,penerimaan_unit_id,harga_beli'])
@@ -244,7 +206,6 @@ final class AdminGudangUmumService
      * }
      */
     private function getDashboardChartData(
-        Gudang $gudang,
         string $startDate,
         string $endDate,
         string $period,
@@ -258,7 +219,6 @@ final class AdminGudangUmumService
         }
 
         $supplierReceiptCountsByDate = DB::table('penerimaan_units')
-            ->where('gudang_id', $gudang->getKey())
             ->whereBetween('tanggal_terima', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->select('tanggal_terima as movement_date')
             ->selectRaw('COUNT(*) AS total')
@@ -267,7 +227,6 @@ final class AdminGudangUmumService
             ->mapWithKeys(static fn (object $row): array => [(string) $row->movement_date => (int) $row->total]);
 
         $transferReceiptCountsByDate = DB::table('penerimaan_pemindahan_units')
-            ->where('gudang_id', $gudang->getKey())
             ->whereBetween('diterima_at', [$periodStart, $periodEnd->copy()->endOfDay()])
             ->selectRaw('DATE(diterima_at) AS movement_date')
             ->selectRaw('COUNT(*) AS total')
@@ -276,7 +235,6 @@ final class AdminGudangUmumService
             ->mapWithKeys(static fn (object $row): array => [(string) $row->movement_date => (int) $row->total]);
 
         $outgoingTransactionCountsByDate = DB::table('pengeluaran_units')
-            ->where('gudang_id', $gudang->getKey())
             ->whereBetween('tanggal', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->select('tanggal as movement_date')
             ->selectRaw('COUNT(*) AS total')
@@ -296,11 +254,7 @@ final class AdminGudangUmumService
         $dayCount = max(1, $dateRange->count());
         $averageOutgoingTransactionsPerDay = round($outgoingTotal / $dayCount, 1);
         $divisionCounts = DB::table('pengeluaran_units AS issues')
-            ->leftJoin('divisi_pemintas AS divisions', static function (JoinClause $join): void {
-                $join->on('divisions.id', '=', 'issues.divisi_peminta_id')
-                    ->on('divisions.gudang_id', '=', 'issues.gudang_id');
-            })
-            ->where('issues.gudang_id', $gudang->getKey())
+            ->leftJoin('divisi_pemintas AS divisions', 'divisions.id', '=', 'issues.divisi_peminta_id')
             ->selectRaw(
                 "COALESCE(NULLIF(TRIM(divisions.nama), ''), NULLIF(TRIM(issues.bagian_peminta), ''), 'Tanpa divisi') AS division"
             )
@@ -343,13 +297,12 @@ final class AdminGudangUmumService
     /**
      * @return array<int, array{occurred_at: string, reference: string, type: string, impact: string, status: string}>
      */
-    private function getDashboardVerificationHistory(Gudang $gudang): array
+    private function getDashboardVerificationHistory(): array
     {
         $verifiedStatuses = ['terverifikasi', 'sesuai'];
         $history = collect();
 
         PengeluaranUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->whereIn('status_verifikasi', $verifiedStatuses)
             ->whereDate('diverifikasi_at', today())
             ->with(['details.barang'])
@@ -381,7 +334,6 @@ final class AdminGudangUmumService
             });
 
         PengembalianUnit::query()
-            ->where('gudang_id', $gudang->getKey())
             ->whereDate('created_at', today())
             ->whereHas('pengeluaranUnit', static fn (Builder $query): Builder => $query
                 ->whereIn('status_verifikasi', $verifiedStatuses)
@@ -435,44 +387,23 @@ final class AdminGudangUmumService
         return rtrim(rtrim(number_format($quantity, 3, ',', '.'), '0'), ',');
     }
 
-    public function resolveActiveGudangForAdmin(User $user, int|string|null $selectedGudangId): ?Gudang
-    {
-        return $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['unit_bisnis', 'gudang_sukahati', 'gudang_umum'],
-        );
-    }
-
     /**
      * @param  array{status?: ?string, search?: ?string}  $filters
      * @return array{
-     *     gudang: Gudang,
-     *     gudangStore: Gudang,
      *     permintaans: LengthAwarePaginator,
      *     barangs: EloquentCollection<int, Barang>,
      *     stokStoreTersedia: Collection<int|string, int>,
      *     status: string,
-     *     search: string
+     *     search: string,
+     *     nextNomorPr: string
      * }
      */
-    public function getPermintaanPageData(User $user, int|string|null $selectedGudangId, array $filters): array
+    public function getPermintaanPageData(array $filters): array
     {
-        $gudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-        abort_unless($gudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-        session(['active_gudang_id' => $gudang->getKey()]);
-
-        $gudangStore = $this->resolveStoreGudang();
         $status = $filters['status'] ?? '';
         $search = trim($filters['search'] ?? '');
 
         $query = PermintaanBarang::query()
-            ->where('gudang_peminta_id', $gudang->getKey())
-            ->where('gudang_tujuan_id', $gudangStore->getKey())
             ->with([
                 'details' => fn ($details) => $details
                     ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id,nama', 'satuan:id,nama'])
@@ -493,38 +424,25 @@ final class AdminGudangUmumService
             ->withQueryString();
 
         $barangs = Barang::query()
-            ->forGudang((int) $gudangStore->getKey())
+            ->forScope('store')
             ->where('is_aktif', true)
             ->with(['kategori:id,nama', 'satuan:id,nama'])
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
-        $stokStoreTersedia = $this->pengeluaranStoreService->availableStock(
-            $barangs->modelKeys(),
-            (int) $gudangStore->getKey(),
-        );
+        $stokStoreTersedia = $this->pengeluaranStoreService->availableStock($barangs->modelKeys());
 
-        $nextNomorPr = PermintaanBarang::generateNomorPr((string) ($gudang->kode ?: $gudang->nama));
+        $nextNomorPr = PermintaanBarang::generateNomorPr('UNIT');
 
-        return compact('gudang', 'gudangStore', 'permintaans', 'barangs', 'stokStoreTersedia', 'status', 'search', 'nextNomorPr');
+        return compact('permintaans', 'barangs', 'stokStoreTersedia', 'status', 'search', 'nextNomorPr');
     }
 
     /**
      * @return Collection<int, array{id: int, kode: string, nama: string, kategori: ?string, satuan: ?string, stok_tersedia: int}>
      */
-    public function searchPermintaanBarang(User $user, int|string|null $selectedGudangId, string $search): Collection
+    public function searchPermintaanBarang(string $search): Collection
     {
-        $gudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-        abort_unless($gudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
-        $gudangStore = $this->resolveStoreGudang();
-
         return $this->pengeluaranStoreService->searchBarang(
             trim($search),
-            (int) $gudangStore->getKey(),
             limit: 10,
         );
     }
@@ -534,17 +452,9 @@ final class AdminGudangUmumService
      */
     public function createPermintaanBarang(User $user, array $validated): PermintaanBarang
     {
-        $gudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            session('active_gudang_id'),
-            ['gudang_umum', 'gudang_sukahati', 'unit_bisnis'],
-        );
-        abort_unless($gudang, 403, 'Pilih gudang unit aktif yang ditugaskan kepada Anda.');
-
-        $gudangStore = $this->resolveStoreGudang();
         $barangIds = collect($validated['items'])->pluck('barang_id')->unique()->values();
         $barangs = Barang::query()
-            ->forGudang((int) $gudangStore->getKey())
+            ->forScope('store')
             ->where('is_aktif', true)
             ->whereIn('id', $barangIds)
             ->get(['id', 'satuan_id'])
@@ -558,17 +468,15 @@ final class AdminGudangUmumService
 
         $nomorPr = ! empty($validated['nomor_pr'])
             ? trim((string) $validated['nomor_pr'])
-            : PermintaanBarang::generateNomorPr((string) ($gudang->kode ?: $gudang->nama));
+            : PermintaanBarang::generateNomorPr('UNIT');
 
         if (PermintaanBarang::where('nomor_pr', $nomorPr)->exists()) {
-            $nomorPr = PermintaanBarang::generateNomorPr((string) ($gudang->kode ?: $gudang->nama));
+            $nomorPr = PermintaanBarang::generateNomorPr('UNIT');
         }
 
-        return DB::transaction(function () use ($validated, $user, $gudang, $gudangStore, $barangs, $nomorPr): PermintaanBarang {
+        return DB::transaction(function () use ($validated, $user, $barangs, $nomorPr): PermintaanBarang {
             $permintaan = PermintaanBarang::create([
                 'nomor_pr' => $nomorPr,
-                'gudang_peminta_id' => $gudang->getKey(),
-                'gudang_tujuan_id' => $gudangStore->getKey(),
                 'status' => 'baru',
                 'catatan' => $validated['catatan'] ?? null,
                 'dibuat_oleh' => $user->getKey(),
@@ -589,28 +497,13 @@ final class AdminGudangUmumService
         });
     }
 
-    private function resolveStoreGudang(): Gudang
-    {
-        $gudangStore = Gudang::query()
-            ->where('is_aktif', true)
-            ->where('jenis', 'gudang_store')
-            ->orderBy('nama')
-            ->first();
-
-        abort_unless($gudangStore, 503, 'Gudang Store aktif belum dikonfigurasi.');
-
-        return $gudangStore;
-    }
-
-    public function getTransferListing(Gudang $gudang, string $status): LengthAwarePaginator
+    public function getTransferListing(string $status): LengthAwarePaginator
     {
         return TransferBarang::query()
             ->select([
                 'id',
                 'nomor_sj',
                 'permintaan_barang_id',
-                'gudang_asal_id',
-                'gudang_tujuan_id',
                 'barang_id',
                 'qty_diminta',
                 'qty_dikirim',
@@ -623,12 +516,10 @@ final class AdminGudangUmumService
             ])
             ->with([
                 'permintaanBarang:id,nomor_pr',
-                'gudangAsal:id,nama',
                 'barang:id,kode,nama,satuan_id',
                 'barang.satuan:id,nama',
                 'penerimaanUnit',
             ])
-            ->where('gudang_tujuan_id', $gudang->getKey())
             ->where('status', $status)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -637,21 +528,14 @@ final class AdminGudangUmumService
     }
 
     /**
-     * @return array{gudang: Gudang, transfers: LengthAwarePaginator, status: string}
+     * @return array{transfers: LengthAwarePaginator, status: string}
      */
-    public function getTransferPageData(
-        User $user,
-        int|string|null $selectedGudangId,
-        ?string $status,
-    ): array {
-        $gudang = $this->resolveActiveGudangForAdmin($user, $selectedGudangId);
-        abort_if($gudang === null, 403, 'Gudang aktif tidak ditemukan.');
-        session(['active_gudang_id' => $gudang->getKey()]);
+    public function getTransferPageData(?string $status): array
+    {
         $status ??= 'dikirim';
 
         return [
-            'gudang' => $gudang,
-            'transfers' => $this->getTransferListing($gudang, $status),
+            'transfers' => $this->getTransferListing($status),
             'status' => $status,
         ];
     }
@@ -664,10 +548,7 @@ final class AdminGudangUmumService
         TransferBarang $transfer,
         User $user,
     ): void {
-        $gudang = $this->unitGudangService->resolveGudangForTransfer($user);
-        session(['active_gudang_id' => $gudang->getKey()]);
-
-        $this->confirmTransfer($validated, $transfer, $gudang, (int) $user->getKey());
+        $this->confirmTransfer($validated, $transfer, (int) $user->getKey());
     }
 
     /**
@@ -676,16 +557,14 @@ final class AdminGudangUmumService
     private function confirmTransfer(
         array $validated,
         TransferBarang $transfer,
-        Gudang $gudang,
         int $userId,
     ): void {
-        DB::transaction(function () use ($validated, $transfer, $gudang, $userId): void {
+        DB::transaction(function () use ($validated, $transfer, $userId): void {
             $lockedTransfer = TransferBarang::query()
                 ->whereKey($transfer->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            abort_unless((int) $lockedTransfer->gudang_tujuan_id === (int) $gudang->getKey(), 404);
             if ($lockedTransfer->status !== 'dikirim') {
                 throw ValidationException::withMessages([
                     'transfer' => 'Kiriman ini tidak lagi menunggu konfirmasi penerimaan.',
@@ -715,7 +594,6 @@ final class AdminGudangUmumService
             $receivedAt = now();
             PenerimaanPemindahanUnit::create([
                 'transfer_barang_id' => $lockedTransfer->getKey(),
-                'gudang_id' => $gudang->getKey(),
                 'barang_id' => $lockedTransfer->barang_id,
                 'qty_dikirim' => $lockedTransfer->qty_dikirim,
                 'qty_diterima' => $qtyDiterima,
@@ -772,7 +650,6 @@ final class AdminGudangUmumService
             ->groupBy('barang_id')
             ->pluck('total', 'barang_id');
         $receivedByBarang = PenerimaanPemindahanUnit::query()
-            ->where('gudang_id', $permintaan->gudang_peminta_id)
             ->whereHas('transfer', static fn (Builder $query): Builder => $query->where('permintaan_barang_id', $requestId))
             ->select('barang_id')
             ->selectRaw('SUM(qty_diterima) AS total')

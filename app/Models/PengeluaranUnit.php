@@ -15,7 +15,6 @@ final class PengeluaranUnit extends Model
 
     protected $fillable = [
         'nomor_bpb',
-        'gudang_id',
         'tanggal',
         'waktu_keluar',
         'bagian_peminta',
@@ -35,11 +34,6 @@ final class PengeluaranUnit extends Model
             'tanggal' => 'date',
             'diverifikasi_at' => 'datetime',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class);
     }
 
     public function divisiPeminta(): BelongsTo

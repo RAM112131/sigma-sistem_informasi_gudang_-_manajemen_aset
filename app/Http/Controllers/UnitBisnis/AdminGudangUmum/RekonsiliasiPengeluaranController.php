@@ -22,12 +22,7 @@ final class RekonsiliasiPengeluaranController extends Controller
         abort_unless($user instanceof User, 403);
 
         $filters = $request->validated();
-        $selectedGudangId = $filters['gudang_id'] ?? session('active_gudang_id');
-        $pageData = $this->service->getPageData($user, $selectedGudangId, $filters);
-
-        if ($pageData['activeGudang'] !== null) {
-            session(['active_gudang_id' => $pageData['activeGudang']->getKey()]);
-        }
+        $pageData = $this->service->getPageData($filters);
 
         return view('unit-bisnis.admin-gudang-umum.rekonsiliasi-pengeluaran.index', $pageData);
     }
@@ -40,10 +35,9 @@ final class RekonsiliasiPengeluaranController extends Controller
         abort_unless($user instanceof User, 403);
 
         $validated = $request->validated();
-        $selectedGudangId = $validated['gudang_id'] ?? session('active_gudang_id');
-        $this->service->saveDraft($user, $selectedGudangId, $pengeluaran, $validated);
+        $this->service->saveDraft($pengeluaran, $validated);
 
-        return $this->redirectToIssue($selectedGudangId, $pengeluaran)
+        return $this->redirectToIssue($pengeluaran)
             ->with('success', 'Draf rekonsiliasi berhasil disimpan. Stok belum berubah.');
     }
 
@@ -55,17 +49,15 @@ final class RekonsiliasiPengeluaranController extends Controller
         abort_unless($user instanceof User, 403);
 
         $validated = $request->validated();
-        $selectedGudangId = $validated['gudang_id'] ?? session('active_gudang_id');
-        $this->service->verify($user, $selectedGudangId, $pengeluaran, $validated);
+        $this->service->verify($user, $pengeluaran, $validated);
 
-        return $this->redirectToIssue($selectedGudangId, $pengeluaran)
+        return $this->redirectToIssue($pengeluaran)
             ->with('success', 'BPB berhasil diverifikasi. Qty keluar, retur, dan pemakaian bersih telah diperbarui.');
     }
 
-    private function redirectToIssue(int|string|null $selectedGudangId, int $pengeluaran): RedirectResponse
+    private function redirectToIssue(int $pengeluaran): RedirectResponse
     {
         return redirect()->route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', [
-            'gudang_id' => $selectedGudangId,
             'pengeluaran_id' => $pengeluaran,
             'status' => 'semua',
         ]);

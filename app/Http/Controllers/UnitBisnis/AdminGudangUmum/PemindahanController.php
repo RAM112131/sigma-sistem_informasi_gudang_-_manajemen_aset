@@ -26,8 +26,6 @@ final class PemindahanController extends Controller
 
         $filters = $request->validated();
         $pageData = $this->adminService->getTransferPageData(
-            $user,
-            $request->query('gudang_id', session('active_gudang_id')),
             $filters['status'] ?? null,
         );
         $canConfirmReceipt = $request->routeIs('transaksi.*', 'unit-bisnis.pemindahan.*');

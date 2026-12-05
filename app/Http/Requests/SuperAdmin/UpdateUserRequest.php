@@ -36,8 +36,6 @@ final class UpdateUserRequest extends SuperAdminRequest
                 'distinct',
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
             ],
-            'gudang_ids' => ['nullable', 'array'],
-            'gudang_ids.*' => ['required', 'integer', 'distinct', Rule::exists('gudangs', 'id')],
         ];
     }
 }

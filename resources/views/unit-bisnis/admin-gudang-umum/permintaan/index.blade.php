@@ -43,10 +43,10 @@
                 <p class="page-subtitle">Ajukan kebutuhan gudang ke Store dan pantau pemenuhan barang.</p>
             </div>
             <div class="gu-request-location">
-                <span class="gu-request-location-code">{{ $gudang->kode }}</span>
-                <span>{{ $gudang->nama }}</span>
+                <span class="gu-request-location-code">UNIT</span>
+                <span>Unit Bisnis</span>
                 <span class="gu-request-location-divider" aria-hidden="true"></span>
-                <span>Tujuan: {{ $gudangStore->nama }}</span>
+                <span>Tujuan: Gudang Store</span>
             </div>
         </header>
 
@@ -516,9 +516,6 @@
                 <form class="receipt-filter-bar gu-request-filter" method="GET"
                     action="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">
                     <input type="hidden" name="tab" value="riwayat_permintaan">
-                    @if (request()->filled('gudang_id'))
-                        <input type="hidden" name="gudang_id" value="{{ request('gudang_id') }}">
-                    @endif
                     <label class="search-box receipt-filter-search">
                         <svg class="search-icon icon-inline" width="16" height="16" viewBox="0 0 24 24"
                             fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

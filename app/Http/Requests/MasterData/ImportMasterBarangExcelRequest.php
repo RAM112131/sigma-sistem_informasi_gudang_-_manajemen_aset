@@ -17,8 +17,6 @@ final class ImportMasterBarangExcelRequest extends MasterBarangImportRequest
     public function rules(): array
     {
         return [
-            'warehouse_ids' => ['nullable', 'array', 'max:20'],
-            'warehouse_ids.*' => ['required', 'integer', 'distinct', 'exists:gudangs,id'],
             'file' => ['required', 'file', 'mimes:xlsx', 'extensions:xlsx', 'max:51200'],
         ];
     }

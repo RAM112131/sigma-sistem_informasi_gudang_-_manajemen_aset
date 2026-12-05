@@ -23,7 +23,6 @@ final class SaveDivisiPemintaRequest extends FormRequest
     {
         return [
             'nama' => ['required', 'string', 'max:255'],
-            'area_gudang_id' => ['nullable', 'integer'],
             'area_periode' => ['nullable', 'date_format:Y-m'],
         ];
     }

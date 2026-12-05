@@ -7,7 +7,6 @@ namespace App\Console\Commands;
 use App\Jobs\GenerateVectorEmbedding;
 use App\Models\AuditLog;
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\MasterBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\User;
@@ -35,8 +34,7 @@ final class ReindexStoreSemanticSearch extends Command
 
         $targets = [
             AuditLog::class => ['audit_logs', ['causer']],
-            User::class => ['users', ['roles', 'gudang']],
-            Gudang::class => ['gudangs', []],
+            User::class => ['users', ['roles']],
             MasterBarang::class => ['master_barangs', ['kategori', 'satuan']],
             Barang::class => ['barangs', ['kategori', 'satuan']],
             PenerimaanBarangStore::class => ['penerimaan_barang_stores', ['details.barang.kategori', 'details.satuan']],

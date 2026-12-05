@@ -14,7 +14,6 @@ final class StokOpname extends Model
     use HasFactory;
 
     protected $fillable = [
-        'gudang_id',
         'periode',
         'tanggal_efektif',
         'status',
@@ -30,11 +29,6 @@ final class StokOpname extends Model
             'tanggal_efektif' => 'date',
             'diterapkan_at' => 'datetime',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class);
     }
 
     public function details(): HasMany

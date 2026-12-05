@@ -14,9 +14,6 @@
     </div>
 
     <div class="header-right">
-        {{-- Active Gudang Context Selector --}}
-        @include('components.active-gudang-selector')
-
         {{-- Notifications Bell Pill --}}
         <a href="#" class="header-action-btn" title="Notifikasi Reminder">
             <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24" fill="none"

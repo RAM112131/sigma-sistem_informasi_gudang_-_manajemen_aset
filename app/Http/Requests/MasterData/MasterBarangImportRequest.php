@@ -12,14 +12,6 @@ abstract class MasterBarangImportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'warehouse_ids.required' => 'Pilih setidaknya satu gudang tujuan.',
-            'warehouse_ids.array' => 'Pilihan gudang tujuan tidak terbaca. Silakan pilih ulang gudangnya.',
-            'warehouse_ids.min' => 'Pilih setidaknya satu gudang tujuan.',
-            'warehouse_ids.max' => 'Maksimal 20 gudang dapat dipilih sekaligus.',
-            'warehouse_ids.*.required' => 'Salah satu pilihan gudang tidak terbaca. Silakan pilih ulang gudangnya.',
-            'warehouse_ids.*.integer' => 'Pilihan gudang tidak valid. Silakan pilih ulang gudangnya.',
-            'warehouse_ids.*.distinct' => 'Gudang tujuan yang sama tidak boleh dipilih lebih dari sekali.',
-            'warehouse_ids.*.exists' => 'Salah satu gudang tujuan sudah tidak tersedia. Muat ulang halaman lalu pilih kembali.',
             'file.required' => 'Pilih file Excel yang ingin diperiksa.',
             'file.file' => 'File tidak dapat dibaca. Pilih kembali file Excel dari perangkat Anda.',
             'file.mimes' => 'File harus berformat Excel .xlsx.',

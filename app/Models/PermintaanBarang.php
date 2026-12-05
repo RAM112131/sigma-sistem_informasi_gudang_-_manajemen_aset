@@ -15,23 +15,11 @@ class PermintaanBarang extends Model
 
     protected $fillable = [
         'nomor_pr',
-        'gudang_peminta_id',
-        'gudang_tujuan_id',
         'status',
         'catatan',
         'alasan_penolakan',
         'dibuat_oleh',
     ];
-
-    public function gudangPeminta(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_peminta_id');
-    }
-
-    public function gudangTujuan(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_tujuan_id');
-    }
 
     public function details(): HasMany
     {

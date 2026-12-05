@@ -26,17 +26,17 @@ class StockMutationReportService
      * @param  array{category_id?: int|string|null, search?: string|null, page?: int}  $filters
      * @return array<string, mixed>
      */
-    public function report(int $warehouseId, string $period, array $filters, bool $paginate = true): array
+    public function report(string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'mutasi', $warehouseId, [...$filters, 'paginated' => $paginate], function () use ($warehouseId, $period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'mutasi', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
-            $aggregate = $this->movementAggregate($warehouseId, $start, $end);
+            $aggregate = $this->movementAggregate($start, $end);
             $query = DB::table('barangs as b')
                 ->leftJoin('kategori_barangs as c', 'c.id', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregate, 'm', 'm.barang_id', '=', 'b.id')
-                ->where('b.gudang_id', $warehouseId)
+                ->where('b.scope', 'unit_bisnis')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
 
@@ -118,13 +118,12 @@ class StockMutationReportService
         });
     }
 
-    private function movementAggregate(int $warehouseId, string $start, string $end): Builder
+    private function movementAggregate(string $start, string $end): Builder
     {
         $zero = 'CAST(0 AS NUMERIC)';
         $sources = [];
 
         $sources[] = DB::table('stok_awals')
-            ->where('gudang_id', $warehouseId)
             ->whereNull('deleted_at')
             ->where('tanggal_acuan', '<', $start)
             ->select('barang_id')
@@ -136,7 +135,6 @@ class StockMutationReportService
             'ELSE GREATEST(d.qty_diterima - COALESCE(d.qty_rusak, 0), 0) END';
         $sources[] = DB::table('penerimaan_unit_details as d')
             ->join('penerimaan_units as h', 'h.id', '=', 'd.penerimaan_unit_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', self::VERIFIED_RECEIPT_STATUSES)
             ->where('h.tanggal_terima', '<=', $end)
             ->select('d.barang_id')
@@ -152,7 +150,6 @@ class StockMutationReportService
         $goodTransfer = 'GREATEST(COALESCE(h.qty_diperiksa, h.qty_diterima) - '.
             'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0), 0)';
         $sources[] = DB::table('penerimaan_pemindahan_units as h')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', self::VERIFIED_RECEIPT_STATUSES)
             ->whereRaw('COALESCE(h.diverifikasi_at::date, h.diterima_at::date) <= ?', [$end])
             ->select('h.barang_id')
@@ -168,7 +165,6 @@ class StockMutationReportService
             'COALESCE(d.qty_kembali_rekonsiliasi, d.qty_kembali, 0), 0)';
         $sources[] = DB::table('pengeluaran_unit_details as d')
             ->join('pengeluaran_units as h', 'h.id', '=', 'd.pengeluaran_unit_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', ['terverifikasi', 'verified', 'applied'])
             ->where('h.tanggal', '<=', $end)
             ->select('d.barang_id')
@@ -180,25 +176,10 @@ class StockMutationReportService
             )
             ->groupBy('d.barang_id');
 
-        $sources[] = DB::table('transfer_barangs as h')
-            ->where('h.gudang_asal_id', $warehouseId)
-            ->whereIn('h.status', ['dikirim', 'diterima'])
-            ->whereRaw('COALESCE(h.dikirim_at::date, h.created_at::date) <= ?', [$end])
-            ->select('h.barang_id')
-            ->selectRaw(
-                'SUM(CASE WHEN COALESCE(h.dikirim_at::date, h.created_at::date) < ? THEN -h.qty_dikirim ELSE 0 END) AS opening_qty, '.
-                "{$zero} AS store_qty, {$zero} AS purchase_qty, ".
-                'SUM(CASE WHEN COALESCE(h.dikirim_at::date, h.created_at::date) >= ? THEN h.qty_dikirim ELSE 0 END) AS out_qty, '.
-                "{$zero} AS opname_qty",
-                [$start, $start],
-            )
-            ->groupBy('h.barang_id');
-
         $opnameDelta = 'COALESCE(d.qty_fisik, d.qty_sistem) - d.qty_sistem';
         $opnameDate = 'COALESCE(d.qty_sistem_at::date, h.tanggal_efektif)';
         $sources[] = DB::table('stok_opname_details as d')
             ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status', ['diterapkan', 'applied'])
             ->whereRaw("{$opnameDate} <= ?", [$end])
             ->select('d.barang_id')

@@ -128,7 +128,7 @@
     <header class="header">
         <h1>CV Sukahati Pratama — Gudang Umum</h1>
         <p><strong>Rekapitulasi Laporan Matriks</strong> · {{ $periodLabel }}</p>
-        <p class="muted">Gudang: {{ $activeGudang->nama }} · Status: <span class="status">{{ $reportStatus }}</span></p>
+        <p class="muted">Unit Bisnis · Status: <span class="status">{{ $reportStatus }}</span></p>
     </header>
 
     @if ($filters['tab'] === 'mutasi')

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Exports\Sheets;
 
-use App\Models\Gudang;
 use App\Services\Laporan\LaporanQueryService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +23,6 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, WithHeadings, WithMapping, WithStyles, WithTitle
 {
     public function __construct(
-        private readonly Gudang $gudang,
         private readonly string $periode,
         private readonly int $tanggal,
         private readonly bool $hanyaPerluRestock,
@@ -38,7 +36,6 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
     public function query(): Builder
     {
         return app(LaporanQueryService::class)->stokPerTanggalQuery(
-            $this->gudang,
             $this->periode,
             $this->tanggal,
             $this->hanyaPerluRestock,

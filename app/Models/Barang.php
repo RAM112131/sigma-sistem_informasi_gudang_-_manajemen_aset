@@ -17,7 +17,7 @@ class Barang extends Model
     use HasFactory, HasSemanticSearch, Loggable, SoftDeletes;
 
     protected $fillable = [
-        'gudang_id',
+        'scope',
         'master_barang_id',
         'kategori_id',
         'satuan_id',
@@ -40,11 +40,6 @@ class Barang extends Model
             'harga_satuan' => 'decimal:2',
             'is_aktif' => 'boolean',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_id');
     }
 
     public function masterBarang(): BelongsTo
@@ -76,18 +71,10 @@ class Barang extends Model
     }
 
     /**
-     * Scope to filter barang by warehouse context or global master.
+     * Scope to filter barang by operational module ('store' or 'unit_bisnis').
      */
-    public function scopeForGudang(Builder $query, ?int $gudangId): Builder
+    public function scopeForScope(Builder $query, string $scope): Builder
     {
-        if ($gudangId === null) {
-            return $query;
-        }
-
-        // Show items assigned to specific warehouse OR global items (gudang_id IS NULL)
-        return $query->where(function (Builder $q) use ($gudangId) {
-            $q->where('gudang_id', $gudangId)
-                ->orWhereNull('gudang_id');
-        });
+        return $query->where('scope', $scope);
     }
 }

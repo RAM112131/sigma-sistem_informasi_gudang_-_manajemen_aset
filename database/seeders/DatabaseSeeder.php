@@ -18,9 +18,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Warehouse definitions and role permissions must exist before users receive assignments.
+        // Role permissions must exist before users receive assignments.
         $this->call([
-            GudangSeeder::class,
             RolePermissionSeeder::class,
             UserSeeder::class,
             SatuanSeeder::class,

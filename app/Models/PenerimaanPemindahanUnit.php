@@ -14,7 +14,6 @@ final class PenerimaanPemindahanUnit extends Model
 
     protected $fillable = [
         'transfer_barang_id',
-        'gudang_id',
         'barang_id',
         'qty_dikirim',
         'qty_diterima',
@@ -53,11 +52,6 @@ final class PenerimaanPemindahanUnit extends Model
     public function transfer(): BelongsTo
     {
         return $this->belongsTo(TransferBarang::class, 'transfer_barang_id');
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class);
     }
 
     public function barang(): BelongsTo

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
@@ -23,10 +22,6 @@ class StoreTransaksiSeeder extends Seeder
      */
     public function run(): void
     {
-        $gudangStore = Gudang::where('kode', 'STORE')->first() ?? Gudang::where('kode', 'ARMADA')->first();
-        $gudangSukahati = Gudang::where('kode', 'SUKAHATI')->first();
-        $gudangTamansari = Gudang::where('kode', 'TAMANSARI')->first();
-
         // ── 4 core users untuk testing ──
         $adminStore = User::where('username', 'adminstore')->first()
                         ?? User::first();
@@ -46,7 +41,7 @@ class StoreTransaksiSeeder extends Seeder
         $recTamansari2 = $adminGU;
         $adminStore2 = $adminStore;
 
-        if (! $gudangStore || ! $adminStore) {
+        if (! $adminStore) {
             return;
         }
 
@@ -85,7 +80,7 @@ class StoreTransaksiSeeder extends Seeder
         foreach ($stokItems as $sItem) {
             if ($sItem['barang']) {
                 StokAwal::firstOrCreate(
-                    ['gudang_id' => $gudangStore->id, 'barang_id' => $sItem['barang']->id],
+                    ['barang_id' => $sItem['barang']->id],
                     [
                         'qty' => $sItem['qty'],
                         'tanggal_acuan' => now()->startOfMonth(),
@@ -102,7 +97,6 @@ class StoreTransaksiSeeder extends Seeder
         PenerimaanBarangStore::firstOrCreate(
             ['nomor_penerimaan' => 'RCV-STR-202609-001'],
             [
-                'gudang_id' => $gudangStore->id,
                 'barang_id' => $barangPlastik?->id ?? $barangBeras->id,
                 'qty_diterima' => 200,
                 'satuan_id' => $barangPlastik?->satuan_id ?? $satuanRoll->id,
@@ -117,7 +111,6 @@ class StoreTransaksiSeeder extends Seeder
         PenerimaanBarangStore::firstOrCreate(
             ['nomor_penerimaan' => 'RCV-STR-202609-002'],
             [
-                'gudang_id' => $gudangStore->id,
                 'barang_id' => $barangBumbu?->id ?? $barangBeras->id,
                 'qty_diterima' => 300,
                 'satuan_id' => $barangBumbu?->satuan_id ?? $satuanKg->id,
@@ -132,7 +125,6 @@ class StoreTransaksiSeeder extends Seeder
         PenerimaanBarangStore::firstOrCreate(
             ['nomor_penerimaan' => 'RCV-STR-202609-003'],
             [
-                'gudang_id' => $gudangStore->id,
                 'barang_id' => $barangNugget?->id ?? $barangBeras->id,
                 'qty_diterima' => 150,
                 'satuan_id' => $barangNugget?->satuan_id ?? $satuanPack->id,
@@ -150,12 +142,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-1: REQ-SHT — Dibuat oleh Admin GU Sukahati (Agus)
         // Status: baru — belum diproses
-        if ($gudangSukahati && $barangBeras && $barangMinyak) {
+        if ($barangBeras && $barangMinyak) {
             $pr1 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-SHT-30092026822-0001'],
                 [
-                    'gudang_peminta_id' => $gudangSukahati->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'baru',
                     'catatan' => 'Kebutuhan beras & minyak goreng dapur utama operasional.',
                     'dibuat_oleh' => $adminSukahati1->id,
@@ -174,12 +164,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-2: REQ-SHT — Dibuat oleh Recording GU Sukahati (Budi)
         // Status: baru — belum diproses
-        if ($gudangSukahati && $barangBumbu && $barangEtiket) {
+        if ($barangBumbu && $barangEtiket) {
             $pr2 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-SHT-30092026615-0002'],
                 [
-                    'gudang_peminta_id' => $gudangSukahati->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'baru',
                     'catatan' => 'Bumbu marinasi & etiket label untuk batch produksi pagi.',
                     'dibuat_oleh' => $recSukahati1->id,
@@ -198,12 +186,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-3: REQ-SHT — Dibuat oleh Recording GU Sukahati (Fitri)
         // Status: diproses — sebagian terpenuhi
-        if ($gudangSukahati && $barangPlastik && $barangBumbu) {
+        if ($barangPlastik && $barangBumbu) {
             $pr3 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-SHT-30092026338-0003'],
                 [
-                    'gudang_peminta_id' => $gudangSukahati->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'diproses',
                     'catatan' => 'Stok kemasan vacuum & bumbu marinasi produksi.',
                     'dibuat_oleh' => $recSukahati2->id,
@@ -223,8 +209,6 @@ class StoreTransaksiSeeder extends Seeder
                 ['nomor_sj' => 'OUT-20260930-001'],
                 [
                     'permintaan_barang_id' => $pr3->id,
-                    'gudang_asal_id' => $gudangStore->id,
-                    'gudang_tujuan_id' => $gudangSukahati->id,
                     'barang_id' => $barangBumbu->id,
                     'qty_diminta' => 30,
                     'qty_dikirim' => 30,
@@ -239,12 +223,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-4: REQ-TMS — Dibuat oleh Admin GU Tamansari (Dedi)
         // Status: baru — belum diproses
-        if ($gudangTamansari && $barangDeterjen && $barangAir) {
+        if ($barangDeterjen && $barangAir) {
             $pr4 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-TMS-30092026911-0001'],
                 [
-                    'gudang_peminta_id' => $gudangTamansari->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'baru',
                     'catatan' => 'Permintaan kebutuhan kebersihan & konsumsi area potong Tamansari.',
                     'dibuat_oleh' => $adminTamansari1->id,
@@ -263,12 +245,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-5: REQ-TMS — Dibuat oleh Recording GU Tamansari (Joko)
         // Status: baru
-        if ($gudangTamansari && $barangNugget) {
+        if ($barangNugget) {
             $pr5 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-TMS-30092026503-0002'],
                 [
-                    'gudang_peminta_id' => $gudangTamansari->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'baru',
                     'catatan' => 'Kebutuhan nugget untuk display outlet Tamansari.',
                     'dibuat_oleh' => $recTamansari1->id,
@@ -283,12 +263,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-6: REQ-SHT — Dibuat oleh Admin GU Sukahati (Wati)
         // Status: selesai — terpenuhi penuh
-        if ($gudangSukahati && $barangAir) {
+        if ($barangAir) {
             $pr6 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-SHT-29092026744-0001'],
                 [
-                    'gudang_peminta_id' => $gudangSukahati->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'selesai',
                     'catatan' => 'Pasokan air minum konsumsi staf shift malam.',
                     'dibuat_oleh' => $adminSukahati2->id,
@@ -303,8 +281,6 @@ class StoreTransaksiSeeder extends Seeder
                 ['nomor_sj' => 'OUT-20260929-001'],
                 [
                     'permintaan_barang_id' => $pr6->id,
-                    'gudang_asal_id' => $gudangStore->id,
-                    'gudang_tujuan_id' => $gudangSukahati->id,
                     'barang_id' => $barangAir->id,
                     'qty_diminta' => 50,
                     'qty_dikirim' => 50,
@@ -321,12 +297,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-7: REQ-TMS — Dibuat oleh Recording GU Tamansari (Nurul)
         // Status: selesai
-        if ($gudangTamansari && $barangMinyak) {
+        if ($barangMinyak) {
             $pr7 = PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-TMS-29092026281-0001'],
                 [
-                    'gudang_peminta_id' => $gudangTamansari->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'selesai',
                     'catatan' => 'Minyak goreng untuk kebutuhan pengolahan harian.',
                     'dibuat_oleh' => $recTamansari2->id,
@@ -341,8 +315,6 @@ class StoreTransaksiSeeder extends Seeder
                 ['nomor_sj' => 'OUT-20260929-002'],
                 [
                     'permintaan_barang_id' => $pr7->id,
-                    'gudang_asal_id' => $gudangStore->id,
-                    'gudang_tujuan_id' => $gudangTamansari->id,
                     'barang_id' => $barangMinyak->id,
                     'qty_diminta' => 20,
                     'qty_dikirim' => 20,
@@ -359,12 +331,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-8: REQ-SHT — Dibuat oleh Admin GU Sukahati (Agus)
         // Status: ditolak
-        if ($gudangSukahati && $barangSosis) {
+        if ($barangSosis) {
             PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-SHT-28092026112-0001'],
                 [
-                    'gudang_peminta_id' => $gudangSukahati->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'ditolak',
                     'catatan' => 'Stok sosis crispy untuk promo akhir bulan.',
                     'alasan_penolakan' => 'Stok sosis sedang di-quarantine oleh tim QC pabrik. Harap ajukan ulang pekan depan.',
@@ -376,12 +346,10 @@ class StoreTransaksiSeeder extends Seeder
 
         // PR-9: REQ-TMS — Dibuat oleh Admin GU Tamansari (Sri)
         // Status: ditolak
-        if ($gudangTamansari && $barangBeras) {
+        if ($barangBeras) {
             PermintaanBarang::firstOrCreate(
                 ['nomor_pr' => 'REQ-TMS-28092026445-0001'],
                 [
-                    'gudang_peminta_id' => $gudangTamansari->id,
-                    'gudang_tujuan_id' => $gudangStore->id,
                     'status' => 'ditolak',
                     'catatan' => 'Beras untuk konsumsi karyawan shift malam.',
                     'alasan_penolakan' => 'Kuota beras bulan ini sudah terpenuhi. Ajukan di awal bulan berikutnya.',

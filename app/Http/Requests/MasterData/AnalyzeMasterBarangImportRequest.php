@@ -17,8 +17,6 @@ final class AnalyzeMasterBarangImportRequest extends MasterBarangImportRequest
     public function rules(): array
     {
         return [
-            'warehouse_ids' => ['nullable', 'array', 'max:20'],
-            'warehouse_ids.*' => ['required', 'integer', 'distinct', 'exists:gudangs,id'],
             'rows' => ['required', 'array', 'min:1', 'max:100'],
             'rows.*' => ['required', 'array'],
             'rows.*.line' => ['required', 'integer', 'min:1'],

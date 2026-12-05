@@ -17,8 +17,6 @@ class TransferBarang extends Model
     protected $fillable = [
         'nomor_sj',
         'permintaan_barang_id',
-        'gudang_asal_id',
-        'gudang_tujuan_id',
         'barang_id',
         'qty_diminta',
         'qty_dikirim',
@@ -46,16 +44,6 @@ class TransferBarang extends Model
     public function permintaanBarang(): BelongsTo
     {
         return $this->belongsTo(PermintaanBarang::class, 'permintaan_barang_id');
-    }
-
-    public function gudangAsal(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_asal_id');
-    }
-
-    public function gudangTujuan(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_tujuan_id');
     }
 
     public function barang(): BelongsTo

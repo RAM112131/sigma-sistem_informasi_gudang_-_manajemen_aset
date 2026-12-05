@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\UnitBisnis;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\StokOpname;
 use App\Models\StokOpnameDetail;
 use App\Models\User;
@@ -25,7 +24,6 @@ final class StokOpnameService
     public const int DEFAULT_PAGE_SIZE = 20;
 
     public function __construct(
-        private readonly UnitGudangService $unitGudangService,
         private readonly StokService $stokService,
     ) {}
 
@@ -53,45 +51,19 @@ final class StokOpnameService
      * @param  array{gudang_id?: int|string|null, periode?: string|null, status?: string|null, q?: string|null, per_page?: int|string|null}  $filters
      * @return array<string, mixed>
      */
-    public function getPageData(User $user, array $filters): array
+    public function getPageData(array $filters): array
     {
         $periode = $filters['periode'] ?? self::defaultPeriod();
         $periodStart = $this->periodStart($periode);
-        $gudangUnits = $this->unitGudangService->getAssignedGudangUnits($user);
-        $gudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $filters['gudang_id'] ?? session('active_gudang_id'),
-            ['gudang_umum', 'gudang_sukahati'],
-        );
-
-        if ($gudang === null) {
-            return [
-                'activeGudang' => null,
-                'gudangUnits' => $gudangUnits,
-                'opname' => null,
-                'items' => collect(),
-                'metrics' => $this->emptyMetrics(),
-                'period' => $periode,
-                'periodLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
-                'periodOptions' => $this->periodOptionLabels(),
-                'pageSizes' => self::PAGE_SIZES,
-                'filters' => [
-                    'status' => 'semua',
-                    'q' => '',
-                    'per_page' => (int) ($filters['per_page'] ?? self::DEFAULT_PAGE_SIZE),
-                ],
-            ];
-        }
 
         $opname = StokOpname::query()
-            ->where('gudang_id', $gudang->getKey())
             ->where('periode', $periodStart->toDateString())
             ->first();
 
         $query = Barang::query()
             ->with('satuan:id,nama')
             ->select('barangs.*')
-            ->where('barangs.gudang_id', $gudang->getKey())
+            ->forScope('unit_bisnis')
             ->where('barangs.is_aktif', true);
 
         if ($opname !== null) {
@@ -162,7 +134,7 @@ final class StokOpnameService
                     && ($barang->opname_qty_fisik === null || $barang->opname_qty_sistem_at === null)))
             ->modelKeys();
         $liveStockTotals = $liveBalanceIds !== []
-            ? $this->stokService->totals($liveBalanceIds, (int) $gudang->getKey())
+            ? $this->stokService->totals($liveBalanceIds, 'unit_bisnis')
             : ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
 
         $items->through(function (Barang $barang) use ($opname, $liveStockTotals): array {
@@ -199,11 +171,9 @@ final class StokOpnameService
         });
 
         return [
-            'activeGudang' => $gudang,
-            'gudangUnits' => $gudangUnits,
             'opname' => $opname,
             'items' => $items,
-            'metrics' => $this->metrics($opname, $gudang),
+            'metrics' => $this->metrics($opname),
             'period' => $periode,
             'periodLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
             'periodOptions' => $this->periodOptionLabels(),
@@ -219,23 +189,9 @@ final class StokOpnameService
     /**
      * @return array{drafts: LengthAwarePaginator}
      */
-    public function getDraftsPageData(User $user): array
+    public function getDraftsPageData(): array
     {
-        if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            $gudangUnits = Gudang::query()
-                ->select(['id', 'nama'])
-                ->where('is_aktif', true)
-                ->whereIn('jenis', ['gudang_umum', 'gudang_sukahati'])
-                ->orderBy('nama')
-                ->get();
-        } else {
-            $gudangUnits = $this->unitGudangService->getAssignedGudangUnits($user)
-                ->whereIn('jenis', ['gudang_umum', 'gudang_sukahati'])
-                ->values();
-        }
-
         $drafts = StokOpname::query()
-            ->with('gudang:id,nama')
             ->withCount([
                 'details',
                 'details as counted_details_count' => static fn (Builder $query): Builder => $query
@@ -243,7 +199,6 @@ final class StokOpnameService
                     ->whereNotNull('qty_sistem_at'),
             ])
             ->where('status', 'draft')
-            ->whereIn('gudang_id', $gudangUnits->modelKeys())
             ->orderByDesc('periode')
             ->orderByDesc('updated_at')
             ->paginate(15);
@@ -256,20 +211,20 @@ final class StokOpnameService
      */
     public function saveDraft(
         User $user,
-        int|string|null $selectedGudangId,
         string $periode,
         array $items,
         ?int $snapshotBarangId = null,
     ): StokOpname {
-        $gudang = $this->resolveGudang($user, $selectedGudangId);
         $periodStart = $this->periodStart($periode);
 
-        return DB::transaction(function () use ($user, $gudang, $periodStart, $items, $snapshotBarangId): StokOpname {
-            Gudang::query()->whereKey($gudang->getKey())->lockForUpdate()->firstOrFail();
-            $opname = $this->draftFor($gudang, $periodStart, (int) $user->getKey());
+        return DB::transaction(function () use ($user, $periodStart, $items, $snapshotBarangId): StokOpname {
+            if (DB::connection()->getDriverName() === 'pgsql') {
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
+            }
+            $opname = $this->draftFor($periodStart, (int) $user->getKey());
             $systemBalances = [];
             if ($snapshotBarangId !== null) {
-                $stockTotals = $this->stokService->totals([$snapshotBarangId], (int) $gudang->getKey());
+                $stockTotals = $this->stokService->totals([$snapshotBarangId], 'unit_bisnis');
                 $systemBalances[$snapshotBarangId] = $this->balanceFor($snapshotBarangId, $stockTotals);
             }
             $this->saveItems($opname, $items, $snapshotBarangId, $systemBalances);
@@ -281,14 +236,15 @@ final class StokOpnameService
     /**
      * @param  array<int, array{barang_id: int, qty_fisik?: numeric-string|int|float|null, catatan?: string|null}>  $items
      */
-    public function apply(User $user, int|string|null $selectedGudangId, string $periode, array $items): StokOpname
+    public function apply(User $user, string $periode, array $items): StokOpname
     {
-        $gudang = $this->resolveGudang($user, $selectedGudangId);
         $periodStart = $this->periodStart($periode);
 
-        return DB::transaction(function () use ($user, $gudang, $periodStart, $items): StokOpname {
-            Gudang::query()->whereKey($gudang->getKey())->lockForUpdate()->firstOrFail();
-            $opname = $this->draftFor($gudang, $periodStart, (int) $user->getKey());
+        return DB::transaction(function () use ($user, $periodStart, $items): StokOpname {
+            if (DB::connection()->getDriverName() === 'pgsql') {
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
+            }
+            $opname = $this->draftFor($periodStart, (int) $user->getKey());
             $this->saveItems($opname, $items);
 
             if ($opname->details()
@@ -320,14 +276,12 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    public function resetDraft(User $user, int|string|null $selectedGudangId, string $periode): void
+    public function resetDraft(string $periode): void
     {
-        $gudang = $this->resolveGudang($user, $selectedGudangId);
         $periodStart = $this->periodStart($periode);
 
-        DB::transaction(function () use ($gudang, $periodStart): void {
+        DB::transaction(function () use ($periodStart): void {
             $opname = StokOpname::query()
-                ->where('gudang_id', $gudang->getKey())
                 ->where('periode', $periodStart->toDateString())
                 ->lockForUpdate()
                 ->first();
@@ -345,13 +299,11 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    public function appliedOpname(User $user, int|string|null $selectedGudangId, string $periode): StokOpname
+    public function appliedOpname(string $periode): StokOpname
     {
-        $gudang = $this->resolveGudang($user, $selectedGudangId);
         $periodStart = $this->periodStart($periode);
         $opname = StokOpname::query()
             ->with(['details' => static fn ($details) => $details->orderBy('kode_barang')])
-            ->where('gudang_id', $gudang->getKey())
             ->where('periode', $periodStart->toDateString())
             ->where('status', 'diterapkan')
             ->first();
@@ -361,19 +313,6 @@ final class StokOpnameService
         return $opname;
     }
 
-    private function resolveGudang(User $user, int|string|null $selectedGudangId): Gudang
-    {
-        $gudang = $this->unitGudangService->resolveActiveGudang(
-            $user,
-            $selectedGudangId,
-            ['gudang_umum', 'gudang_sukahati'],
-        );
-
-        abort_unless($gudang !== null, 403, 'Pilih gudang umum aktif yang ditugaskan kepada Anda.');
-
-        return $gudang;
-    }
-
     private function periodStart(string $periode): Carbon
     {
         abort_unless(in_array($periode, $this->availablePeriods(), true), 422, 'Periode opname tidak valid.');
@@ -381,10 +320,9 @@ final class StokOpnameService
         return Carbon::createFromFormat('Y-m-d', $periode.'-01')->startOfDay();
     }
 
-    private function draftFor(Gudang $gudang, Carbon $periodStart, int $userId): StokOpname
+    private function draftFor(Carbon $periodStart, int $userId): StokOpname
     {
         $opname = StokOpname::query()
-            ->where('gudang_id', $gudang->getKey())
             ->where('periode', $periodStart->toDateString())
             ->lockForUpdate()
             ->first();
@@ -397,14 +335,13 @@ final class StokOpnameService
 
         $barangs = Barang::query()
             ->with('satuan:id,nama')
-            ->where('gudang_id', $gudang->getKey())
+            ->forScope('unit_bisnis')
             ->where('is_aktif', true)
             ->orderBy('id')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
-        $stockTotals = $this->stokService->totals($barangs->modelKeys(), (int) $gudang->getKey());
+        $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis');
 
         $opname = StokOpname::query()->create([
-            'gudang_id' => $gudang->getKey(),
             'periode' => $periodStart->toDateString(),
             'tanggal_efektif' => $periodStart->copy()->endOfMonth()->toDateString(),
             'status' => 'draft',
@@ -521,13 +458,13 @@ final class StokOpnameService
     /**
      * @return array<string, int|float>
      */
-    private function metrics(?StokOpname $opname, Gudang $gudang): array
+    private function metrics(?StokOpname $opname): array
     {
         if ($opname === null) {
             return [
                 ...$this->emptyMetrics(),
                 'total' => Barang::query()
-                    ->where('gudang_id', $gudang->getKey())
+                    ->forScope('unit_bisnis')
                     ->where('is_aktif', true)
                     ->count(),
             ];

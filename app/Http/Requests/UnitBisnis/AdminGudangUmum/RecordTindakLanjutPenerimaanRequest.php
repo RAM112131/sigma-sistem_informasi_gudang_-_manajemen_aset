@@ -20,7 +20,6 @@ final class RecordTindakLanjutPenerimaanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'gudang_id' => ['nullable', 'integer'],
             'sumber_penerimaan' => ['required', 'in:supplier,permintaan'],
             'catatan_tindak_lanjut' => ['required', 'string', 'max:1000'],
         ];

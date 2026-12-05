@@ -6,12 +6,10 @@ namespace App\Services\MasterData;
 
 use App\Imports\MasterBarangRowsImport;
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -74,14 +72,15 @@ final class MasterBarangImportService
 
     /**
      * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $scopes
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */
-    public function analyzeRows(array $rows, EloquentCollection $warehouses): array
+    public function analyzeRows(array $rows, array $scopes = ['store', 'unit_bisnis']): array
     {
-        $analysisByWarehouse = $warehouses
-            ->map(fn (Gudang $warehouse): array => $this->analyzeRowsForWarehouse($rows, $warehouse)['rows'])
+        $analysisByScope = collect($scopes)
+            ->map(fn (string $scope): array => $this->analyzeRowsForScope($rows, $scope)['rows'])
             ->values();
-        $firstRows = $analysisByWarehouse->first() ?? [];
+        $firstRows = $analysisByScope->first() ?? [];
         $summary = [
             'total' => count($firstRows),
             'new' => 0,
@@ -95,8 +94,8 @@ final class MasterBarangImportService
         $results = [];
 
         foreach ($firstRows as $index => $firstRow) {
-            $targetRows = $analysisByWarehouse
-                ->map(static fn (array $warehouseRows): array => $warehouseRows[$index])
+            $targetRows = $analysisByScope
+                ->map(static fn (array $scopeRows): array => $scopeRows[$index])
                 ->all();
             $statuses = array_column($targetRows, 'status');
             $identityBlockedRows = array_values(array_filter(
@@ -110,9 +109,9 @@ final class MasterBarangImportService
                 : [];
             $targetReferences = [];
 
-            foreach ($warehouses->values() as $targetIndex => $warehouse) {
+            foreach (array_values($scopes) as $targetIndex => $scope) {
                 $targetReferences[] = [
-                    'warehouse_id' => $warehouse->id,
+                    'scope' => $scope,
                     'kategori_id' => $targetRows[$targetIndex]['kategori_id'],
                     'satuan_id' => $targetRows[$targetIndex]['satuan_id'],
                 ];
@@ -145,14 +144,15 @@ final class MasterBarangImportService
 
     /**
      * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $scopes
      * @return array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, registered_warehouse_count: int}
      */
     public function confirmRows(
         array $rows,
-        EloquentCollection $warehouses,
+        array $scopes,
         MasterBarangService $masterBarangService,
     ): array {
-        $analysis = $this->analyzeRows($rows, $warehouses);
+        $analysis = $this->analyzeRows($rows, $scopes);
         $resultRows = $analysis['rows'];
         $successCount = 0;
         $registeredWarehouseCount = 0;
@@ -168,9 +168,7 @@ final class MasterBarangImportService
             ];
         }
 
-        DB::transaction(function () use ($warehouses, $masterBarangService, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
-            $warehousesById = $warehouses->keyBy('id');
-            $warehouseIds = $warehouses->modelKeys();
+        DB::transaction(function () use ($scopes, $masterBarangService, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
             $createdCategories = [];
             $createdUnits = [];
 
@@ -206,10 +204,10 @@ final class MasterBarangImportService
                     ->keyBy('kode');
             $masterIds = $mastersByCode->pluck('id')->filter()->values();
 
-            $existingBarangs = ($warehouseIds === [] || ($codes->isEmpty() && $masterIds->isEmpty()))
+            $existingBarangs = ($scopes === [] || ($codes->isEmpty() && $masterIds->isEmpty()))
                 ? collect()
                 : Barang::withTrashed()
-                    ->whereIn('gudang_id', $warehouseIds)
+                    ->whereIn('scope', $scopes)
                     ->where(static function (Builder $query) use ($codes, $masterIds): void {
                         if ($codes->isNotEmpty()) {
                             $query->whereIn('kode', $codes);
@@ -219,15 +217,15 @@ final class MasterBarangImportService
                             $query->{$method}('master_barang_id', $masterIds);
                         }
                     })
-                    ->get(['id', 'gudang_id', 'master_barang_id', 'kode', 'deleted_at']);
+                    ->get(['id', 'scope', 'master_barang_id', 'kode', 'deleted_at']);
 
-            $barangsByWarehouseCode = [];
-            $barangsByWarehouseMaster = [];
+            $barangsByScopeCode = [];
+            $barangsByScopeMaster = [];
             foreach ($existingBarangs as $existingBarang) {
-                $barangsByWarehouseCode[(int) $existingBarang->gudang_id][$existingBarang->kode] ??= [];
-                $barangsByWarehouseCode[(int) $existingBarang->gudang_id][$existingBarang->kode][] = $existingBarang;
+                $barangsByScopeCode[$existingBarang->scope][$existingBarang->kode] ??= [];
+                $barangsByScopeCode[$existingBarang->scope][$existingBarang->kode][] = $existingBarang;
                 if ($existingBarang->master_barang_id !== null) {
-                    $barangsByWarehouseMaster[(int) $existingBarang->gudang_id][(int) $existingBarang->master_barang_id] = $existingBarang;
+                    $barangsByScopeMaster[$existingBarang->scope][(int) $existingBarang->master_barang_id] = $existingBarang;
                 }
             }
 
@@ -238,12 +236,6 @@ final class MasterBarangImportService
 
                 $firstResolvedUnit = null;
                 foreach ($row['target_references'] as &$targetReference) {
-                    $warehouse = $warehousesById->get($targetReference['warehouse_id']);
-                    if (! $warehouse instanceof Gudang) {
-                        throw ValidationException::withMessages([
-                            'rows' => "Gudang tujuan pada baris {$row['line']} tidak tersedia. Tidak ada data yang disimpan.",
-                        ]);
-                    }
                     $category = $targetReference['kategori_id'] !== null
                         ? ($categoriesById->get($targetReference['kategori_id']) ?? KategoriBarang::query()->findOrFail($targetReference['kategori_id']))
                         : $this->resolveImportCategory($row['kategori'], $createdCategories);
@@ -283,9 +275,9 @@ final class MasterBarangImportService
                     }
                 }
 
-                $codeUsedByAnotherItem = $warehouses->contains(
-                    static function (Gudang $warehouse) use ($barangsByWarehouseCode, $row, $master): bool {
-                        $matches = $barangsByWarehouseCode[(int) $warehouse->id][$row['kode_barang']] ?? [];
+                $codeUsedByAnotherItem = collect($scopes)->contains(
+                    static function (string $scope) use ($barangsByScopeCode, $row, $master): bool {
+                        $matches = $barangsByScopeCode[$scope][$row['kode_barang']] ?? [];
                         foreach ($matches as $candidate) {
                             if (! $master instanceof MasterBarang || (int) $candidate->master_barang_id !== (int) $master->id) {
                                 return true;
@@ -298,7 +290,7 @@ final class MasterBarangImportService
 
                 if ($codeUsedByAnotherItem) {
                     throw ValidationException::withMessages([
-                        'rows' => "Kode barang pada baris {$row['line']} sudah digunakan di gudang tujuan. Tidak ada data yang disimpan; periksa ulang seluruh data.",
+                        'rows' => "Kode barang pada baris {$row['line']} sudah digunakan oleh barang lain. Tidak ada data yang disimpan; periksa ulang seluruh data.",
                     ]);
                 }
 
@@ -315,25 +307,25 @@ final class MasterBarangImportService
 
                 $registeredForRow = 0;
 
-                foreach ($warehouses as $warehouse) {
-                    $existingBarang = $barangsByWarehouseMaster[(int) $warehouse->id][(int) $master->id] ?? null;
+                foreach ($scopes as $scope) {
+                    $existingBarang = $barangsByScopeMaster[$scope][(int) $master->id] ?? null;
 
                     if ($existingBarang instanceof Barang && ! $existingBarang->trashed()) {
                         continue;
                     }
 
                     $targetReference = collect($row['target_references'])
-                        ->firstWhere('warehouse_id', $warehouse->id);
+                        ->firstWhere('scope', $scope);
 
-                    $registeredBarang = $masterBarangService->registerInWarehouse(
+                    $registeredBarang = $masterBarangService->registerInScope(
                         $master,
-                        $warehouse,
+                        $scope,
                         null,
                         0,
                         (int) $targetReference['kategori_id'],
                         (int) $targetReference['satuan_id'],
                     );
-                    $barangsByWarehouseMaster[(int) $warehouse->id][(int) $master->id] = $registeredBarang;
+                    $barangsByScopeMaster[$scope][(int) $master->id] = $registeredBarang;
                     $registeredForRow++;
                 }
 
@@ -345,7 +337,7 @@ final class MasterBarangImportService
                     $registeredWarehouseCount += $registeredForRow;
                 } else {
                     throw ValidationException::withMessages([
-                        'rows' => "Barang pada baris {$row['line']} sudah terdaftar di semua gudang tujuan. Tidak ada data yang disimpan; periksa ulang seluruh data.",
+                        'rows' => "Barang pada baris {$row['line']} sudah terdaftar. Tidak ada data yang disimpan; periksa ulang seluruh data.",
                     ]);
                 }
             }
@@ -366,7 +358,7 @@ final class MasterBarangImportService
      * @param  list<array<string, mixed>>  $rows
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */
-    private function analyzeRowsForWarehouse(array $rows, Gudang $warehouse): array
+    private function analyzeRowsForScope(array $rows, string $scope): array
     {
         $normalizedRows = $this->normalizeRows($rows);
         $codesByName = [];
@@ -389,16 +381,11 @@ final class MasterBarangImportService
         $names = collect(array_keys($codesByName));
 
         $categories = KategoriBarang::withTrashed()
-            ->where(function (Builder $query) use ($warehouse): void {
-                $query->whereNull('gudang_id')->orWhere('gudang_id', $warehouse->id);
-            })
-            ->orderByRaw('CASE WHEN gudang_id = ? THEN 0 ELSE 1 END', [$warehouse->id])
             ->get(['id', 'nama', 'is_aktif', 'deleted_at'])
             ->groupBy(fn (KategoriBarang $category): string => $this->normalizeName($category->nama));
 
         $units = Satuan::withTrashed()
-            ->orderByRaw('CASE WHEN gudang_id = ? THEN 0 ELSE 1 END', [$warehouse->id])
-            ->get(['id', 'gudang_id', 'kode', 'nama', 'is_aktif', 'deleted_at']);
+            ->get(['id', 'kode', 'nama', 'is_aktif', 'deleted_at']);
 
         $masters = $codes->isEmpty()
             ? collect()
@@ -418,7 +405,7 @@ final class MasterBarangImportService
         $registeredBarangs = $masterIds->isEmpty()
             ? collect()
             : Barang::withTrashed()
-                ->where('gudang_id', $warehouse->id)
+                ->where('scope', $scope)
                 ->whereIn('master_barang_id', $masterIds)
                 ->get(['id', 'master_barang_id', 'kode', 'deleted_at'])
                 ->keyBy('master_barang_id');
@@ -426,7 +413,7 @@ final class MasterBarangImportService
         $localCodes = $codes->isEmpty()
             ? collect()
             : Barang::withTrashed()
-                ->where('gudang_id', $warehouse->id)
+                ->where('scope', $scope)
                 ->whereIn('kode', $codes)
                 ->get(['kode', 'master_barang_id'])
                 ->keyBy(static fn (Barang $barang): string => strtoupper($barang->kode));
@@ -628,7 +615,6 @@ final class MasterBarangImportService
         }
 
         $category = KategoriBarang::withTrashed()
-            ->whereNull('gudang_id')
             ->whereRaw('LOWER(nama) = ?', [$normalizedName])
             ->first();
 
@@ -643,7 +629,6 @@ final class MasterBarangImportService
         }
 
         return $createdCategories[$normalizedName] = KategoriBarang::create([
-            'gudang_id' => null,
             'nama' => trim($name),
             'is_aktif' => true,
         ]);
@@ -692,7 +677,6 @@ final class MasterBarangImportService
         }
 
         return $createdUnits[$normalizedCode] = Satuan::create([
-            'gudang_id' => null,
             'kode' => $normalizedCode,
             'nama' => trim($name),
             'is_aktif' => true,

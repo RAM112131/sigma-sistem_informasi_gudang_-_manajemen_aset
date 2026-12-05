@@ -29,17 +29,10 @@ final class PengeluaranController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $data = $this->recordingService->getPengeluaranPageData(
-            $user,
-            $request->query('gudang_id', session('active_gudang_id')),
-        );
+        $data = $this->recordingService->getPengeluaranPageData();
 
         $isAdminGU = $this->recordingService->isAdminGudangUmum($user);
         $data['isAdminGU'] = $isAdminGU;
-
-        if ($data['activeGudang'] !== null) {
-            session(['active_gudang_id' => $data['activeGudang']->getKey()]);
-        }
 
         return view('unit-bisnis.recording-gudang-umum.pengeluaran.index', $data);
     }
@@ -54,7 +47,6 @@ final class PengeluaranController extends Controller
 
         $transaction = $this->recordingService->storePengeluaran(
             $user,
-            session('active_gudang_id'),
             $request->validated(),
         );
 
@@ -71,8 +63,6 @@ final class PengeluaranController extends Controller
         abort_unless($user instanceof User, 401);
 
         $area = $this->recordingService->quickAddRequester(
-            $user,
-            $request->session()->get('active_gudang_id'),
             $request->validated('bagian_peminta'),
         );
 
@@ -90,11 +80,7 @@ final class PengeluaranController extends Controller
         abort_unless($user instanceof User, 401);
 
         $department = (string) $request->query('department', '');
-        $items = $this->recordingService->getBorrowedItemsForDepartment(
-            $user,
-            session('active_gudang_id') ?? $request->query('gudang_id'),
-            $department,
-        );
+        $items = $this->recordingService->getBorrowedItemsForDepartment($department);
 
         return response()->json(['data' => $items]);
     }
@@ -104,10 +90,7 @@ final class PengeluaranController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $options = $this->recordingService->getReturnDepartmentOptions(
-            $user,
-            session('active_gudang_id') ?? $request->query('gudang_id'),
-        );
+        $options = $this->recordingService->getReturnDepartmentOptions();
 
         return response()->json(['data' => $options]);
     }
@@ -119,7 +102,6 @@ final class PengeluaranController extends Controller
 
         $result = $this->recordingService->storePengembalian(
             $user,
-            session('active_gudang_id'),
             $request->validated(),
         );
 

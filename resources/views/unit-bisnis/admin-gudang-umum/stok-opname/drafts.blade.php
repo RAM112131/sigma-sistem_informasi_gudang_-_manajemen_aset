@@ -58,7 +58,7 @@
                                 @endphp
                                 <tr>
                                     <td class="stocktake-draft-period">{{ $periodLabel }}</td>
-                                    <td>{{ $draft->gudang->nama }}</td>
+                                    <td>Unit Bisnis</td>
                                     <td>
                                         <div class="stocktake-draft-progress">
                                             <div class="stocktake-draft-progress-label">
@@ -67,7 +67,7 @@
                                                 <span>{{ number_format($progress, 1, ',', '.') }}%</span>
                                             </div>
                                             <div class="stocktake-draft-progress-track" role="progressbar"
-                                                aria-label="Progres opname {{ $draft->gudang->nama }} periode {{ $periodLabel }}"
+                                                aria-label="Progres opname periode {{ $periodLabel }}"
                                                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}">
                                                 <div class="stocktake-draft-progress-value"
                                                     style="width: {{ $progress }}%"></div>
@@ -75,7 +75,7 @@
                                         </div>
                                     </td>
                                     <td class="text-right">
-                                        <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => $draft->periode->format('Y-m'), 'gudang_id' => $draft->gudang_id]) }}"
+                                        <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => $draft->periode->format('Y-m')]) }}"
                                             class="stocktake-drafts-continue">
                                             Lanjutkan
                                         </a>

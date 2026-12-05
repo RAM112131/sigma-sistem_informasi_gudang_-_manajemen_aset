@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Traits\Loggable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -19,7 +17,6 @@ class Satuan extends Model
     protected $table = 'satuans';
 
     protected $fillable = [
-        'gudang_id',
         'kode',
         'nama',
         'is_aktif',
@@ -35,11 +32,6 @@ class Satuan extends Model
         ];
     }
 
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_id');
-    }
-
     public function barangs(): HasMany
     {
         return $this->hasMany(Barang::class, 'satuan_id');
@@ -48,17 +40,5 @@ class Satuan extends Model
     public function masterBarangs(): HasMany
     {
         return $this->hasMany(MasterBarang::class, 'satuan_id');
-    }
-
-    public function scopeForGudang(Builder $query, ?int $gudangId): Builder
-    {
-        if ($gudangId === null) {
-            return $query;
-        }
-
-        return $query->where(function (Builder $q) use ($gudangId) {
-            $q->where('gudang_id', $gudangId)
-                ->orWhereNull('gudang_id');
-        });
     }
 }

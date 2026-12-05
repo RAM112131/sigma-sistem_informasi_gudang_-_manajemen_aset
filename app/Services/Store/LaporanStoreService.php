@@ -3,7 +3,6 @@
 namespace App\Services\Store;
 
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\PenerimaanBarangStoreDetail;
 use App\Models\TransferBarang;
@@ -20,7 +19,6 @@ final class LaporanStoreService
      * @return array{0: Collection<int, array<int, mixed>>, 1: array<int, string>, 2: string}
      */
     public function exportData(
-        Gudang $store,
         string $type,
         string|int|null $categoryId,
         string $start,
@@ -29,7 +27,7 @@ final class LaporanStoreService
         if ($type === 'stok_akhir') {
             $query = Barang::query()
                 ->with(['kategori:id,nama', 'satuan:id,nama'])
-                ->where('gudang_id', $store->id)
+                ->forScope('store')
                 ->where('is_aktif', true)
                 ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok']);
 
@@ -38,7 +36,7 @@ final class LaporanStoreService
             }
 
             $items = $query->orderBy('nama')->get();
-            $totals = $this->stokService->totals($items->pluck('id'), $store->id);
+            $totals = $this->stokService->totals($items->pluck('id'), 'store');
             $rows = $items->map(function (Barang $item) use ($totals): array {
                 $awal = (int) ($totals['awal'][$item->id] ?? 0);
                 $masuk = (int) ($totals['masuk'][$item->id] ?? 0);
@@ -71,7 +69,6 @@ final class LaporanStoreService
                     'penerimaan.penerima:id,name',
                 ])
                 ->whereHas('penerimaan', fn ($query) => $query
-                    ->where('gudang_id', $store->id)
                     ->whereBetween('tanggal_diterima', [$start.' 00:00:00', $end.' 23:59:59']))
                 ->get(['id', 'penerimaan_barang_store_id', 'barang_id', 'qty_diterima', 'pemakai'])
                 ->map(fn (PenerimaanBarangStoreDetail $detail): array => [
@@ -88,7 +85,6 @@ final class LaporanStoreService
 
             $legacyDetailRows = PenerimaanBarangStore::query()
                 ->with(['barang:id,nama', 'penerima:id,name'])
-                ->where('gudang_id', $store->id)
                 ->whereDoesntHave('details')
                 ->whereBetween('tanggal_diterima', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->get(['id', 'barang_id', 'diterima_oleh', 'tanggal_diterima', 'nomor_penerimaan', 'qty_diterima', 'sumber_supplier'])
@@ -105,11 +101,10 @@ final class LaporanStoreService
                 ]);
 
             $transferRows = TransferBarang::query()
-                ->with(['barang:id,nama', 'gudangTujuan:id,nama', 'pengirim:id,name'])
-                ->where('gudang_asal_id', $store->id)
+                ->with(['barang:id,nama', 'pengirim:id,name'])
                 ->whereIn('status', ['dikirim', 'diterima'])
                 ->whereBetween('dikirim_at', [$start.' 00:00:00', $end.' 23:59:59'])
-                ->get(['id', 'barang_id', 'gudang_tujuan_id', 'dikirim_oleh', 'nomor_sj', 'qty_dikirim', 'dikirim_at', 'status'])
+                ->get(['id', 'barang_id', 'dikirim_oleh', 'nomor_sj', 'qty_dikirim', 'dikirim_at', 'status'])
                 ->map(fn (TransferBarang $transfer): array => [
                     $transfer->dikirim_at,
                     $transfer->nomor_sj,
@@ -118,7 +113,7 @@ final class LaporanStoreService
                     0,
                     $transfer->qty_dikirim,
                     '—',
-                    $transfer->gudangTujuan?->nama ?? 'Unit Bisnis',
+                    'Unit Bisnis',
                     $transfer->pengirim?->name ?? '-',
                 ]);
 
@@ -132,15 +127,14 @@ final class LaporanStoreService
         }
 
         $rows = TransferBarang::query()
-            ->with(['barang:id,nama', 'gudangTujuan:id,nama', 'pengirim:id,name'])
-            ->where('gudang_asal_id', $store->id)
+            ->with(['barang:id,nama', 'pengirim:id,name'])
             ->whereBetween('created_at', [$start.' 00:00:00', $end.' 23:59:59'])
             ->orderByDesc('created_at')
-            ->get(['id', 'barang_id', 'gudang_tujuan_id', 'dikirim_oleh', 'nomor_sj', 'qty_dikirim', 'dikirim_at', 'created_at', 'status'])
+            ->get(['id', 'barang_id', 'dikirim_oleh', 'nomor_sj', 'qty_dikirim', 'dikirim_at', 'created_at', 'status'])
             ->map(fn (TransferBarang $transfer): array => [
                 $transfer->nomor_sj,
                 $transfer->dikirim_at,
-                $transfer->gudangTujuan?->nama ?? '-',
+                'Unit Bisnis',
                 $transfer->barang?->nama ?? '-',
                 $transfer->qty_dikirim,
                 $transfer->status,
@@ -158,7 +152,6 @@ final class LaporanStoreService
      * @return array{0: Builder, 1: array<int, string>}
      */
     public function exportQueryData(
-        Gudang $store,
         string $type,
         string|int|null $categoryId,
         string $start,
@@ -166,14 +159,12 @@ final class LaporanStoreService
     ): array {
         if ($type === 'stok_akhir') {
             $initial = DB::table('stok_awals')
-                ->where('gudang_id', $store->id)
                 ->whereNull('deleted_at')
                 ->select('barang_id')
                 ->selectRaw("qty AS quantity, 'awal' AS kind");
 
             $receiptDetails = DB::table('penerimaan_barang_store_details AS detail')
                 ->join('penerimaan_barang_stores AS header', 'header.id', '=', 'detail.penerimaan_barang_store_id')
-                ->where('header.gudang_id', $store->id)
                 ->select('detail.barang_id')
                 ->selectRaw(
                     'CASE WHEN detail.qty_diterima > COALESCE(detail.qty_rusak, 0) '.
@@ -181,7 +172,6 @@ final class LaporanStoreService
                 );
 
             $legacyReceipts = DB::table('penerimaan_barang_stores AS header')
-                ->where('header.gudang_id', $store->id)
                 ->whereNotNull('header.barang_id')
                 ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
@@ -192,7 +182,6 @@ final class LaporanStoreService
                 ->selectRaw("header.qty_diterima AS quantity, 'masuk' AS kind");
 
             $dispatchedTransfers = DB::table('transfer_barangs')
-                ->where('gudang_asal_id', $store->id)
                 ->whereIn('status', ['dikirim', 'diterima'])
                 ->select('barang_id')
                 ->selectRaw("qty_dikirim AS quantity, 'keluar' AS kind");
@@ -220,7 +209,7 @@ final class LaporanStoreService
                         ->whereNull('satuans.deleted_at');
                 })
                 ->leftJoinSub($balances, 'balance', 'balance.barang_id', '=', 'barangs.id')
-                ->where('barangs.gudang_id', $store->id)
+                ->where('barangs.scope', 'store')
                 ->where('barangs.is_aktif', true)
                 ->whereNull('barangs.deleted_at')
                 ->when($categoryId, fn (Builder $query) => $query->where('barangs.kategori_id', $categoryId))
@@ -255,7 +244,6 @@ final class LaporanStoreService
                     $join->on('officer.id', '=', 'header.diterima_oleh')
                         ->whereNull('officer.deleted_at');
                 })
-                ->where('header.gudang_id', $store->id)
                 ->whereBetween('header.tanggal_diterima', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->selectRaw(
                     'header.tanggal_diterima AS sort_date, header.tanggal_diterima AS tanggal, '.
@@ -275,7 +263,6 @@ final class LaporanStoreService
                     $join->on('officer.id', '=', 'header.diterima_oleh')
                         ->whereNull('officer.deleted_at');
                 })
-                ->where('header.gudang_id', $store->id)
                 ->whereBetween('header.tanggal_diterima', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->whereNotExists(function ($query): void {
                     $query->selectRaw('1')
@@ -296,12 +283,10 @@ final class LaporanStoreService
                     $join->on('barangs.id', '=', 'transfer.barang_id')
                         ->whereNull('barangs.deleted_at');
                 })
-                ->leftJoin('gudangs AS destination', 'destination.id', '=', 'transfer.gudang_tujuan_id')
                 ->leftJoin('users AS officer', function (JoinClause $join): void {
                     $join->on('officer.id', '=', 'transfer.dikirim_oleh')
                         ->whereNull('officer.deleted_at');
                 })
-                ->where('transfer.gudang_asal_id', $store->id)
                 ->whereIn('transfer.status', ['dikirim', 'diterima'])
                 ->whereBetween('transfer.dikirim_at', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->selectRaw(
@@ -309,7 +294,7 @@ final class LaporanStoreService
                     "transfer.nomor_sj AS dokumen, 'Pemindahan Keluar' AS jenis, ".
                     "COALESCE(barangs.nama, '-') AS barang, 0 AS qty_masuk, ".
                     "transfer.qty_dikirim AS qty_keluar, '—' AS pemakai, ".
-                    "COALESCE(destination.nama, 'Unit Bisnis') AS sumber_tujuan, ".
+                    "'Unit Bisnis' AS sumber_tujuan, ".
                     "COALESCE(officer.name, '-') AS petugas"
                 );
 
@@ -339,12 +324,10 @@ final class LaporanStoreService
                 $join->on('barangs.id', '=', 'transfer.barang_id')
                     ->whereNull('barangs.deleted_at');
             })
-            ->leftJoin('gudangs AS destination', 'destination.id', '=', 'transfer.gudang_tujuan_id')
             ->leftJoin('users AS officer', function (JoinClause $join): void {
                 $join->on('officer.id', '=', 'transfer.dikirim_oleh')
                     ->whereNull('officer.deleted_at');
             })
-            ->where('transfer.gudang_asal_id', $store->id)
             ->whereBetween('transfer.created_at', [$start.' 00:00:00', $end.' 23:59:59'])
             ->select([
                 'transfer.nomor_sj',
@@ -352,7 +335,7 @@ final class LaporanStoreService
                 'transfer.qty_dikirim',
                 'transfer.status',
             ])
-            ->selectRaw("COALESCE(destination.nama, '-') AS tujuan")
+            ->selectRaw("'Unit Bisnis' AS tujuan")
             ->selectRaw("COALESCE(barangs.nama, '-') AS barang")
             ->selectRaw("COALESCE(officer.name, '-') AS petugas")
             ->orderByDesc('transfer.created_at');

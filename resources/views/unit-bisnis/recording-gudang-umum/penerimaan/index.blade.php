@@ -4,16 +4,7 @@
 
 @section('content')
     @php
-        $normalizedGudangCode = strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $activeGudang?->kode) ?? '');
-        $normalizedGudangName = strtoupper(preg_replace('/[^A-Z0-9]/', '', (string) $activeGudang?->nama) ?? '');
-        $unitIdentifier =
-            preg_replace('/^(?:RPA|UNIT|GUDANG)/', '', $normalizedGudangCode ?: $normalizedGudangName) ?? '';
-        $unitReceiptCode = match (true) {
-            str_contains($normalizedGudangCode, 'SUKAHATI') || str_contains($normalizedGudangName, 'SUKAHATI') => 'SHT',
-            str_contains($normalizedGudangCode, 'TAMANSARI') || str_contains($normalizedGudangName, 'TAMANSARI')
-                => 'TMS',
-            default => substr($unitIdentifier, 0, 3) ?: 'UNT',
-        };
+        $unitReceiptCode = 'UNT';
     @endphp
 
     @php
@@ -40,7 +31,7 @@
         <header class="receipt-page-heading">
             <div>
                 <h1>Penerimaan Barang</h1>
-                <p>{{ $activeGudang?->nama ?? 'Gudang Unit aktif' }} <span aria-hidden="true">·</span> Catat penerimaan
+                <p>Unit Bisnis <span aria-hidden="true">·</span> Catat penerimaan
                     barang Recording GU</p>
             </div>
             <span class="receipt-picker-status-pill pill-sudah_diterima">● Sistem Aktif Terhubung</span>
@@ -285,7 +276,7 @@
                         <div>
                             <h2 style="font-size: 0.95rem; font-weight: 750;">Riwayat Penerimaan Supplier Langsung</h2>
                             <p style="font-size: 0.78rem; color: var(--receipt-muted); margin-top: 2px;">Pencatatan
-                                penerimaan barang dari vendor eksternal di {{ $activeGudang?->nama ?? 'gudang unit aktif' }}
+                                penerimaan barang dari vendor eksternal di Unit Bisnis
                             </p>
                         </div>
                     </div>
@@ -607,8 +598,7 @@
                     <div>
                         <h2 style="font-size: 0.95rem; font-weight: 750;">Riwayat Penerimaan dari Gudang Store</h2>
                         <p style="font-size: 0.78rem; color: var(--receipt-muted); margin-top: 2px;">Daftar pengiriman
-                            barang dari Store yang telah selesai diperiksa dan diterima di
-                            {{ $activeGudang?->nama ?? 'gudang unit aktif' }}</p>
+                            barang dari Store yang telah selesai diperiksa dan diterima di Unit Bisnis</p>
                     </div>
                 </div>
                 <div class="receipt-table-wrap">

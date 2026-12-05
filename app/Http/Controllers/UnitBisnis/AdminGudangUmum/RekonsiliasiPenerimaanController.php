@@ -23,12 +23,7 @@ final class RekonsiliasiPenerimaanController extends Controller
         abort_unless($user instanceof User, 403);
 
         $filters = $request->validated();
-        $selectedGudangId = $filters['gudang_id'] ?? session('active_gudang_id');
-        $pageData = $this->service->getPageData($user, $selectedGudangId, $filters);
-
-        if ($pageData['activeGudang'] !== null) {
-            session(['active_gudang_id' => $pageData['activeGudang']->getKey()]);
-        }
+        $pageData = $this->service->getPageData($filters);
 
         return view('unit-bisnis.admin-gudang-umum.rekonsiliasi-penerimaan.index', $pageData);
     }
@@ -41,12 +36,10 @@ final class RekonsiliasiPenerimaanController extends Controller
         abort_unless($user instanceof User, 403);
 
         $validated = $request->validated();
-        $selectedGudangId = $validated['gudang_id'] ?? session('active_gudang_id');
-        $needsFollowUp = $this->service->verify($user, $selectedGudangId, $penerimaan, $validated);
+        $needsFollowUp = $this->service->verify($user, $penerimaan, $validated);
         $status = $needsFollowUp ? 'tindak_lanjut' : 'sudah_diverifikasi';
 
         return $this->redirectToReceipt(
-            $selectedGudangId,
             $penerimaan,
             $status,
             $validated['sumber_penerimaan'],
@@ -67,11 +60,9 @@ final class RekonsiliasiPenerimaanController extends Controller
         abort_unless($user instanceof User, 403);
 
         $validated = $request->validated();
-        $selectedGudangId = $validated['gudang_id'] ?? session('active_gudang_id');
-        $this->service->recordFollowUp($user, $selectedGudangId, $penerimaan, $validated);
+        $this->service->recordFollowUp($user, $penerimaan, $validated);
 
         return $this->redirectToReceipt(
-            $selectedGudangId,
             $penerimaan,
             'tindak_lanjut',
             $validated['sumber_penerimaan'],
@@ -80,13 +71,11 @@ final class RekonsiliasiPenerimaanController extends Controller
     }
 
     private function redirectToReceipt(
-        int|string|null $selectedGudangId,
         int $penerimaan,
         string $status,
         string $source,
     ): RedirectResponse {
         return redirect()->route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index', [
-            'gudang_id' => $selectedGudangId,
             'penerimaan_id' => $penerimaan,
             'sumber_penerimaan' => $source,
             'status' => $status,

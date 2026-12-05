@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Shared\ActiveGudangResolver;
 use App\Services\Store\DashboardStoreService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,7 +14,6 @@ final class DashboardStoreController extends Controller
 {
     public function __construct(
         private readonly DashboardStoreService $dashboardService,
-        private readonly ActiveGudangResolver $gudangResolver,
     ) {}
 
     /**
@@ -25,19 +23,11 @@ final class DashboardStoreController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
-        $gudangStore = $this->gudangResolver->resolveStore($request, [
-            'store_stok.read',
-            'store_penerimaan.read',
-            'store_pengeluaran.read',
-            'store_laporan.read',
-            'store.read',
-        ]);
 
-        $dashboardData = $this->dashboardService->getDashboardData($gudangStore);
+        $dashboardData = $this->dashboardService->getDashboardData();
 
         return view('store.dashboard', [
             'user' => $user,
-            'gudangStore' => $gudangStore,
             ...$dashboardData,
         ]);
     }

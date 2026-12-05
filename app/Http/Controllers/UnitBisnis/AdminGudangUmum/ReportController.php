@@ -21,18 +21,17 @@ final class ReportController extends Controller
 
     public function index(ReportFilterRequest $request): View
     {
+        $this->user($request);
+
         return view('unit-bisnis.admin-gudang-umum.reports.index', $this->reportService->pageData(
-            $this->user($request),
-            session('active_gudang_id'),
             $request->validated(),
         ));
     }
 
     public function exportExcel(ReportFilterRequest $request): BinaryFileResponse
     {
+        $this->user($request);
         $data = $this->reportService->exportData(
-            $this->user($request),
-            session('active_gudang_id'),
             $request->validated(),
         );
 
@@ -44,9 +43,8 @@ final class ReportController extends Controller
 
     public function exportPdf(ReportFilterRequest $request): Response
     {
+        $this->user($request);
         $data = $this->reportService->exportData(
-            $this->user($request),
-            session('active_gudang_id'),
             $request->validated(),
         );
 

@@ -28,14 +28,7 @@ final class PenerimaanController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $data = $this->recordingService->getPenerimaanPageData(
-            $user,
-            $request->query('gudang_id', session('active_gudang_id')),
-        );
-
-        if ($data['activeGudang'] !== null) {
-            session(['active_gudang_id' => $data['activeGudang']->getKey()]);
-        }
+        $data = $this->recordingService->getPenerimaanPageData();
 
         return view('unit-bisnis.recording-gudang-umum.penerimaan.index', $data);
     }
@@ -48,8 +41,7 @@ final class PenerimaanController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $selectedGudangId = $request->input('gudang_id', session('active_gudang_id'));
-        $receipt = $this->recordingService->saveDirectReceipt($user, $selectedGudangId, $request->validated());
+        $receipt = $this->recordingService->saveDirectReceipt($user, $request->validated());
 
         $message = "Penerimaan barang dari supplier {$receipt->nama_supplier} berhasil dicatat dengan No. RCV {$receipt->nomor_rcv}. Stok fisik unit telah diperbarui.";
 
@@ -75,8 +67,7 @@ final class PenerimaanController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $selectedGudangId = $request->input('gudang_id', session('active_gudang_id'));
-        $result = $this->recordingService->confirmStoreTransfer($user, $selectedGudangId, $request->validated());
+        $result = $this->recordingService->confirmStoreTransfer($user, $request->validated());
 
         if ($request->wantsJson()) {
             return response()->json([

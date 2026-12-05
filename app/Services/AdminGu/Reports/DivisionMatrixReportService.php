@@ -18,13 +18,12 @@ class DivisionMatrixReportService
      * @param  array{category_id?: int|string|null, search?: string|null, page?: int}  $filters
      * @return array<string, mixed>
      */
-    public function report(int $warehouseId, string $period, array $filters, bool $paginate = true): array
+    public function report(string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'matriks', $warehouseId, [...$filters, 'paginated' => $paginate], function () use ($warehouseId, $period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'matriks', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
             $divisions = DB::table('divisi_pemintas')
-                ->where('gudang_id', $warehouseId)
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'nama'])
@@ -40,7 +39,6 @@ class DivisionMatrixReportService
             $aggregates = DB::table('pengeluaran_unit_details as d')
                 ->join('pengeluaran_units as h', 'h.id', '=', 'd.pengeluaran_unit_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-                ->where('h.gudang_id', $warehouseId)
                 ->whereIn('h.status_verifikasi', ['terverifikasi', 'verified', 'applied'])
                 ->whereBetween('h.tanggal', [$start, $end])
                 ->whereNotNull('d.barang_id')
@@ -65,7 +63,7 @@ class DivisionMatrixReportService
             $itemsQuery = DB::table('barangs as b')
                 ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregates, 'm', 'm.barang_id', '=', 'b.id')
-                ->where('b.gudang_id', $warehouseId)
+                ->where('b.scope', 'unit_bisnis')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
             $this->applyItemFilters($itemsQuery, $filters);

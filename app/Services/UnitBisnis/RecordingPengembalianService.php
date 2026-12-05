@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\UnitBisnis;
 
 use App\Models\DivisiPeminta;
-use App\Models\Gudang;
 use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\PengembalianUnit;
@@ -18,17 +17,15 @@ final class RecordingPengembalianService
     /**
      * @return array<int, array{name: string, label: string, sortOrder: int}>
      */
-    public function returnDepartmentOptionsForGudang(Gudang $activeGudang): array
+    public function returnDepartmentOptions(): array
     {
         $transactions = PengeluaranUnit::query()
-            ->where('gudang_id', $activeGudang->getKey())
             ->with(['details'])
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get();
 
         $allDepts = DivisiPeminta::query()
-            ->where('gudang_id', $activeGudang->getKey())
             ->where('is_aktif', true)
             ->pluck('nama')
             ->merge($transactions->pluck('bagian_peminta'))
@@ -81,7 +78,7 @@ final class RecordingPengembalianService
      *     hpp: float
      * }>
      */
-    public function borrowedItemsForGudang(Gudang $activeGudang, string $department): array
+    public function borrowedItems(string $department): array
     {
         $deptKey = mb_strtolower(trim($department));
         if ($deptKey === '') {
@@ -89,7 +86,6 @@ final class RecordingPengembalianService
         }
 
         $transactions = PengeluaranUnit::query()
-            ->where('gudang_id', $activeGudang->getKey())
             ->whereRaw('LOWER(bagian_peminta) = ?', [$deptKey])
             ->with(['details.barang'])
             ->orderByDesc('tanggal')
@@ -149,9 +145,8 @@ final class RecordingPengembalianService
      * @param  callable(PengeluaranUnit): array<string, mixed>  $mapIssueRecord
      * @return array<string, mixed>
      */
-    public function storeForGudang(
+    public function store(
         User $user,
-        Gudang $activeGudang,
         array $validated,
         callable $mapIssueRecord,
     ): array {
@@ -159,9 +154,8 @@ final class RecordingPengembalianService
         $deptKey = mb_strtolower($department);
         $tanggalKembali = $validated['tanggal_kembali'];
 
-        return DB::transaction(function () use ($activeGudang, $deptKey, $department, $tanggalKembali, $validated, $user, $mapIssueRecord): array {
+        return DB::transaction(function () use ($deptKey, $department, $tanggalKembali, $validated, $user, $mapIssueRecord): array {
             $transactions = PengeluaranUnit::query()
-                ->where('gudang_id', $activeGudang->getKey())
                 ->whereRaw('LOWER(bagian_peminta) = ?', [$deptKey])
                 ->with(['details.barang'])
                 ->lockForUpdate()
@@ -241,7 +235,6 @@ final class RecordingPengembalianService
                         ]);
 
                         PengembalianUnit::create([
-                            'gudang_id' => $activeGudang->getKey(),
                             'pengeluaran_unit_id' => $tx->getKey(),
                             'pengeluaran_unit_detail_id' => $detail->getKey(),
                             'barang_id' => $detail->barang_id,
@@ -274,7 +267,6 @@ final class RecordingPengembalianService
             }
 
             $updatedTransactions = PengeluaranUnit::query()
-                ->where('gudang_id', $activeGudang->getKey())
                 ->with(['details.barang', 'pencatat', 'verifier'])
                 ->orderByDesc('tanggal')
                 ->orderByDesc('waktu_keluar')
@@ -287,9 +279,9 @@ final class RecordingPengembalianService
                 'message' => 'Pengembalian sisa barang berhasil dicatat dan stok gudang telah diperbarui: '.implode(', ', $summary),
                 'summary' => $summary,
                 'transactions' => $updatedTransactions,
-                'borrowedItems' => $this->borrowedItemsForGudang($activeGudang, $department),
-                'departmentOptions' => $this->returnDepartmentOptionsForGudang($activeGudang),
-                'returnRecords' => $this->getRecentReturns($activeGudang),
+                'borrowedItems' => $this->borrowedItems($department),
+                'departmentOptions' => $this->returnDepartmentOptions(),
+                'returnRecords' => $this->getRecentReturns(),
             ];
         }, attempts: 3);
     }
@@ -297,14 +289,9 @@ final class RecordingPengembalianService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function getRecentReturns(?Gudang $activeGudang): array
+    public function getRecentReturns(): array
     {
-        if ($activeGudang === null) {
-            return [];
-        }
-
         return PengembalianUnit::query()
-            ->where('gudang_id', $activeGudang->getKey())
             ->with(['pencatat', 'pengeluaranUnit'])
             ->orderByDesc('tanggal_kembali')
             ->orderByDesc('id')

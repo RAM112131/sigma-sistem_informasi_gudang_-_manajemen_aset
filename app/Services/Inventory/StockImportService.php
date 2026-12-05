@@ -6,7 +6,6 @@ namespace App\Services\Inventory;
 
 use App\Imports\ColumnMappedRowsImport;
 use App\Models\Barang;
-use App\Models\Gudang;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
@@ -44,11 +43,11 @@ final readonly class StockImportService
      *     stok_awal_exists: bool
      * }>
      */
-    public function getCatalogSnapshot(int $gudangId): array
+    public function getCatalogSnapshot(string $scope = 'store'): array
     {
         $barangResults = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->where('gudang_id', $gudangId)
+            ->forScope($scope)
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
@@ -56,7 +55,6 @@ final readonly class StockImportService
         $existingStokAwalIds = $barangResults->isEmpty()
             ? []
             : StokAwal::query()
-                ->where('gudang_id', $gudangId)
                 ->whereIn('barang_id', $barangResults->pluck('id'))
                 ->pluck('barang_id')
                 ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
@@ -117,7 +115,7 @@ final readonly class StockImportService
      *     stok_awal_exists: bool
      * }>
      */
-    public function searchCatalog(int $gudangId, string $search, ?string $field = null, int $limit = 8): array
+    public function searchCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
     {
         $trimmed = trim($search);
         if ($trimmed === '') {
@@ -129,7 +127,7 @@ final readonly class StockImportService
 
         $barangQuery = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->where('gudang_id', $gudangId)
+            ->forScope($scope)
             ->where('is_aktif', true);
 
         $semanticSearch->apply($barangQuery, 'barangs', $trimmed);
@@ -140,7 +138,6 @@ final readonly class StockImportService
         $existingStokAwalIds = $barangResults->isEmpty()
             ? []
             : StokAwal::query()
-                ->where('gudang_id', $gudangId)
                 ->whereIn('barang_id', $barangResults->pluck('id'))
                 ->pluck('barang_id')
                 ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
@@ -213,7 +210,7 @@ final readonly class StockImportService
         int $sheetIndex,
         int $headingRow,
         array $mapping,
-        int $gudangId,
+        string $scope = 'store',
     ): array {
         $import = new ColumnMappedRowsImport(
             $sheetIndex,
@@ -236,7 +233,7 @@ final readonly class StockImportService
             return $row;
         }, $rows);
 
-        return $this->analyzeImportRows($rows, $gudangId);
+        return $this->analyzeImportRows($rows, $scope);
     }
 
     /**
@@ -247,7 +244,7 @@ final readonly class StockImportService
      */
     public function importRowsInChunks(
         array $rows,
-        int $gudangId,
+        string $scope,
         int $userId,
         string $tanggalAcuan,
         ?string $catatanUmum = null,
@@ -255,7 +252,7 @@ final readonly class StockImportService
         $result = ['success_count' => 0, 'created_count' => 0, 'skipped_count' => 0, 'error_rows' => []];
 
         foreach (array_chunk($rows, 250) as $chunk) {
-            $chunkResult = $this->importRows($chunk, $gudangId, $userId, $tanggalAcuan, $catatanUmum);
+            $chunkResult = $this->importRows($chunk, $scope, $userId, $tanggalAcuan, $catatanUmum);
             $result['success_count'] += $chunkResult['success_count'];
             $result['created_count'] += $chunkResult['created_count'];
             $result['skipped_count'] += $chunkResult['skipped_count'];
@@ -272,7 +269,7 @@ final readonly class StockImportService
      *     summary: array{total:int, ok:int, duplicate:int, skip:int, error:int, new_barang:int}
      * }
      */
-    public function analyzeImportRows(array $rows, int $gudangId): array
+    public function analyzeImportRows(array $rows, string $scope = 'store'): array
     {
         $results = [];
         $seenKodes = [];
@@ -296,7 +293,7 @@ final readonly class StockImportService
             $existingBarang = collect();
             if ($codes->isNotEmpty() || $names->isNotEmpty()) {
                 $existingBarang = Barang::query()
-                    ->where('gudang_id', $gudangId)
+                    ->forScope($scope)
                     ->where(function ($query) use ($codes, $names): void {
                         if ($codes->isNotEmpty()) {
                             $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
@@ -316,7 +313,6 @@ final readonly class StockImportService
                 static fn (Barang $barang): string => mb_strtolower(trim($barang->nama))
             );
             $existingStokAwalIds = StokAwal::query()
-                ->where('gudang_id', $gudangId)
                 ->whereIn('barang_id', $existingBarang->pluck('id'))
                 ->pluck('barang_id')
                 ->flip();
@@ -481,13 +477,12 @@ final readonly class StockImportService
      * @param  array<int, array<string, mixed>>  $rows
      * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
      */
-    public function importRows(array $rows, int $gudangId, int $userId, string $tanggalAcuan, ?string $catatanUmum = null): array
+    public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null): array
     {
-        return DB::transaction(function () use ($rows, $gudangId, $userId, $tanggalAcuan, $catatanUmum): array {
+        return DB::transaction(function () use ($rows, $scope, $userId, $tanggalAcuan, $catatanUmum): array {
             $success = 0;
             $created = 0;
             $errors = [];
-            $gudang = Gudang::query()->findOrFail($gudangId);
 
             foreach (array_chunk($rows, 500, true) as $chunk) {
                 $codes = collect($chunk)
@@ -517,7 +512,7 @@ final readonly class StockImportService
                 $existingBarangs = $codes->isEmpty() && $lowerNames->isEmpty()
                     ? collect()
                     : Barang::query()
-                        ->where('gudang_id', $gudangId)
+                        ->forScope($scope)
                         ->where(static function (Builder $query) use ($codes, $lowerNames): void {
                             if ($codes->isNotEmpty()) {
                                 $query->whereIn('kode', $codes);
@@ -541,7 +536,6 @@ final readonly class StockImportService
                 $existingStokAwalIds = $existingBarangs->isEmpty()
                     ? []
                     : StokAwal::query()
-                        ->where('gudang_id', $gudangId)
                         ->whereIn('barang_id', $existingBarangs->pluck('id'))
                         ->pluck('barang_id')
                         ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
@@ -549,10 +543,9 @@ final readonly class StockImportService
                 $categoriesByName = $categoryNames->isEmpty()
                     ? []
                     : KategoriBarang::query()
-                        ->where('gudang_id', $gudangId)
                         ->whereIn('nama', $categoryNames)
                         ->orderBy('id')
-                        ->get(['id', 'gudang_id', 'nama', 'is_aktif'])
+                        ->get(['id', 'nama', 'is_aktif'])
                         ->keyBy('nama')
                         ->all();
                 $satuansByCode = $unitCodes->isEmpty()
@@ -611,7 +604,7 @@ final readonly class StockImportService
                         $kategori = $categoriesByName[$categoryName] ?? null;
                         if (! $kategori) {
                             $kategori = KategoriBarang::firstOrCreate(
-                                ['gudang_id' => $gudangId, 'nama' => $categoryName],
+                                ['nama' => $categoryName],
                                 ['is_aktif' => true]
                             );
                             $categoriesByName[$categoryName] = $kategori;
@@ -644,9 +637,9 @@ final readonly class StockImportService
                             : null;
 
                         if (! $barang) {
-                            $barang = $this->masterBarangService->registerInWarehouse(
+                            $barang = $this->masterBarangService->registerInScope(
                                 $masterBarang,
-                                $gudang,
+                                $scope,
                                 $kode,
                                 $minimumStok ?? 10,
                             );
@@ -671,7 +664,6 @@ final readonly class StockImportService
                         }
 
                         $stokAwalBatch[] = [
-                            'gudang_id' => $gudangId,
                             'barang_id' => $barang->id,
                             'qty' => (int) $row['qty'],
                             'harga_awal' => $hargaSatuan,

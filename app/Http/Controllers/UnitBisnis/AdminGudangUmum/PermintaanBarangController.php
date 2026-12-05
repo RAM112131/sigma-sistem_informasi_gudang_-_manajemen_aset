@@ -29,11 +29,7 @@ final class PermintaanBarangController extends Controller
         $filters = $request->validated();
 
         return view('unit-bisnis.admin-gudang-umum.permintaan.index', [
-            ...$this->adminService->getPermintaanPageData(
-                $user,
-                $filters['gudang_id'] ?? session('active_gudang_id'),
-                $filters,
-            ),
+            ...$this->adminService->getPermintaanPageData($filters),
             'canCreate' => PermissionAccess::allows($user, 'admin_gu.permintaan_barang.create'),
         ]);
     }
@@ -45,11 +41,7 @@ final class PermintaanBarangController extends Controller
 
         $validated = $request->validated();
 
-        $barangs = $this->adminService->searchPermintaanBarang(
-            $user,
-            session('active_gudang_id'),
-            $validated['q'],
-        );
+        $barangs = $this->adminService->searchPermintaanBarang($validated['q']);
 
         return response()->json(['data' => $barangs]);
     }

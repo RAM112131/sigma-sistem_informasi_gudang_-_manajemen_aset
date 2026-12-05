@@ -22,7 +22,6 @@ final class SearchUnitStockImportRequest extends FormRequest
         return [
             'q' => ['required', 'string', 'min:1', 'max:150'],
             'field' => ['nullable', 'string', 'in:kode_barang,nama_barang'],
-            'gudang_id' => ['nullable', 'integer'],
         ];
     }
 }

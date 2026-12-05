@@ -47,7 +47,7 @@ final class LoginController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
-        $request->session()->forget(['active_gudang_id', 'url.intended']);
+        $request->session()->forget('url.intended');
 
         $user = Auth::user();
         if ($user) {

@@ -7,7 +7,6 @@ namespace App\Models;
 use App\Traits\Loggable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DivisiPeminta extends Model
@@ -17,7 +16,6 @@ class DivisiPeminta extends Model
     protected $table = 'divisi_pemintas';
 
     protected $fillable = [
-        'gudang_id',
         'kode',
         'nama',
         'penanggung_jawab',
@@ -32,11 +30,6 @@ class DivisiPeminta extends Model
         return [
             'is_aktif' => 'boolean',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class);
     }
 
     public function pengeluarans(): HasMany

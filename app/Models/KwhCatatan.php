@@ -13,7 +13,6 @@ class KwhCatatan extends Model
     use HasFactory;
 
     protected $fillable = [
-        'gudang_id',
         'tanggal',
         'lwbp_meter',
         'wbp_meter',
@@ -47,11 +46,6 @@ class KwhCatatan extends Model
             'nominal_wbp' => 'decimal:2',
             'total_biaya' => 'decimal:2',
         ];
-    }
-
-    public function gudang(): BelongsTo
-    {
-        return $this->belongsTo(Gudang::class, 'gudang_id');
     }
 
     public function pencatat(): BelongsTo

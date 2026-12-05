@@ -26,15 +26,14 @@ class OpnameDiscrepancyReportService
      * @param  array{category_id?: int|string|null, search?: string|null}  $filters
      * @return array<string, mixed>
      */
-    public function report(int $warehouseId, string $period, array $filters, bool $paginate = false): array
+    public function report(string $period, array $filters, bool $paginate = false): array
     {
-        return $this->cache->remember($period, 'selisih', $warehouseId, [...$filters, 'paginated' => $paginate], function () use ($warehouseId, $period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'selisih', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
             $opnameQuery = DB::table('stok_opname_details as d')
                 ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
                 ->join('barangs as b', 'b.id', '=', 'd.barang_id')
-                ->where('h.gudang_id', $warehouseId)
                 ->whereIn('h.status', ['diterapkan', 'applied'])
                 ->where('h.periode', $start)
                 ->whereNotNull('d.qty_fisik')
@@ -132,13 +131,12 @@ class OpnameDiscrepancyReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function damagedSupplierItems(int $warehouseId, string $start, string $end, array $filters): Builder
+    private function damagedSupplierItems(string $start, string $end, array $filters): Builder
     {
         $damaged = 'COALESCE(d.qty_rusak_diperiksa, d.qty_rusak, 0)';
         $query = DB::table('penerimaan_units as h')
             ->join('penerimaan_unit_details as d', 'd.penerimaan_unit_id', '=', 'h.id')
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
             ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59'])
             ->whereRaw("{$damaged} > 0");
@@ -164,14 +162,12 @@ class OpnameDiscrepancyReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function damagedTransferItems(int $warehouseId, string $start, string $end, array $filters): Builder
+    private function damagedTransferItems(string $start, string $end, array $filters): Builder
     {
         $damaged = 'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0)';
         $query = DB::table('penerimaan_pemindahan_units as h')
             ->join('transfer_barangs as t', 't.id', '=', 'h.transfer_barang_id')
             ->leftJoin('barangs as b', 'b.id', '=', 'h.barang_id')
-            ->leftJoin('gudangs as origin', 'origin.id', '=', 't.gudang_asal_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
             ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59'])
             ->whereRaw("{$damaged} > 0");
@@ -181,7 +177,7 @@ class OpnameDiscrepancyReportService
             ->select([
                 'h.diverifikasi_at as verified_at',
                 't.nomor_sj as document_number',
-                'origin.nama as source_name',
+                DB::raw("'Gudang Store' AS source_name"),
                 'b.kode',
                 'b.nama',
                 DB::raw("'—' AS satuan"),

@@ -68,8 +68,7 @@
             <header class="page-header">
                 <div>
                     <h1 class="page-title">Piket Malam</h1>
-                    <p class="page-subtitle">Catat penerimaan atau pengeluaran bumbu di luar jam operasional untuk
-                        {{ $activeGudang?->nama ?? 'Gudang Unit aktif' }}.</p>
+                    <p class="page-subtitle">Catat penerimaan atau pengeluaran bumbu di luar jam operasional untuk Unit Bisnis.</p>
                 </div>
                 <a href="{{ route('unit-bisnis.recording-gu.dashboard') }}" class="btn btn-outline">Kembali ke Dashboard</a>
             </header>
@@ -239,7 +238,7 @@
                 <article><span>Total contoh barang</span><strong x-text="rows.length"></strong></article>
                 <article><span>Menipis / kritis</span><strong
                         x-text="rows.filter(row => stockStatus(row) !== 'Aman').length"></strong></article>
-                <article><span>Gudang aktif</span><strong>{{ $activeGudang?->nama ?? 'Belum terpilih' }}</strong></article>
+                <article><span>Unit aktif</span><strong>Unit Bisnis</strong></article>
             </section>
 
             <section class="card gu-stock-card">
@@ -328,16 +327,9 @@
                     <svg aria-hidden="true" viewBox="0 0 24 24">
                         <path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
                     </svg>
-                    {{ $activeGudang?->nama ?? 'Gudang belum ditetapkan' }}
+                    Unit Bisnis
                 </span>
             </header>
-
-            @unless ($activeGudang)
-                <div class="recording-dashboard-alert" role="alert">
-                    <strong>Gudang aktif belum ditetapkan.</strong>
-                    <span>Hubungi Admin Gudang Umum agar pencatatan diarahkan ke gudang yang benar.</span>
-                </div>
-            @endunless
 
             <section class="recording-menu-grid" aria-label="Menu operasional Recording Gudang Umum">
                 <article class="recording-menu-card">

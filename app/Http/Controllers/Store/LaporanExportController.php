@@ -11,13 +11,10 @@ use App\Exports\StokExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\LaporanExportRequest;
 use App\Http\Requests\Store\LaporanPreviewRequest;
-use App\Models\Gudang;
 use App\Services\Laporan\LaporanPreviewService;
 use App\Services\Laporan\LaporanQueryService;
-use App\Services\Shared\ActiveGudangResolver;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -30,8 +27,6 @@ final class LaporanExportController extends Controller
         'barang_keluar',
         'pembelian_tunai_transfer',
     ];
-
-    public function __construct(private readonly ActiveGudangResolver $gudangResolver) {}
 
     public function preview(
         LaporanPreviewRequest $request,
@@ -51,9 +46,7 @@ final class LaporanExportController extends Controller
             ]);
         }
 
-        $gudang = $this->resolveStoreGudang($request);
         $preview = $previewService->preview(
-            $gudang,
             $jenis,
             $data['periode'],
             (int) $data['tanggal'],
@@ -71,8 +64,7 @@ final class LaporanExportController extends Controller
             'tanggal' => (int) $data['tanggal'],
             'jumlahHari' => $jumlahHari,
             'hanyaPerluRestock' => $request->boolean('hanya_perlu_restock'),
-            'gudang' => $gudang,
-            'namaFile' => sprintf('laporan-%s-%s-%s.xlsx', $jenis, $data['periode'], $gudang->id),
+            'namaFile' => sprintf('laporan-%s-%s.xlsx', $jenis, $data['periode']),
         ]);
     }
 
@@ -83,26 +75,19 @@ final class LaporanExportController extends Controller
         abort_unless(in_array($jenis, self::JENIS_LAPORAN, true), 404);
 
         $data = $request->validated();
-        $gudang = $this->resolveStoreGudang($request);
         $periode = $data['periode'];
         $export = match ($jenis) {
             'stok' => new StokExport(
-                $gudang,
                 $periode,
                 $request->boolean('hanya_perlu_restock'),
             ),
-            'barang_masuk' => new BarangMasukExport($gudang, $periode),
-            'barang_keluar' => new BarangKeluarExport($gudang, $periode),
-            'pembelian_tunai_transfer' => new PembelianTunaiTransferExport($gudang, $periode),
+            'barang_masuk' => new BarangMasukExport($periode),
+            'barang_keluar' => new BarangKeluarExport($periode),
+            'pembelian_tunai_transfer' => new PembelianTunaiTransferExport($periode),
         };
 
-        $namaFile = sprintf('laporan-%s-%s-%s.xlsx', $jenis, $periode, $gudang->id);
+        $namaFile = sprintf('laporan-%s-%s.xlsx', $jenis, $periode);
 
         return Excel::download($export, $namaFile);
-    }
-
-    private function resolveStoreGudang(Request $request): Gudang
-    {
-        return $this->gudangResolver->resolveStore($request, []);
     }
 }

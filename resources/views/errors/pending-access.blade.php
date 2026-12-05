@@ -25,7 +25,6 @@
         @php
             $u = Auth::user();
             $roleName = $u?->roles?->pluck('name')->implode(', ') ?: 'Belum Ada Role';
-            $gudangName = $u?->gudang?->pluck('nama')->implode(', ') ?: 'Belum Ditugaskan Gudang';
         @endphp
 
         <div class="user-info-box">
@@ -36,10 +35,6 @@
             <div class="user-info-row">
                 <span class="user-info-label">Jabatan (Role):</span>
                 <span class="user-info-value" style="color: var(--brand-accent-d);">{{ $roleName }}</span>
-            </div>
-            <div class="user-info-row">
-                <span class="user-info-label">Lokasi Penugasan:</span>
-                <span class="user-info-value">{{ $gudangName }}</span>
             </div>
         </div>
 

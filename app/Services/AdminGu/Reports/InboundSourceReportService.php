@@ -26,13 +26,13 @@ class InboundSourceReportService
      * @param  array{category_id?: int|string|null, search?: string|null, source_type?: string|null, page?: int}  $filters
      * @return array<string, mixed>
      */
-    public function report(int $warehouseId, string $period, array $filters, bool $paginate = true): array
+    public function report(string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'pemasukan', $warehouseId, [...$filters, 'paginated' => $paginate], function () use ($warehouseId, $period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'pemasukan', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
-            $direct = $this->directReceipts($warehouseId, $start, $end, $filters);
-            $transfers = $this->transferReceipts($warehouseId, $start, $end, $filters);
+            $direct = $this->directReceipts($start, $end, $filters);
+            $transfers = $this->transferReceipts($start, $end, $filters);
             $storeSummary = $this->summarize($transfers);
             $purchaseSummary = $this->summarize($direct);
 
@@ -84,7 +84,7 @@ class InboundSourceReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function directReceipts(int $warehouseId, string $start, string $end, array $filters): Builder
+    private function directReceipts(string $start, string $end, array $filters): Builder
     {
         $goodQuantity = 'CASE WHEN d.qty_diperiksa IS NOT NULL '.
             'THEN GREATEST(d.qty_diperiksa - COALESCE(d.qty_rusak_diperiksa, d.qty_rusak, 0), 0) '.
@@ -93,7 +93,6 @@ class InboundSourceReportService
         $query = DB::table('penerimaan_units as h')
             ->join('penerimaan_unit_details as d', 'd.penerimaan_unit_id', '=', 'h.id')
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
             ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59']);
         $this->applyDetailFilters($query, $filters, 'd');
@@ -116,7 +115,7 @@ class InboundSourceReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function transferReceipts(int $warehouseId, string $start, string $end, array $filters): Builder
+    private function transferReceipts(string $start, string $end, array $filters): Builder
     {
         $goodQuantity = 'GREATEST(COALESCE(h.qty_diperiksa, h.qty_diterima) - '.
             'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0), 0)';
@@ -124,8 +123,6 @@ class InboundSourceReportService
         $query = DB::table('penerimaan_pemindahan_units as h')
             ->join('transfer_barangs as t', 't.id', '=', 'h.transfer_barang_id')
             ->leftJoin('barangs as b', 'b.id', '=', 'h.barang_id')
-            ->leftJoin('gudangs as origin', 'origin.id', '=', 't.gudang_asal_id')
-            ->where('h.gudang_id', $warehouseId)
             ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
             ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59']);
         $this->applyDetailFilters($query, $filters, null);
@@ -134,8 +131,8 @@ class InboundSourceReportService
             ->select([
                 't.nomor_sj as document_number',
                 'h.diverifikasi_at as verified_at',
-                'origin.nama as source_name',
             ])
+            ->selectRaw("'Gudang Store' AS source_name")
             ->selectRaw("COALESCE(t.nomor_sj, '—') AS reference_number")
             ->selectRaw('1 AS sku_count')
             ->selectRaw("CASE WHEN {$damaged} > 0 THEN 'Rusak' WHEN COALESCE(h.qty_diperiksa, h.qty_diterima) < h.qty_dikirim THEN 'Kurang' WHEN COALESCE(h.qty_diperiksa, h.qty_diterima) > h.qty_dikirim THEN 'Lebih' ELSE 'Sesuai' END AS physical_condition")

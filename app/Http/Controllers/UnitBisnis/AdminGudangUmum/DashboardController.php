@@ -26,15 +26,6 @@ final class DashboardController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $activeGudang = $this->adminService->resolveActiveGudangForAdmin(
-            $user,
-            $request->query('gudang_id', session('active_gudang_id')),
-        );
-
-        if ($activeGudang !== null) {
-            session(['active_gudang_id' => $activeGudang->getKey()]);
-        }
-
         $validator = Validator::make($request->query(), [
             'period' => ['nullable', 'in:week,custom'],
             'start_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
@@ -81,7 +72,6 @@ final class DashboardController extends Controller
             'errors' => $chartFilterErrors,
         ];
         $dashboardData = $this->adminService->getDashboardData(
-            $activeGudang,
             $chartStartDate,
             $chartEndDate,
             $chartPeriod,
@@ -96,7 +86,6 @@ final class DashboardController extends Controller
 
         return view('unit-bisnis.admin-gudang-umum.dashboard', [
             'user' => $user,
-            'activeGudang' => $activeGudang,
             'chartRange' => $chartRange,
             ...$dashboardData,
         ]);

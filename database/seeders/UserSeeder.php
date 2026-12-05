@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Gudang;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -23,8 +22,6 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $superAdminConfiguration = $this->superAdminConfiguration();
-        $gudangStore = $this->requiredWarehouse('STORE', ['holding', 'global_master', 'gudang_store']);
-        $gudangSukahati = $this->requiredWarehouse('SUKAHATI', ['unit_bisnis', 'gudang_sukahati', 'gudang_umum']);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         foreach (self::SEEDED_ROLE_NAMES as $roleName) {
@@ -32,13 +29,13 @@ class UserSeeder extends Seeder
         }
 
         if (app()->environment(['local', 'testing'])) {
-            $this->seedOperationalUsers($gudangStore, $gudangSukahati);
+            $this->seedOperationalUsers();
         }
 
         $this->seedSuperAdmin($superAdminConfiguration);
     }
 
-    private function seedOperationalUsers(Gudang $gudangStore, Gudang $gudangSukahati): void
+    private function seedOperationalUsers(): void
     {
         // 1. Admin Gudang Store (Armada)
         $adminStore = User::withTrashed()->updateOrCreate(
@@ -46,7 +43,6 @@ class UserSeeder extends Seeder
             ['name' => 'Admin Store', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
         );
         $adminStore->syncRoles([Role::findByName('Admin Gudang Store', 'web')]);
-        $adminStore->gudang()->sync([$gudangStore->id]);
 
         // 2. Admin Gudang Umum (RPA Sukahati)
         $adminGU = User::withTrashed()->updateOrCreate(
@@ -54,7 +50,6 @@ class UserSeeder extends Seeder
             ['name' => 'Admin GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
         );
         $adminGU->syncRoles([Role::findByName('Admin Gudang Umum', 'web')]);
-        $adminGU->gudang()->sync([$gudangSukahati->id]);
 
         // 3. Recording Gudang Umum (RPA Sukahati)
         $recordingGU = User::withTrashed()->updateOrCreate(
@@ -62,7 +57,6 @@ class UserSeeder extends Seeder
             ['name' => 'Recording GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
         );
         $recordingGU->syncRoles([Role::findByName('Recording Gudang Umum', 'web')]);
-        $recordingGU->gudang()->sync([$gudangSukahati->id]);
     }
 
     /**
@@ -121,24 +115,6 @@ class UserSeeder extends Seeder
     }
 
     /**
-     * @param  list<string>  $expectedTypes
-     */
-    private function requiredWarehouse(string $code, array $expectedTypes): Gudang
-    {
-        $gudang = Gudang::query()->where('kode', $code)->first();
-
-        if ($gudang === null
-            || ! $gudang->is_aktif
-            || ! in_array($gudang->jenis, $expectedTypes, true)) {
-            throw new RuntimeException(
-                "Gudang [{$code}] aktif dengan jenis yang sesuai harus tersedia dari GudangSeeder sebelum UserSeeder.",
-            );
-        }
-
-        return $gudang;
-    }
-
-    /**
      * @param  array{username: string, password: string, name: string}  $configuration
      */
     private function seedSuperAdmin(array $configuration): void
@@ -152,6 +128,5 @@ class UserSeeder extends Seeder
         $superAdmin->deleted_at = null;
         $superAdmin->save();
         $superAdmin->syncRoles([Role::findByName('Super Admin', 'web')]);
-        $superAdmin->gudang()->sync([]);
     }
 }

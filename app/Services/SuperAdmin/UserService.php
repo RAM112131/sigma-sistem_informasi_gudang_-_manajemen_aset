@@ -34,7 +34,7 @@ final readonly class UserService
         $query = $this->semanticSearch->apply(
             User::query()
                 ->select(['id', 'name', 'username', 'is_aktif', 'created_at'])
-                ->with(['roles:id,name,guard_name', 'gudang:id,nama,jenis']),
+                ->with(['roles:id,name,guard_name']),
             'users',
             $search,
         );
@@ -92,8 +92,7 @@ final readonly class UserService
                 'is_aktif' => $attributes['is_aktif'],
             ]);
             $user->syncRoles($attributes['roles']);
-            $user->gudang()->sync($attributes['gudang_ids'] ?? []);
-            $user->load(['roles:id,name,guard_name', 'gudang:id,nama']);
+            $user->load(['roles:id,name,guard_name']);
             $this->permissionRegistrar->forgetCachedPermissions();
 
             $this->activityLogService->recordAccessChange(
@@ -123,7 +122,7 @@ final readonly class UserService
     ): User {
         return DB::transaction(function () use ($user, $attributes, $actor, $ipAddress, $userAgent): User {
             $this->lockSuperAdminRole();
-            $user->loadMissing(['roles:id,name,guard_name', 'gudang:id,nama']);
+            $user->loadMissing(['roles:id,name,guard_name']);
             $this->ensureCanManageSuperAdminAssignments($attributes['roles'], $actor, $user);
             $before = $this->accessSnapshot($user);
             $wasActiveSuperAdmin = $user->is_aktif && $this->isSuperAdmin($user);
@@ -152,10 +151,7 @@ final readonly class UserService
 
             $user->save();
             $user->syncRoles($attributes['roles']);
-            if (array_key_exists('gudang_ids', $attributes)) {
-                $user->gudang()->sync($attributes['gudang_ids'] ?? []);
-            }
-            $user->load(['roles:id,name,guard_name', 'gudang:id,nama']);
+            $user->load(['roles:id,name,guard_name']);
             $this->permissionRegistrar->forgetCachedPermissions();
 
             $this->activityLogService->recordAccessChange(
@@ -187,7 +183,7 @@ final readonly class UserService
 
         DB::transaction(function () use ($user, $actor, $ipAddress, $userAgent): void {
             $this->lockSuperAdminRole();
-            $user->loadMissing(['roles:id,name,guard_name', 'gudang:id,nama']);
+            $user->loadMissing(['roles:id,name,guard_name']);
 
             if (! $this->isSuperAdmin($actor) && $this->isSuperAdmin($user)) {
                 throw ValidationException::withMessages([
@@ -217,7 +213,7 @@ final readonly class UserService
     }
 
     /**
-     * @return array{name: string, username: string, is_aktif: bool, roles: list<string>, gudangs: list<string>}
+     * @return array{name: string, username: string, is_aktif: bool, roles: list<string>}
      */
     private function accessSnapshot(User $user): array
     {
@@ -226,7 +222,6 @@ final readonly class UserService
             'username' => $user->username,
             'is_aktif' => $user->is_aktif,
             'roles' => $user->roles->pluck('name')->all(),
-            'gudangs' => $user->gudang->pluck('nama')->all(),
         ];
     }
 
