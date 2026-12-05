@@ -36,6 +36,8 @@ final class StoreMasterBarangRequest extends FormRequest
             'harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'deskripsi' => ['nullable', 'string'],
             'foto_barang' => ['nullable', 'image', 'max:5120'],
+            'unit_bisnis_ids' => ['nullable', 'array'],
+            'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
         ];
     }
 

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\MasterData;
 
 use App\Models\Barang;
+use App\Models\BarangUnitBisnis;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
+use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\SemanticSearchService;
 use App\Support\Authorization\PermissionAccess;
@@ -213,6 +215,8 @@ final class MasterBarangService
                 'kategori:id,nama',
                 'satuan:id,nama,kode',
                 'barangs:id,master_barang_id,scope',
+                'barangs.unitBisnisActivations:id,unit_bisnis_id,barang_id,is_aktif',
+                'barangs.unitBisnisActivations.unitBisnis:id,nama',
             ])
             ->withCount('barangs');
 
@@ -255,6 +259,7 @@ final class MasterBarangService
             'masterBarangs' => $query->orderBy('nama')->paginate($perPage)->withQueryString(),
             'kategoriList' => KategoriBarang::hydrate($kategoris),
             'satuanList' => Satuan::hydrate($satuans),
+            'unitBisnisList' => UnitBisnis::query()->aktif()->orderBy('nama')->get(['id', 'nama']),
         ];
     }
 
@@ -299,16 +304,24 @@ final class MasterBarangService
             ?? $attributes['foto_path']
             ?? null;
 
-        $created = DB::transaction(fn (): MasterBarang => MasterBarang::create([
-            'kode' => strtoupper(trim((string) $attributes['kode'])),
-            'nama' => trim((string) $attributes['nama']),
-            'kategori_id' => $attributes['kategori_id'],
-            'satuan_id' => $attributes['satuan_id'],
-            'harga_satuan' => $attributes['harga_satuan'] ?? 0,
-            'deskripsi' => $attributes['deskripsi'] ?? null,
-            'foto_path' => $attributes['foto_path'] ?? null,
-            'is_aktif' => true,
-        ]));
+        $created = DB::transaction(function () use ($attributes): MasterBarang {
+            $masterBarang = MasterBarang::create([
+                'kode' => strtoupper(trim((string) $attributes['kode'])),
+                'nama' => trim((string) $attributes['nama']),
+                'kategori_id' => $attributes['kategori_id'],
+                'satuan_id' => $attributes['satuan_id'],
+                'harga_satuan' => $attributes['harga_satuan'] ?? 0,
+                'deskripsi' => $attributes['deskripsi'] ?? null,
+                'foto_path' => $attributes['foto_path'] ?? null,
+                'is_aktif' => true,
+            ]);
+
+            if (! empty($attributes['unit_bisnis_ids'])) {
+                $this->syncUnitBisnisAccess($masterBarang, (array) $attributes['unit_bisnis_ids']);
+            }
+
+            return $masterBarang;
+        });
 
         self::clearReferenceCache();
 
@@ -340,12 +353,52 @@ final class MasterBarangService
                 'foto_path' => $masterBarang->foto_path,
             ]);
 
+            if (array_key_exists('unit_bisnis_ids', $attributes)) {
+                $this->syncUnitBisnisAccess($masterBarang, (array) ($attributes['unit_bisnis_ids'] ?? []));
+            }
+
             return $masterBarang->fresh();
         });
 
         self::clearReferenceCache();
 
         return $updated;
+    }
+
+    /**
+     * @param  list<int|string>  $unitBisnisIds
+     */
+    private function syncUnitBisnisAccess(MasterBarang $masterBarang, array $unitBisnisIds): void
+    {
+        $targetUnitIds = array_values(array_unique(array_map('intval', $unitBisnisIds)));
+
+        $barang = $masterBarang->barangs()->first();
+        if (! $barang instanceof Barang) {
+            if ($targetUnitIds === []) {
+                return;
+            }
+
+            $barang = $this->registerInScope($masterBarang, 'unit_bisnis', null, 0);
+        }
+
+        $barangIds = $masterBarang->barangs()->pluck('id');
+
+        BarangUnitBisnis::query()
+            ->whereIn('barang_id', $barangIds)
+            ->whereNotIn('unit_bisnis_id', $targetUnitIds)
+            ->update(['is_aktif' => false]);
+
+        foreach ($targetUnitIds as $unitBisnisId) {
+            BarangUnitBisnis::query()->updateOrCreate(
+                [
+                    'unit_bisnis_id' => $unitBisnisId,
+                    'barang_id' => $barang->getKey(),
+                ],
+                [
+                    'is_aktif' => true,
+                ],
+            );
+        }
     }
 
     public function registerInScope(

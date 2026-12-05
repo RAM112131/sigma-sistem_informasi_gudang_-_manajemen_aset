@@ -127,16 +127,30 @@
                                             <td data-search-value="{{ $masterBarang->satuan?->nama ?? '—' }}"
                                                 x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->satuan?->nama ?? '—') !!}</td>
                                             <td>
-                                                <div class="catalog-warehouse-list" aria-label="Lingkup terdaftar">
-                                                    @forelse($masterBarang->barangs as $barangLokal)
-                                                        @php
-                                                            $scopeLabel = $barangLokal->scope === 'store' ? 'Gudang Store' : 'Unit Bisnis';
-                                                        @endphp
+                                                @php
+                                                    $activeUnits = $masterBarang->barangs
+                                                        ->flatMap(static fn ($b) => $b->unitBisnisActivations)
+                                                        ->where('is_aktif', true)
+                                                        ->map(static fn ($act) => $act->unitBisnis?->nama)
+                                                        ->filter()
+                                                        ->unique()
+                                                        ->values();
+                                                    $assignedUnitIds = $masterBarang->barangs
+                                                        ->flatMap(static fn ($b) => $b->unitBisnisActivations)
+                                                        ->where('is_aktif', true)
+                                                        ->pluck('unit_bisnis_id')
+                                                        ->map(static fn ($id): int => (int) $id)
+                                                        ->unique()
+                                                        ->values()
+                                                        ->all();
+                                                @endphp
+                                                <div class="catalog-warehouse-list" aria-label="Akses unit bisnis">
+                                                    @forelse($activeUnits as $unitName)
                                                         <span class="badge badge-brand"
-                                                            data-search-value="{{ $scopeLabel }}"
-                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{{ $scopeLabel }}</span>
+                                                            data-search-value="{{ $unitName }}"
+                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{{ $unitName }}</span>
                                                     @empty
-                                                        <span class="catalog-warehouse-empty">Belum terdaftar</span>
+                                                        <span class="catalog-warehouse-empty">Belum diaktifkan</span>
                                                     @endforelse
                                                 </div>
                                             </td>
@@ -174,6 +188,7 @@
                                                             @method('PUT')
                                                             <input type="hidden" name="_modal"
                                                                 value="{{ $editModalKey }}">
+                                                            <input type="hidden" name="_unit_bisnis_sync" value="1">
                                                             <div class="modal-body">
                                                                 <div class="master-barang-form-grid">
                                                                     <div class="form-group">
@@ -245,6 +260,23 @@
                                                                         <label for="edit-deskripsi-{{ $masterBarang->id }}"
                                                                             class="form-label">Deskripsi</label>
                                                                         <textarea id="edit-deskripsi-{{ $masterBarang->id }}" name="deskripsi" class="form-control" rows="3">{{ $isEditFormError ? old('deskripsi', $masterBarang->deskripsi) : $masterBarang->deskripsi }}</textarea>
+                                                                    </div>
+                                                                    <div class="form-group form-group-full">
+                                                                        <span class="form-label">Lingkup / Akses Unit Bisnis</span>
+                                                                        @php
+                                                                            $editUnitIds = $isEditFormError
+                                                                                ? array_map('intval', (array) old('unit_bisnis_ids', []))
+                                                                                : $assignedUnitIds;
+                                                                        @endphp
+                                                                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                                                            @foreach ($unitBisnisList as $ub)
+                                                                                <label style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                                                    <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
+                                                                                        @checked(in_array((int) $ub->id, $editUnitIds, true))>
+                                                                                    <span>{{ $ub->nama }}</span>
+                                                                                </label>
+                                                                            @endforeach
+                                                                        </div>
                                                                     </div>
 
                                                                 </div>
@@ -402,6 +434,23 @@
                                     <div class="form-group form-group-full">
                                         <label for="new-deskripsi" class="form-label">Deskripsi</label>
                                         <textarea id="new-deskripsi" name="deskripsi" class="form-control" rows="3">{{ $errors->any() && old('_modal') === 'create' ? old('deskripsi') : '' }}</textarea>
+                                    </div>
+                                    <div class="form-group form-group-full">
+                                        <span class="form-label">Lingkup / Akses Unit Bisnis</span>
+                                        @php
+                                            $createUnitIds = $errors->any() && old('_modal') === 'create'
+                                                ? array_map('intval', (array) old('unit_bisnis_ids', []))
+                                                : [];
+                                        @endphp
+                                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                            @foreach ($unitBisnisList as $ub)
+                                                <label style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                    <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
+                                                        @checked(in_array((int) $ub->id, $createUnitIds, true))>
+                                                    <span>{{ $ub->nama }}</span>
+                                                </label>
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
                             </div>

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Barang extends Model
@@ -55,6 +56,11 @@ class Barang extends Model
     public function satuan(): BelongsTo
     {
         return $this->belongsTo(Satuan::class, 'satuan_id');
+    }
+
+    public function unitBisnisActivations(): HasMany
+    {
+        return $this->hasMany(BarangUnitBisnis::class, 'barang_id');
     }
 
     public function getSemanticText(): string
