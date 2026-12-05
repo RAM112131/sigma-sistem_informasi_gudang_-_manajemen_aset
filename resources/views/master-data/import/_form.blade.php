@@ -19,50 +19,18 @@
         @endforeach
     </datalist>
 
-    @if (isset($unitBisnisList) && $unitBisnisList->isNotEmpty())
-        @php
-            $userUnitIds = auth()->user()?->unitBisnis()->pluck('unit_bisnis.id')->map(static fn ($id): int => (int) $id)->all() ?? [];
-        @endphp
-        <section class="mbi-card" aria-labelledby="unit-bisnis-scope-heading">
-            <div class="mbi-section-heading">
-                <div>
-                    <h2 id="unit-bisnis-scope-heading">Lingkup / Akses Unit Bisnis (Opsional)</h2>
-                    <p class="mbi-muted">Pilih Unit Bisnis yang langsung diaktifkan untuk barang hasil impor. Jika dikosongkan, barang disimpan sebagai Master Global (status lingkup: Belum diaktifkan).</p>
-                </div>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px;">
-                @foreach ($unitBisnisList as $ub)
-                    <label style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer; background: #fff;">
-                        <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
-                            data-unit-bisnis-option
-                            data-unit-bisnis-name="{{ $ub->nama }}"
-                            @checked(count($userUnitIds) === 1 && in_array((int) $ub->id, $userUnitIds, true))>
-                        <span>{{ $ub->nama }}</span>
-                    </label>
-                @endforeach
-            </div>
-        </section>
-    @endif
-
     <section class="mbi-card" aria-labelledby="excel-heading">
         <div class="mbi-section-heading">
-            <div>
-                <h2 id="excel-heading">Unggah file Excel</h2>
-                <p class="mbi-muted">Pakai template resmi agar nama sheet dan header kolom sesuai. Setelah file dipilih,
-                    pemeriksaan dimulai otomatis; data belum disimpan sampai tombol Simpan ditekan.</p>
-            </div>
+            <h2 id="excel-heading">Unggah file Excel</h2>
             <a class="btn btn-outline" href="{{ route('master.barang.import.template') }}" data-turbo="false">Unduh
                 template .xlsx</a>
         </div>
-        <label for="master-barang-excel"><strong>Pilih file .xlsx</strong></label>
         <div class="mbi-actions">
             <input class="mbi-file" id="master-barang-excel" type="file"
+                aria-label="Pilih file .xlsx"
                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
             <button class="btn btn-primary" type="button" data-parse-excel>Periksa file</button>
         </div>
-        <p class="mbi-muted">Template memakai satu sheet “Master Barang”: panduan di baris 1, header di baris 2, dan
-            data mulai baris 3. Kolom dikenali berdasarkan nama header; urutannya bebas. Kolom wajib: kode_barang,
-            nama_barang, kategori, satuan.</p>
         <div class="mbi-busy" data-busy aria-hidden="true">
             <div class="mbi-progress-row"><span data-progress-label>Menyiapkan file…</span><span
                     data-progress-value></span></div>
@@ -72,12 +40,29 @@
     </section>
 
     <section class="mbi-card" aria-labelledby="paste-heading">
-        <div class="mbi-section-heading">
+        <div class="mbi-section-heading" style="align-items: center; gap: 12px; flex-wrap: wrap;">
             <div>
                 <h2 id="paste-heading">Tempel dari Excel</h2>
-                <p class="mbi-muted" id="mbi-reference-hint">Saat mengetik kategori atau satuan, pilih saran yang muncul
+                <p class="sr-only" id="mbi-reference-hint">Saat mengetik kategori atau satuan, pilih saran yang muncul
                     jika tersedia. Nilai baru tetap dapat dimasukkan.</p>
             </div>
+            @if (isset($unitBisnisList) && $unitBisnisList->isNotEmpty())
+                @php
+                    $userUnitIds = auth()->user()?->unitBisnis()->pluck('unit_bisnis.id')->map(static fn ($id): int => (int) $id)->all() ?? [];
+                @endphp
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;" aria-label="Akses Unit Bisnis">
+                    <span class="mbi-muted" style="font-size: 0.85rem; font-weight: 600;">Akses Unit Bisnis:</span>
+                    @foreach ($unitBisnisList as $ub)
+                        <label style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #d7ddd9; border-radius: 6px; cursor: pointer; background: #fff; font-size: 0.875rem;">
+                            <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
+                                data-unit-bisnis-option
+                                data-unit-bisnis-name="{{ $ub->nama }}"
+                                @checked(count($userUnitIds) === 1 && in_array((int) $ub->id, $userUnitIds, true))>
+                            <span>{{ $ub->nama }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            @endif
         </div>
         <div class="mbi-grid-wrap">
             <table class="mbi-grid" aria-label="Grid tempel Master Barang">
