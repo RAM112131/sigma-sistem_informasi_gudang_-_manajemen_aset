@@ -88,6 +88,7 @@
                                         <th scope="col">Kategori Barang</th>
                                         <th scope="col">Satuan</th>
                                         <th scope="col">Lingkup</th>
+                                        <th scope="col">Status</th>
                                         <th scope="col" style="text-align: right;">Aksi Master</th>
                                     </tr>
                                 </thead>
@@ -154,12 +155,25 @@
                                                     @endforelse
                                                 </div>
                                             </td>
+                                            <td>
+                                                <span class="status-badge {{ $masterBarang->is_aktif ? 'status-active' : 'status-inactive' }}">
+                                                    {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                </span>
+                                            </td>
                                             <td style="text-align: right;">
                                                 @canany(['barang.update', 'barang.delete'])
                                                     <div class="catalog-row-actions">
                                                         @can('barang.update')
                                                             <button type="button" class="btn btn-outline btn-sm"
                                                                 @click="modal = '{{ $editModalKey }}'">Edit</button>
+                                                            <form action="{{ route('master.barang.toggle', $masterBarang) }}"
+                                                                method="POST" style="display: inline;">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <button type="submit" class="btn btn-outline btn-sm">
+                                                                    {{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                                </button>
+                                                            </form>
                                                         @endcan
                                                         @can('barang.delete')
                                                             <form action="{{ route('master.barang.destroy', $masterBarang) }}"
@@ -331,7 +345,7 @@
                                         @endcan
                                     @empty
                                         <tr>
-                                            <td colspan="7"
+                                            <td colspan="8"
                                                 style="text-align: center; padding: 32px 16px; color: var(--text-muted);">
                                                 Tidak ada barang yang cocok dengan pencarian atau filter ini. Coba ubah kata
                                                 kunci atau reset filter.
