@@ -123,10 +123,12 @@ final readonly class PermissionService
             $menu = $menuModules[$module] ?? null;
             $permission = $storedPermissions->get($name);
             $moduleLabels = [
+                'admin.unit-bisnis' => 'Unit Bisnis',
                 'barang' => 'Master Barang',
                 'kategori' => 'Kategori Barang',
                 'satuan' => 'Satuan Barang',
                 'area' => 'User Peminta / Area',
+                'supplier' => 'Supplier',
             ];
             $groups[$module] ??= [
                 'label' => $moduleLabels[$module] ?? $menu['label'] ?? Str::of($module)->replace(['.', '_', '-'], ' ')->title()->toString(),

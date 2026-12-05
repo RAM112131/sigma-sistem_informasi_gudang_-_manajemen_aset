@@ -15,11 +15,6 @@ use Spatie\Permission\PermissionRegistrar;
 
 final readonly class RoleService
 {
-    private const SUPER_ADMIN_REQUIRED_PERMISSIONS = [
-        'admin.roles.read',
-        'admin.roles.update',
-    ];
-
     public function __construct(
         private PermissionService $permissionService,
         private ActivityLogService $activityLogService,
@@ -120,18 +115,6 @@ final readonly class RoleService
             throw ValidationException::withMessages([
                 'name' => 'Nama role Super Admin tidak dapat diubah.',
             ]);
-        }
-
-        if ($protected) {
-            $permissions = $attributes['permissions'] ?? [];
-            $hasRequiredPermissions = collect(self::SUPER_ADMIN_REQUIRED_PERMISSIONS)
-                ->every(static fn (string $permission): bool => in_array($permission, $permissions, true));
-
-            if (! $hasRequiredPermissions) {
-                throw ValidationException::withMessages([
-                    'permissions' => 'Role Super Admin wajib mempertahankan akses baca serta ubah Role & Permission.',
-                ]);
-            }
         }
 
         return DB::transaction(function () use ($role, $attributes, $actor, $ipAddress, $userAgent): Role {

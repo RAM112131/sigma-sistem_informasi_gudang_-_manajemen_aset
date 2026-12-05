@@ -5,15 +5,9 @@
 @section('content')
     @php
         $isEditing = $role !== null;
-        $requiredSuperAdminPermissions = $protected
-            ? ['admin.roles.read', 'admin.roles.update']
-            : [];
+        $requiredSuperAdminPermissions = [];
         $selectedPermissions = old('permissions', $role?->permissions?->pluck('name')->all() ?? []);
-        $selectedPermissions = is_array($selectedPermissions) ? $selectedPermissions : [];
-        $selectedPermissions = array_values(array_unique([
-            ...$selectedPermissions,
-            ...$requiredSuperAdminPermissions,
-        ]));
+        $selectedPermissions = is_array($selectedPermissions) ? array_values(array_unique($selectedPermissions)) : [];
         $actionColumns = [
             'create' => ['label' => 'Buat'],
             'read' => ['label' => 'Lihat'],
@@ -80,8 +74,7 @@
         @if ($protected)
             <div class="sa-access-protected-notice" role="alert">
                 <strong>Role sistem dilindungi</strong>
-                <span>Nama role tidak dapat diubah atau dihapus. Akses baca dan ubah Role &amp; Permission wajib dipertahankan
-                    agar pengelolaan akses tidak terkunci.</span>
+                <span>Nama role tidak dapat diubah atau dihapus. Seluruh permission dapat disesuaikan sesuai kebutuhan.</span>
             </div>
         @endif
 
