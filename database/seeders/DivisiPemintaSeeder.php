@@ -49,7 +49,6 @@ class DivisiPemintaSeeder extends Seeder
                 ['nama' => $item['nama']],
                 [
                     'kode' => $item['kode'],
-                    'penanggung_jawab' => $item['pj'],
                     'is_aktif' => true,
                 ]
             );

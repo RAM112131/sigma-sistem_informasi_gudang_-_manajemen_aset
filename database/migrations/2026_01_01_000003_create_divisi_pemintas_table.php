@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('gudang_id')->constrained('gudangs')->cascadeOnDelete();
             $table->string('kode', 30)->nullable();
             $table->string('nama', 255);
-            $table->string('penanggung_jawab', 100)->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->timestamps();
 

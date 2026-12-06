@@ -9,6 +9,7 @@ use App\Models\MasterBarang;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class KategoriService
 {
@@ -100,6 +101,19 @@ class KategoriService
             $kategori->update(['is_aktif' => ! $kategori->is_aktif]);
 
             return $kategori;
+        });
+    }
+
+    public function delete(KategoriBarang $kategori): void
+    {
+        DB::transaction(static function () use ($kategori): void {
+            if ($kategori->masterBarangs()->exists() || $kategori->barangs()->exists()) {
+                throw ValidationException::withMessages([
+                    'kategori' => "Kategori {$kategori->nama} masih digunakan oleh data barang sehingga tidak dapat dihapus. Nonaktifkan kategori tersebut.",
+                ]);
+            }
+
+            $kategori->delete();
         });
     }
 }

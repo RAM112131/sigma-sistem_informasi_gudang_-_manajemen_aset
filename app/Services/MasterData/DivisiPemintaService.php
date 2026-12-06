@@ -198,7 +198,6 @@ final class DivisiPemintaService
                 'ub.nama as unit_bisnis_nama',
                 'area.nama',
                 'area.kode',
-                'area.penanggung_jawab',
                 'area.is_aktif',
             ])
             ->selectRaw('COUNT(DISTINCT issue.id) AS request_count')
@@ -209,7 +208,6 @@ final class DivisiPemintaService
                 'ub.nama',
                 'area.nama',
                 'area.kode',
-                'area.penanggung_jawab',
                 'area.is_aktif',
             ])
             ->orderByDesc('request_count')

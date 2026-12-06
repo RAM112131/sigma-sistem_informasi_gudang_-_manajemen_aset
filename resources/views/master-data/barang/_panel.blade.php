@@ -6,7 +6,8 @@
             @else
                 <section id="master-barang-panel" aria-labelledby="master-tab-barang">
                     <form method="GET" action="{{ route('master.barang.index') }}" class="card catalog-filter-card"
-                        aria-label="Filter katalog master barang">
+                        aria-label="Filter katalog master barang"
+                        @submit.prevent="submitLiveFilter($el, '#master-barang-results')">
                         <input type="hidden" name="tab" value="barang">
                         <input type="hidden" name="registrasi" value="{{ $filters['registrasi'] ?? 'semua' }}">
                         <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
@@ -23,7 +24,7 @@
                                     <input id="filter-search" type="search" name="search" class="form-control"
                                         value="{{ $filters['search'] ?? '' }}"
                                         placeholder="Cari kode, nama, kategori, atau satuan"
-                                        @input.debounce.400ms="$el.form.requestSubmit()">
+                                        @input.debounce.400ms="submitLiveFilter($el.form, '#master-barang-results')">
                                 </div>
                                 @error('search')
                                     <span class="form-error" role="alert">{{ $message }}</span>
@@ -32,7 +33,7 @@
                             <div class="form-group">
                                 <label for="filter-kategori" class="sr-only">Kategori Master</label>
                                 <select id="filter-kategori" name="kategori_id" class="form-control"
-                                    @change="$el.form.requestSubmit()">
+                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
                                     <option value="">Semua Kategori</option>
                                     @foreach ($kategoriList as $kategori)
                                         <option value="{{ $kategori->id }}" @selected(($filters['kategori_id'] ?? '') == $kategori->id)>
@@ -43,7 +44,7 @@
                             <div class="form-group">
                                 <label for="filter-satuan" class="sr-only">Satuan Ukur</label>
                                 <select id="filter-satuan" name="satuan_id" class="form-control"
-                                    @change="$el.form.requestSubmit()">
+                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
                                     <option value="">Semua Satuan</option>
                                     @foreach ($satuanList as $satuan)
                                         <option value="{{ $satuan->id }}" @selected(($filters['satuan_id'] ?? '') == $satuan->id)>
@@ -56,7 +57,7 @@
                             <div class="form-group">
                                 <label for="filter-status" class="sr-only">Status Master</label>
                                 <select id="filter-status" name="status" class="form-control"
-                                    @change="$el.form.requestSubmit()">
+                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
                                     <option value="">Semua Status</option>
                                     <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
                                     <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
@@ -77,6 +78,8 @@
                         </div>
                     </form>
 
+                    <div id="master-barang-results"
+                        :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
                     <div class="card catalog-results-card">
                         <div class="table-responsive">
                             <table class="data-table catalog-table">
@@ -361,7 +364,8 @@
                                 @endif
                             </span>
                             <form method="GET" action="{{ route('master.barang.index') }}"
-                                class="catalog-pagination-size">
+                                class="catalog-pagination-size"
+                                @submit.prevent="submitLiveFilter($el, '#master-barang-results')">
                                 <input type="hidden" name="tab" value="barang">
                                 <input type="hidden" name="search" value="{{ $filters['search'] ?? '' }}">
                                 <input type="hidden" name="kategori_id" value="{{ $filters['kategori_id'] ?? '' }}">
@@ -369,7 +373,8 @@
                                 <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
                                 <input type="hidden" name="registrasi" value="{{ $filters['registrasi'] ?? 'semua' }}">
                                 <label for="catalog-per-page">Baris:</label>
-                                <select id="catalog-per-page" name="per_page" class="form-control">
+                                <select id="catalog-per-page" name="per_page" class="form-control"
+                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
                                     @foreach ([8, 15, 25, 50] as $pageSize)
                                         <option value="{{ $pageSize }}" @selected($filters['per_page'] === $pageSize)>
                                             {{ $pageSize }}</option>
@@ -379,6 +384,7 @@
                             </form>
                             {{ $masterBarangs->links() }}
                         </div>
+                    </div>
                     </div>
 
                 </section>

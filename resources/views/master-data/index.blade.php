@@ -29,7 +29,85 @@
     <div class="master-barang-page" x-data="{
         modal: @js($errors->any() ? old('_modal') : ($activeBarangView === 'add' ? 'create' : null)),
         catalogSearch: @js($filters['search'] ?? ''),
+        liveSearchLoading: false,
+        liveSearchError: '',
+        liveSearchController: null,
         unitAliases: @js($unitAliases),
+        async submitLiveFilter(form, targetSelector) {
+            if (!form) return;
+            this.liveSearchController?.abort();
+
+            const searchInput = form.querySelector('input[name=search]');
+            const searchValue = searchInput ? String(searchInput.value ?? '').trim() : '';
+            if (searchValue.length > 255) {
+                this.liveSearchError = 'Kata kunci pencarian maksimal 255 karakter.';
+                return;
+            }
+
+            const controller = new AbortController();
+            this.liveSearchController = controller;
+            const url = new URL(form.action, window.location.origin);
+
+            for (const [key, value] of new FormData(form).entries()) {
+                if (typeof value === 'string' && value.trim() !== '') {
+                    url.searchParams.set(key, value.trim());
+                } else {
+                    url.searchParams.delete(key);
+                }
+            }
+            url.searchParams.delete('page');
+            url.searchParams.delete('kategori_page');
+            url.searchParams.delete('drawer_page');
+
+            this.liveSearchLoading = true;
+            this.liveSearchError = '';
+
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'text/html, application/json',
+                    },
+                    signal: controller.signal,
+                });
+
+                if (response.status === 422) {
+                    const payload = await response.json().catch(() => null);
+                    const firstError = payload?.errors
+                        ? Object.values(payload.errors).flat()[0]
+                        : null;
+                    this.liveSearchError = firstError || payload?.message || 'Filter pencarian tidak valid.';
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Pencarian gagal dimuat.');
+                }
+
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const source = doc.querySelector(targetSelector);
+                const target = document.querySelector(targetSelector);
+                if (!source || !target) {
+                    throw new Error('Hasil pencarian tidak ditemukan.');
+                }
+
+                this.catalogSearch = url.searchParams.get('search') || '';
+                target.innerHTML = source.innerHTML;
+                window.history.replaceState({}, '', url);
+                if (window.Alpine) {
+                    window.Alpine.initTree(target);
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    this.liveSearchError = error.message || 'Terjadi kesalahan saat mencari data.';
+                }
+            } finally {
+                if (this.liveSearchController === controller) {
+                    this.liveSearchLoading = false;
+                    this.liveSearchController = null;
+                }
+            }
+        },
         updateSatuanCreateFields(event) {
             const value = String(event.target.value ?? '').trim();
             const codeInput = document.getElementById('create-satuan-kode');
@@ -117,7 +195,10 @@
             @if ($canViewBarang)
                 <a id="master-tab-barang" href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
                     class="btn {{ $activeTab === 'barang' ? 'btn-primary' : 'btn-outline' }}"
-                    @if ($activeTab === 'barang') aria-current="page" @endif>Master Barang</a>
+                    <div x-show="liveSearchError" x-cloak class="form-error" role="alert" style="margin-bottom: 12px;"
+            x-text="liveSearchError"></div>
+
+        @if ($activeTab === 'barang') aria-current="page" @endif>Master Barang</a>
             @endif
             @if ($canViewKategori)
                 <a id="master-tab-kategori" href="{{ route('master.barang.index', ['tab' => 'kategori']) }}"
@@ -142,6 +223,9 @@
                     @if ($activeTab === 'supplier') aria-current="page" @endif>Supplier</a>
             @endif
         </nav>
+
+        <div x-show="liveSearchError" x-cloak class="form-error" role="alert" style="margin-bottom: 12px;"
+            x-text="liveSearchError"></div>
 
         @if ($activeTab === 'barang')
             @if ($activeBarangView === 'import')
@@ -210,6 +294,9 @@
                 </div>
             @endcan
         @endif
+
+        <div x-show="liveSearchError" x-cloak class="form-error" role="alert" style="margin-bottom: 12px;"
+            x-text="liveSearchError"></div>
 
         @if ($activeTab === 'barang')
             @include('master-data.barang._panel')

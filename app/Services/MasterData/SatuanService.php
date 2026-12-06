@@ -9,6 +9,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SatuanService
 {
@@ -158,6 +159,14 @@ class SatuanService
 
     public function delete(Satuan $satuan): void
     {
-        DB::transaction(static fn () => $satuan->delete());
+        DB::transaction(static function () use ($satuan): void {
+            if ($satuan->masterBarangs()->exists() || $satuan->barangs()->exists()) {
+                throw ValidationException::withMessages([
+                    'satuan' => "Satuan '{$satuan->kode}' masih digunakan oleh data barang sehingga tidak dapat dihapus. Nonaktifkan satuan tersebut.",
+                ]);
+            }
+
+            $satuan->delete();
+        });
     }
 }

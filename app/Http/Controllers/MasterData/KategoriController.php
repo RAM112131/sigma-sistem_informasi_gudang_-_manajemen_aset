@@ -48,4 +48,12 @@ final class KategoriController extends Controller
         return redirect()->route('master.barang.index', ['tab' => 'kategori'])
             ->with('success', "Kategori {$kategori->nama} berhasil {$status}.");
     }
+
+    public function destroy(KategoriBarang $kategori): RedirectResponse
+    {
+        $this->kategoriService->delete($kategori);
+
+        return redirect()->route('master.barang.index', ['tab' => 'kategori'])
+            ->with('success', 'Kategori barang berhasil dihapus.');
+    }
 }

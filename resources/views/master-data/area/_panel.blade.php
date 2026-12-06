@@ -11,45 +11,48 @@
             Unit Bisnis · Jumlah permintaan dan nilai pengeluaran bulan {{ $areaMonthLabel }}.
         </p>
 
-        <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-search">
+        <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-search"
+            @submit.prevent="submitLiveFilter($el, '#master-area-results')">
             <input type="hidden" name="tab" value="area">
             <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
                 <label for="area-search" class="sr-only">Cari nama area atau user</label>
                 <input id="area-search" type="search" name="search" class="form-control"
-                    value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama area atau user">
+                    value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama area atau user"
+                    @input.debounce.400ms="submitLiveFilter($el.form, '#master-area-results')">
                 <button type="submit" class="btn btn-outline">Cari</button>
             </form>
 
+            <div id="master-area-results"
+                :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
             <div class="area-master-table-wrap">
                 <table class="area-master-table">
                     <thead>
                         <tr>
-                            <th>Area / user</th>
-                            <th>Unit Bisnis</th>
-                            <th>Permintaan {{ $areaMonthLabel }}</th>
-                            <th>Pengeluaran</th>
+                            <th scope="col" class="catalog-row-number">No</th>
+                            <th scope="col">Nama</th>
+                            <th scope="col">Status</th>
                             @if ($canUpdateArea || $canDeleteArea)
-                                <th>Aksi</th>
+                                <th scope="col" style="text-align: right;">Aksi</th>
                             @endif
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($areas as $area)
                             <tr>
+                                <td class="catalog-row-number">{{ $areas->firstItem() + $loop->index }}</td>
                                 <td>
                                     <span class="area-master-name">{{ $area->nama }}</span>
-                                    @unless ($area->is_aktif)
-                                        <span class="area-master-inactive">Nonaktif</span>
-                                    @endunless
                                 </td>
-                                <td>{{ $area->unit_bisnis_nama ?? 'Semua Unit / Global' }}</td>
-                                <td>{{ number_format((int) $area->request_count) }}</td>
-                                <td>Rp {{ number_format((float) $area->expenditure_total, 0, ',', '.') }}</td>
+                                <td>
+                                    <span class="status-badge {{ $area->is_aktif ? 'status-active' : 'status-inactive' }}">
+                                        {{ $area->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                    </span>
+                                </td>
                                 @if ($canUpdateArea || $canDeleteArea)
-                                    <td>
-                                        <div class="area-master-action-buttons">
+                                    <td style="text-align: right;">
+                                        <div class="catalog-row-actions">
                                             @if ($canUpdateArea)
-                                                <button type="button" class="btn btn-outline"
+                                                <button type="button" class="btn btn-outline btn-sm"
                                                     @click="modal = 'area-edit-{{ $area->id }}'">
                                                     Edit
                                                 </button>
@@ -62,7 +65,7 @@
                                                     @method('DELETE')
                                                     <input type="hidden" name="area_periode"
                                                         value="{{ $selectedAreaPeriod }}">
-                                                    <button type="submit" class="btn btn-outline"
+                                                    <button type="submit" class="btn btn-outline btn-sm"
                                                         style="color: var(--status-critical, #e53e3e);">
                                                         Hapus
                                                     </button>
@@ -125,7 +128,7 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 5 : 4 }}" class="area-master-empty">
+                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 4 : 3 }}" class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian.
                                     @else
@@ -148,6 +151,7 @@
                 </span>
                 {{ $areas->links() }}
             </footer>
+            </div>
     </div>
 
     <aside class="area-master-side" aria-label="Aksi data area">

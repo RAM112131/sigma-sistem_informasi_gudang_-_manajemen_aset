@@ -10,7 +10,8 @@
                 </div>
 
                 <form method="GET" action="{{ route('master.barang.index') }}" class="card satuan-toolbar"
-                    aria-label="Cari dan filter satuan">
+                    aria-label="Cari dan filter satuan"
+                    @submit.prevent="submitLiveFilter($el, '#master-satuan-results')">
                     <input type="hidden" name="tab" value="satuan">
                     <input type="hidden" name="per_page" value="20">
                     <div class="form-group">
@@ -23,12 +24,14 @@
                                 <path d="m20 20-4-4" />
                             </svg>
                             <input id="satuan-search" type="search" name="search" class="form-control"
-                                value="{{ $filters['search'] ?? '' }}" placeholder="Cari satuan atau nama panjang…">
+                                value="{{ $filters['search'] ?? '' }}" placeholder="Cari satuan atau nama panjang…"
+                                @input.debounce.400ms="submitLiveFilter($el.form, '#master-satuan-results')">
                         </div>
                     </div>
                     <div class="form-group">
                         <label for="satuan-status-filter" class="sr-only">Status</label>
-                        <select id="satuan-status-filter" name="status" class="form-control">
+                        <select id="satuan-status-filter" name="status" class="form-control"
+                            @change="submitLiveFilter($el.form, '#master-satuan-results')">
                             <option value="">Semua Status</option>
                             <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
                             <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
@@ -37,6 +40,8 @@
                     <button type="submit" class="btn btn-primary">Terapkan</button>
                 </form>
 
+                <div id="master-satuan-results"
+                    :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
                 <div class="card" style="padding: 0; overflow: visible;">
                     <div class="table-responsive">
                         <table class="data-table satuan-table">
@@ -48,9 +53,9 @@
                                     <th scope="col" style="text-align: right;">Dipakai oleh</th>
                                     <th scope="col">Status</th>
                                     <th scope="col">Dibuat</th>
-                                    @can('satuan.update')
+                                    @canany(['satuan.update', 'satuan.delete'])
                                         <th scope="col" style="text-align: right;">Aksi</th>
-                                    @endcan
+                                    @endcanany
                                 </tr>
                             </thead>
                             <tbody>
@@ -71,27 +76,41 @@
                                                 class="badge {{ $satuan->is_aktif ? 'badge-success' : 'satuan-status-inactive' }}">{{ $satuan->is_aktif ? 'Aktif' : 'Nonaktif' }}</span>
                                         </td>
                                         <td>{{ $satuan->created_at?->format('d M Y') ?? '—' }}</td>
-                                        @can('satuan.update')
+                                        @canany(['satuan.update', 'satuan.delete'])
                                             <td style="text-align: right;">
                                                 <div class="catalog-row-actions">
-                                                    <button type="button" class="btn btn-outline btn-sm"
-                                                        @click="modal = '{{ $editSatuanModalKey }}'">Edit</button>
-                                                    @if ($satuan->is_aktif)
+                                                    @can('satuan.update')
                                                         <button type="button" class="btn btn-outline btn-sm"
-                                                            style="color: var(--status-critical, #e53e3e);"
-                                                            @click="modal = '{{ $toggleSatuanModalKey }}'">Nonaktifkan</button>
-                                                    @else
+                                                            @click="modal = '{{ $editSatuanModalKey }}'">Edit</button>
+                                                        @if ($satuan->is_aktif)
+                                                            <button type="button" class="btn btn-outline btn-sm"
+                                                                style="color: var(--status-critical, #e53e3e);"
+                                                                @click="modal = '{{ $toggleSatuanModalKey }}'">Nonaktifkan</button>
+                                                        @else
+                                                            <form
+                                                                action="{{ route('master.satuan.toggle', ['satuan' => $satuan, 'tab' => 'satuan']) }}"
+                                                                method="POST" style="display: inline;">
+                                                                @csrf
+                                                                @method('PATCH')
+                                                                <button type="submit" class="btn btn-outline btn-sm">Aktifkan</button>
+                                                            </form>
+                                                        @endif
+                                                    @endcan
+                                                    @can('satuan.delete')
                                                         <form
-                                                            action="{{ route('master.satuan.toggle', ['satuan' => $satuan, 'tab' => 'satuan']) }}"
-                                                            method="POST" style="display: inline;">
+                                                            action="{{ route('master.satuan.destroy', ['satuan' => $satuan, 'tab' => 'satuan']) }}"
+                                                            method="POST"
+                                                            onsubmit="return confirm('Hapus satuan {{ addslashes($satuan->kode) }}?')"
+                                                            style="display: inline;">
                                                             @csrf
-                                                            @method('PATCH')
-                                                            <button type="submit" class="btn btn-outline btn-sm">Aktifkan</button>
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-outline btn-sm"
+                                                                style="color: var(--status-critical, #e53e3e);">Hapus</button>
                                                         </form>
-                                                    @endif
+                                                    @endcan
                                                 </div>
                                             </td>
-                                        @endcan
+                                        @endcanany
                                     </tr>
                                     @can('satuan.update')
                                         <template x-teleport="body">
@@ -241,7 +260,7 @@
                                     @endcan
                                 @empty
                                     <tr>
-                                        <td colspan="@can('satuan.update') 7 @else 6 @endcan"
+                                        <td colspan="@canany(['satuan.update', 'satuan.delete']) 7 @else 6 @endcanany"
                                             style="text-align: center; padding: 32px 16px; color: var(--text-muted);">
                                             @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                                                 Tidak ada satuan yang sesuai dengan pencarian atau filter.
@@ -270,6 +289,7 @@
                         </span>
                         {{ $satuans->links() }}
                     </div>
+                </div>
                 </div>
 
                 @can('satuan.create')

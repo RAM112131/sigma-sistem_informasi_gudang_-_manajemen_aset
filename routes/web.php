@@ -443,6 +443,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/kategori/{kategori}/toggle', [KategoriController::class, 'toggle'])
             ->middleware('permission:kategori.update')
             ->name('kategori.toggle');
+        Route::delete('/kategori/{kategori}', [KategoriController::class, 'destroy'])
+            ->middleware('permission:kategori.delete')
+            ->name('kategori.destroy');
 
         Route::get('/satuan', [SatuanController::class, 'index'])
             ->middleware('permission:satuan.read|satuan.create|satuan.update|satuan.delete')

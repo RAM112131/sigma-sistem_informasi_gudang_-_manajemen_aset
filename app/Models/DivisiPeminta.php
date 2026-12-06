@@ -20,7 +20,6 @@ class DivisiPeminta extends Model
         'unit_bisnis_id',
         'kode',
         'nama',
-        'penanggung_jawab',
         'is_aktif',
     ];
 
