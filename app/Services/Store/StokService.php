@@ -52,14 +52,9 @@ final class StokService
     public function getListingData(array $filters, string $scope = 'store', int $perPage = 15, ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
-        $hasStokLedger = $unit instanceof UnitBisnis
-            && Stok::query()->where('unit_bisnis_id', $unit->id)->exists();
-
-        if ($hasStokLedger) {
-            $barangs = $this->paginateFromStoks($unit, $filters, $scope, $perPage);
-        } else {
-            $barangs = $this->paginateLegacyBarangs($filters, $scope, $perPage);
-        }
+        $barangs = $unit instanceof UnitBisnis
+            ? $this->paginateFromStoks($unit, $filters, $scope, $perPage)
+            : $this->paginateLegacyBarangs($filters, $scope, $perPage);
 
         $kategoris = Cache::remember(
             'ref:kategoris:active',
@@ -107,13 +102,19 @@ final class StokService
         $cacheKey = $unit instanceof UnitBisnis ? "stock_summary:{$scope}:{$unit->id}" : "stock_summary:{$scope}";
 
         return Cache::remember($cacheKey, 30, function () use ($scope, $unit): array {
-            if ($unit instanceof UnitBisnis && Stok::query()->where('unit_bisnis_id', $unit->id)->exists()) {
-                $row = DB::table('stoks')
-                    ->where('unit_bisnis_id', $unit->id)
-                    ->where('is_aktif', true)
+            if ($unit instanceof UnitBisnis) {
+                $row = DB::table('barangs')
+                    ->leftJoin('stoks', function ($join) use ($unit): void {
+                        $join->on('stoks.barang_id', '=', 'barangs.id')
+                            ->where('stoks.unit_bisnis_id', '=', $unit->id)
+                            ->where('stoks.is_aktif', '=', true);
+                    })
+                    ->whereNull('barangs.deleted_at')
+                    ->where('barangs.scope', $scope)
+                    ->where('barangs.is_aktif', true)
                     ->selectRaw('COUNT(*) AS total_barang')
-                    ->selectRaw('COALESCE(SUM(CASE WHEN qty <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
-                    ->selectRaw('COALESCE(SUM(CASE WHEN qty > 0 AND qty <= minimum_stok THEN 1 ELSE 0 END), 0) AS stok_menipis')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) > 0 AND COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok) THEN 1 ELSE 0 END), 0) AS stok_menipis')
                     ->first();
 
                 return [
@@ -802,6 +803,21 @@ final class StokService
         ];
     }
 
+    public function getUnassignedRackCount(int $unitBisnisId): int
+    {
+        return (int) DB::table('barangs')
+            ->leftJoin('stoks', function ($join) use ($unitBisnisId): void {
+                $join->on('stoks.barang_id', '=', 'barangs.id')
+                    ->where('stoks.unit_bisnis_id', '=', $unitBisnisId)
+                    ->where('stoks.is_aktif', '=', true);
+            })
+            ->whereNull('barangs.deleted_at')
+            ->where('barangs.scope', 'store')
+            ->where('barangs.is_aktif', true)
+            ->whereNull('stoks.lokasi_id')
+            ->count();
+    }
+
     /**
      * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
      */
@@ -813,19 +829,26 @@ final class StokService
         $lokasiId = $filters['lokasi_id'] ?? null;
         $statusFilter = $filters['status'] ?? null;
 
-        $query = Stok::query()
-            ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
-            ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stoks.lokasi_id')
-            ->where('stoks.unit_bisnis_id', $unit->id)
-            ->where('stoks.is_aktif', true)
-            ->whereNull('barangs.deleted_at')
+        $query = Barang::query()
+            ->forScope($scope)
             ->where('barangs.is_aktif', true)
-            ->select('stoks.*')
+            ->leftJoin('stoks', function ($join) use ($unit): void {
+                $join->on('stoks.barang_id', '=', 'barangs.id')
+                    ->where('stoks.unit_bisnis_id', '=', $unit->id)
+                    ->where('stoks.is_aktif', '=', true);
+            })
+            ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stoks.lokasi_id')
+            ->select([
+                'barangs.*',
+                'stoks.id as stok_row_id',
+                'stoks.qty as stok_row_qty',
+                'stoks.minimum_stok as stok_row_min',
+                'stoks.hpp_terakhir as stok_row_hpp',
+                'stoks.lokasi_id as stok_row_lokasi_id',
+            ])
             ->with([
-                'barang:id,kode,nama,kategori_id,satuan_id,minimum_stok,harga_satuan,deskripsi,scope',
-                'barang.kategori:id,nama',
-                'barang.satuan:id,nama',
-                'lokasi:id,unit_bisnis_id,kode,nama',
+                'kategori:id,nama',
+                'satuan:id,nama',
             ]);
 
         if ($search !== '') {
@@ -847,15 +870,29 @@ final class StokService
         }
 
         match ($statusFilter) {
-            'kritis' => $query->where('stoks.qty', '<=', 0),
-            'warning' => $query->where('stoks.qty', '>', 0)->whereColumn('stoks.qty', '<=', 'stoks.minimum_stok'),
-            'aman' => $query->whereColumn('stoks.qty', '>', 'stoks.minimum_stok'),
-            'critical' => $query->whereColumn('stoks.qty', '<=', 'stoks.minimum_stok'),
+            'kritis' => $query->whereRaw('COALESCE(stoks.qty, 0) <= 0'),
+            'warning' => $query->whereRaw('COALESCE(stoks.qty, 0) > 0 AND COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok)'),
+            'aman' => $query->whereRaw('COALESCE(stoks.qty, 0) > COALESCE(stoks.minimum_stok, barangs.minimum_stok)'),
+            'critical' => $query->whereRaw('COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok)'),
             default => null,
         };
 
         $paginated = $query->orderBy('barangs.nama')->paginate($perPage)->withQueryString();
-        $visibleBarangIds = $paginated->getCollection()->pluck('barang_id')->filter()->values();
+        $collection = $paginated->getCollection();
+        $visibleBarangIds = $collection->pluck('id')->filter()->values();
+        $missingStokBarangIds = $collection
+            ->filter(static fn (Barang $barang): bool => $barang->getAttribute('stok_row_id') === null)
+            ->pluck('id')
+            ->filter()
+            ->values();
+
+        $lokasiIds = $collection->pluck('stok_row_lokasi_id')->filter()->unique()->values();
+        $lokasiById = $lokasiIds->isEmpty()
+            ? collect()
+            : LokasiPenyimpanan::query()
+                ->whereIn('id', $lokasiIds)
+                ->get(['id', 'unit_bisnis_id', 'kode', 'nama'])
+                ->keyBy('id');
 
         $movementTotals = $visibleBarangIds->isEmpty()
             ? collect()
@@ -870,11 +907,35 @@ final class StokService
                 ->get()
                 ->keyBy('barang_id');
 
-        return $paginated->through(static function (Stok $stok) use ($movementTotals): array {
-            $barang = $stok->barang;
-            $agg = $movementTotals->get($stok->barang_id);
-            $stokAktual = max(0.0, (float) $stok->qty);
-            $minimumStok = (float) $stok->minimum_stok;
+        $legacyTotals = $missingStokBarangIds->isEmpty()
+            ? null
+            : $this->totals($missingStokBarangIds, $scope);
+
+        return $paginated->through(static function (Barang $barang) use ($movementTotals, $lokasiById, $legacyTotals): array {
+            $hasStokRow = $barang->getAttribute('stok_row_id') !== null;
+            $agg = $movementTotals->get($barang->id);
+
+            if ($hasStokRow) {
+                $stokAktual = max(0.0, (float) $barang->getAttribute('stok_row_qty'));
+                $minimumStok = (float) ($barang->getAttribute('stok_row_min') ?? $barang->minimum_stok ?? 0);
+                $hppRow = (float) ($barang->getAttribute('stok_row_hpp') ?? 0);
+                $totalMasuk = (float) ($agg->masuk ?? $stokAktual);
+                $totalKeluar = (float) ($agg->keluar ?? 0);
+                $totalStokAwal = (float) ($agg->awal ?? 0);
+            } else {
+                $awal = (float) ($legacyTotals['awal'][$barang->id] ?? 0);
+                $masuk = (float) ($legacyTotals['masuk'][$barang->id] ?? 0);
+                $keluar = (float) ($legacyTotals['keluar'][$barang->id] ?? 0);
+                $stokAktual = max(0.0, $awal + $masuk - $keluar);
+                $minimumStok = (float) ($barang->minimum_stok ?? 0);
+                $hppRow = 0.0;
+                $totalMasuk = $awal + $masuk;
+                $totalKeluar = $keluar;
+                $totalStokAwal = $awal;
+            }
+
+            $lokasiId = $barang->getAttribute('stok_row_lokasi_id');
+            $lokasi = $lokasiId ? $lokasiById->get((int) $lokasiId) : null;
 
             [$statusText, $badge] = match (true) {
                 $stokAktual <= 0 => ['Habis / Kritis', 'badge-critical'],
@@ -884,13 +945,13 @@ final class StokService
 
             return [
                 'model' => $barang,
-                'stok' => $stok,
-                'lokasi' => $stok->lokasi,
+                'stok' => null,
+                'lokasi' => $lokasi,
                 'stok_aktual' => $stokAktual,
-                'total_masuk' => (float) ($agg->masuk ?? $stokAktual),
-                'total_keluar' => (float) ($agg->keluar ?? 0),
-                'total_stok_awal' => (float) ($agg->awal ?? 0),
-                'hpp_terakhir' => (float) ($stok->hpp_terakhir > 0 ? $stok->hpp_terakhir : ($barang->harga_satuan ?? 0)),
+                'total_masuk' => $totalMasuk,
+                'total_keluar' => $totalKeluar,
+                'total_stok_awal' => $totalStokAwal,
+                'hpp_terakhir' => $hppRow > 0 ? $hppRow : (float) ($barang->harga_satuan ?? 0),
                 'minimum_stok' => (int) $minimumStok,
                 'status_text' => $statusText,
                 'badge' => $badge,

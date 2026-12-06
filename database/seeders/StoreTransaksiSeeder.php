@@ -75,15 +75,15 @@ class StoreTransaksiSeeder extends Seeder
 
         $rakA = LokasiPenyimpanan::query()->firstOrCreate(
             ['unit_bisnis_id' => $storeUnit->id, 'kode' => 'RAK-A'],
-            ['nama' => 'Rak A — Bahan Pokok & Olahan', 'is_aktif' => true]
+            ['nama' => 'Rak A', 'keterangan' => 'Bahan Pokok & Olahan', 'is_aktif' => true]
         );
         $rakB = LokasiPenyimpanan::query()->firstOrCreate(
             ['unit_bisnis_id' => $storeUnit->id, 'kode' => 'RAK-B'],
-            ['nama' => 'Rak B — Kemasan & Etiket', 'is_aktif' => true]
+            ['nama' => 'Rak B', 'keterangan' => 'Kemasan & Etiket', 'is_aktif' => true]
         );
         $rakC = LokasiPenyimpanan::query()->firstOrCreate(
             ['unit_bisnis_id' => $storeUnit->id, 'kode' => 'RAK-C'],
-            ['nama' => 'Rak C — Cold Storage & Sanitasi', 'is_aktif' => true]
+            ['nama' => 'Rak C', 'keterangan' => 'Cold Storage & Sanitasi', 'is_aktif' => true]
         );
 
         $stokItems = [

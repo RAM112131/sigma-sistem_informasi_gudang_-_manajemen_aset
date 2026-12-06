@@ -7,10 +7,12 @@ namespace App\Services\Store;
 use App\Models\AuditLog;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\PenerimaanBarangStore;
 use App\Models\Satuan;
+use App\Models\UnitBisnis;
+use App\Services\Inventory\StockLedgerService;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +22,8 @@ final readonly class KatalogStoreService
     public function __construct(
         private SemanticSearchService $semanticSearch,
         private MasterBarangService $masterBarangService,
+        private ?StockLedgerService $stockLedgerService = null,
+        private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
     /**
@@ -96,19 +100,23 @@ final readonly class KatalogStoreService
                 $barang->update(['foto_path' => $fotoPath]);
             }
 
-            $stokAwal = (int) ($attributes['stok_awal'] ?? 0);
+            $stokAwal = (float) ($attributes['stok_awal'] ?? 0);
             if ($stokAwal > 0) {
-                PenerimaanBarangStore::create([
-                    'nomor_penerimaan' => 'RCV-INIT-'.now()->format('Ymd').'-'.sprintf('%04d', $barang->id),
-                    'barang_id' => $barang->id,
-                    'qty_diterima' => $stokAwal,
-                    'satuan_id' => $attributes['satuan_id'],
-                    'sumber_supplier' => 'Stok Awal (Registrasi Barang Baru)',
-                    'tanpa_surat_jalan' => true,
-                    'alasan_tanpa_sj' => 'Stok awal saat pendaftaran barang baru ke katalog.',
-                    'diterima_oleh' => $userId,
-                    'tanggal_diterima' => now(),
-                ]);
+                $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+                if ($storeUnit instanceof UnitBisnis) {
+                    ($this->stockLedgerService ?? app(StockLedgerService::class))->recordInitialStock(
+                        unit: $storeUnit,
+                        barang: $barang,
+                        qty: $stokAwal,
+                        hargaAwal: (float) ($attributes['harga_satuan'] ?? 0),
+                        tanggalAcuan: now()->toDateString(),
+                        lokasiId: isset($attributes['lokasi_id']) && $attributes['lokasi_id'] !== '' ? (int) $attributes['lokasi_id'] : null,
+                        minimumStok: (float) ($attributes['minimum_stok'] ?? 0),
+                        catatan: 'Stok awal saat registrasi barang baru ke katalog.',
+                        userId: $userId,
+                        sumber: 'manual',
+                    );
+                }
             }
 
             return $barang->load('satuan');

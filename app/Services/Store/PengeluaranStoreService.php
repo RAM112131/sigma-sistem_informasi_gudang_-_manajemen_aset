@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
+use App\Models\MutasiStok;
 use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
 use App\Models\TransferBarang;
+use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +28,8 @@ final readonly class PengeluaranStoreService
     public function __construct(
         private StokService $stokService,
         private SemanticSearchService $semanticSearch,
+        private ?StockLedgerService $stockLedgerService = null,
+        private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
     public function canCreateTransfers(User $user): bool
@@ -477,6 +483,9 @@ final readonly class PengeluaranStoreService
                 }
             }
 
+            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+            $ledger = $storeUnit instanceof UnitBisnis ? ($this->stockLedgerService ?? app(StockLedgerService::class)) : null;
+
             $lineIdx = 1;
             foreach ($details as $detail) {
                 $qty = $allocationByDetail->get((string) $detail->id, 0);
@@ -484,7 +493,7 @@ final readonly class PengeluaranStoreService
                     continue;
                 }
 
-                TransferBarang::create([
+                $transferRecord = TransferBarang::create([
                     'nomor_sj' => $nomorKeluar.'-'.str_pad((string) $lineIdx, 2, '0', STR_PAD_LEFT),
                     'permintaan_barang_id' => $lockedRequest->id,
                     'barang_id' => $detail->barang_id,
@@ -496,6 +505,20 @@ final readonly class PengeluaranStoreService
                     'dikirim_at' => now(),
                     'supir_pengantar' => null,
                 ]);
+
+                if ($ledger !== null && $detail->barang instanceof Barang) {
+                    $ledger->recordOutgoingStock(
+                        unit: $storeUnit,
+                        barang: $detail->barang,
+                        qty: (float) $qty,
+                        jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
+                        tanggal: now()->toDateString(),
+                        referensiType: TransferBarang::class,
+                        referensiId: $transferRecord->id,
+                        catatan: "Pemindahan {$transferRecord->nomor_sj}",
+                        userId: $userId ?? Auth::id(),
+                    );
+                }
 
                 $detail->increment('qty_diproses', $qty);
                 $lineIdx++;
@@ -535,6 +558,8 @@ final readonly class PengeluaranStoreService
         ]];
 
         DB::transaction(function () use ($nomorKeluar, $items, $userId): void {
+            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+            $ledger = $storeUnit instanceof UnitBisnis ? ($this->stockLedgerService ?? app(StockLedgerService::class)) : null;
             $lineIdx = 1;
             foreach ($items as $item) {
                 $barangId = (int) $item['barang_id'];
@@ -562,7 +587,7 @@ final readonly class PengeluaranStoreService
                     ]);
                 }
 
-                TransferBarang::create([
+                $transferRecord = TransferBarang::create([
                     'nomor_sj' => $nomorKeluar.'-'.str_pad((string) $lineIdx, 2, '0', STR_PAD_LEFT),
                     'permintaan_barang_id' => null,
                     'barang_id' => $barang->id,
@@ -574,6 +599,18 @@ final readonly class PengeluaranStoreService
                     'dikirim_at' => now(),
                     'supir_pengantar' => null,
                 ]);
+
+                $ledger?->recordOutgoingStock(
+                    unit: $storeUnit,
+                    barang: $barang,
+                    qty: (float) $qty,
+                    jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
+                    tanggal: now()->toDateString(),
+                    referensiType: TransferBarang::class,
+                    referensiId: $transferRecord->id,
+                    catatan: "Pemindahan langsung {$transferRecord->nomor_sj}",
+                    userId: $userId ?? Auth::id(),
+                );
 
                 $lineIdx++;
             }
@@ -638,7 +675,7 @@ final readonly class PengeluaranStoreService
                 ]);
             }
 
-            Barang::query()->whereKey($lockedTransfer->barang_id)->lockForUpdate()->firstOrFail();
+            $barangModel = Barang::query()->whereKey($lockedTransfer->barang_id)->lockForUpdate()->firstOrFail();
             $stockTotals = $this->stokService->totals([$lockedTransfer->barang_id], 'store');
             $physicalStock = (int) ($stockTotals['awal'][$lockedTransfer->barang_id] ?? 0)
                 + (int) ($stockTotals['masuk'][$lockedTransfer->barang_id] ?? 0)
@@ -666,6 +703,21 @@ final readonly class PengeluaranStoreService
                 'dikirim_oleh' => $userId,
                 'dikirim_at' => now(),
             ]);
+
+            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+            if ($storeUnit instanceof UnitBisnis && $qtyDikirim > 0) {
+                ($this->stockLedgerService ?? app(StockLedgerService::class))->recordOutgoingStock(
+                    unit: $storeUnit,
+                    barang: $barangModel,
+                    qty: (float) $qtyDikirim,
+                    jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
+                    tanggal: now()->toDateString(),
+                    referensiType: TransferBarang::class,
+                    referensiId: $lockedTransfer->id,
+                    catatan: "Pengiriman {$lockedTransfer->nomor_sj}",
+                    userId: $userId,
+                );
+            }
 
             if ($lockedTransfer->permintaan_barang_id) {
                 $parentRequest = $lockedTransfer->permintaanBarang()->lockForUpdate()->first();

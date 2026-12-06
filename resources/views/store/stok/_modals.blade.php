@@ -263,7 +263,7 @@
                     <div class="store-stock-field">
                         <label for="rack-nama">Nama Lokasi / Rak <span class="stock-paste-required">*</span></label>
                         <input id="rack-nama" type="text" name="nama" maxlength="100" x-model="rackForm.nama"
-                            placeholder="Contoh: Rak A - Oli & Filter" required>
+                            placeholder="Contoh: Rak A" required>
                     </div>
                     <div class="store-stock-field is-full">
                         <label for="rack-keterangan">Keterangan</label>

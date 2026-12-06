@@ -9,7 +9,10 @@ use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\PenerimaanBarangStore;
 use App\Models\Satuan;
+use App\Models\UnitBisnis;
+use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -21,6 +24,8 @@ final readonly class PenerimaanStoreService
 {
     public function __construct(
         private SemanticSearchService $semanticSearch,
+        private ?StockLedgerService $stockLedgerService = null,
+        private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
     /**
@@ -238,6 +243,39 @@ final readonly class PenerimaanStoreService
 
             foreach (array_chunk($detailRows, 500) as $detailChunk) {
                 DB::table('penerimaan_barang_store_details')->insert($detailChunk);
+            }
+
+            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+            if ($storeUnit instanceof UnitBisnis) {
+                $ledger = $this->stockLedgerService ?? app(StockLedgerService::class);
+                $barangIds = collect($sourceGroups)
+                    ->flatMap(static fn (array $group): array => array_column($group['items'], 'barang_id'))
+                    ->unique()
+                    ->values();
+                $barangMap = Barang::query()->whereIn('id', $barangIds)->get()->keyBy('id');
+
+                foreach ($receiptsForEmbedding as $idx => $receiptHeader) {
+                    $groupItems = $sourceGroups[$idx]['items'] ?? [];
+                    foreach ($groupItems as $item) {
+                        $barangModel = $barangMap->get((int) $item['barang_id']);
+                        if (! $barangModel instanceof Barang) {
+                            continue;
+                        }
+
+                        $ledger->recordIncomingReceipt(
+                            unit: $storeUnit,
+                            barang: $barangModel,
+                            qty: (float) $item['qty_diterima'],
+                            hargaSatuan: (float) ($item['harga_satuan'] ?? 0),
+                            tanggal: $validated['tanggal_diterima'],
+                            lokasiId: isset($item['lokasi_id']) && $item['lokasi_id'] !== '' ? (int) $item['lokasi_id'] : null,
+                            referensiType: PenerimaanBarangStore::class,
+                            referensiId: $receiptHeader->id,
+                            catatan: "Penerimaan {$receiptHeader->nomor_penerimaan} ({$receiptHeader->sumber_supplier})",
+                            userId: $userId,
+                        );
+                    }
+                }
             }
 
             $queueConnection = (string) config('queue.default');
