@@ -29,6 +29,7 @@ final class DivisiPemintaService
     public function getPageData(
         string $search = '',
         ?string $selectedPeriod = null,
+        ?string $status = null,
     ): array {
         $selectedPeriod ??= now()->format('Y-m');
         $periodStart = CarbonImmutable::parse($selectedPeriod.'-01')->startOfMonth();
@@ -52,7 +53,7 @@ final class DivisiPemintaService
             $areaPeriods = $areaPeriods->sortByDesc('value')->values();
         }
 
-        $areas = $this->areaListing($monthStart, $monthEnd, $search);
+        $areas = $this->areaListing($monthStart, $monthEnd, $search, $status);
 
         if ($areas->getCollection()->isNotEmpty()) {
             $spellings = PengeluaranUnit::query()
@@ -180,7 +181,10 @@ final class DivisiPemintaService
         string $monthStart,
         string $monthEnd,
         string $search,
+        ?string $status = null,
     ): LengthAwarePaginator {
+        $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
         return DB::table('divisi_pemintas as area')
             ->leftJoin('unit_bisnis as ub', 'ub.id', '=', 'area.unit_bisnis_id')
             ->leftJoin('pengeluaran_units as issue', function (JoinClause $join) use ($monthStart, $monthEnd): void {
@@ -191,7 +195,8 @@ final class DivisiPemintaService
                     });
             })
             ->leftJoin('pengeluaran_unit_details as detail', 'detail.pengeluaran_unit_id', '=', 'issue.id')
-            ->when($search !== '', fn ($query) => $query->where('area.nama', 'LIKE', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->where('area.nama', $operator, "%{$search}%"))
+            ->when($status !== null && $status !== '', fn ($query) => $query->where('area.is_aktif', (bool) $status))
             ->select([
                 'area.id',
                 'area.unit_bisnis_id',

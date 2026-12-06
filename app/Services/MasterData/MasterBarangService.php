@@ -151,6 +151,7 @@ final class MasterBarangService
             'area' => $this->divisiPemintaService->getPageData(
                 trim($filters['search'] ?? ''),
                 $filters['area_periode'] ?? null,
+                $filters['status'] ?? null,
             ),
             'supplier' => [
                 'suppliers' => ($this->supplierService ?? new SupplierService)->getListingData(
