@@ -5,9 +5,7 @@
 @section('content')
     @php
         $isEditing = $unitBisnis !== null;
-        $selectedUserIds = collect(old('user_ids', $assignedUserIds))
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
+        $selectedUserIds = collect(old('user_ids', $assignedUserIds))->map(static fn($id): int => (int) $id)->all();
     @endphp
 
     <header class="page-header">
@@ -94,7 +92,8 @@
         </fieldset>
 
         <div class="flex flex-wrap gap-3">
-            <button class="btn btn-primary" type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Unit Bisnis' }}</button>
+            <button class="btn btn-primary"
+                type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Unit Bisnis' }}</button>
             @can('admin.unit-bisnis.read')
                 <a class="btn btn-outline" href="{{ route('admin.unit-bisnis.index') }}">Batal</a>
             @endcan

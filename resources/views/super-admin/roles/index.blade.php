@@ -75,11 +75,8 @@
                                             <span class="sa-access-muted">Tidak dapat dihapus</span>
                                         @else
                                             @can('admin.roles.delete')
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-danger btn-sm"
-                                                    @click="deleteModal = true; deleteUrl = @js(route('admin.roles.destroy', $role)); deleteTarget = @js($role->name)"
-                                                >
+                                                <button type="button" class="btn btn-danger btn-sm"
+                                                    @click="deleteModal = true; deleteUrl = @js(route('admin.roles.destroy', $role)); deleteTarget = @js($role->name)">
                                                     Hapus
                                                 </button>
                                             @endcan

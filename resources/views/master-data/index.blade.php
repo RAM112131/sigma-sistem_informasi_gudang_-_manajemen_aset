@@ -93,7 +93,8 @@
     
             return html + escapeHtml(text.slice(lastIndex));
         }
-    }" @live-filter:updated="catalogSearch = $event.detail.search" @keydown.escape.window="modal = null">
+    }" @live-filter:updated="catalogSearch = $event.detail.search"
+        @keydown.escape.window="modal = null">
         @if ($errors->any())
             <div class="alert-toast alert-toast-danger" role="alert" aria-labelledby="master-barang-error-title">
                 <svg aria-hidden="true" class="icon-inline" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -130,14 +131,12 @@
                     @if ($activeTab === 'satuan') aria-current="page" @endif>Satuan</a>
             @endif
             @if ($canViewArea)
-                <a id="master-tab-area"
-                    href="{{ route('master.barang.index', ['tab' => 'area']) }}"
+                <a id="master-tab-area" href="{{ route('master.barang.index', ['tab' => 'area']) }}"
                     class="btn {{ $activeTab === 'area' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'area') aria-current="page" @endif>User Peminta / Area</a>
             @endif
             @if ($canViewSupplier)
-                <a id="master-tab-supplier"
-                    href="{{ route('master.barang.index', ['tab' => 'supplier']) }}"
+                <a id="master-tab-supplier" href="{{ route('master.barang.index', ['tab' => 'supplier']) }}"
                     class="btn {{ $activeTab === 'supplier' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'supplier') aria-current="page" @endif>Supplier</a>
             @endif

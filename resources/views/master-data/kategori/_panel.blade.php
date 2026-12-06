@@ -9,13 +9,8 @@
                     <span>Kategori adalah pengelompokan katalog global, bukan data stok per gudang.</span>
                 </div>
 
-                <x-search.filter-bar
-                    :action="route('master.barang.index')"
-                    target="#master-kategori-results"
-                    :search-value="$filters['search'] ?? ''"
-                    placeholder="Cari nama kategori..."
-                    aria-label="Cari dan filter kategori"
-                    :reset-url="route('master.barang.index', ['tab' => 'kategori'])"
+                <x-search.filter-bar :action="route('master.barang.index')" target="#master-kategori-results" :search-value="$filters['search'] ?? ''"
+                    placeholder="Cari nama kategori..." aria-label="Cari dan filter kategori" :reset-url="route('master.barang.index', ['tab' => 'kategori'])"
                     :hidden="['tab' => 'kategori']">
                     <label for="kategori-status-filter" class="sr-only">Status</label>
                     <select id="kategori-status-filter" name="status" data-filter-label="Status" aria-label="Status">
@@ -26,235 +21,243 @@
                 </x-search.filter-bar>
 
                 <div id="master-kategori-results">
-                <div class="card" style="padding: 0; overflow: hidden;">
-                    <div class="table-responsive">
-                        <table class="data-table kategori-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="catalog-row-number">No</th>
-                                    <th scope="col">Nama Kategori</th>
-                                    <th scope="col">Deskripsi</th>
-                                    <th scope="col" style="text-align: right;">Jumlah Barang</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col">Diperbarui</th>
-                                    <th scope="col" style="text-align: right;">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($kategoris as $kategori)
+                    <div class="card" style="padding: 0; overflow: hidden;">
+                        <div class="table-responsive">
+                            <table class="data-table kategori-table">
+                                <thead>
                                     <tr>
-                                        <td class="catalog-row-number">{{ $kategoris->firstItem() + $loop->index }}</td>
-                                        <td><span class="kategori-name">{{ $kategori->nama }}</span></td>
-                                        <td>
-                                            @if ($kategori->deskripsi)
-                                                <span class="kategori-description"
-                                                    title="{{ $kategori->deskripsi }}">{{ $kategori->deskripsi }}</span>
-                                            @else
-                                                <span class="kategori-description">—</span>
-                                            @endif
-                                        </td>
-                                        <td class="kategori-usage-count">
-                                            {{ number_format($kategori->master_barangs_count) }} barang</td>
-                                        <td>
-                                            <span
-                                                class="badge {{ $kategori->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
-                                                {{ $kategori->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                            </span>
-                                        </td>
-                                        <td>{{ $kategori->updated_at?->format('d M Y') ?? '—' }}</td>
-                                        <td style="text-align: right;">
-                                            <div class="catalog-row-actions">
-                                                @can('kategori.update')
-                                                    <button type="button" class="btn btn-outline btn-sm"
-                                                        @click="modal = 'kategori-edit-{{ $kategori->id }}'">Edit</button>
-                                                @endcan
-                                                <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null, 'kategori_drawer' => $kategori->id]) }}"
-                                                    class="btn btn-outline btn-sm">Lihat Barang</a>
-                                                @can('kategori.update')
-                                                    @if ($kategori->is_aktif)
-                                                        <button type="button" class="btn btn-outline btn-sm"
-                                                            style="color: var(--status-critical, #e53e3e);"
-                                                            @click="modal = 'kategori-toggle-{{ $kategori->id }}'">Nonaktifkan</button>
-                                                    @else
-                                                        <form
-                                                            action="{{ route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
-                                                            method="POST" style="display: inline;">
-                                                            @csrf
-                                                            @method('PATCH')
-                                                            <button type="submit" class="btn btn-outline btn-sm">Aktifkan</button>
-                                                        </form>
-                                                    @endif
-                                                @endcan
-                                                @can('kategori.delete')
-                                                    <form
-                                                        action="{{ route('master.kategori.destroy', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
-                                                        method="POST"
-                                                        onsubmit="return confirm('Hapus kategori {{ addslashes($kategori->nama) }}?')"
-                                                        style="display: inline;">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="btn btn-outline btn-sm"
-                                                            style="color: var(--status-critical, #e53e3e);">Hapus</button>
-                                                    </form>
-                                                @endcan
-                                            </div>
-                                        </td>
+                                        <th scope="col" class="catalog-row-number">No</th>
+                                        <th scope="col">Nama Kategori</th>
+                                        <th scope="col">Deskripsi</th>
+                                        <th scope="col" style="text-align: right;">Jumlah Barang</th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Diperbarui</th>
+                                        <th scope="col" style="text-align: right;">Aksi</th>
                                     </tr>
-                                    @can('kategori.update')
-                                        <template x-teleport="body">
-                                            <div class="modal-backdrop master-barang-modal-scope"
-                                                x-show="modal === 'kategori-edit-{{ $kategori->id }}'" x-cloak x-transition
-                                                @click.self="modal = null">
-                                                <section class="modal-card kategori-modal-card" role="dialog"
-                                                    aria-modal="true"
-                                                    aria-labelledby="edit-kategori-title-{{ $kategori->id }}">
-                                                    <header class="modal-header">
-                                                        <h2 id="edit-kategori-title-{{ $kategori->id }}"
-                                                            class="modal-title">Edit Kategori</h2>
-                                                        <button type="button" class="modal-close"
-                                                            aria-label="Tutup dialog edit kategori"
-                                                            @click="modal = null">&times;</button>
-                                                    </header>
-                                                    <form
-                                                        action="{{ route('master.kategori.update', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
-                                                        method="POST">
-                                                        @csrf
-                                                        @method('PUT')
-                                                        <input type="hidden" name="_modal"
-                                                            value="kategori-edit-{{ $kategori->id }}">
-                                                        <input type="hidden" name="is_aktif" value="0">
-                                                        <div class="modal-body">
-                                                            <div class="form-group">
-                                                                <label for="edit-kategori-nama-{{ $kategori->id }}"
-                                                                    class="form-label">Nama Kategori <span
-                                                                        aria-hidden="true">*</span></label>
-                                                                <input id="edit-kategori-nama-{{ $kategori->id }}"
-                                                                    name="nama" class="form-control"
-                                                                    value="{{ $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id ? old('nama', $kategori->nama) : $kategori->nama }}"
-                                                                    required maxlength="100">
-                                                                @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id && $errors->has('nama'))
-                                                                    <span class="kategori-field-error"
-                                                                        role="alert">{{ $errors->first('nama') }}</span>
-                                                                @endif
-                                                            </div>
-                                                            <div class="form-group" x-data="{ description: @js($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id ? old('deskripsi', $kategori->deskripsi ?? '') : $kategori->deskripsi ?? '') }">
-                                                                <label for="edit-kategori-deskripsi-{{ $kategori->id }}"
-                                                                    class="form-label">Deskripsi</label>
-                                                                <textarea id="edit-kategori-deskripsi-{{ $kategori->id }}" name="deskripsi" class="form-control" rows="3"
-                                                                    maxlength="200" x-model="description"></textarea>
-                                                                <span class="kategori-character-count"><span
-                                                                        x-text="description.length">0</span>/200
-                                                                    karakter</span>
-                                                                @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id && $errors->has('deskripsi'))
-                                                                    <span class="kategori-field-error"
-                                                                        role="alert">{{ $errors->first('deskripsi') }}</span>
-                                                                @endif
-                                                            </div>
-                                                            <label class="kategori-status-toggle">
-                                                                <input type="checkbox" name="is_aktif" value="1"
-                                                                    @checked(
-                                                                        $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id
-                                                                            ? old('is_aktif', $kategori->is_aktif)
-                                                                            : $kategori->is_aktif)>
-                                                                <span>Status Aktif</span>
-                                                            </label>
-                                                            <p class="kategori-change-note">Perubahan nama kategori berlaku
-                                                                untuk semua barang dan semua gudang.</p>
-                                                        </div>
-                                                        <footer class="modal-footer">
-                                                            <button type="button" class="btn btn-outline"
-                                                                @click="modal = null">Batal</button>
-                                                            <button type="submit" class="btn btn-primary">Simpan
-                                                                Kategori</button>
-                                                        </footer>
-                                                    </form>
-                                                </section>
-                                            </div>
-                                        </template>
-                                        @if ($kategori->is_aktif)
-                                            <template x-teleport="body">
-                                                <div class="modal-backdrop master-barang-modal-scope"
-                                                    x-show="modal === 'kategori-toggle-{{ $kategori->id }}'" x-cloak
-                                                    x-transition @click.self="modal = null">
-                                                    <section class="modal-card kategori-modal-card" role="dialog"
-                                                        aria-modal="true"
-                                                        aria-labelledby="toggle-kategori-title-{{ $kategori->id }}">
-                                                        <header class="modal-header">
-                                                            <h2 id="toggle-kategori-title-{{ $kategori->id }}"
-                                                                class="modal-title">Nonaktifkan Kategori</h2>
-                                                            <button type="button" class="modal-close"
-                                                                aria-label="Tutup konfirmasi kategori"
-                                                                @click="modal = null">&times;</button>
-                                                        </header>
-                                                        <div class="modal-body">
-                                                            <p style="margin: 0 0 12px;">Kategori “{{ $kategori->nama }}”
-                                                                tidak akan muncul di pilihan barang baru.</p>
-                                                            @if ($kategori->active_master_barangs_count > 0)
-                                                                <div class="kategori-deactivate-note">
-                                                                    Kategori ini masih dipakai
-                                                                    {{ number_format($kategori->active_master_barangs_count) }}
-                                                                    barang aktif. Barang yang ada tidak berubah, tetapi kategori
-                                                                    tidak bisa dipilih untuk barang baru.
-                                                                </div>
-                                                            @else
-                                                                <p class="kategori-field-helper" style="margin-bottom: 0;">
-                                                                    Kategori tidak akan muncul di pilihan barang baru.</p>
-                                                            @endif
-                                                        </div>
-                                                        <footer class="modal-footer">
-                                                            <button type="button" class="btn btn-outline"
-                                                                @click="modal = null">Batal</button>
+                                </thead>
+                                <tbody>
+                                    @forelse($kategoris as $kategori)
+                                        <tr>
+                                            <td class="catalog-row-number">{{ $kategoris->firstItem() + $loop->index }}
+                                            </td>
+                                            <td><span class="kategori-name">{{ $kategori->nama }}</span></td>
+                                            <td>
+                                                @if ($kategori->deskripsi)
+                                                    <span class="kategori-description"
+                                                        title="{{ $kategori->deskripsi }}">{{ $kategori->deskripsi }}</span>
+                                                @else
+                                                    <span class="kategori-description">—</span>
+                                                @endif
+                                            </td>
+                                            <td class="kategori-usage-count">
+                                                {{ number_format($kategori->master_barangs_count) }} barang</td>
+                                            <td>
+                                                <span
+                                                    class="badge {{ $kategori->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
+                                                    {{ $kategori->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                </span>
+                                            </td>
+                                            <td>{{ $kategori->updated_at?->format('d M Y') ?? '—' }}</td>
+                                            <td style="text-align: right;">
+                                                <div class="catalog-row-actions">
+                                                    @can('kategori.update')
+                                                        <button type="button" class="btn btn-outline btn-sm"
+                                                            @click="modal = 'kategori-edit-{{ $kategori->id }}'">Edit</button>
+                                                    @endcan
+                                                    <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null, 'kategori_drawer' => $kategori->id]) }}"
+                                                        class="btn btn-outline btn-sm">Lihat Barang</a>
+                                                    @can('kategori.update')
+                                                        @if ($kategori->is_aktif)
+                                                            <button type="button" class="btn btn-outline btn-sm"
+                                                                style="color: var(--status-critical, #e53e3e);"
+                                                                @click="modal = 'kategori-toggle-{{ $kategori->id }}'">Nonaktifkan</button>
+                                                        @else
                                                             <form
                                                                 action="{{ route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
-                                                                method="POST">
+                                                                method="POST" style="display: inline;">
                                                                 @csrf
                                                                 @method('PATCH')
                                                                 <button type="submit"
-                                                                    class="btn kategori-critical-button">Nonaktifkan</button>
+                                                                    class="btn btn-outline btn-sm">Aktifkan</button>
                                                             </form>
-                                                        </footer>
+                                                        @endif
+                                                    @endcan
+                                                    @can('kategori.delete')
+                                                        <form
+                                                            action="{{ route('master.kategori.destroy', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
+                                                            method="POST"
+                                                            onsubmit="return confirm('Hapus kategori {{ addslashes($kategori->nama) }}?')"
+                                                            style="display: inline;">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit" class="btn btn-outline btn-sm"
+                                                                style="color: var(--status-critical, #e53e3e);">Hapus</button>
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        @can('kategori.update')
+                                            <template x-teleport="body">
+                                                <div class="modal-backdrop master-barang-modal-scope"
+                                                    x-show="modal === 'kategori-edit-{{ $kategori->id }}'" x-cloak
+                                                    x-transition @click.self="modal = null">
+                                                    <section class="modal-card kategori-modal-card" role="dialog"
+                                                        aria-modal="true"
+                                                        aria-labelledby="edit-kategori-title-{{ $kategori->id }}">
+                                                        <header class="modal-header">
+                                                            <h2 id="edit-kategori-title-{{ $kategori->id }}"
+                                                                class="modal-title">Edit Kategori</h2>
+                                                            <button type="button" class="modal-close"
+                                                                aria-label="Tutup dialog edit kategori"
+                                                                @click="modal = null">&times;</button>
+                                                        </header>
+                                                        <form
+                                                            action="{{ route('master.kategori.update', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
+                                                            method="POST">
+                                                            @csrf
+                                                            @method('PUT')
+                                                            <input type="hidden" name="_modal"
+                                                                value="kategori-edit-{{ $kategori->id }}">
+                                                            <input type="hidden" name="is_aktif" value="0">
+                                                            <div class="modal-body">
+                                                                <div class="form-group">
+                                                                    <label for="edit-kategori-nama-{{ $kategori->id }}"
+                                                                        class="form-label">Nama Kategori <span
+                                                                            aria-hidden="true">*</span></label>
+                                                                    <input id="edit-kategori-nama-{{ $kategori->id }}"
+                                                                        name="nama" class="form-control"
+                                                                        value="{{ $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id ? old('nama', $kategori->nama) : $kategori->nama }}"
+                                                                        required maxlength="100">
+                                                                    @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id && $errors->has('nama'))
+                                                                        <span class="kategori-field-error"
+                                                                            role="alert">{{ $errors->first('nama') }}</span>
+                                                                    @endif
+                                                                </div>
+                                                                <div class="form-group" x-data="{ description: @js($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id ? old('deskripsi', $kategori->deskripsi ?? '') : $kategori->deskripsi ?? '') }">
+                                                                    <label
+                                                                        for="edit-kategori-deskripsi-{{ $kategori->id }}"
+                                                                        class="form-label">Deskripsi</label>
+                                                                    <textarea id="edit-kategori-deskripsi-{{ $kategori->id }}" name="deskripsi" class="form-control" rows="3"
+                                                                        maxlength="200" x-model="description"></textarea>
+                                                                    <span class="kategori-character-count"><span
+                                                                            x-text="description.length">0</span>/200
+                                                                        karakter</span>
+                                                                    @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id && $errors->has('deskripsi'))
+                                                                        <span class="kategori-field-error"
+                                                                            role="alert">{{ $errors->first('deskripsi') }}</span>
+                                                                    @endif
+                                                                </div>
+                                                                <label class="kategori-status-toggle">
+                                                                    <input type="checkbox" name="is_aktif" value="1"
+                                                                        @checked(
+                                                                            $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id
+                                                                                ? old('is_aktif', $kategori->is_aktif)
+                                                                                : $kategori->is_aktif)>
+                                                                    <span>Status Aktif</span>
+                                                                </label>
+                                                                <p class="kategori-change-note">Perubahan nama kategori
+                                                                    berlaku
+                                                                    untuk semua barang dan semua gudang.</p>
+                                                            </div>
+                                                            <footer class="modal-footer">
+                                                                <button type="button" class="btn btn-outline"
+                                                                    @click="modal = null">Batal</button>
+                                                                <button type="submit" class="btn btn-primary">Simpan
+                                                                    Kategori</button>
+                                                            </footer>
+                                                        </form>
                                                     </section>
                                                 </div>
                                             </template>
-                                        @endif
-                                    @endcan
-                                @empty
-                                    <tr>
-                                        <td colspan="7">
-                                            <div class="kategori-empty-state">
-                                                <svg aria-hidden="true" width="38" height="38"
-                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="1.6">
-                                                    <circle cx="11" cy="11" r="7" />
-                                                    <path d="m20 20-4-4" />
-                                                    <path d="M8 11h6" />
-                                                </svg>
-                                                <strong>Tidak ada kategori yang cocok</strong>
-                                                <span>Coba kata kunci lain atau tambah kategori baru.</span>
-                                                @can('kategori.create')
-                                                    <button type="button" class="btn btn-primary"
-                                                        @click="modal = 'kategori-create'">+ Tambah Kategori</button>
-                                                @endcan
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                            @if ($kategori->is_aktif)
+                                                <template x-teleport="body">
+                                                    <div class="modal-backdrop master-barang-modal-scope"
+                                                        x-show="modal === 'kategori-toggle-{{ $kategori->id }}'" x-cloak
+                                                        x-transition @click.self="modal = null">
+                                                        <section class="modal-card kategori-modal-card" role="dialog"
+                                                            aria-modal="true"
+                                                            aria-labelledby="toggle-kategori-title-{{ $kategori->id }}">
+                                                            <header class="modal-header">
+                                                                <h2 id="toggle-kategori-title-{{ $kategori->id }}"
+                                                                    class="modal-title">Nonaktifkan Kategori</h2>
+                                                                <button type="button" class="modal-close"
+                                                                    aria-label="Tutup konfirmasi kategori"
+                                                                    @click="modal = null">&times;</button>
+                                                            </header>
+                                                            <div class="modal-body">
+                                                                <p style="margin: 0 0 12px;">Kategori
+                                                                    “{{ $kategori->nama }}”
+                                                                    tidak akan muncul di pilihan barang baru.</p>
+                                                                @if ($kategori->active_master_barangs_count > 0)
+                                                                    <div class="kategori-deactivate-note">
+                                                                        Kategori ini masih dipakai
+                                                                        {{ number_format($kategori->active_master_barangs_count) }}
+                                                                        barang aktif. Barang yang ada tidak berubah, tetapi
+                                                                        kategori
+                                                                        tidak bisa dipilih untuk barang baru.
+                                                                    </div>
+                                                                @else
+                                                                    <p class="kategori-field-helper"
+                                                                        style="margin-bottom: 0;">
+                                                                        Kategori tidak akan muncul di pilihan barang baru.
+                                                                    </p>
+                                                                @endif
+                                                            </div>
+                                                            <footer class="modal-footer">
+                                                                <button type="button" class="btn btn-outline"
+                                                                    @click="modal = null">Batal</button>
+                                                                <form
+                                                                    action="{{ route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
+                                                                    method="POST">
+                                                                    @csrf
+                                                                    @method('PATCH')
+                                                                    <button type="submit"
+                                                                        class="btn kategori-critical-button">Nonaktifkan</button>
+                                                                </form>
+                                                            </footer>
+                                                        </section>
+                                                    </div>
+                                                </template>
+                                            @endif
+                                        @endcan
+                                    @empty
+                                        <tr>
+                                            <td colspan="7">
+                                                <div class="kategori-empty-state">
+                                                    <svg aria-hidden="true" width="38" height="38"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                        stroke-width="1.6">
+                                                        <circle cx="11" cy="11" r="7" />
+                                                        <path d="m20 20-4-4" />
+                                                        <path d="M8 11h6" />
+                                                    </svg>
+                                                    <strong>Tidak ada kategori yang cocok</strong>
+                                                    <span>Coba kata kunci lain atau tambah kategori baru.</span>
+                                                    @can('kategori.create')
+                                                        <button type="button" class="btn btn-primary"
+                                                            @click="modal = 'kategori-create'">+ Tambah Kategori</button>
+                                                    @endcan
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        <footer class="kategori-results-footer">
+                            <span>
+                                @if ($kategoris->total() > 0)
+                                    Menampilkan
+                                    {{ number_format($kategoris->firstItem()) }}–{{ number_format($kategoris->lastItem()) }}
+                                    dari {{ number_format($kategoris->total()) }} kategori
+                                @else
+                                    Menampilkan 0 kategori
+                                @endif
+                            </span>
+                            {{ $kategoris->links() }}
+                        </footer>
                     </div>
-                    <footer class="kategori-results-footer">
-                        <span>
-                            @if ($kategoris->total() > 0)
-                                Menampilkan
-                                {{ number_format($kategoris->firstItem()) }}–{{ number_format($kategoris->lastItem()) }}
-                                dari {{ number_format($kategoris->total()) }} kategori
-                            @else
-                                Menampilkan 0 kategori
-                            @endif
-                        </span>
-                        {{ $kategoris->links() }}
-                    </footer>
-                </div>
                 </div>
 
                 @can('kategori.create')
@@ -287,7 +290,8 @@
                                         <label for="create-kategori-deskripsi" class="form-label">Deskripsi</label>
                                         <textarea id="create-kategori-deskripsi" name="deskripsi" class="form-control" rows="3" maxlength="200"
                                             x-model="description"></textarea>
-                                        <span class="kategori-character-count"><span x-text="description.length">0</span>/200
+                                        <span class="kategori-character-count"><span
+                                                x-text="description.length">0</span>/200
                                             karakter</span>
                                         @if ($errors->any() && old('_modal') === 'kategori-create' && $errors->has('deskripsi'))
                                             <span class="kategori-field-error"
@@ -295,7 +299,8 @@
                                         @endif
                                     </div>
                                     <label class="kategori-status-toggle">
-                                        <input type="checkbox" name="is_aktif" value="1" @checked(!$errors->any() || old('_modal') !== 'kategori-create' || old('is_aktif'))>
+                                        <input type="checkbox" name="is_aktif" value="1"
+                                            @checked(!$errors->any() || old('_modal') !== 'kategori-create' || old('is_aktif'))>
                                         <span>Status Aktif</span>
                                     </label>
                                     <p class="kategori-change-note">Perubahan nama kategori berlaku untuk semua barang dan
@@ -311,12 +316,14 @@
                 @endcan
 
                 @if ($categoryDrawer && $categoryBarang)
-                    <div class="kategori-drawer-backdrop" @click.self="window.Turbo.visit(@js(route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null])))">
+                    <div class="kategori-drawer-backdrop"
+                        @click.self="window.Turbo.visit(@js(route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null])))">
                         <aside class="kategori-drawer" role="dialog" aria-modal="true"
                             aria-labelledby="kategori-drawer-title">
                             <header class="kategori-drawer-header">
                                 <div>
-                                    <h2 id="kategori-drawer-title">Barang dalam kategori {{ $categoryDrawer->nama }}</h2>
+                                    <h2 id="kategori-drawer-title">Barang dalam kategori {{ $categoryDrawer->nama }}
+                                    </h2>
                                     <span class="kategori-drawer-count">{{ number_format($categoryBarang->total()) }}
                                         barang</span>
                                 </div>
@@ -337,9 +344,9 @@
                                 <div class="form-group">
                                     <label for="kategori-drawer-search" class="form-label">Cari Barang</label>
                                     <div class="catalog-search-field">
-                                        <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
-                                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                            stroke-width="2">
+                                        <svg aria-hidden="true" class="catalog-search-icon icon-inline"
+                                            width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2">
                                             <circle cx="11" cy="11" r="7" />
                                             <path d="m20 20-4-4" />
                                         </svg>

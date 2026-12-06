@@ -7,7 +7,8 @@
 <section id="master-area-panel" aria-label="Master data user peminta dan area">
     @if ($orphanedAreaCount > 0)
         <section class="area-master-card area-master-card--warning" style="margin-bottom: 16px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;">
+            <div
+                style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;">
                 <h2 style="margin: 0;">Peminta belum terdaftar</h2>
                 <form method="GET" action="{{ route('master.barang.index') }}" class="area-master-period-picker">
                     <input type="hidden" name="tab" value="area">
@@ -32,8 +33,7 @@
             @if ($orphanedAreaNames->isNotEmpty())
                 <div class="area-master-orphans">
                     @foreach ($orphanedAreaNames as $orphan)
-                        <form action="{{ route('master.area.store') }}" method="POST"
-                            class="area-master-orphan-form">
+                        <form action="{{ route('master.area.store') }}" method="POST" class="area-master-orphan-form">
                             @csrf
                             <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
                             <input type="hidden" name="nama" value="{{ $orphan->nama }}">
@@ -50,13 +50,8 @@
         </section>
     @endif
 
-    <x-search.filter-bar
-        :action="route('master.barang.index')"
-        target="#master-area-results"
-        :search-value="$filters['search'] ?? ''"
-        placeholder="Cari nama area atau user..."
-        aria-label="Cari dan filter user peminta atau area"
-        :reset-url="route('master.barang.index', ['tab' => 'area'])"
+    <x-search.filter-bar :action="route('master.barang.index')" target="#master-area-results" :search-value="$filters['search'] ?? ''"
+        placeholder="Cari nama area atau user..." aria-label="Cari dan filter user peminta atau area" :reset-url="route('master.barang.index', ['tab' => 'area'])"
         :hidden="['tab' => 'area', 'area_periode' => $selectedAreaPeriod]">
         <label for="area-status-filter" class="sr-only">Status</label>
         <select id="area-status-filter" name="status" data-filter-label="Status" aria-label="Status">
@@ -91,7 +86,8 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge {{ $area->is_aktif ? 'badge-success' : 'area-status-inactive' }}">
+                                    <span
+                                        class="badge {{ $area->is_aktif ? 'badge-success' : 'area-status-inactive' }}">
                                         {{ $area->is_aktif ? 'Aktif' : 'Nonaktif' }}
                                     </span>
                                 </td>
@@ -103,18 +99,20 @@
                                                     @click="modal = 'area-edit-{{ $area->id }}'">
                                                     Edit
                                                 </button>
-                                                <form action="{{ route('master.area.toggle', $area->id) }}" method="POST"
-                                                    style="display: inline;">
+                                                <form action="{{ route('master.area.toggle', $area->id) }}"
+                                                    method="POST" style="display: inline;">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
+                                                    <input type="hidden" name="area_periode"
+                                                        value="{{ $selectedAreaPeriod }}">
                                                     <button type="submit" class="btn btn-outline btn-sm">
                                                         {{ $area->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
                                                     </button>
                                                 </form>
                                             @endif
                                             @if ($canDeleteArea)
-                                                <form action="{{ route('master.area.destroy', $area->id) }}" method="POST"
+                                                <form action="{{ route('master.area.destroy', $area->id) }}"
+                                                    method="POST"
                                                     onsubmit="return confirm('Apakah Anda yakin ingin menghapus area {{ addslashes($area->nama) }}?');"
                                                     style="display: inline;">
                                                     @csrf
@@ -146,7 +144,8 @@
                                                     aria-label="Tutup dialog edit area"
                                                     @click="modal = null">&times;</button>
                                             </header>
-                                            <form action="{{ route('master.area.update', $area->id) }}" method="POST">
+                                            <form action="{{ route('master.area.update', $area->id) }}"
+                                                method="POST">
                                                 @csrf
                                                 @method('PUT')
                                                 <input type="hidden" name="area_periode"
@@ -163,10 +162,13 @@
                                                     <div class="form-group" style="margin-top: 12px;">
                                                         <label for="edit-area-unit-{{ $area->id }}"
                                                             class="form-label">Unit Bisnis</label>
-                                                        <select id="edit-area-unit-{{ $area->id }}" name="unit_bisnis_id" class="form-control">
+                                                        <select id="edit-area-unit-{{ $area->id }}"
+                                                            name="unit_bisnis_id" class="form-control">
                                                             <option value="">Semua Unit / Global</option>
                                                             @foreach ($unitBisnisList as $ub)
-                                                                <option value="{{ $ub->id }}" @selected((int) $area->unit_bisnis_id === (int) $ub->id)>{{ $ub->nama }}</option>
+                                                                <option value="{{ $ub->id }}"
+                                                                    @selected((int) $area->unit_bisnis_id === (int) $ub->id)>{{ $ub->nama }}
+                                                                </option>
                                                             @endforeach
                                                         </select>
                                                     </div>
@@ -184,7 +186,8 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 4 : 3 }}" class="area-master-empty">
+                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 4 : 3 }}"
+                                    class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian atau filter.
                                     @else
@@ -239,7 +242,8 @@
                             <select id="new-area-unit" name="unit_bisnis_id" class="form-control">
                                 <option value="">Semua Unit / Global</option>
                                 @foreach ($unitBisnisList as $ub)
-                                    <option value="{{ $ub->id }}" @selected((int) old('unit_bisnis_id') === (int) $ub->id)>{{ $ub->nama }}</option>
+                                    <option value="{{ $ub->id }}" @selected((int) old('unit_bisnis_id') === (int) $ub->id)>
+                                        {{ $ub->nama }}</option>
                                 @endforeach
                             </select>
                         </div>

@@ -57,14 +57,12 @@
             </div>
         </header>
 
-        <x-search.filter-bar
-            :action="route('unit-bisnis.admin-gu.laporan.index')"
-            target="#gu-reports-results"
-            :search-value="$filters['search']"
-            placeholder="Cari kode / nama SKU..."
-            aria-label="Cari kode atau nama SKU"
-            :reset-url="route('unit-bisnis.admin-gu.laporan.index', ['tab' => $filters['tab'], 'period' => $filters['period'], 'matrix_mode' => $filters['matrix_mode']])"
-            :hidden="array_filter([
+        <x-search.filter-bar :action="route('unit-bisnis.admin-gu.laporan.index')" target="#gu-reports-results" :search-value="$filters['search']"
+            placeholder="Cari kode / nama SKU..." aria-label="Cari kode atau nama SKU" :reset-url="route('unit-bisnis.admin-gu.laporan.index', [
+                'tab' => $filters['tab'],
+                'period' => $filters['period'],
+                'matrix_mode' => $filters['matrix_mode'],
+            ])" :hidden="array_filter([
                 'tab' => $filters['tab'],
                 'matrix_mode' => $filters['matrix_mode'],
                 'source_type' => $filters['source_type'],
@@ -74,7 +72,8 @@
                 data-filter-label="Periode" aria-label="Periode laporan">
 
             <label class="sr-only" for="report-category-filter">Kategori barang</label>
-            <select id="report-category-filter" name="category_id" data-filter-label="Kategori" aria-label="Kategori barang">
+            <select id="report-category-filter" name="category_id" data-filter-label="Kategori"
+                aria-label="Kategori barang">
                 <option value="">Semua kategori</option>
                 @foreach ($categories as $category)
                     <option value="{{ $category->id }}" @selected($filters['category_id'] === (int) $category->id)>{{ $category->nama }}

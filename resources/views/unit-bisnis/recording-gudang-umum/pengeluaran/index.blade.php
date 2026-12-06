@@ -14,10 +14,7 @@
         auth()->user(),
         'recording_gu.pengeluaran.read',
     );
-    $canRetur = \App\Support\Authorization\PermissionAccess::allows(
-        auth()->user(),
-        'recording_gu.retur.read',
-    );
+    $canRetur = \App\Support\Authorization\PermissionAccess::allows(auth()->user(), 'recording_gu.retur.read');
     $initialView = request('view') ?: ($isAdminGU ? 'history' : ($canCreatePengeluaran ? 'input' : 'history'));
 @endphp
 
@@ -42,8 +39,7 @@
                     class="receipt-eyebrow gu-issue-eyebrow">{{ $isAdminGU ? 'Admin Gudang Umum' : 'Recording Gudang Umum' }}
                     <span aria-hidden="true">/</span> Operasional &amp; Verifikasi</span>
                 <h1>Pengeluaran &amp; Verifikasi Barang</h1>
-                <p class="gu-issue-page-description">Unit Bisnis <span
-                        aria-hidden="true">·</span>
+                <p class="gu-issue-page-description">Unit Bisnis <span aria-hidden="true">·</span>
                     {{ $isAdminGU ? 'Periksa, cocokkan nota fisik bon, dan sahkan pengeluaran barang' : 'Catat barang saat keluar; dokumen fisik dicocokkan Admin GU' }}.
                 </p>
             </div>

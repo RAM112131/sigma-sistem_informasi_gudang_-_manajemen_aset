@@ -128,16 +128,12 @@
         @include('store.pengeluaran.partials.tabs')
 
         {{-- Search & Filter --}}
-        <x-search.filter-bar
-            :action="route('store.pengeluaran.index')"
-            target="#store-pengeluaran-results"
-            :search-value="$search"
-            placeholder="Cari no. dokumen, barang, kode, req, pemohon..."
-            aria-label="Cari histori pengeluaran"
-            :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])"
-            :hidden="['tab' => 'histori']">
+        <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results" :search-value="$search"
+            placeholder="Cari no. dokumen, barang, kode, req, pemohon..." aria-label="Cari histori pengeluaran"
+            :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])" :hidden="['tab' => 'histori']">
             <label for="histori-status-filter" class="sr-only">Filter status pengeluaran</label>
-            <select id="histori-status-filter" name="status" data-filter-label="Status" aria-label="Filter status pengeluaran">
+            <select id="histori-status-filter" name="status" data-filter-label="Status"
+                aria-label="Filter status pengeluaran">
                 <option value="">Semua Status</option>
                 <option value="diminta" @selected(($status ?? '') === 'diminta')>Menunggu Pengiriman</option>
                 <option value="dikirim" @selected(($status ?? '') === 'dikirim')>Dalam Pengiriman</option>
@@ -149,220 +145,224 @@
                 value="{{ $tglAwal }}">
 
             <label for="histori-tgl-akhir" class="sr-only">Tanggal akhir</label>
-            <input id="histori-tgl-akhir" type="date" name="tgl_akhir" data-filter-label="Sampai" aria-label="Tanggal akhir"
-                value="{{ $tglAkhir }}">
+            <input id="histori-tgl-akhir" type="date" name="tgl_akhir" data-filter-label="Sampai"
+                aria-label="Tanggal akhir" value="{{ $tglAkhir }}">
         </x-search.filter-bar>
 
         <div id="store-pengeluaran-results">
-        {{-- Summary --}}
-        <div class="expense-history-summary" role="status">
-            Menampilkan <strong>{{ $paginatedDocs->firstItem() ?? 0 }}–{{ $paginatedDocs->lastItem() ?? 0 }}</strong>
-            dari <strong>{{ $paginatedDocs->total() }}</strong> dokumen pengeluaran
-        </div>
+            {{-- Summary --}}
+            <div class="expense-history-summary" role="status">
+                Menampilkan <strong>{{ $paginatedDocs->firstItem() ?? 0 }}–{{ $paginatedDocs->lastItem() ?? 0 }}</strong>
+                dari <strong>{{ $paginatedDocs->total() }}</strong> dokumen pengeluaran
+            </div>
 
-        <div class="expense-history-list">
-            @forelse($paginatedDocs as $docRow)
-                @php
-                    $groupKey = $docRow->permintaan_barang_id
-                        ? (string) $docRow->permintaan_barang_id
-                        : $docRow->nomor_keluar;
+            <div class="expense-history-list">
+                @forelse($paginatedDocs as $docRow)
+                    @php
+                        $groupKey = $docRow->permintaan_barang_id
+                            ? (string) $docRow->permintaan_barang_id
+                            : $docRow->nomor_keluar;
 
-                    $items = $allTransfers[$groupKey] ?? collect();
-                    $first = $items->first();
-                    $nomorKeluar = $docRow->nomor_keluar;
-                    $catatan = optional(optional($first)->permintaanBarang)->catatan ?? '';
-                    $nomorPrRaw = optional(optional($first)->permintaanBarang)->nomor_pr;
-                    $isLangsung = empty($nomorPrRaw) || str_starts_with((string) $nomorPrRaw, 'REQLANG-');
-                    $nomorPr = $isLangsung ? null : $nomorPrRaw;
+                        $items = $allTransfers[$groupKey] ?? collect();
+                        $first = $items->first();
+                        $nomorKeluar = $docRow->nomor_keluar;
+                        $catatan = optional(optional($first)->permintaanBarang)->catatan ?? '';
+                        $nomorPrRaw = optional(optional($first)->permintaanBarang)->nomor_pr;
+                        $isLangsung = empty($nomorPrRaw) || str_starts_with((string) $nomorPrRaw, 'REQLANG-');
+                        $nomorPr = $isLangsung ? null : $nomorPrRaw;
 
-                    $tujuan = 'Unit Bisnis';
-                    if (preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $tujuanMatch)) {
-                        $tujuan = trim($tujuanMatch[1]);
-                    }
-                    $tujuan = !empty($tujuan) && $tujuan !== '—' && $tujuan !== 'Gudang Store' ? $tujuan : '—';
-                    $petugas = optional(optional($first)->pengirim)->name ?? 'Admin Store';
-                    if (preg_match('/Petugas:\s*([^,]+)/i', $catatan, $petugasMatch)) {
-                        $petugas = trim($petugasMatch[1]);
-                    }
-                    $waktu = $first?->dikirim_at ?? $first?->created_at;
-                    $semuaDiminta = $items->every(fn($transfer) => $transfer->status === 'diminta');
-                    $adaDiminta = $items->contains(fn($transfer) => $transfer->status === 'diminta');
-                    $semuaDiterima = $items->every(fn($transfer) => $transfer->status === 'diterima');
-                    $adaDiterima = $items->contains(fn($transfer) => $transfer->status === 'diterima');
-                    $sebagianDiterima = $adaDiterima && !$semuaDiterima;
+                        $tujuan = 'Unit Bisnis';
+                        if (preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $tujuanMatch)) {
+                            $tujuan = trim($tujuanMatch[1]);
+                        }
+                        $tujuan = !empty($tujuan) && $tujuan !== '—' && $tujuan !== 'Gudang Store' ? $tujuan : '—';
+                        $petugas = optional(optional($first)->pengirim)->name ?? 'Admin Store';
+                        if (preg_match('/Petugas:\s*([^,]+)/i', $catatan, $petugasMatch)) {
+                            $petugas = trim($petugasMatch[1]);
+                        }
+                        $waktu = $first?->dikirim_at ?? $first?->created_at;
+                        $semuaDiminta = $items->every(fn($transfer) => $transfer->status === 'diminta');
+                        $adaDiminta = $items->contains(fn($transfer) => $transfer->status === 'diminta');
+                        $semuaDiterima = $items->every(fn($transfer) => $transfer->status === 'diterima');
+                        $adaDiterima = $items->contains(fn($transfer) => $transfer->status === 'diterima');
+                        $sebagianDiterima = $adaDiterima && !$semuaDiterima;
 
-                    $pemohon = optional(optional($first)->permintaanBarang?->peminta)->name;
-                    if (!$pemohon && $first?->penerima) {
-                        $pemohon = $first->penerima->name;
-                    }
-                    if (!$pemohon && preg_match('/Pemohon:\s*([^,]+)/i', $catatan, $pemohonMatch)) {
-                        $pemohon = trim($pemohonMatch[1]);
-                    }
-                    $pemohon = $pemohon ?: '—';
-                @endphp
+                        $pemohon = optional(optional($first)->permintaanBarang?->peminta)->name;
+                        if (!$pemohon && $first?->penerima) {
+                            $pemohon = $first->penerima->name;
+                        }
+                        if (!$pemohon && preg_match('/Pemohon:\s*([^,]+)/i', $catatan, $pemohonMatch)) {
+                            $pemohon = trim($pemohonMatch[1]);
+                        }
+                        $pemohon = $pemohon ?: '—';
+                    @endphp
 
-                <article class="card expense-history-card">
-                    <div class="expense-history-card-header">
-                        <div>
-                            <h2 class="expense-history-document">
-                                <span class="expense-history-document-number">{{ $nomorKeluar }}</span>
-                                @if ($isLangsung)
-                                    <span class="expense-history-direct">Langsung</span>
+                    <article class="card expense-history-card">
+                        <div class="expense-history-card-header">
+                            <div>
+                                <h2 class="expense-history-document">
+                                    <span class="expense-history-document-number">{{ $nomorKeluar }}</span>
+                                    @if ($isLangsung)
+                                        <span class="expense-history-direct">Langsung</span>
+                                    @endif
+                                    <span class="expense-history-header-meta">
+                                        <span>Pemohon: <strong>{{ $pemohon }}</strong></span>
+                                        <span>Petugas: <strong>{{ $petugas }}</strong></span>
+                                    </span>
+                                </h2>
+                                <div class="expense-history-card-meta">
+                                    <span>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y, H:i') : '—' }}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>No. permintaan: <strong>{{ $nomorPr ?: '—' }}</strong></span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{{ $items->count() }} item</span>
+                                </div>
+                            </div>
+
+                            <div class="expense-history-card-actions">
+                                @if ($semuaDiminta)
+                                    <span class="badge"
+                                        style="background:#FEF3D6; color:#B45309; padding:4px 10px; font-weight:700; border-radius:999px; font-size:var(--history-helper);">Menunggu
+                                        Pengiriman</span>
+                                @elseif($adaDiminta)
+                                    <span class="badge"
+                                        style="background:#FEF3D6; color:#B45309; padding:4px 10px; font-weight:700; border-radius:999px; font-size:var(--history-helper);">Sebagian
+                                        Menunggu Kirim</span>
+                                @elseif($semuaDiterima)
+                                    <span class="expense-history-badge expense-history-badge-received">Diterima</span>
+                                @elseif($sebagianDiterima)
+                                    <span class="expense-history-badge expense-history-badge-partial">Sebagian
+                                        diterima</span>
+                                @else
+                                    <span class="expense-history-badge expense-history-badge-dispatched">Dikirim</span>
                                 @endif
-                                <span class="expense-history-header-meta">
-                                    <span>Pemohon: <strong>{{ $pemohon }}</strong></span>
-                                    <span>Petugas: <strong>{{ $petugas }}</strong></span>
-                                </span>
-                            </h2>
-                            <div class="expense-history-card-meta">
-                                <span>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y, H:i') : '—' }}</span>
-                                <span aria-hidden="true">·</span>
-                                <span>No. permintaan: <strong>{{ $nomorPr ?: '—' }}</strong></span>
-                                <span aria-hidden="true">·</span>
-                                <span>{{ $items->count() }} item</span>
+                                <span class="expense-history-item-count">Tujuan: {{ $tujuan }}</span>
+                                <button type="button" class="btn btn-outline expense-history-print"
+                                    @click="printSuratJalan(@js($nomorKeluar))">
+                                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2">
+                                        <polyline points="6 9 6 2 18 2 18 9" />
+                                        <path
+                                            d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                                        <rect x="6" y="14" width="12" height="8" />
+                                    </svg>
+                                    Cetak Surat Jalan
+                                </button>
+                                <button type="button" class="btn btn-outline"
+                                    aria-controls="expense-history-details-{{ $loop->index }}"
+                                    :aria-expanded="expandedDoc === @js($groupKey)"
+                                    @click="expandedDoc = (expandedDoc === @js($groupKey) ? null : @js($groupKey))">
+                                    <span
+                                        x-text="expandedDoc === @js($groupKey) ? 'Tutup Detail' : 'Detail Barang'"></span>
+                                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2"
+                                        :style="expandedDoc === @js($groupKey) ? 'transform:rotate(180deg)' : ''">
+                                        <path d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </button>
                             </div>
                         </div>
 
-                        <div class="expense-history-card-actions">
-                            @if ($semuaDiminta)
-                                <span class="badge"
-                                    style="background:#FEF3D6; color:#B45309; padding:4px 10px; font-weight:700; border-radius:999px; font-size:var(--history-helper);">Menunggu
-                                    Pengiriman</span>
-                            @elseif($adaDiminta)
-                                <span class="badge"
-                                    style="background:#FEF3D6; color:#B45309; padding:4px 10px; font-weight:700; border-radius:999px; font-size:var(--history-helper);">Sebagian
-                                    Menunggu Kirim</span>
-                            @elseif($semuaDiterima)
-                                <span class="expense-history-badge expense-history-badge-received">Diterima</span>
-                            @elseif($sebagianDiterima)
-                                <span class="expense-history-badge expense-history-badge-partial">Sebagian diterima</span>
-                            @else
-                                <span class="expense-history-badge expense-history-badge-dispatched">Dikirim</span>
-                            @endif
-                            <span class="expense-history-item-count">Tujuan: {{ $tujuan }}</span>
-                            <button type="button" class="btn btn-outline expense-history-print"
-                                @click="printSuratJalan(@js($nomorKeluar))">
-                                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2">
-                                    <polyline points="6 9 6 2 18 2 18 9" />
-                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                                    <rect x="6" y="14" width="12" height="8" />
-                                </svg>
-                                Cetak Surat Jalan
-                            </button>
-                            <button type="button" class="btn btn-outline"
-                                aria-controls="expense-history-details-{{ $loop->index }}"
-                                :aria-expanded="expandedDoc === @js($groupKey)"
-                                @click="expandedDoc = (expandedDoc === @js($groupKey) ? null : @js($groupKey))">
-                                <span
-                                    x-text="expandedDoc === @js($groupKey) ? 'Tutup Detail' : 'Detail Barang'"></span>
-                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2"
-                                    :style="expandedDoc === @js($groupKey) ? 'transform:rotate(180deg)' : ''">
-                                    <path d="m6 9 6 6 6-6" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="expense-history-details-{{ $loop->index }}" class="expense-history-details"
-                        x-show="expandedDoc === @js($groupKey)" x-cloak
-                        x-transition:enter="transition ease-out duration-150"
-                        x-transition:enter-start="opacity-0 transform -translate-y-1"
-                        x-transition:enter-end="opacity-100 transform translate-y-0">
-                        <div class="table-responsive expense-history-detail-table">
-                            <table class="data-table" style="width:100%;margin:0;">
-                                <thead>
-                                    <tr>
-                                        <th>Nama Barang</th>
-                                        <th>Kode</th>
-                                        <th>Satuan</th>
-                                        <th style="text-align:center;">Qty Alokasi</th>
-                                        <th style="text-align:center;">Qty Dikirim</th>
-                                        <th>Status</th>
-                                        <th>Aksi / Info Pengiriman</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($items as $item)
+                        <div id="expense-history-details-{{ $loop->index }}" class="expense-history-details"
+                            x-show="expandedDoc === @js($groupKey)" x-cloak
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 transform -translate-y-1"
+                            x-transition:enter-end="opacity-100 transform translate-y-0">
+                            <div class="table-responsive expense-history-detail-table">
+                                <table class="data-table" style="width:100%;margin:0;">
+                                    <thead>
                                         <tr>
-                                            <td><strong>{{ optional($item->barang)->nama ?? '—' }}</strong></td>
-                                            <td class="tabular">{{ optional($item->barang)->kode ?? '—' }}</td>
-                                            <td>{{ optional(optional($item->barang)->satuan)->nama ?? '—' }}</td>
-                                            <td class="tabular" style="text-align:center;font-weight:700;">
-                                                {{ number_format($item->qty_diminta, 0, ',', '.') }}</td>
-                                            <td class="tabular"
-                                                style="text-align:center;font-weight:700; color:{{ $item->qty_dikirim > 0 ? '#15803D' : '#94A3B8' }};">
-                                                {{ $item->qty_dikirim > 0 ? number_format($item->qty_dikirim, 0, ',', '.') : '—' }}
-                                            </td>
-                                            <td>
-                                                @if ($item->status === 'diterima')
-                                                    <span class="badge badge-success">Diterima</span>
-                                                @elseif($item->status === 'dikirim')
-                                                    <span class="badge badge-brand">Dikirim</span>
-                                                @elseif($item->status === 'diminta')
-                                                    <span class="badge"
-                                                        style="background:#FEF3D6; color:#B45309; font-weight:600; padding:2px 8px; border-radius:6px;">Menunggu
-                                                        Kirim</span>
-                                                @else
-                                                    <span class="badge badge-neutral">{{ ucfirst($item->status) }}</span>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                @if ($item->status === 'diminta')
-                                                    <form
-                                                        action="{{ route('store.pengeluaran.pemindahan.kirim', $item) }}"
-                                                        method="POST"
-                                                        style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                                        @csrf
-                                                        <input type="number" name="qty_dikirim" class="form-control"
-                                                            style="width:75px; min-height:30px; padding:2px 6px; font-size:0.8rem; text-align:center; font-weight:700;"
-                                                            min="1" max="{{ $item->qty_diminta }}"
-                                                            value="{{ $item->qty_diminta }}"
-                                                            title="Jumlah aktual dikirim" required>
-                                                        <button type="submit" class="btn btn-primary"
-                                                            style="min-height:30px; padding:3px 10px; font-size:0.78rem; font-weight:700; border-radius:6px; white-space:nowrap;">
-                                                            Kirim Sekarang
-                                                        </button>
-                                                    </form>
-                                                @else
-                                                    <div style="font-size:0.78rem; color:#64748B;">
-                                                        @if ($item->dikirim_at)
-                                                            <div>{{ $item->dikirim_at->translatedFormat('d M Y, H:i') }}
-                                                            </div>
-                                                        @else
-                                                            <div>—</div>
-                                                        @endif
-                                                    </div>
-                                                @endif
-                                            </td>
+                                            <th>Nama Barang</th>
+                                            <th>Kode</th>
+                                            <th>Satuan</th>
+                                            <th style="text-align:center;">Qty Alokasi</th>
+                                            <th style="text-align:center;">Qty Dikirim</th>
+                                            <th>Status</th>
+                                            <th>Aksi / Info Pengiriman</th>
                                         </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($items as $item)
+                                            <tr>
+                                                <td><strong>{{ optional($item->barang)->nama ?? '—' }}</strong></td>
+                                                <td class="tabular">{{ optional($item->barang)->kode ?? '—' }}</td>
+                                                <td>{{ optional(optional($item->barang)->satuan)->nama ?? '—' }}</td>
+                                                <td class="tabular" style="text-align:center;font-weight:700;">
+                                                    {{ number_format($item->qty_diminta, 0, ',', '.') }}</td>
+                                                <td class="tabular"
+                                                    style="text-align:center;font-weight:700; color:{{ $item->qty_dikirim > 0 ? '#15803D' : '#94A3B8' }};">
+                                                    {{ $item->qty_dikirim > 0 ? number_format($item->qty_dikirim, 0, ',', '.') : '—' }}
+                                                </td>
+                                                <td>
+                                                    @if ($item->status === 'diterima')
+                                                        <span class="badge badge-success">Diterima</span>
+                                                    @elseif($item->status === 'dikirim')
+                                                        <span class="badge badge-brand">Dikirim</span>
+                                                    @elseif($item->status === 'diminta')
+                                                        <span class="badge"
+                                                            style="background:#FEF3D6; color:#B45309; font-weight:600; padding:2px 8px; border-radius:6px;">Menunggu
+                                                            Kirim</span>
+                                                    @else
+                                                        <span
+                                                            class="badge badge-neutral">{{ ucfirst($item->status) }}</span>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    @if ($item->status === 'diminta')
+                                                        <form
+                                                            action="{{ route('store.pengeluaran.pemindahan.kirim', $item) }}"
+                                                            method="POST"
+                                                            style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                                            @csrf
+                                                            <input type="number" name="qty_dikirim" class="form-control"
+                                                                style="width:75px; min-height:30px; padding:2px 6px; font-size:0.8rem; text-align:center; font-weight:700;"
+                                                                min="1" max="{{ $item->qty_diminta }}"
+                                                                value="{{ $item->qty_diminta }}"
+                                                                title="Jumlah aktual dikirim" required>
+                                                            <button type="submit" class="btn btn-primary"
+                                                                style="min-height:30px; padding:3px 10px; font-size:0.78rem; font-weight:700; border-radius:6px; white-space:nowrap;">
+                                                                Kirim Sekarang
+                                                            </button>
+                                                        </form>
+                                                    @else
+                                                        <div style="font-size:0.78rem; color:#64748B;">
+                                                            @if ($item->dikirim_at)
+                                                                <div>
+                                                                    {{ $item->dikirim_at->translatedFormat('d M Y, H:i') }}
+                                                                </div>
+                                                            @else
+                                                                <div>—</div>
+                                                            @endif
+                                                        </div>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
+                    </article>
+                @empty
+                    <div class="card expense-history-empty">
+                        <strong>Belum ada histori pengeluaran</strong>
+                        <p>
+                            @if ($search || $tglAwal || $tglAkhir)
+                                Tidak ada dokumen yang sesuai dengan pencarian atau rentang tanggal. Coba ubah filter yang
+                                dipilih.
+                            @else
+                                Transaksi yang telah diproses oleh Store akan tampil di sini.
+                            @endif
+                        </p>
                     </div>
-                </article>
-            @empty
-                <div class="card expense-history-empty">
-                    <strong>Belum ada histori pengeluaran</strong>
-                    <p>
-                        @if ($search || $tglAwal || $tglAkhir)
-                            Tidak ada dokumen yang sesuai dengan pencarian atau rentang tanggal. Coba ubah filter yang
-                            dipilih.
-                        @else
-                            Transaksi yang telah diproses oleh Store akan tampil di sini.
-                        @endif
-                    </p>
-                </div>
-            @endforelse
-        </div>
-
-        @if ($paginatedDocs->hasPages())
-            <div class="mt-4">
-                {{ $paginatedDocs->links() }}
+                @endforelse
             </div>
-        @endif
+
+            @if ($paginatedDocs->hasPages())
+                <div class="mt-4">
+                    {{ $paginatedDocs->links() }}
+                </div>
+            @endif
         </div>
 
     </div>

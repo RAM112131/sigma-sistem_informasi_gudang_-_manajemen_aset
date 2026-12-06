@@ -114,81 +114,77 @@
         @endif
 
         @if ($metrics['needs_snapshot'] > 0)
-                <div class="stocktake-feedback is-warning rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
-                    role="alert">
-                    {{ number_format($metrics['needs_snapshot']) }} hitungan draf lama belum memiliki waktu snapshot. Hitung
-                    ulang barang tersebut lalu simpan per baris sebelum finalisasi.
-                </div>
-            @endif
+            <div class="stocktake-feedback is-warning rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+                role="alert">
+                {{ number_format($metrics['needs_snapshot']) }} hitungan draf lama belum memiliki waktu snapshot. Hitung
+                ulang barang tersebut lalu simpan per baris sebelum finalisasi.
+            </div>
+        @endif
 
-            <section class="stocktake-kpis grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5"
-                aria-label="Ringkasan stok opname">
-                @foreach ($cards as $card)
-                    <article
-                        class="stocktake-kpi flex min-h-32 flex-col justify-between rounded-xl border border-[#E4E2DC] bg-white p-4">
-                        <div class="flex items-start justify-between gap-2">
-                            <h2 class="stocktake-kpi-heading text-[11px] font-bold uppercase tracking-wider text-[#5B6B79]">
-                                {{ $card['label'] }}</h2>
-                            <span
-                                class="stocktake-kpi-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1EF] text-[#145C54]">
-                                <svg aria-hidden="true" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="1.8">
-                                    <path d="{{ $card['icon'] }}" />
-                                </svg>
-                            </span>
-                        </div>
-                        <div class="mt-3">
-                            <strong
-                                class="stocktake-kpi-value block truncate text-[23px] font-bold leading-tight tabular-nums {{ $card['tone'] }}">{{ $card['value'] }}</strong>
-                            <span
-                                class="stocktake-kpi-foot mt-1 block truncate text-[11px] text-[#5B6B79]">{{ $card['foot'] }}</span>
-                        </div>
-                    </article>
-                @endforeach
-            </section>
-
-            <section class="stocktake-panel overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
-                <div
-                    class="stocktake-filter-bar flex flex-col gap-3 border-b border-[#E4E2DC] p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <nav class="stocktake-status-filters flex flex-wrap gap-1.5" aria-label="Filter status opname">
-                        @foreach ($statusFilters as $statusKey => [$statusLabel, $count])
-                            <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index', array_filter(['periode' => $period, 'status' => $statusKey, 'q' => $filters['q'], 'per_page' => $filters['per_page']])) }}"
-                                @if ($filters['status'] === $statusKey) aria-current="page" @endif
-                                class="stocktake-status-tab inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 {{ $filters['status'] === $statusKey ? 'bg-[#145C54] text-white' : 'bg-white text-[#52615D] hover:bg-[#E8F1EF]' }}">
-                                {{ $statusLabel }} <span
-                                    class="tabular-nums {{ $filters['status'] === $statusKey ? 'text-white/80' : 'text-[#77827E]' }}">{{ number_format($count) }}</span>
-                            </a>
-                        @endforeach
-                    </nav>
-
-                    <div class="w-full sm:w-auto" style="flex: 1 1 280px; max-width: 440px;">
-                        <x-search.filter-bar
-                            style="margin-bottom: 0;"
-                            :action="route('unit-bisnis.admin-gu.stok-opname.index')"
-                            target="#stok-opname-results"
-                            search-name="q"
-                            :search-value="$filters['q']"
-                            placeholder="Cari SKU atau nama barang..."
-                            aria-label="Cari kode SKU atau nama barang"
-                            :reset-url="route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => $period, 'status' => $filters['status'], 'per_page' => $filters['per_page']])"
-                            :show-filter-button="false"
-                            :hidden="[
-                                'periode' => $period,
-                                'status' => $filters['status'],
-                                'per_page' => $filters['per_page'],
-                            ]" />
+        <section class="stocktake-kpis grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5"
+            aria-label="Ringkasan stok opname">
+            @foreach ($cards as $card)
+                <article
+                    class="stocktake-kpi flex min-h-32 flex-col justify-between rounded-xl border border-[#E4E2DC] bg-white p-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <h2 class="stocktake-kpi-heading text-[11px] font-bold uppercase tracking-wider text-[#5B6B79]">
+                            {{ $card['label'] }}</h2>
+                        <span
+                            class="stocktake-kpi-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1EF] text-[#145C54]">
+                            <svg aria-hidden="true" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.8">
+                                <path d="{{ $card['icon'] }}" />
+                            </svg>
+                        </span>
                     </div>
-                </div>
-                <p class="stocktake-lock-notice px-4 py-2 text-xs text-[#5B6B79]">
-                    @if ($isApplied)
-                        Periode sudah dikunci pada {{ $opname->diterapkan_at?->translatedFormat('d M Y, H:i') }}.
-                    @else
-                        Simpan hitungan per barang untuk mengambil snapshot stok sistem saat itu. Catatan wajib diisi jika
-                        ada selisih.
-                    @endif
-                </p>
+                    <div class="mt-3">
+                        <strong
+                            class="stocktake-kpi-value block truncate text-[23px] font-bold leading-tight tabular-nums {{ $card['tone'] }}">{{ $card['value'] }}</strong>
+                        <span
+                            class="stocktake-kpi-foot mt-1 block truncate text-[11px] text-[#5B6B79]">{{ $card['foot'] }}</span>
+                    </div>
+                </article>
+            @endforeach
+        </section>
 
-                <div id="stok-opname-results">
+        <section class="stocktake-panel overflow-hidden rounded-xl border border-[#E4E2DC] bg-white">
+            <div
+                class="stocktake-filter-bar flex flex-col gap-3 border-b border-[#E4E2DC] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <nav class="stocktake-status-filters flex flex-wrap gap-1.5" aria-label="Filter status opname">
+                    @foreach ($statusFilters as $statusKey => [$statusLabel, $count])
+                        <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index', array_filter(['periode' => $period, 'status' => $statusKey, 'q' => $filters['q'], 'per_page' => $filters['per_page']])) }}"
+                            @if ($filters['status'] === $statusKey) aria-current="page" @endif
+                            class="stocktake-status-tab inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 {{ $filters['status'] === $statusKey ? 'bg-[#145C54] text-white' : 'bg-white text-[#52615D] hover:bg-[#E8F1EF]' }}">
+                            {{ $statusLabel }} <span
+                                class="tabular-nums {{ $filters['status'] === $statusKey ? 'text-white/80' : 'text-[#77827E]' }}">{{ number_format($count) }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+
+                <div class="w-full sm:w-auto" style="flex: 1 1 280px; max-width: 440px;">
+                    <x-search.filter-bar style="margin-bottom: 0;" :action="route('unit-bisnis.admin-gu.stok-opname.index')" target="#stok-opname-results"
+                        search-name="q" :search-value="$filters['q']" placeholder="Cari SKU atau nama barang..."
+                        aria-label="Cari kode SKU atau nama barang" :reset-url="route('unit-bisnis.admin-gu.stok-opname.index', [
+                            'periode' => $period,
+                            'status' => $filters['status'],
+                            'per_page' => $filters['per_page'],
+                        ])" :show-filter-button="false" :hidden="[
+                            'periode' => $period,
+                            'status' => $filters['status'],
+                            'per_page' => $filters['per_page'],
+                        ]" />
+                </div>
+            </div>
+            <p class="stocktake-lock-notice px-4 py-2 text-xs text-[#5B6B79]">
+                @if ($isApplied)
+                    Periode sudah dikunci pada {{ $opname->diterapkan_at?->translatedFormat('d M Y, H:i') }}.
+                @else
+                    Simpan hitungan per barang untuk mengambil snapshot stok sistem saat itu. Catatan wajib diisi jika
+                    ada selisih.
+                @endif
+            </p>
+
+            <div id="stok-opname-results">
                 <form id="opname-form" method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.draft') }}"
                     x-data="{
                         prepareSubmit(event) {
@@ -500,89 +496,89 @@
                         </div>
                     </div>
                 </div>
-                </div>
-            </section>
+            </div>
+        </section>
 
-            <aside class="stocktake-note flex items-start gap-3 rounded-xl border border-[#145C54]/20 bg-[#E8F1EF]/70 p-4">
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#145C54]/10 text-[#145C54]">
+        <aside class="stocktake-note flex items-start gap-3 rounded-xl border border-[#145C54]/20 bg-[#E8F1EF]/70 p-4">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#145C54]/10 text-[#145C54]">
+                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8">
+                    <path d="M12 3v18M5 8h14M5 16h14" />
+                    <path d="m8 5-3 3 3 3m8 2 3 3-3 3" />
+                </svg>
+            </span>
+            <div>
+                <h2 class="text-xs font-bold text-[#1F2523]">Dampak ke saldo dan kartu stok</h2>
+                <p class="mt-1 text-xs leading-relaxed text-[#52615D]">
+                    Draf tidak mengubah saldo. Setiap barang memakai stok sistem saat hitungannya disimpan; pergerakan
+                    setelahnya tetap tercatat sebagai mutasi terpisah.
+                </p>
+            </div>
+        </aside>
+
+        <section
+            class="stocktake-actions sticky bottom-3 z-20 flex flex-col gap-3 rounded-xl border border-[#D7DDD9] bg-white/95 p-3.5 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between"
+            aria-label="Aksi stok opname">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#E8F1EF] text-[#145C54]">
                     <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="1.8">
-                        <path d="M12 3v18M5 8h14M5 16h14" />
-                        <path d="m8 5-3 3 3 3m8 2 3 3-3 3" />
+                        <path d="M9 11 12 14 22 4" />
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                     </svg>
                 </span>
-                <div>
-                    <h2 class="text-xs font-bold text-[#1F2523]">Dampak ke saldo dan kartu stok</h2>
-                    <p class="mt-1 text-xs leading-relaxed text-[#52615D]">
-                        Draf tidak mengubah saldo. Setiap barang memakai stok sistem saat hitungannya disimpan; pergerakan
-                        setelahnya tetap tercatat sebagai mutasi terpisah.
+                <div class="min-w-0">
+                    <p class="truncate text-xs font-bold text-[#1F2523]">Progress hitung:
+                        {{ number_format($metrics['dihitung']) }} dari {{ number_format($metrics['total']) }} SKU</p>
+                    <p class="mt-0.5 text-[11px] {{ $metrics['belum'] > 0 ? 'text-amber-800' : 'text-[#145C54]' }}">
+                        @if ($isApplied)
+                            Sudah diterapkan pada {{ $opname->diterapkan_at?->translatedFormat('d M Y, H:i') }}
+                        @elseif($metrics['belum'] > 0)
+                            {{ number_format($metrics['belum']) }} SKU belum memiliki hitungan tersimpan dengan
+                            snapshot yang valid.
+                        @else
+                            Semua SKU telah dihitung. Pastikan catatan selisih sudah diisi.
+                        @endif
                     </p>
                 </div>
-            </aside>
+            </div>
 
-            <section
-                class="stocktake-actions sticky bottom-3 z-20 flex flex-col gap-3 rounded-xl border border-[#D7DDD9] bg-white/95 p-3.5 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between"
-                aria-label="Aksi stok opname">
-                <div class="flex min-w-0 items-center gap-3">
-                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#E8F1EF] text-[#145C54]">
-                        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="1.8">
-                            <path d="M9 11 12 14 22 4" />
-                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            @unless ($isApplied)
+                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                    <form method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.reset') }}"
+                        onsubmit="return confirm('Kosongkan seluruh hitungan draf periode ini?')">
+                        @csrf
+                        <input type="hidden" name="periode" value="{{ $period }}">
+                        <input type="hidden" name="status" value="{{ $filters['status'] }}">
+                        <input type="hidden" name="q" value="{{ $filters['q'] }}">
+                        <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
+                        <input type="hidden" name="page" value="{{ $items->currentPage() }}">
+                        <button type="submit"
+                            class="min-h-11 rounded-lg border border-[#D7DDD9] px-3.5 text-xs font-semibold text-[#52615D] transition hover:bg-[#F2F5F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 lg:min-h-9 lg:px-3">Reset</button>
+                    </form>
+                    <button form="opname-form" type="submit"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#D7DDD9] bg-white px-4 text-xs font-semibold text-[#1F2523] transition hover:bg-[#F2F5F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 lg:min-h-9 lg:px-3">
+                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8">
+                            <path d="M5 3h12l4 4v14H3V3z" />
+                            <path d="M7 3v6h10V3M7 21v-7h10v7" />
                         </svg>
-                    </span>
-                    <div class="min-w-0">
-                        <p class="truncate text-xs font-bold text-[#1F2523]">Progress hitung:
-                            {{ number_format($metrics['dihitung']) }} dari {{ number_format($metrics['total']) }} SKU</p>
-                        <p class="mt-0.5 text-[11px] {{ $metrics['belum'] > 0 ? 'text-amber-800' : 'text-[#145C54]' }}">
-                            @if ($isApplied)
-                                Sudah diterapkan pada {{ $opname->diterapkan_at?->translatedFormat('d M Y, H:i') }}
-                            @elseif($metrics['belum'] > 0)
-                                {{ number_format($metrics['belum']) }} SKU belum memiliki hitungan tersimpan dengan
-                                snapshot yang valid.
-                            @else
-                                Semua SKU telah dihitung. Pastikan catatan selisih sudah diisi.
-                            @endif
-                        </p>
-                    </div>
+                        Simpan draf
+                    </button>
+                    <button form="opname-form" formaction="{{ route('unit-bisnis.admin-gu.stok-opname.apply') }}"
+                        type="submit" @disabled(!$complete)
+                        onclick="return confirm('Terapkan penyesuaian stok? Setelah berhasil, opname periode ini akan dikunci.')"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#145C54] px-4 text-xs font-bold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-[#9AA9A4] lg:min-h-9 lg:px-3">
+                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8">
+                            <path d="m5 12 4 4L19 6" />
+                            <path d="M21 12a9 9 0 1 1-5.3-8.2" />
+                        </svg>
+                        Terapkan penyesuaian
+                    </button>
                 </div>
-
-                @unless ($isApplied)
-                    <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-                        <form method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.reset') }}"
-                            onsubmit="return confirm('Kosongkan seluruh hitungan draf periode ini?')">
-                            @csrf
-                            <input type="hidden" name="periode" value="{{ $period }}">
-                            <input type="hidden" name="status" value="{{ $filters['status'] }}">
-                            <input type="hidden" name="q" value="{{ $filters['q'] }}">
-                            <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
-                            <input type="hidden" name="page" value="{{ $items->currentPage() }}">
-                            <button type="submit"
-                                class="min-h-11 rounded-lg border border-[#D7DDD9] px-3.5 text-xs font-semibold text-[#52615D] transition hover:bg-[#F2F5F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 lg:min-h-9 lg:px-3">Reset</button>
-                        </form>
-                        <button form="opname-form" type="submit"
-                            class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#D7DDD9] bg-white px-4 text-xs font-semibold text-[#1F2523] transition hover:bg-[#F2F5F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/30 lg:min-h-9 lg:px-3">
-                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8">
-                                <path d="M5 3h12l4 4v14H3V3z" />
-                                <path d="M7 3v6h10V3M7 21v-7h10v7" />
-                            </svg>
-                            Simpan draf
-                        </button>
-                        <button form="opname-form" formaction="{{ route('unit-bisnis.admin-gu.stok-opname.apply') }}"
-                            type="submit" @disabled(!$complete)
-                            onclick="return confirm('Terapkan penyesuaian stok? Setelah berhasil, opname periode ini akan dikunci.')"
-                            class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#145C54] px-4 text-xs font-bold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-[#9AA9A4] lg:min-h-9 lg:px-3">
-                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="1.8">
-                                <path d="m5 12 4 4L19 6" />
-                                <path d="M21 12a9 9 0 1 1-5.3-8.2" />
-                            </svg>
-                            Terapkan penyesuaian
-                        </button>
-                    </div>
-                @endunless
-            </section>
+            @endunless
+        </section>
     </div>
     @push('styles')
         @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/stok-opname/index.css')

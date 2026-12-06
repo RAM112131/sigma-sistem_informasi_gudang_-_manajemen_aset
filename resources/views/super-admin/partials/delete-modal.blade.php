@@ -1,19 +1,6 @@
-<div
-    class="sa-confirm-modal-backdrop"
-    x-cloak
-    x-show="deleteModal"
-    x-transition.opacity
-    @click.self="deleteModal = false"
-    @keydown.escape.window="deleteModal = false"
-    role="presentation"
->
-    <section
-        class="sa-confirm-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sa-delete-modal-title"
-        @click.stop
-    >
+<div class="sa-confirm-modal-backdrop" x-cloak x-show="deleteModal" x-transition.opacity @click.self="deleteModal = false"
+    @keydown.escape.window="deleteModal = false" role="presentation">
+    <section class="sa-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="sa-delete-modal-title" @click.stop>
         <h2 id="sa-delete-modal-title">{{ $title ?? 'Konfirmasi Hapus' }}</h2>
         <p>
             {{ $description ?? 'Tindakan ini tidak dapat dibatalkan.' }}
@@ -28,4 +15,3 @@
         </form>
     </section>
 </div>
-

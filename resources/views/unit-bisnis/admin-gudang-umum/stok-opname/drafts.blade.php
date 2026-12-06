@@ -67,8 +67,8 @@
                                                 <span>{{ number_format($progress, 1, ',', '.') }}%</span>
                                             </div>
                                             <div class="stocktake-draft-progress-track" role="progressbar"
-                                                aria-label="Progres opname periode {{ $periodLabel }}"
-                                                aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progress }}">
+                                                aria-label="Progres opname periode {{ $periodLabel }}" aria-valuemin="0"
+                                                aria-valuemax="100" aria-valuenow="{{ $progress }}">
                                                 <div class="stocktake-draft-progress-value"
                                                     style="width: {{ $progress }}%"></div>
                                             </div>

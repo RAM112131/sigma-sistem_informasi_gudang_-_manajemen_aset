@@ -513,16 +513,12 @@
                     </div>
                 </div>
 
-                <x-search.filter-bar
-                    :action="route('unit-bisnis.admin-gu.permintaan.index')"
-                    target="#gu-permintaan-results"
-                    :search-value="$search"
-                    placeholder="Cari nomor permintaan..."
-                    aria-label="Cari nomor permintaan"
-                    :reset-url="route('unit-bisnis.admin-gu.permintaan.index', ['tab' => 'riwayat_permintaan'])"
+                <x-search.filter-bar :action="route('unit-bisnis.admin-gu.permintaan.index')" target="#gu-permintaan-results" :search-value="$search"
+                    placeholder="Cari nomor permintaan..." aria-label="Cari nomor permintaan" :reset-url="route('unit-bisnis.admin-gu.permintaan.index', ['tab' => 'riwayat_permintaan'])"
                     :hidden="['tab' => 'riwayat_permintaan']">
                     <label class="sr-only" for="gu-request-status">Filter berdasarkan status</label>
-                    <select id="gu-request-status" name="status" data-filter-label="Status" aria-label="Filter berdasarkan status">
+                    <select id="gu-request-status" name="status" data-filter-label="Status"
+                        aria-label="Filter berdasarkan status">
                         <option value="">Semua status</option>
                         <option value="baru" @selected($status === 'baru')>Menunggu Store</option>
                         <option value="diproses" @selected($status === 'diproses')>Dalam Pengiriman</option>
@@ -532,163 +528,168 @@
                 </x-search.filter-bar>
 
                 <div id="gu-permintaan-results">
-                <div class="receipt-history-section-title">
-                    <h3>Daftar Permintaan</h3>
-                    <span>{{ number_format($permintaans->total(), 0, ',', '.') }} permintaan</span>
-                </div>
+                    <div class="receipt-history-section-title">
+                        <h3>Daftar Permintaan</h3>
+                        <span>{{ number_format($permintaans->total(), 0, ',', '.') }} permintaan</span>
+                    </div>
 
-                @if ($permintaans->count())
-                    @php
-                        $barangsById = $barangs->keyBy('id');
-                    @endphp
-                    <div class="gu-request-history-list">
-                        @foreach ($permintaans as $permintaan)
-                            @php
-                                [$statusLabel, $statusClass] = match ($permintaan->status) {
-                                    'baru' => ['Menunggu Store', 'badge-warning'],
-                                    'diproses' => ['Dalam Pengiriman', 'badge-brand'],
-                                    'selesai' => ['Selesai', 'badge-success'],
-                                    'ditolak' => ['Ditolak', 'badge-critical'],
-                                    default => [$permintaan->status, 'badge-neutral'],
-                                };
-                                $detailsPanelId = "gu-request-details-{$permintaan->id}";
-                            @endphp
-                            <article class="gu-request-history-card">
-                                <div class="gu-request-history-card-header">
-                                    <div class="gu-request-history-summary">
-                                        <h3>Rincian Permintaan <span>{{ $permintaan->nomor_pr }}</span></h3>
-                                        <p>
-                                            Diajukan dari <strong>{{ $gudang->nama }}</strong>
-                                            pada {{ $permintaan->created_at->translatedFormat('d M Y, H:i') }}
-                                        </p>
-                                    </div>
-                                    <div class="gu-request-history-card-controls">
-                                        <span class="badge {{ $statusClass }}">{{ $statusLabel }}</span>
-                                        <button type="button" class="btn btn-outline gu-request-detail-toggle"
-                                            @click="expandedRequestId = expandedRequestId === {{ $permintaan->id }} ? null : {{ $permintaan->id }}"
-                                            :aria-expanded="expandedRequestId === {{ $permintaan->id }}"
-                                            aria-controls="{{ $detailsPanelId }}">
-                                            <span>Detail Barang</span>
-                                            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
-                                                fill="none" stroke="currentColor" stroke-width="2"
-                                                stroke-linecap="round" stroke-linejoin="round"
-                                                :class="{ 'is-expanded': expandedRequestId === {{ $permintaan->id }} }">
-                                                <path d="m6 9 6 6 6-6" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div id="{{ $detailsPanelId }}" class="gu-request-history-details"
-                                    x-show="expandedRequestId === {{ $permintaan->id }}" x-cloak
-                                    x-transition:enter="transition ease-out duration-150"
-                                    x-transition:enter-start="opacity-0 transform -translate-y-1"
-                                    x-transition:enter-end="opacity-100 transform translate-y-0">
-                                    <div class="gu-request-details-table-wrap" tabindex="0" role="region"
-                                        aria-label="Rincian barang permintaan {{ $permintaan->nomor_pr }}">
-                                        <table class="gu-request-details-table">
-                                            <thead>
-                                                <tr>
-                                                    <th scope="col">Nama barang</th>
-                                                    <th scope="col">Kategori</th>
-                                                    <th scope="col">Satuan</th>
-                                                    <th scope="col">Qty diminta</th>
-                                                    <th scope="col">Stok Store tersedia</th>
-                                                    <th scope="col">Status item</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach ($permintaan->details as $detail)
-                                                    @php
-                                                        $catalogBarang = $barangsById->get($detail->barang_id);
-                                                        $qtyDiminta = (int) $detail->qty_diminta;
-                                                        $qtyDiproses = (int) $detail->qty_diproses;
-                                                        [$itemStatusLabel, $itemStatusClass] = match (true) {
-                                                            $permintaan->status === 'ditolak' => [
-                                                                'Ditolak',
-                                                                'badge-critical',
-                                                            ],
-                                                            $qtyDiproses >= $qtyDiminta => [
-                                                                'Dikirim Store',
-                                                                'badge-success',
-                                                            ],
-                                                            $qtyDiproses > 0 => ['Dikirim sebagian', 'badge-warning'],
-                                                            default => ['Menunggu Store', 'badge-neutral'],
-                                                        };
-                                                    @endphp
-                                                    <tr>
-                                                        <td>
-                                                            <strong>{{ $detail->barang?->nama ?? 'Barang tidak tersedia' }}</strong>
-                                                            @if ($detail->barang?->kode)
-                                                                <span
-                                                                    class="gu-request-item-code">{{ $detail->barang->kode }}</span>
-                                                            @endif
-                                                        </td>
-                                                        <td>
-                                                            @if ($catalogBarang?->kategori?->nama)
-                                                                <span
-                                                                    class="gu-request-category">{{ $catalogBarang->kategori->nama }}</span>
-                                                            @else
-                                                                <span class="gu-request-time">—</span>
-                                                            @endif
-                                                        </td>
-                                                        <td>
-                                                            <span class="gu-request-unit">
-                                                                {{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}
-                                                            </span>
-                                                        </td>
-                                                        <td class="tabular">{{ number_format($qtyDiminta, 0, ',', '.') }}
-                                                        </td>
-                                                        <td class="tabular">
-                                                            @if ($catalogBarang)
-                                                                <strong class="gu-request-stock-value">
-                                                                    {{ number_format((int) ($stokStoreTersedia[$detail->barang_id] ?? 0), 0, ',', '.') }}
-                                                                </strong>
-                                                            @else
-                                                                <span class="gu-request-time">—</span>
-                                                            @endif
-                                                        </td>
-                                                        <td><span
-                                                                class="badge {{ $itemStatusClass }}">{{ $itemStatusLabel }}</span>
-                                                        </td>
-                                                    </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    @if ($permintaan->catatan || ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan))
-                                        <div class="gu-request-history-card-footer">
-                                            @if ($permintaan->catatan)
-                                                <p><strong>Catatan:</strong> {{ $permintaan->catatan }}</p>
-                                            @endif
-                                            @if ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan)
-                                                <p class="gu-request-rejection">
-                                                    <strong>Alasan penolakan:</strong> {{ $permintaan->alasan_penolakan }}
-                                                </p>
-                                            @endif
+                    @if ($permintaans->count())
+                        @php
+                            $barangsById = $barangs->keyBy('id');
+                        @endphp
+                        <div class="gu-request-history-list">
+                            @foreach ($permintaans as $permintaan)
+                                @php
+                                    [$statusLabel, $statusClass] = match ($permintaan->status) {
+                                        'baru' => ['Menunggu Store', 'badge-warning'],
+                                        'diproses' => ['Dalam Pengiriman', 'badge-brand'],
+                                        'selesai' => ['Selesai', 'badge-success'],
+                                        'ditolak' => ['Ditolak', 'badge-critical'],
+                                        default => [$permintaan->status, 'badge-neutral'],
+                                    };
+                                    $detailsPanelId = "gu-request-details-{$permintaan->id}";
+                                @endphp
+                                <article class="gu-request-history-card">
+                                    <div class="gu-request-history-card-header">
+                                        <div class="gu-request-history-summary">
+                                            <h3>Rincian Permintaan <span>{{ $permintaan->nomor_pr }}</span></h3>
+                                            <p>
+                                                Diajukan dari <strong>{{ $gudang->nama }}</strong>
+                                                pada {{ $permintaan->created_at->translatedFormat('d M Y, H:i') }}
+                                            </p>
                                         </div>
-                                    @endif
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="card receipt-history-empty">
-                        <strong>Belum ada permintaan barang.</strong>
-                        <span>Permintaan yang Anda ajukan akan tampil di sini.</span>
-                        @if ($canCreate)
-                            <button type="button" class="btn btn-primary gu-request-empty-action"
-                                @click="currentTab = 'permintaan_baru'">
-                                Buat permintaan
-                            </button>
-                        @endif
-                    </div>
-                @endif
+                                        <div class="gu-request-history-card-controls">
+                                            <span class="badge {{ $statusClass }}">{{ $statusLabel }}</span>
+                                            <button type="button" class="btn btn-outline gu-request-detail-toggle"
+                                                @click="expandedRequestId = expandedRequestId === {{ $permintaan->id }} ? null : {{ $permintaan->id }}"
+                                                :aria-expanded="expandedRequestId === {{ $permintaan->id }}"
+                                                aria-controls="{{ $detailsPanelId }}">
+                                                <span>Detail Barang</span>
+                                                <svg aria-hidden="true" width="14" height="14"
+                                                    viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                    :class="{ 'is-expanded': expandedRequestId === {{ $permintaan->id }} }">
+                                                    <path d="m6 9 6 6 6-6" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
 
-                @if ($permintaans->hasPages())
-                    <div class="gu-request-pagination">{{ $permintaans->links() }}</div>
-                @endif
+                                    <div id="{{ $detailsPanelId }}" class="gu-request-history-details"
+                                        x-show="expandedRequestId === {{ $permintaan->id }}" x-cloak
+                                        x-transition:enter="transition ease-out duration-150"
+                                        x-transition:enter-start="opacity-0 transform -translate-y-1"
+                                        x-transition:enter-end="opacity-100 transform translate-y-0">
+                                        <div class="gu-request-details-table-wrap" tabindex="0" role="region"
+                                            aria-label="Rincian barang permintaan {{ $permintaan->nomor_pr }}">
+                                            <table class="gu-request-details-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col">Nama barang</th>
+                                                        <th scope="col">Kategori</th>
+                                                        <th scope="col">Satuan</th>
+                                                        <th scope="col">Qty diminta</th>
+                                                        <th scope="col">Stok Store tersedia</th>
+                                                        <th scope="col">Status item</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($permintaan->details as $detail)
+                                                        @php
+                                                            $catalogBarang = $barangsById->get($detail->barang_id);
+                                                            $qtyDiminta = (int) $detail->qty_diminta;
+                                                            $qtyDiproses = (int) $detail->qty_diproses;
+                                                            [$itemStatusLabel, $itemStatusClass] = match (true) {
+                                                                $permintaan->status === 'ditolak' => [
+                                                                    'Ditolak',
+                                                                    'badge-critical',
+                                                                ],
+                                                                $qtyDiproses >= $qtyDiminta => [
+                                                                    'Dikirim Store',
+                                                                    'badge-success',
+                                                                ],
+                                                                $qtyDiproses > 0 => [
+                                                                    'Dikirim sebagian',
+                                                                    'badge-warning',
+                                                                ],
+                                                                default => ['Menunggu Store', 'badge-neutral'],
+                                                            };
+                                                        @endphp
+                                                        <tr>
+                                                            <td>
+                                                                <strong>{{ $detail->barang?->nama ?? 'Barang tidak tersedia' }}</strong>
+                                                                @if ($detail->barang?->kode)
+                                                                    <span
+                                                                        class="gu-request-item-code">{{ $detail->barang->kode }}</span>
+                                                                @endif
+                                                            </td>
+                                                            <td>
+                                                                @if ($catalogBarang?->kategori?->nama)
+                                                                    <span
+                                                                        class="gu-request-category">{{ $catalogBarang->kategori->nama }}</span>
+                                                                @else
+                                                                    <span class="gu-request-time">—</span>
+                                                                @endif
+                                                            </td>
+                                                            <td>
+                                                                <span class="gu-request-unit">
+                                                                    {{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}
+                                                                </span>
+                                                            </td>
+                                                            <td class="tabular">
+                                                                {{ number_format($qtyDiminta, 0, ',', '.') }}
+                                                            </td>
+                                                            <td class="tabular">
+                                                                @if ($catalogBarang)
+                                                                    <strong class="gu-request-stock-value">
+                                                                        {{ number_format((int) ($stokStoreTersedia[$detail->barang_id] ?? 0), 0, ',', '.') }}
+                                                                    </strong>
+                                                                @else
+                                                                    <span class="gu-request-time">—</span>
+                                                                @endif
+                                                            </td>
+                                                            <td><span
+                                                                    class="badge {{ $itemStatusClass }}">{{ $itemStatusLabel }}</span>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        @if ($permintaan->catatan || ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan))
+                                            <div class="gu-request-history-card-footer">
+                                                @if ($permintaan->catatan)
+                                                    <p><strong>Catatan:</strong> {{ $permintaan->catatan }}</p>
+                                                @endif
+                                                @if ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan)
+                                                    <p class="gu-request-rejection">
+                                                        <strong>Alasan penolakan:</strong>
+                                                        {{ $permintaan->alasan_penolakan }}
+                                                    </p>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="card receipt-history-empty">
+                            <strong>Belum ada permintaan barang.</strong>
+                            <span>Permintaan yang Anda ajukan akan tampil di sini.</span>
+                            @if ($canCreate)
+                                <button type="button" class="btn btn-primary gu-request-empty-action"
+                                    @click="currentTab = 'permintaan_baru'">
+                                    Buat permintaan
+                                </button>
+                            @endif
+                        </div>
+                    @endif
+
+                    @if ($permintaans->hasPages())
+                        <div class="gu-request-pagination">{{ $permintaans->links() }}</div>
+                    @endif
                 </div>
             </div>
         </section>

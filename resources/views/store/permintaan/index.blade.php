@@ -37,15 +37,12 @@
             </div>
         @endif
 
-        <x-search.filter-bar
-            :action="route('store.permintaan.index')"
-            target="#store-permintaan-results"
-            :search-value="$search"
+        <x-search.filter-bar :action="route('store.permintaan.index')" target="#store-permintaan-results" :search-value="$search"
             placeholder="Cari no. permintaan, departemen, pemohon, barang..."
-            aria-label="Cari no. permintaan, departemen, pemohon, barang"
-            :reset-url="route('store.permintaan.index')">
+            aria-label="Cari no. permintaan, departemen, pemohon, barang" :reset-url="route('store.permintaan.index')">
             <label for="store-permintaan-status" class="sr-only">Filter status permintaan</label>
-            <select id="store-permintaan-status" name="status" data-filter-label="Status" aria-label="Filter status permintaan">
+            <select id="store-permintaan-status" name="status" data-filter-label="Status"
+                aria-label="Filter status permintaan">
                 <option value="">Semua status</option>
                 <option value="baru" @selected($status === 'baru')>Menunggu Pengeluaran</option>
                 <option value="diproses" @selected($status === 'diproses')>Diproses / Pengeluaran</option>

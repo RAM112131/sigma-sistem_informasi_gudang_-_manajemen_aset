@@ -5,7 +5,8 @@
         <header class="store-stock-panel-header">
             <div>
                 <h2 id="store-rack-title">Lokasi Penyimpanan (Rak) — {{ $activeUnit?->nama ?? 'Gudang Store' }}</h2>
-                <p>Kelola kode rak fisik seperti Rak A, Rak B, atau Area Transit agar petugas Store mudah menemukan barang.</p>
+                <p>Kelola kode rak fisik seperti Rak A, Rak B, atau Area Transit agar petugas Store mudah menemukan
+                    barang.</p>
             </div>
             @if ($canCreateStoreStok)
                 <button type="button" class="btn btn-primary btn-sm" @click="openCreateRackModal()">
@@ -36,7 +37,8 @@
                             <td><strong>{{ $loc->nama }}</strong></td>
                             <td>{{ $loc->keterangan ?: '—' }}</td>
                             <td>
-                                <span class="store-stock-amount">{{ number_format((int) ($loc->stok_items_count ?? 0), 0, ',', '.') }}</span>
+                                <span
+                                    class="store-stock-amount">{{ number_format((int) ($loc->stok_items_count ?? 0), 0, ',', '.') }}</span>
                                 <span class="store-stock-unit">barang</span>
                             </td>
                             <td>
@@ -49,8 +51,7 @@
                                     <div class="store-stock-row-actions">
                                         <button type="button" class="btn btn-sm btn-outline"
                                             data-action="{{ route('store.lokasi.update', $loc->id) }}"
-                                            data-kode="{{ $loc->kode }}"
-                                            data-nama="{{ $loc->nama }}"
+                                            data-kode="{{ $loc->kode }}" data-nama="{{ $loc->nama }}"
                                             data-keterangan="{{ $loc->keterangan }}"
                                             data-aktif="{{ $loc->is_aktif ? '1' : '0' }}"
                                             @click="openEditRackModal($event.currentTarget)">
@@ -68,7 +69,8 @@
                                                 onsubmit="return confirm('Hapus lokasi rak {{ $loc->kode }}?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline store-rack-delete-btn">
+                                                <button type="submit"
+                                                    class="btn btn-sm btn-outline store-rack-delete-btn">
                                                     Hapus
                                                 </button>
                                             </form>
@@ -112,10 +114,8 @@
                         <div class="store-stock-mobile-actions">
                             <button type="button" class="btn btn-sm btn-outline"
                                 data-action="{{ route('store.lokasi.update', $loc->id) }}"
-                                data-kode="{{ $loc->kode }}"
-                                data-nama="{{ $loc->nama }}"
-                                data-keterangan="{{ $loc->keterangan }}"
-                                data-aktif="{{ $loc->is_aktif ? '1' : '0' }}"
+                                data-kode="{{ $loc->kode }}" data-nama="{{ $loc->nama }}"
+                                data-keterangan="{{ $loc->keterangan }}" data-aktif="{{ $loc->is_aktif ? '1' : '0' }}"
                                 @click="openEditRackModal($event.currentTarget)">
                                 Edit
                             </button>
@@ -131,7 +131,8 @@
                                     onsubmit="return confirm('Hapus lokasi rak {{ $loc->kode }}?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline store-rack-delete-btn">Hapus</button>
+                                    <button type="submit"
+                                        class="btn btn-sm btn-outline store-rack-delete-btn">Hapus</button>
                                 </form>
                             @endif
                         </div>

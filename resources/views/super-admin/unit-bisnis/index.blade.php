@@ -34,16 +34,10 @@
                 <span class="sa-users-count">{{ number_format($unitBisnisList->total()) }} unit</span>
             </header>
 
-            <x-search.filter-bar
-                :action="route('admin.unit-bisnis.index')"
-                target="#sa-unit-bisnis-results"
-                sync-targets="#sa-unit-bisnis-panel-heading"
-                :search-value="$filters['search'] ?? ''"
-                placeholder="Cari nama atau alamat unit bisnis..."
-                aria-label="Cari unit bisnis"
-                :reset-url="route('admin.unit-bisnis.index')"
-                :suggest-endpoint="route('admin.unit-bisnis.search')"
-                :suggest-min-length="1">
+            <x-search.filter-bar :action="route('admin.unit-bisnis.index')" target="#sa-unit-bisnis-results"
+                sync-targets="#sa-unit-bisnis-panel-heading" :search-value="$filters['search'] ?? ''"
+                placeholder="Cari nama atau alamat unit bisnis..." aria-label="Cari unit bisnis" :reset-url="route('admin.unit-bisnis.index')"
+                :suggest-endpoint="route('admin.unit-bisnis.search')" :suggest-min-length="1">
                 <label class="sr-only" for="unit-status-filter">Filter status</label>
                 <select id="unit-status-filter" name="status" data-filter-label="Status" aria-label="Filter status">
                     <option value="">Semua status</option>
@@ -53,73 +47,75 @@
             </x-search.filter-bar>
 
             <div id="sa-unit-bisnis-results">
-            <div class="table-responsive sa-users-table-wrap">
-                <table class="data-table sa-users-table">
-                    <thead>
-                        <tr>
-                            <th>Nama Unit Bisnis</th>
-                            <th>Pengguna</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($unitBisnisList as $unit)
+                <div class="table-responsive sa-users-table-wrap">
+                    <table class="data-table sa-users-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div class="sa-users-identity">
-                                        <span class="sa-users-avatar" aria-hidden="true">
-                                            {{ strtoupper(substr($unit->nama, 0, 2)) }}
-                                        </span>
-                                        <span>
-                                            <strong>{{ $unit->nama }}</strong>
-                                            @if ($unit->alamat)
-                                                <small>{{ $unit->alamat }}</small>
-                                            @endif
-                                        </span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="text-sm font-medium text-slate-700">{{ number_format($unit->users_count) }} user</span>
-                                </td>
-                                <td>
-                                    <span class="sa-users-status {{ $unit->is_aktif ? 'is-active' : 'is-inactive' }}">
-                                        <span aria-hidden="true"></span>
-                                        {{ $unit->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="sa-users-actions">
-                                        @can('admin.unit-bisnis.update')
-                                            <a class="btn btn-outline btn-sm"
-                                                href="{{ route('admin.unit-bisnis.edit', $unit) }}">Ubah</a>
-                                        @endcan
-                                        @can('admin.unit-bisnis.delete')
-                                            <button type="button" class="btn btn-danger btn-sm"
-                                                @click="deleteModal = true; deleteUrl = @js(route('admin.unit-bisnis.destroy', $unit)); deleteTarget = @js($unit->nama)">
-                                                Hapus
-                                            </button>
-                                        @endcan
-                                    </div>
-                                </td>
+                                <th>Nama Unit Bisnis</th>
+                                <th>Pengguna</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4">
-                                    <div class="sa-users-empty-state">
-                                        <strong>Belum ada unit bisnis</strong>
-                                        <span>Tambahkan unit bisnis baru atau ubah filter pencarian.</span>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @forelse ($unitBisnisList as $unit)
+                                <tr>
+                                    <td>
+                                        <div class="sa-users-identity">
+                                            <span class="sa-users-avatar" aria-hidden="true">
+                                                {{ strtoupper(substr($unit->nama, 0, 2)) }}
+                                            </span>
+                                            <span>
+                                                <strong>{{ $unit->nama }}</strong>
+                                                @if ($unit->alamat)
+                                                    <small>{{ $unit->alamat }}</small>
+                                                @endif
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="text-sm font-medium text-slate-700">{{ number_format($unit->users_count) }}
+                                            user</span>
+                                    </td>
+                                    <td>
+                                        <span class="sa-users-status {{ $unit->is_aktif ? 'is-active' : 'is-inactive' }}">
+                                            <span aria-hidden="true"></span>
+                                            {{ $unit->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="sa-users-actions">
+                                            @can('admin.unit-bisnis.update')
+                                                <a class="btn btn-outline btn-sm"
+                                                    href="{{ route('admin.unit-bisnis.edit', $unit) }}">Ubah</a>
+                                            @endcan
+                                            @can('admin.unit-bisnis.delete')
+                                                <button type="button" class="btn btn-danger btn-sm"
+                                                    @click="deleteModal = true; deleteUrl = @js(route('admin.unit-bisnis.destroy', $unit)); deleteTarget = @js($unit->nama)">
+                                                    Hapus
+                                                </button>
+                                            @endcan
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4">
+                                        <div class="sa-users-empty-state">
+                                            <strong>Belum ada unit bisnis</strong>
+                                            <span>Tambahkan unit bisnis baru atau ubah filter pencarian.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
 
-            @if ($unitBisnisList->hasPages())
-                <div class="sa-users-pagination">{{ $unitBisnisList->links() }}</div>
-            @endif
+                @if ($unitBisnisList->hasPages())
+                    <div class="sa-users-pagination">{{ $unitBisnisList->links() }}</div>
+                @endif
             </div>
         </section>
 

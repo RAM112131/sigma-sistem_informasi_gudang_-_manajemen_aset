@@ -13,10 +13,16 @@
 
 @php
     $authUser = auth()->user();
-    $canReadStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, ['store_stok.read', 'store.read']);
+    $canReadStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, [
+        'store_stok.read',
+        'store.read',
+    ]);
     $canCreateStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, 'store_stok.create');
-    $canImportStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, ['store_stok.create', 'stok_awal.import']);
-    $resolvedTab = ! $canReadStoreStok && $canImportStoreStok ? 'import_data_awal' : ($activeTab ?? 'stok_saat_ini');
+    $canImportStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, [
+        'store_stok.create',
+        'stok_awal.import',
+    ]);
+    $resolvedTab = !$canReadStoreStok && $canImportStoreStok ? 'import_data_awal' : $activeTab ?? 'stok_saat_ini';
     if ($errors->hasAny(['kode', 'nama', 'keterangan']) && $canReadStoreStok) {
         $resolvedTab = 'lokasi_penyimpanan';
     }
@@ -187,7 +193,8 @@
             <div>
                 <p class="store-stock-eyebrow">INVENTARIS GUDANG · {{ strtoupper($activeUnit?->nama ?? 'STORE') }}</p>
                 <h1>Stok Gudang Store</h1>
-                <p class="store-stock-description">Pantau saldo persediaan, penempatan rak penyimpanan, dan stok awal gudang.</p>
+                <p class="store-stock-description">Pantau saldo persediaan, penempatan rak penyimpanan, dan stok awal gudang.
+                </p>
             </div>
             <div class="store-stock-actions">
                 @if ($canCreateStoreStok)
@@ -360,7 +367,8 @@
                         <div
                             style="margin-top:14px;padding:12px 14px;background:rgba(20,92,84,.05);border:1px solid rgba(20,92,84,.15);border-radius:var(--radius);font-size:.79rem;color:var(--text-muted);">
                             <strong style="color:var(--brand-primary);">Kolom template:</strong>
-                            <code style="margin-left:6px;">kode_barang · nama_barang · kategori · satuan · qty · lokasi · kondisi ·
+                            <code style="margin-left:6px;">kode_barang · nama_barang · kategori · satuan · qty · lokasi ·
+                                kondisi ·
                                 catatan</code>
                         </div>
 
@@ -435,7 +443,10 @@
                                                 <td>
                                                     <input type="text"
                                                         :inputmode="field.key === 'qty' ? 'decimal' : 'text'"
-                                                        :list="field.key === 'kategori' ? 'store-paste-categories' : (field.key === 'satuan' ? 'store-paste-units' : (field.key === 'lokasi' ? 'store-paste-locations' : null))"
+                                                        :list="field.key === 'kategori' ? 'store-paste-categories' : (field
+                                                            .key === 'satuan' ? 'store-paste-units' : (field
+                                                                .key === 'lokasi' ? 'store-paste-locations' :
+                                                                null))"
                                                         :aria-label="`${field.label}, baris ${pasteRowIndex(visibleRowIndex) + 1}`"
                                                         :data-paste-row="pasteRowIndex(visibleRowIndex)"
                                                         :data-paste-column="fieldIndex"

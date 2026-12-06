@@ -74,7 +74,8 @@
         @if ($protected)
             <div class="sa-access-protected-notice" role="alert">
                 <strong>Role sistem dilindungi</strong>
-                <span>Nama role tidak dapat diubah atau dihapus. Seluruh permission dapat disesuaikan sesuai kebutuhan.</span>
+                <span>Nama role tidak dapat diubah atau dihapus. Seluruh permission dapat disesuaikan sesuai
+                    kebutuhan.</span>
             </div>
         @endif
 

@@ -68,7 +68,8 @@
             <header class="page-header">
                 <div>
                     <h1 class="page-title">Piket Malam</h1>
-                    <p class="page-subtitle">Catat penerimaan atau pengeluaran bumbu di luar jam operasional untuk Unit Bisnis.</p>
+                    <p class="page-subtitle">Catat penerimaan atau pengeluaran bumbu di luar jam operasional untuk Unit
+                        Bisnis.</p>
                 </div>
                 <a href="{{ route('unit-bisnis.recording-gu.dashboard') }}" class="btn btn-outline">Kembali ke Dashboard</a>
             </header>

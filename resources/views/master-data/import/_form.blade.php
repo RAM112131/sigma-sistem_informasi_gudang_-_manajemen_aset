@@ -26,8 +26,7 @@
                 template .xlsx</a>
         </div>
         <div class="mbi-actions">
-            <input class="mbi-file" id="master-barang-excel" type="file"
-                aria-label="Pilih file .xlsx"
+            <input class="mbi-file" id="master-barang-excel" type="file" aria-label="Pilih file .xlsx"
                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
             <button class="btn btn-primary" type="button" data-parse-excel>Periksa file</button>
         </div>
@@ -48,15 +47,22 @@
             </div>
             @if (isset($unitBisnisList) && $unitBisnisList->isNotEmpty())
                 @php
-                    $userUnitIds = auth()->user()?->unitBisnis()->pluck('unit_bisnis.id')->map(static fn ($id): int => (int) $id)->all() ?? [];
+                    $userUnitIds =
+                        auth()
+                            ->user()
+                            ?->unitBisnis()
+                            ->pluck('unit_bisnis.id')
+                            ->map(static fn($id): int => (int) $id)
+                            ->all() ?? [];
                 @endphp
-                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;" aria-label="Akses Unit Bisnis">
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;"
+                    aria-label="Akses Unit Bisnis">
                     <span class="mbi-muted" style="font-size: 0.85rem; font-weight: 600;">Akses Unit Bisnis:</span>
                     @foreach ($unitBisnisList as $ub)
-                        <label style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #d7ddd9; border-radius: 6px; cursor: pointer; background: #fff; font-size: 0.875rem;">
+                        <label
+                            style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #d7ddd9; border-radius: 6px; cursor: pointer; background: #fff; font-size: 0.875rem;">
                             <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
-                                data-unit-bisnis-option
-                                data-unit-bisnis-name="{{ $ub->nama }}"
+                                data-unit-bisnis-option data-unit-bisnis-name="{{ $ub->nama }}"
                                 @checked(count($userUnitIds) === 1 && in_array((int) $ub->id, $userUnitIds, true))>
                             <span>{{ $ub->nama }}</span>
                         </label>

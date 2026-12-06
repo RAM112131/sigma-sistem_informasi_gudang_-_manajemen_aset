@@ -14,14 +14,8 @@
         <div class="alert-toast alert-toast-danger" role="alert">{{ $errors->first() }}</div>
     @endif
 
-    <x-search.filter-bar
-        :action="route('admin.activity-log.index')"
-        target="#sa-activity-log-results"
-        :search-value="$filters['search'] ?? ''"
-        placeholder="Cari pelaku, aksi, atau ringkasan..."
-        aria-label="Cari aktivitas"
-        :reset-url="route('admin.activity-log.index')"
-        :suggest-endpoint="route('admin.activity-log.search')"
+    <x-search.filter-bar :action="route('admin.activity-log.index')" target="#sa-activity-log-results" :search-value="$filters['search'] ?? ''"
+        placeholder="Cari pelaku, aksi, atau ringkasan..." aria-label="Cari aktivitas" :reset-url="route('admin.activity-log.index')" :suggest-endpoint="route('admin.activity-log.search')"
         :suggest-min-length="3">
         <label class="sr-only" for="log-date-from">Tanggal mulai</label>
         <input id="log-date-from" type="date" name="date_from" data-filter-label="Dari" aria-label="Tanggal mulai"

@@ -1296,17 +1296,13 @@
                     </div>
                 </div>
 
-                <x-search.filter-bar
-                    :action="route('store.penerimaan.index')"
-                    target="#receipt-history-results"
-                    :search-value="$search"
+                <x-search.filter-bar :action="route('store.penerimaan.index')" target="#receipt-history-results" :search-value="$search"
                     placeholder="Ketik minimal 3 karakter; cari nomor RCV, supplier, atau barang..."
-                    aria-label="Cari nomor RCV, supplier, atau detail barang"
-                    :reset-url="route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan'])"
-                    :min-length="3"
+                    aria-label="Cari nomor RCV, supplier, atau detail barang" :reset-url="route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan'])" :min-length="3"
                     :hidden="['tab' => 'riwayat_penerimaan']">
                     <label for="receipt-supplier-filter" class="sr-only">Supplier</label>
-                    <select id="receipt-supplier-filter" name="supplier" data-filter-label="Supplier" aria-label="Supplier">
+                    <select id="receipt-supplier-filter" name="supplier" data-filter-label="Supplier"
+                        aria-label="Supplier">
                         <option value="">Semua supplier</option>
                         @foreach ($suppliers as $supplierOption)
                             <option value="{{ $supplierOption }}" @selected($supplier === $supplierOption)>{{ $supplierOption }}

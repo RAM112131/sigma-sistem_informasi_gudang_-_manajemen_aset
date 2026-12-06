@@ -10,8 +10,7 @@
     <main class="physical-stock-edit-page">
         <header class="physical-stock-edit-header">
             <div class="physical-stock-breadcrumb">
-                <a
-                    href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini']) }}">Stok
+                <a href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini']) }}">Stok
                     Barang Fisik</a>
                 <span aria-hidden="true">/</span>
                 <strong>Edit Barang</strong>
@@ -26,9 +25,7 @@
                 fitur stok opname untuk menyesuaikan saldo.
             </div>
 
-            <form
-                action="{{ route('unit-bisnis.stok.update', ['barang' => $barang->id]) }}"
-                method="POST">
+            <form action="{{ route('unit-bisnis.stok.update', ['barang' => $barang->id]) }}" method="POST">
                 @csrf
                 @method('PUT')
 

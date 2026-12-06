@@ -5,14 +5,9 @@
                 ])
             @else
                 <section id="master-barang-panel" aria-labelledby="master-tab-barang">
-                    <x-search.filter-bar
-                        :action="route('master.barang.index')"
-                        target="#master-barang-results"
-                        :search-value="$filters['search'] ?? ''"
+                    <x-search.filter-bar :action="route('master.barang.index')" target="#master-barang-results" :search-value="$filters['search'] ?? ''"
                         placeholder="Cari kode, nama, kategori, atau satuan..."
-                        aria-label="Cari kode, nama, kategori, atau satuan"
-                        :reset-url="route('master.barang.index', ['tab' => 'barang'])"
-                        :hidden="[
+                        aria-label="Cari kode, nama, kategori, atau satuan" :reset-url="route('master.barang.index', ['tab' => 'barang'])" :hidden="[
                             'tab' => 'barang',
                             'registrasi' => $filters['registrasi'] ?? 'semua',
                             'per_page' => $filters['per_page'],
@@ -28,8 +23,7 @@
                         </select>
 
                         <label for="filter-satuan" class="sr-only">Satuan Ukur</label>
-                        <select id="filter-satuan" name="satuan_id" data-filter-label="Satuan"
-                            aria-label="Satuan Ukur">
+                        <select id="filter-satuan" name="satuan_id" data-filter-label="Satuan" aria-label="Satuan Ukur">
                             <option value="">Semua Satuan</option>
                             @foreach ($satuanList as $satuan)
                                 <option value="{{ $satuan->id }}" @selected(($filters['satuan_id'] ?? '') == $satuan->id)>
@@ -38,8 +32,7 @@
                         </select>
 
                         <label for="filter-status" class="sr-only">Status Master</label>
-                        <select id="filter-status" name="status" data-filter-label="Status"
-                            aria-label="Status Master">
+                        <select id="filter-status" name="status" data-filter-label="Status" aria-label="Status Master">
                             <option value="">Semua Status</option>
                             <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
                             <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
@@ -47,310 +40,344 @@
                     </x-search.filter-bar>
 
                     <div id="master-barang-results">
-                    <div class="card catalog-results-card">
-                        <div class="table-responsive">
-                            <table class="data-table catalog-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="catalog-row-number">No</th>
-                                        <th scope="col">Kode Barang</th>
-                                        <th scope="col">Nama Barang</th>
-                                        <th scope="col">Kategori Barang</th>
-                                        <th scope="col">Satuan</th>
-                                        <th scope="col">Lingkup</th>
-                                        <th scope="col">Status</th>
-                                        <th scope="col" style="text-align: right;">Aksi Master</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($masterBarangs as $masterBarang)
-                                        @php
-                                            $editModalKey = 'edit-' . $masterBarang->id;
-                                            $isEditFormError = $errors->any() && old('_modal') === $editModalKey;
-                                        @endphp
+                        <div class="card catalog-results-card">
+                            <div class="table-responsive">
+                                <table class="data-table catalog-table">
+                                    <thead>
                                         <tr>
-                                            <td class="catalog-row-number">
-                                                {{ $masterBarangs->firstItem() + $loop->index }}</td>
-                                            <td>
-                                                <span class="catalog-code"
-                                                    data-search-value="{{ $masterBarang->kode ?: '—' }}"
-                                                    x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->kode ?: '—') !!}</span>
-                                            </td>
-                                            <td>
-                                                <div class="catalog-item-heading">
-                                                    <span class="catalog-item-name"
-                                                        data-search-value="{{ $masterBarang->nama }}"
-                                                        x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->nama) !!}</span>
-                                                    @unless ($masterBarang->is_aktif)
-                                                        <span class="badge badge-warning catalog-item-inactive">Nonaktif</span>
-                                                    @endunless
-                                                </div>
-                                            </td>
-                                            <td>
-                                                @if ($masterBarang->kategori?->nama)
-                                                    <span class="catalog-category"
-                                                        data-search-value="{{ $masterBarang->kategori->nama }}"
-                                                        x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->kategori->nama) !!}</span>
-                                                @else
-                                                    <span class="catalog-summary-note">—</span>
-                                                @endif
-                                            </td>
-                                            <td data-search-value="{{ $masterBarang->satuan?->nama ?? '—' }}"
-                                                x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->satuan?->nama ?? '—') !!}</td>
-                                            <td>
-                                                @php
-                                                    $activeUnits = $masterBarang->barangs
-                                                        ->flatMap(static fn ($b) => $b->stoks)
-                                                        ->where('is_aktif', true)
-                                                        ->map(static fn ($stok) => $stok->unitBisnis?->nama)
-                                                        ->filter()
-                                                        ->unique()
-                                                        ->values();
-                                                    $assignedUnitIds = $masterBarang->barangs
-                                                        ->flatMap(static fn ($b) => $b->stoks)
-                                                        ->where('is_aktif', true)
-                                                        ->pluck('unit_bisnis_id')
-                                                        ->map(static fn ($id): int => (int) $id)
-                                                        ->unique()
-                                                        ->values()
-                                                        ->all();
-                                                @endphp
-                                                <div class="catalog-warehouse-list" aria-label="Akses unit bisnis">
-                                                    @forelse($activeUnits as $unitName)
-                                                        <span class="badge badge-brand"
-                                                            data-search-value="{{ $unitName }}"
-                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{{ $unitName }}</span>
-                                                    @empty
-                                                        <span class="catalog-warehouse-empty">Belum diaktifkan</span>
-                                                    @endforelse
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="status-badge {{ $masterBarang->is_aktif ? 'status-active' : 'status-inactive' }}">
-                                                    {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                                </span>
-                                            </td>
-                                            <td style="text-align: right;">
-                                                @canany(['barang.update', 'barang.delete'])
-                                                    <div class="catalog-row-actions">
-                                                        @can('barang.update')
-                                                            <button type="button" class="btn btn-outline btn-sm"
-                                                                @click="modal = '{{ $editModalKey }}'">Edit</button>
-                                                            <form action="{{ route('master.barang.toggle', $masterBarang) }}"
-                                                                method="POST" style="display: inline;">
-                                                                @csrf
-                                                                @method('PATCH')
-                                                                <button type="submit" class="btn btn-outline btn-sm">
-                                                                    {{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
-                                                                </button>
-                                                            </form>
-                                                        @endcan
-                                                        @can('barang.delete')
-                                                            <form action="{{ route('master.barang.destroy', $masterBarang) }}"
-                                                                method="POST"
-                                                                onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')"
-                                                                style="display: inline;">
-                                                                @csrf
-                                                                @method('DELETE')
-                                                                <button type="submit" class="btn btn-outline btn-sm"
-                                                                    style="color: var(--status-critical, #e53e3e);">Hapus</button>
-                                                            </form>
-                                                        @endcan
-                                                    </div>
-                                                @else
-                                                    <span class="catalog-summary-note">—</span>
-                                                @endcanany
-                                            </td>
+                                            <th scope="col" class="catalog-row-number">No</th>
+                                            <th scope="col">Kode Barang</th>
+                                            <th scope="col">Nama Barang</th>
+                                            <th scope="col">Kategori Barang</th>
+                                            <th scope="col">Satuan</th>
+                                            <th scope="col">Lingkup</th>
+                                            <th scope="col">Status</th>
+                                            <th scope="col" style="text-align: right;">Aksi Master</th>
                                         </tr>
-
-                                        @can('barang.update')
-                                            <template x-teleport="body">
-                                                <div class="modal-backdrop master-barang-modal-scope"
-                                                    x-show="modal === '{{ $editModalKey }}'" x-cloak x-transition
-                                                    @click.self="modal = null">
-                                                    <section class="modal-card wide-modal" role="dialog" aria-modal="true"
-                                                        aria-labelledby="edit-master-title-{{ $masterBarang->id }}">
-                                                        <header class="modal-header">
-                                                            <h2 id="edit-master-title-{{ $masterBarang->id }}"
-                                                                class="modal-title">Edit Master Barang</h2>
-                                                            <button type="button" class="modal-close"
-                                                                aria-label="Tutup dialog edit"
-                                                                @click="modal = null">&times;</button>
-                                                        </header>
-
-                                                        <form id="edit-master-form-{{ $masterBarang->id }}"
-                                                            action="{{ route('master.barang.update', $masterBarang) }}"
-                                                            method="POST">
-                                                            @csrf
-                                                            @method('PUT')
-                                                            <input type="hidden" name="_modal"
-                                                                value="{{ $editModalKey }}">
-                                                            <input type="hidden" name="_unit_bisnis_sync" value="1">
-                                                            <div class="modal-body">
-                                                                <div class="master-barang-form-grid">
-                                                                    <div class="form-group">
-                                                                        <label for="edit-kode-{{ $masterBarang->id }}"
-                                                                            class="form-label">Kode Perusahaan <span
-                                                                                aria-hidden="true">*</span></label>
-                                                                        <input id="edit-kode-{{ $masterBarang->id }}"
-                                                                            name="kode" class="form-control"
-                                                                            value="{{ $isEditFormError ? old('kode', $masterBarang->kode) : $masterBarang->kode }}"
-                                                                            required maxlength="50">
-                                                                    </div>
-                                                                    <div class="form-group">
-                                                                        <label for="edit-nama-{{ $masterBarang->id }}"
-                                                                            class="form-label">Nama Barang <span
-                                                                                aria-hidden="true">*</span></label>
-                                                                        <input id="edit-nama-{{ $masterBarang->id }}"
-                                                                            name="nama" class="form-control"
-                                                                            value="{{ $isEditFormError ? old('nama', $masterBarang->nama) : $masterBarang->nama }}"
-                                                                            required maxlength="255">
-                                                                    </div>
-                                                                    <div class="form-group">
-                                                                        <label for="edit-kategori-{{ $masterBarang->id }}"
-                                                                            class="form-label">Kategori <span
-                                                                                aria-hidden="true">*</span></label>
-                                                                        <select id="edit-kategori-{{ $masterBarang->id }}"
-                                                                            name="kategori_id" class="form-control" required>
-                                                                            @foreach ($kategoriList as $kategori)
-                                                                                <option value="{{ $kategori->id }}"
-                                                                                    @selected(($isEditFormError ? old('kategori_id', $masterBarang->kategori_id) : $masterBarang->kategori_id) == $kategori->id)>
-                                                                                    {{ $kategori->nama }}</option>
-                                                                            @endforeach
-                                                                        </select>
-                                                                    </div>
-                                                                    <div class="form-group">
-                                                                        <label for="edit-satuan-{{ $masterBarang->id }}"
-                                                                            class="form-label">Satuan <span
-                                                                                aria-hidden="true">*</span></label>
-                                                                        <select id="edit-satuan-{{ $masterBarang->id }}"
-                                                                            name="satuan_id" class="form-control" required>
-                                                                            @foreach ($satuanList as $satuan)
-                                                                                <option value="{{ $satuan->id }}"
-                                                                                    @selected(($isEditFormError ? old('satuan_id', $masterBarang->satuan_id) : $masterBarang->satuan_id) == $satuan->id)>
-                                                                                    {{ $satuan->nama }} ({{ $satuan->kode }})
-                                                                                </option>
-                                                                            @endforeach
-                                                                        </select>
-                                                                    </div>
-                                                                    <div class="form-group">
-                                                                        <label for="edit-status-{{ $masterBarang->id }}"
-                                                                            class="form-label">Status</label>
-                                                                        <select id="edit-status-{{ $masterBarang->id }}"
-                                                                            name="is_aktif" class="form-control">
-                                                                            <option value="1"
-                                                                                @selected((string) ($isEditFormError ? old('is_aktif', (int) $masterBarang->is_aktif) : (int) $masterBarang->is_aktif) === '1')>Aktif</option>
-                                                                            <option value="0"
-                                                                                @selected((string) ($isEditFormError ? old('is_aktif', (int) $masterBarang->is_aktif) : (int) $masterBarang->is_aktif) === '0')>Nonaktif</option>
-                                                                        </select>
-                                                                    </div>
-                                                                    
-                                                                    <div class="form-group form-group-full">
-                                                                        <span class="form-label">Lingkup / Akses Unit Bisnis</span>
-                                                                        @php
-                                                                            $editUnitIds = $isEditFormError
-                                                                                ? array_map('intval', (array) old('unit_bisnis_ids', []))
-                                                                                : $assignedUnitIds;
-                                                                        @endphp
-                                                                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
-                                                                            @foreach ($unitBisnisList as $ub)
-                                                                                <label style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
-                                                                                    <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
-                                                                                        @checked(in_array((int) $ub->id, $editUnitIds, true))>
-                                                                                    <span>{{ $ub->nama }}</span>
-                                                                                </label>
-                                                                            @endforeach
-                                                                        </div>
-                                                                    </div>
-                                                                    <div class="form-group form-group-full">
-                                                                        <label for="edit-deskripsi-{{ $masterBarang->id }}"
-                                                                            class="form-label">Deskripsi</label>
-                                                                        <textarea id="edit-deskripsi-{{ $masterBarang->id }}" name="deskripsi" class="form-control" rows="3">{{ $isEditFormError ? old('deskripsi', $masterBarang->deskripsi) : $masterBarang->deskripsi }}</textarea>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </form>
-
-                                                        <footer class="modal-footer master-barang-modal-footer">
-                                                            <div class="master-barang-modal-actions">
-                                                                <form class="master-barang-inline-form"
+                                    </thead>
+                                    <tbody>
+                                        @forelse($masterBarangs as $masterBarang)
+                                            @php
+                                                $editModalKey = 'edit-' . $masterBarang->id;
+                                                $isEditFormError = $errors->any() && old('_modal') === $editModalKey;
+                                            @endphp
+                                            <tr>
+                                                <td class="catalog-row-number">
+                                                    {{ $masterBarangs->firstItem() + $loop->index }}</td>
+                                                <td>
+                                                    <span class="catalog-code"
+                                                        data-search-value="{{ $masterBarang->kode ?: '—' }}"
+                                                        x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->kode ?: '—') !!}</span>
+                                                </td>
+                                                <td>
+                                                    <div class="catalog-item-heading">
+                                                        <span class="catalog-item-name"
+                                                            data-search-value="{{ $masterBarang->nama }}"
+                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->nama) !!}</span>
+                                                        @unless ($masterBarang->is_aktif)
+                                                            <span
+                                                                class="badge badge-warning catalog-item-inactive">Nonaktif</span>
+                                                        @endunless
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    @if ($masterBarang->kategori?->nama)
+                                                        <span class="catalog-category"
+                                                            data-search-value="{{ $masterBarang->kategori->nama }}"
+                                                            x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->kategori->nama) !!}</span>
+                                                    @else
+                                                        <span class="catalog-summary-note">—</span>
+                                                    @endif
+                                                </td>
+                                                <td data-search-value="{{ $masterBarang->satuan?->nama ?? '—' }}"
+                                                    x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->satuan?->nama ?? '—') !!}</td>
+                                                <td>
+                                                    @php
+                                                        $activeUnits = $masterBarang->barangs
+                                                            ->flatMap(static fn($b) => $b->stoks)
+                                                            ->where('is_aktif', true)
+                                                            ->map(static fn($stok) => $stok->unitBisnis?->nama)
+                                                            ->filter()
+                                                            ->unique()
+                                                            ->values();
+                                                        $assignedUnitIds = $masterBarang->barangs
+                                                            ->flatMap(static fn($b) => $b->stoks)
+                                                            ->where('is_aktif', true)
+                                                            ->pluck('unit_bisnis_id')
+                                                            ->map(static fn($id): int => (int) $id)
+                                                            ->unique()
+                                                            ->values()
+                                                            ->all();
+                                                    @endphp
+                                                    <div class="catalog-warehouse-list" aria-label="Akses unit bisnis">
+                                                        @forelse($activeUnits as $unitName)
+                                                            <span class="badge badge-brand"
+                                                                data-search-value="{{ $unitName }}"
+                                                                x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{{ $unitName }}</span>
+                                                        @empty
+                                                            <span class="catalog-warehouse-empty">Belum
+                                                                diaktifkan</span>
+                                                        @endforelse
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span
+                                                        class="status-badge {{ $masterBarang->is_aktif ? 'status-active' : 'status-inactive' }}">
+                                                        {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                    </span>
+                                                </td>
+                                                <td style="text-align: right;">
+                                                    @canany(['barang.update', 'barang.delete'])
+                                                        <div class="catalog-row-actions">
+                                                            @can('barang.update')
+                                                                <button type="button" class="btn btn-outline btn-sm"
+                                                                    @click="modal = '{{ $editModalKey }}'">Edit</button>
+                                                                <form
                                                                     action="{{ route('master.barang.toggle', $masterBarang) }}"
-                                                                    method="POST">
+                                                                    method="POST" style="display: inline;">
                                                                     @csrf
                                                                     @method('PATCH')
-                                                                    <button class="btn btn-outline btn-sm"
-                                                                        type="submit">{{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                                                    <button type="submit" class="btn btn-outline btn-sm">
+                                                                        {{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                                    </button>
                                                                 </form>
-                                                                @can('barang.delete')
+                                                            @endcan
+                                                            @can('barang.delete')
+                                                                <form
+                                                                    action="{{ route('master.barang.destroy', $masterBarang) }}"
+                                                                    method="POST"
+                                                                    onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')"
+                                                                    style="display: inline;">
+                                                                    @csrf
+                                                                    @method('DELETE')
+                                                                    <button type="submit" class="btn btn-outline btn-sm"
+                                                                        style="color: var(--status-critical, #e53e3e);">Hapus</button>
+                                                                </form>
+                                                            @endcan
+                                                        </div>
+                                                    @else
+                                                        <span class="catalog-summary-note">—</span>
+                                                    @endcanany
+                                                </td>
+                                            </tr>
+
+                                            @can('barang.update')
+                                                <template x-teleport="body">
+                                                    <div class="modal-backdrop master-barang-modal-scope"
+                                                        x-show="modal === '{{ $editModalKey }}'" x-cloak x-transition
+                                                        @click.self="modal = null">
+                                                        <section class="modal-card wide-modal" role="dialog"
+                                                            aria-modal="true"
+                                                            aria-labelledby="edit-master-title-{{ $masterBarang->id }}">
+                                                            <header class="modal-header">
+                                                                <h2 id="edit-master-title-{{ $masterBarang->id }}"
+                                                                    class="modal-title">Edit Master Barang</h2>
+                                                                <button type="button" class="modal-close"
+                                                                    aria-label="Tutup dialog edit"
+                                                                    @click="modal = null">&times;</button>
+                                                            </header>
+
+                                                            <form id="edit-master-form-{{ $masterBarang->id }}"
+                                                                action="{{ route('master.barang.update', $masterBarang) }}"
+                                                                method="POST">
+                                                                @csrf
+                                                                @method('PUT')
+                                                                <input type="hidden" name="_modal"
+                                                                    value="{{ $editModalKey }}">
+                                                                <input type="hidden" name="_unit_bisnis_sync"
+                                                                    value="1">
+                                                                <div class="modal-body">
+                                                                    <div class="master-barang-form-grid">
+                                                                        <div class="form-group">
+                                                                            <label for="edit-kode-{{ $masterBarang->id }}"
+                                                                                class="form-label">Kode Perusahaan <span
+                                                                                    aria-hidden="true">*</span></label>
+                                                                            <input id="edit-kode-{{ $masterBarang->id }}"
+                                                                                name="kode" class="form-control"
+                                                                                value="{{ $isEditFormError ? old('kode', $masterBarang->kode) : $masterBarang->kode }}"
+                                                                                required maxlength="50">
+                                                                        </div>
+                                                                        <div class="form-group">
+                                                                            <label for="edit-nama-{{ $masterBarang->id }}"
+                                                                                class="form-label">Nama Barang <span
+                                                                                    aria-hidden="true">*</span></label>
+                                                                            <input id="edit-nama-{{ $masterBarang->id }}"
+                                                                                name="nama" class="form-control"
+                                                                                value="{{ $isEditFormError ? old('nama', $masterBarang->nama) : $masterBarang->nama }}"
+                                                                                required maxlength="255">
+                                                                        </div>
+                                                                        <div class="form-group">
+                                                                            <label
+                                                                                for="edit-kategori-{{ $masterBarang->id }}"
+                                                                                class="form-label">Kategori <span
+                                                                                    aria-hidden="true">*</span></label>
+                                                                            <select
+                                                                                id="edit-kategori-{{ $masterBarang->id }}"
+                                                                                name="kategori_id" class="form-control"
+                                                                                required>
+                                                                                @foreach ($kategoriList as $kategori)
+                                                                                    <option value="{{ $kategori->id }}"
+                                                                                        @selected(($isEditFormError ? old('kategori_id', $masterBarang->kategori_id) : $masterBarang->kategori_id) == $kategori->id)>
+                                                                                        {{ $kategori->nama }}</option>
+                                                                                @endforeach
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="form-group">
+                                                                            <label
+                                                                                for="edit-satuan-{{ $masterBarang->id }}"
+                                                                                class="form-label">Satuan <span
+                                                                                    aria-hidden="true">*</span></label>
+                                                                            <select
+                                                                                id="edit-satuan-{{ $masterBarang->id }}"
+                                                                                name="satuan_id" class="form-control"
+                                                                                required>
+                                                                                @foreach ($satuanList as $satuan)
+                                                                                    <option value="{{ $satuan->id }}"
+                                                                                        @selected(($isEditFormError ? old('satuan_id', $masterBarang->satuan_id) : $masterBarang->satuan_id) == $satuan->id)>
+                                                                                        {{ $satuan->nama }}
+                                                                                        ({{ $satuan->kode }})
+                                                                                    </option>
+                                                                                @endforeach
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="form-group">
+                                                                            <label
+                                                                                for="edit-status-{{ $masterBarang->id }}"
+                                                                                class="form-label">Status</label>
+                                                                            <select
+                                                                                id="edit-status-{{ $masterBarang->id }}"
+                                                                                name="is_aktif" class="form-control">
+                                                                                <option value="1"
+                                                                                    @selected((string) ($isEditFormError ? old('is_aktif', (int) $masterBarang->is_aktif) : (int) $masterBarang->is_aktif) === '1')>Aktif
+                                                                                </option>
+                                                                                <option value="0"
+                                                                                    @selected((string) ($isEditFormError ? old('is_aktif', (int) $masterBarang->is_aktif) : (int) $masterBarang->is_aktif) === '0')>Nonaktif
+                                                                                </option>
+                                                                            </select>
+                                                                        </div>
+
+                                                                        <div class="form-group form-group-full">
+                                                                            <span class="form-label">Lingkup / Akses Unit
+                                                                                Bisnis</span>
+                                                                            @php
+                                                                                $editUnitIds = $isEditFormError
+                                                                                    ? array_map(
+                                                                                        'intval',
+                                                                                        (array) old(
+                                                                                            'unit_bisnis_ids',
+                                                                                            [],
+                                                                                        ),
+                                                                                    )
+                                                                                    : $assignedUnitIds;
+                                                                            @endphp
+                                                                            <div
+                                                                                style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                                                                @foreach ($unitBisnisList as $ub)
+                                                                                    <label
+                                                                                        style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                                                        <input type="checkbox"
+                                                                                            name="unit_bisnis_ids[]"
+                                                                                            value="{{ $ub->id }}"
+                                                                                            @checked(in_array((int) $ub->id, $editUnitIds, true))>
+                                                                                        <span>{{ $ub->nama }}</span>
+                                                                                    </label>
+                                                                                @endforeach
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="form-group form-group-full">
+                                                                            <label
+                                                                                for="edit-deskripsi-{{ $masterBarang->id }}"
+                                                                                class="form-label">Deskripsi</label>
+                                                                            <textarea id="edit-deskripsi-{{ $masterBarang->id }}" name="deskripsi" class="form-control" rows="3">{{ $isEditFormError ? old('deskripsi', $masterBarang->deskripsi) : $masterBarang->deskripsi }}</textarea>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </form>
+
+                                                            <footer class="modal-footer master-barang-modal-footer">
+                                                                <div class="master-barang-modal-actions">
                                                                     <form class="master-barang-inline-form"
-                                                                        action="{{ route('master.barang.destroy', $masterBarang) }}"
-                                                                        method="POST"
-                                                                        onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')">
+                                                                        action="{{ route('master.barang.toggle', $masterBarang) }}"
+                                                                        method="POST">
                                                                         @csrf
-                                                                        @method('DELETE')
+                                                                        @method('PATCH')
                                                                         <button class="btn btn-outline btn-sm"
-                                                                            style="color: var(--status-critical);"
-                                                                            type="submit">Hapus</button>
+                                                                            type="submit">{{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                                                     </form>
-                                                                @endcan
-                                                            </div>
-                                                            <button type="button" class="btn btn-outline"
-                                                                @click="modal = null">Batal</button>
-                                                            <button type="submit"
-                                                                form="edit-master-form-{{ $masterBarang->id }}"
-                                                                class="btn btn-primary">Simpan Perubahan</button>
-                                                        </footer>
-                                                    </section>
-                                                </div>
-                                            </template>
-                                        @endcan
-                                    @empty
-                                        <tr>
-                                            <td colspan="8"
-                                                style="text-align: center; padding: 32px 16px; color: var(--text-muted);">
-                                                Tidak ada barang yang cocok dengan pencarian atau filter ini. Coba ubah kata
-                                                kunci atau reset filter.
-                                                <div style="margin-top: 10px;">
-                                                    <a href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
-                                                        class="btn btn-outline btn-sm">Reset Filter</a>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                                                                    @can('barang.delete')
+                                                                        <form class="master-barang-inline-form"
+                                                                            action="{{ route('master.barang.destroy', $masterBarang) }}"
+                                                                            method="POST"
+                                                                            onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')">
+                                                                            @csrf
+                                                                            @method('DELETE')
+                                                                            <button class="btn btn-outline btn-sm"
+                                                                                style="color: var(--status-critical);"
+                                                                                type="submit">Hapus</button>
+                                                                        </form>
+                                                                    @endcan
+                                                                </div>
+                                                                <button type="button" class="btn btn-outline"
+                                                                    @click="modal = null">Batal</button>
+                                                                <button type="submit"
+                                                                    form="edit-master-form-{{ $masterBarang->id }}"
+                                                                    class="btn btn-primary">Simpan Perubahan</button>
+                                                            </footer>
+                                                        </section>
+                                                    </div>
+                                                </template>
+                                            @endcan
+                                        @empty
+                                            <tr>
+                                                <td colspan="8"
+                                                    style="text-align: center; padding: 32px 16px; color: var(--text-muted);">
+                                                    Tidak ada barang yang cocok dengan pencarian atau filter ini. Coba
+                                                    ubah kata
+                                                    kunci atau reset filter.
+                                                    <div style="margin-top: 10px;">
+                                                        <a href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
+                                                            class="btn btn-outline btn-sm">Reset Filter</a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="catalog-results-footer">
+                                <span class="catalog-results-summary">
+                                    @if ($masterBarangs->total() > 0)
+                                        Menampilkan
+                                        {{ number_format($masterBarangs->firstItem()) }}–{{ number_format($masterBarangs->lastItem()) }}
+                                        dari {{ number_format($masterBarangs->total()) }} barang master
+                                    @else
+                                        Menampilkan 0 barang master
+                                    @endif
+                                </span>
+                                <form method="GET" action="{{ route('master.barang.index') }}"
+                                    class="catalog-pagination-size">
+                                    <input type="hidden" name="tab" value="barang">
+                                    <input type="hidden" name="search" value="{{ $filters['search'] ?? '' }}">
+                                    <input type="hidden" name="kategori_id"
+                                        value="{{ $filters['kategori_id'] ?? '' }}">
+                                    <input type="hidden" name="satuan_id"
+                                        value="{{ $filters['satuan_id'] ?? '' }}">
+                                    <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
+                                    <input type="hidden" name="registrasi"
+                                        value="{{ $filters['registrasi'] ?? 'semua' }}">
+                                    <label for="catalog-per-page">Baris:</label>
+                                    <select id="catalog-per-page" name="per_page" class="form-control"
+                                        @change="$el.form.requestSubmit()">
+                                        @foreach ([8, 15, 25, 50] as $pageSize)
+                                            <option value="{{ $pageSize }}" @selected($filters['per_page'] === $pageSize)>
+                                                {{ $pageSize }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="btn btn-outline btn-sm">Terapkan</button>
+                                </form>
+                                {{ $masterBarangs->links() }}
+                            </div>
                         </div>
-                        <div class="catalog-results-footer">
-                            <span class="catalog-results-summary">
-                                @if ($masterBarangs->total() > 0)
-                                    Menampilkan
-                                    {{ number_format($masterBarangs->firstItem()) }}–{{ number_format($masterBarangs->lastItem()) }}
-                                    dari {{ number_format($masterBarangs->total()) }} barang master
-                                @else
-                                    Menampilkan 0 barang master
-                                @endif
-                            </span>
-                            <form method="GET" action="{{ route('master.barang.index') }}"
-                                class="catalog-pagination-size">
-                                <input type="hidden" name="tab" value="barang">
-                                <input type="hidden" name="search" value="{{ $filters['search'] ?? '' }}">
-                                <input type="hidden" name="kategori_id" value="{{ $filters['kategori_id'] ?? '' }}">
-                                <input type="hidden" name="satuan_id" value="{{ $filters['satuan_id'] ?? '' }}">
-                                <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
-                                <input type="hidden" name="registrasi" value="{{ $filters['registrasi'] ?? 'semua' }}">
-                                <label for="catalog-per-page">Baris:</label>
-                                <select id="catalog-per-page" name="per_page" class="form-control"
-                                    @change="$el.form.requestSubmit()">
-                                    @foreach ([8, 15, 25, 50] as $pageSize)
-                                        <option value="{{ $pageSize }}" @selected($filters['per_page'] === $pageSize)>
-                                            {{ $pageSize }}</option>
-                                    @endforeach
-                                </select>
-                                <button type="submit" class="btn btn-outline btn-sm">Terapkan</button>
-                            </form>
-                            {{ $masterBarangs->links() }}
-                        </div>
-                    </div>
                     </div>
 
                 </section>
@@ -420,19 +447,21 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    
+
                                     <div class="form-group form-group-full">
                                         <span class="form-label">Lingkup / Akses Unit Bisnis</span>
                                         @php
-                                            $createUnitIds = $errors->any() && old('_modal') === 'create'
-                                                ? array_map('intval', (array) old('unit_bisnis_ids', []))
-                                                : [];
+                                            $createUnitIds =
+                                                $errors->any() && old('_modal') === 'create'
+                                                    ? array_map('intval', (array) old('unit_bisnis_ids', []))
+                                                    : [];
                                         @endphp
                                         <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
                                             @foreach ($unitBisnisList as $ub)
-                                                <label style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
-                                                    <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
-                                                        @checked(in_array((int) $ub->id, $createUnitIds, true))>
+                                                <label
+                                                    style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                    <input type="checkbox" name="unit_bisnis_ids[]"
+                                                        value="{{ $ub->id }}" @checked(in_array((int) $ub->id, $createUnitIds, true))>
                                                     <span>{{ $ub->nama }}</span>
                                                 </label>
                                             @endforeach

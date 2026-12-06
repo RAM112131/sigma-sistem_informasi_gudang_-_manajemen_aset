@@ -13,46 +13,46 @@
             @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active', 'admin.users.read'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles', 'admin.roles.read'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions', 'admin.permissions.read'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity', 'admin.activity-log.read']] as [$label, $value, $description, $tone, $icon, $permission])
                 @can($permission)
                     <article class="sa-kpi-card sa-kpi-{{ $tone }}">
-                    <span class="sa-kpi-icon" aria-hidden="true">
-                        @switch($icon)
-                            @case('active')
-                                <svg viewBox="0 0 24 24">
-                                    <circle cx="12" cy="12" r="9" />
-                                    <path d="m8 12 2.5 2.5L16 9" />
-                                </svg>
-                            @break
+                        <span class="sa-kpi-icon" aria-hidden="true">
+                            @switch($icon)
+                                @case('active')
+                                    <svg viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="9" />
+                                        <path d="m8 12 2.5 2.5L16 9" />
+                                    </svg>
+                                @break
 
-                            @case('roles')
-                                <svg viewBox="0 0 24 24">
-                                    <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5" />
-                                </svg>
-                            @break
+                                @case('roles')
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5" />
+                                    </svg>
+                                @break
 
-                            @case('permissions')
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
-                                    <path d="m9 12 2 2 4-4" />
-                                </svg>
-                            @break
+                                @case('permissions')
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
+                                        <path d="m9 12 2 2 4-4" />
+                                    </svg>
+                                @break
 
-                            @case('warehouse')
-                                <svg viewBox="0 0 24 24">
-                                    <path d="m3 10 9-6 9 6v10H3V10Z" />
-                                    <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
-                                </svg>
-                            @break
+                                @case('warehouse')
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="m3 10 9-6 9 6v10H3V10Z" />
+                                        <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
+                                    </svg>
+                                @break
 
-                            @default
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
-                                </svg>
-                        @endswitch
-                    </span>
-                    <div class="sa-kpi-copy">
-                        <span class="sa-kpi-label">{{ $label }}</span>
-                        <strong class="sa-kpi-value">{{ number_format($value) }}</strong>
-                        <span class="sa-kpi-foot">{{ $description }}</span>
-                    </div>
+                                @default
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
+                                    </svg>
+                            @endswitch
+                        </span>
+                        <div class="sa-kpi-copy">
+                            <span class="sa-kpi-label">{{ $label }}</span>
+                            <strong class="sa-kpi-value">{{ number_format($value) }}</strong>
+                            <span class="sa-kpi-foot">{{ $description }}</span>
+                        </div>
                     </article>
                 @endcan
             @endforeach
@@ -60,120 +60,120 @@
 
         <section class="sa-dashboard-overview-grid" aria-label="Analitik akses sistem">
             @can('admin.activity-log.read')
-            <article class="sa-card">
-                <header class="sa-card-heading">
-                    <div>
-                        <span class="sa-eyebrow">Aktivitas Sistem</span>
-                        <h2>Aktivitas 7 Hari Terakhir</h2>
-                        <p>Jumlah catatan audit harian untuk perubahan dan akses sistem.</p>
-                    </div>
-                </header>
-                @php
-                    $maxActivity = max(1, collect($activity_by_day)->max('total') ?? 0);
-                @endphp
-                <div class="sa-activity-chart">
-                    @foreach ($activity_by_day as $day)
-                        <div class="sa-activity-row">
-                            <span>{{ $day['label'] }}</span>
-                            <progress value="{{ $day['total'] }}" max="{{ $maxActivity }}"
-                                aria-label="{{ $day['date'] }}: {{ number_format($day['total']) }} aktivitas"></progress>
-                            <strong>{{ number_format($day['total']) }}</strong>
+                <article class="sa-card">
+                    <header class="sa-card-heading">
+                        <div>
+                            <span class="sa-eyebrow">Aktivitas Sistem</span>
+                            <h2>Aktivitas 7 Hari Terakhir</h2>
+                            <p>Jumlah catatan audit harian untuk perubahan dan akses sistem.</p>
                         </div>
-                    @endforeach
-                </div>
-            </article>
+                    </header>
+                    @php
+                        $maxActivity = max(1, collect($activity_by_day)->max('total') ?? 0);
+                    @endphp
+                    <div class="sa-activity-chart">
+                        @foreach ($activity_by_day as $day)
+                            <div class="sa-activity-row">
+                                <span>{{ $day['label'] }}</span>
+                                <progress value="{{ $day['total'] }}" max="{{ $maxActivity }}"
+                                    aria-label="{{ $day['date'] }}: {{ number_format($day['total']) }} aktivitas"></progress>
+                                <strong>{{ number_format($day['total']) }}</strong>
+                            </div>
+                        @endforeach
+                    </div>
+                </article>
             @endcan
 
             @can('admin.roles.read')
-            <article class="sa-card">
-                <header class="sa-card-heading">
-                    <div>
-                        <span class="sa-eyebrow">Akses Pengguna</span>
-                        <h2>Distribusi Role</h2>
-                        <p>Jumlah akun yang menggunakan setiap role.</p>
-                    </div>
-                </header>
-                @php
-                    $maxRoleUsers = max(1, $role_distribution->max('users_count') ?? 0);
-                @endphp
-                <div class="sa-role-list">
-                    @forelse ($role_distribution as $role)
-                        <div class="sa-role-item">
-                            <span class="sa-role-name">{{ $role->name }}</span>
-                            <progress value="{{ $role->users_count }}" max="{{ $maxRoleUsers }}"
-                                aria-label="{{ $role->name }}: {{ number_format($role->users_count) }} pengguna"></progress>
-                            <strong>{{ number_format($role->users_count) }}</strong>
+                <article class="sa-card">
+                    <header class="sa-card-heading">
+                        <div>
+                            <span class="sa-eyebrow">Akses Pengguna</span>
+                            <h2>Distribusi Role</h2>
+                            <p>Jumlah akun yang menggunakan setiap role.</p>
                         </div>
-                    @empty
-                        <p class="sa-dashboard-empty">Belum ada role web yang terdaftar.</p>
-                    @endforelse
-                </div>
-            </article>
+                    </header>
+                    @php
+                        $maxRoleUsers = max(1, $role_distribution->max('users_count') ?? 0);
+                    @endphp
+                    <div class="sa-role-list">
+                        @forelse ($role_distribution as $role)
+                            <div class="sa-role-item">
+                                <span class="sa-role-name">{{ $role->name }}</span>
+                                <progress value="{{ $role->users_count }}" max="{{ $maxRoleUsers }}"
+                                    aria-label="{{ $role->name }}: {{ number_format($role->users_count) }} pengguna"></progress>
+                                <strong>{{ number_format($role->users_count) }}</strong>
+                            </div>
+                        @empty
+                            <p class="sa-dashboard-empty">Belum ada role web yang terdaftar.</p>
+                        @endforelse
+                    </div>
+                </article>
             @endcan
         </section>
 
         <section class="sa-dashboard-detail-grid" aria-label="Aktivitas dan data terbaru">
             @can('admin.activity-log.read')
-            <article class="sa-card">
-                <header class="sa-card-heading">
-                    <div>
-                        <span class="sa-eyebrow">Jejak Audit</span>
-                        <h2>Aktivitas Terbaru</h2>
-                        <p>Perubahan dan akses terakhir di sistem.</p>
-                    </div>
-                    <a class="sa-card-link" href="{{ route('admin.activity-log.index') }}">Lihat semua</a>
-                </header>
-                <ol class="sa-recent-activity">
-                    @forelse ($recent_activity as $activity)
-                        <li>
-                            <span class="sa-activity-marker" aria-hidden="true"></span>
-                            <div class="sa-activity-copy">
-                                <div class="sa-activity-title">
-                                    <strong>{{ $activity->action }}</strong>
-                                    <time datetime="{{ $activity->created_at?->toIso8601String() }}">
-                                        {{ $activity->created_at?->format('d M Y, H:i') }}
-                                    </time>
+                <article class="sa-card">
+                    <header class="sa-card-heading">
+                        <div>
+                            <span class="sa-eyebrow">Jejak Audit</span>
+                            <h2>Aktivitas Terbaru</h2>
+                            <p>Perubahan dan akses terakhir di sistem.</p>
+                        </div>
+                        <a class="sa-card-link" href="{{ route('admin.activity-log.index') }}">Lihat semua</a>
+                    </header>
+                    <ol class="sa-recent-activity">
+                        @forelse ($recent_activity as $activity)
+                            <li>
+                                <span class="sa-activity-marker" aria-hidden="true"></span>
+                                <div class="sa-activity-copy">
+                                    <div class="sa-activity-title">
+                                        <strong>{{ $activity->action }}</strong>
+                                        <time datetime="{{ $activity->created_at?->toIso8601String() }}">
+                                            {{ $activity->created_at?->format('d M Y, H:i') }}
+                                        </time>
+                                    </div>
+                                    <p>{{ $activity->description ?? 'Aktivitas sistem' }}</p>
+                                    <small>{{ $activity->causer?->name ?? 'Sistem' }}</small>
                                 </div>
-                                <p>{{ $activity->description ?? 'Aktivitas sistem' }}</p>
-                                <small>{{ $activity->causer?->name ?? 'Sistem' }}</small>
-                            </div>
-                        </li>
-                    @empty
-                        <li class="sa-dashboard-empty">Belum ada catatan aktivitas.</li>
-                    @endforelse
-                </ol>
-            </article>
+                            </li>
+                        @empty
+                            <li class="sa-dashboard-empty">Belum ada catatan aktivitas.</li>
+                        @endforelse
+                    </ol>
+                </article>
             @endcan
 
             <div class="sa-dashboard-side-stack">
                 @can('admin.users.read')
-                <article class="sa-card">
-                    <header class="sa-card-heading">
-                        <div>
-                            <span class="sa-eyebrow">Akun</span>
-                            <h2>Pengguna Terbaru</h2>
-                        </div>
-                        <a class="sa-card-link" href="{{ route('admin.users.index') }}">Semua akun</a>
-                    </header>
-                    <ul class="sa-dashboard-list">
-                        @forelse ($recent_users as $user)
-                            <li>
-                                <span class="sa-dashboard-avatar" aria-hidden="true">
-                                    {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
-                                </span>
-                                <span class="sa-dashboard-list-copy">
-                                    <strong>{{ $user->name }}</strong>
-                                    <small>{{ $user->roles->pluck('name')->join(', ') ?: 'Belum ada role' }}</small>
-                                </span>
-                                <span class="sa-dashboard-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
-                                    {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                </span>
-                            </li>
-                        @empty
-                            <li class="sa-dashboard-empty">Belum ada akun pengguna.</li>
-                        @endforelse
-                    </ul>
-                </article>
+                    <article class="sa-card">
+                        <header class="sa-card-heading">
+                            <div>
+                                <span class="sa-eyebrow">Akun</span>
+                                <h2>Pengguna Terbaru</h2>
+                            </div>
+                            <a class="sa-card-link" href="{{ route('admin.users.index') }}">Semua akun</a>
+                        </header>
+                        <ul class="sa-dashboard-list">
+                            @forelse ($recent_users as $user)
+                                <li>
+                                    <span class="sa-dashboard-avatar" aria-hidden="true">
+                                        {{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}
+                                    </span>
+                                    <span class="sa-dashboard-list-copy">
+                                        <strong>{{ $user->name }}</strong>
+                                        <small>{{ $user->roles->pluck('name')->join(', ') ?: 'Belum ada role' }}</small>
+                                    </span>
+                                    <span class="sa-dashboard-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
+                                        {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                    </span>
+                                </li>
+                            @empty
+                                <li class="sa-dashboard-empty">Belum ada akun pengguna.</li>
+                            @endforelse
+                        </ul>
+                    </article>
                 @endcan
 
             </div>
@@ -247,7 +247,8 @@
                 @endforeach
             </div>
 
-            <p class="sa-card-note">Super Admin memiliki akses ke seluruh modul dan data. Pengguna lain tetap mengikuti permission dan penugasan gudang masing-masing.</p>
+            <p class="sa-card-note">Super Admin memiliki akses ke seluruh modul dan data. Pengguna lain tetap mengikuti
+                permission dan penugasan gudang masing-masing.</p>
         </section>
     </div>
 

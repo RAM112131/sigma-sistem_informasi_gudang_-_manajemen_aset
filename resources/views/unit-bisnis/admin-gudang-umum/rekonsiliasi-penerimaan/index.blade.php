@@ -136,17 +136,13 @@
         </section>
 
         <section class="receipt-panel">
-            <x-search.filter-bar
-                :action="route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index')"
-                target="#receipt-results"
-                sync-targets="#receipt-workspace-region,#receipt-receiver-filter"
-                search-name="q"
-                :search-value="$filters['q']"
+            <x-search.filter-bar :action="route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index')" target="#receipt-results"
+                sync-targets="#receipt-workspace-region,#receipt-receiver-filter" search-name="q" :search-value="$filters['q']"
                 placeholder="Cari RCV, surat jalan, supplier, PR..."
-                aria-label="Cari nomor RCV, surat jalan, supplier, atau nomor permintaan"
-                :reset-url="route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index', ['status' => $filters['status']])"
-                :max-length="100"
-                :hidden="['status' => $filters['status']]">
+                aria-label="Cari nomor RCV, surat jalan, supplier, atau nomor permintaan" :reset-url="route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index', [
+                    'status' => $filters['status'],
+                ])"
+                :max-length="100" :hidden="['status' => $filters['status']]">
                 <label class="sr-only" for="receipt-receiver-filter">Petugas penerima</label>
                 <select id="receipt-receiver-filter" name="diterima_oleh" data-filter-label="Petugas"
                     aria-label="Petugas penerima">

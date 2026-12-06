@@ -20,25 +20,18 @@
 
 @php
     $inputId = 'sf-input-' . substr(md5($action . '|' . $target . '|' . $searchName), 0, 8);
-    $hasSlotContent = trim($slot ?? '') !== '' || ! empty($sortOptions);
+    $hasSlotContent = trim($slot ?? '') !== '' || !empty($sortOptions);
 @endphp
 
-<div class="sf-container"
-    x-data="liveFilter"
-    data-target="{{ $target }}"
-    data-sync-targets="{{ $syncTargets }}"
-    data-reset-url="{{ $resetUrl ?? $action }}"
-    data-search-name="{{ $searchName }}"
-    data-min-length="{{ $minLength }}"
-    data-max-length="{{ $maxLength }}"
-    data-suggest-endpoint="{{ $suggestEndpoint }}"
-    data-suggest-min-length="{{ $suggestMinLength }}"
+<div class="sf-container" x-data="liveFilter" data-target="{{ $target }}" data-sync-targets="{{ $syncTargets }}"
+    data-reset-url="{{ $resetUrl ?? $action }}" data-search-name="{{ $searchName }}"
+    data-min-length="{{ $minLength }}" data-max-length="{{ $maxLength }}"
+    data-suggest-endpoint="{{ $suggestEndpoint }}" data-suggest-min-length="{{ $suggestMinLength }}"
     @click.outside="suggestOpen = false; mobileSortOpen = false"
-    @keydown.escape="suggestOpen = false; mobileFilterOpen = false; mobileSortOpen = false"
-    {{ $attributes }}>
+    @keydown.escape="suggestOpen = false; mobileFilterOpen = false; mobileSortOpen = false" {{ $attributes }}>
     <div class="sf-card">
-        <form method="GET" action="{{ $action }}" x-ref="form" class="sf-form" aria-label="{{ $ariaLabel }}"
-            @submit.prevent="applyFilters({ allowShortSearch: true })">
+        <form method="GET" action="{{ $action }}" x-ref="form" class="sf-form"
+            aria-label="{{ $ariaLabel }}" @submit.prevent="applyFilters({ allowShortSearch: true })">
             @foreach ($hidden as $key => $value)
                 @if ($value !== null && $value !== '')
                     <input type="hidden" name="{{ $key }}" value="{{ $value }}">
@@ -52,43 +45,42 @@
                     <circle cx="11" cy="11" r="7" />
                     <path d="m20 20-4-4" />
                 </svg>
-                <input id="{{ $inputId }}"
-                    type="search"
-                    name="{{ $searchName }}"
-                    x-ref="searchInput"
-                    x-model="query"
-                    value="{{ $searchValue }}"
-                    maxlength="{{ $maxLength }}"
-                    autocomplete="off"
-                    class="sf-search-input"
-                    placeholder="{{ $placeholder }}"
-                    @input="onSearchInput()"
+                <input id="{{ $inputId }}" type="search" name="{{ $searchName }}" x-ref="searchInput"
+                    x-model="query" value="{{ $searchValue }}" maxlength="{{ $maxLength }}" autocomplete="off"
+                    class="sf-search-input" placeholder="{{ $placeholder }}" @input="onSearchInput()"
                     @keydown.enter.prevent="applyFilters({ allowShortSearch: true })">
 
                 @if ($suggestEndpoint !== '')
-                    <div class="sf-suggest-results" x-cloak x-show="suggestOpen" role="listbox" aria-label="Saran pencarian">
+                    <div class="sf-suggest-results" x-cloak x-show="suggestOpen" role="listbox"
+                        aria-label="Saran pencarian">
                         <template x-for="item in suggestResults" :key="item.id">
-                            <button class="sf-suggest-option" type="button" role="option" @click="chooseSuggestion(item)">
+                            <button class="sf-suggest-option" type="button" role="option"
+                                @click="chooseSuggestion(item)">
                                 <strong>
                                     <template x-for="(segment, index) in segments(item.primary)" :key="index">
                                         <span>
-                                            <mark class="sf-search-match" x-show="segment.match" x-text="segment.text"></mark>
+                                            <mark class="sf-search-match" x-show="segment.match"
+                                                x-text="segment.text"></mark>
                                             <span x-show="!segment.match" x-text="segment.text"></span>
                                         </span>
                                     </template>
                                 </strong>
                                 <small x-show="item.secondary">
-                                    <template x-for="(segment, index) in segments(item.secondary)" :key="index">
+                                    <template x-for="(segment, index) in segments(item.secondary)"
+                                        :key="index">
                                         <span>
-                                            <mark class="sf-search-match" x-show="segment.match" x-text="segment.text"></mark>
+                                            <mark class="sf-search-match" x-show="segment.match"
+                                                x-text="segment.text"></mark>
                                             <span x-show="!segment.match" x-text="segment.text"></span>
                                         </span>
                                     </template>
                                 </small>
                             </button>
                         </template>
-                        <p class="sf-feedback-error" style="padding: 8px 10px; margin: 0;" x-cloak x-show="suggestMessage && !suggestLoading" role="alert" x-text="suggestMessage"></p>
-                        <p class="sf-feedback-loading" style="padding: 8px 10px; margin: 0;" x-cloak x-show="suggestLoading">Mencari…</p>
+                        <p class="sf-feedback-error" style="padding: 8px 10px; margin: 0;" x-cloak
+                            x-show="suggestMessage && !suggestLoading" role="alert" x-text="suggestMessage"></p>
+                        <p class="sf-feedback-loading" style="padding: 8px 10px; margin: 0;" x-cloak
+                            x-show="suggestLoading">Mencari…</p>
                     </div>
                 @endif
             </div>
@@ -106,16 +98,17 @@
                                 <line x1="10" y1="18" x2="14" y2="18" />
                             </svg>
                             <span>Filter</span>
-                            <span class="sf-badge-count" x-cloak x-show="activeFilters.length > 0" x-text="activeFilters.length"></span>
+                            <span class="sf-badge-count" x-cloak x-show="activeFilters.length > 0"
+                                x-text="activeFilters.length"></span>
                         </button>
                     @endif
 
-                    @if (! empty($sortOptions))
+                    @if (!empty($sortOptions))
                         <button type="button" class="sf-mobile-sort-btn"
                             :aria-expanded="mobileSortOpen ? 'true' : 'false'"
                             @click="mobileSortOpen = !mobileSortOpen; mobileFilterOpen = false">
-                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="m3 16 4 4 4-4" />
                                 <path d="M7 20V4" />
                                 <path d="m21 8-4-4-4 4" />
@@ -127,11 +120,12 @@
                 </div>
             @endif
 
-            @if (! empty($sortOptions))
+            @if (!empty($sortOptions))
                 <div class="sf-sort-popover" x-cloak x-show="mobileSortOpen" role="menu" aria-label="Urutkan">
                     @foreach ($sortOptions as $optValue => $optLabel)
                         <button type="button" class="sf-sort-option"
-                            :class="{ 'is-active': ($refs.form?.querySelector('[data-sort-control]')?.value || '') === '{{ $optValue }}' }"
+                            :class="{ 'is-active': ($refs.form?.querySelector('[data-sort-control]')?.value ||
+                                    '') === '{{ $optValue }}' }"
                             @click="onSortSelect('{{ $optValue }}')">
                             <span>{{ $optLabel }}</span>
                         </button>
@@ -144,17 +138,19 @@
                     @change="onFilterChange()">
                     <div class="sf-drawer-header">
                         <span>Filter Data</span>
-                        <button type="button" class="btn btn-outline btn-sm" @click="mobileFilterOpen = false">Tutup</button>
+                        <button type="button" class="btn btn-outline btn-sm"
+                            @click="mobileFilterOpen = false">Tutup</button>
                     </div>
 
                     {{ $slot }}
 
-                    @if (! empty($sortOptions))
+                    @if (!empty($sortOptions))
                         <label class="sr-only" for="{{ $inputId }}-sort">Urutkan</label>
-                        <select id="{{ $inputId }}-sort" name="{{ $sortName }}" class="sf-control" data-sort-control
-                            data-filter-label="Urutan" aria-label="Urutkan">
+                        <select id="{{ $inputId }}-sort" name="{{ $sortName }}" class="sf-control"
+                            data-sort-control data-filter-label="Urutan" aria-label="Urutkan">
                             @foreach ($sortOptions as $optValue => $optLabel)
-                                <option value="{{ $optValue }}" @selected($sortValue === (string) $optValue)>{{ $optLabel }}</option>
+                                <option value="{{ $optValue }}" @selected($sortValue === (string) $optValue)>{{ $optLabel }}
+                                </option>
                             @endforeach
                         </select>
                     @endif
@@ -170,15 +166,15 @@
                     </button>
 
                     <div class="sf-drawer-footer">
-                        <button type="button" class="btn btn-outline btn-sm" style="flex: 1;" x-show="hasActiveFilters"
-                            @click="resetAll()">Reset</button>
+                        <button type="button" class="btn btn-outline btn-sm" style="flex: 1;"
+                            x-show="hasActiveFilters" @click="resetAll()">Reset</button>
                         <button type="button" class="btn btn-primary btn-sm" style="flex: 1;"
                             @click="applyMobileFilters()">Terapkan</button>
                     </div>
                 </div>
             @else
-                <button type="button" class="sf-reset-btn" x-cloak x-show="hasActiveFilters"
-                    @click="resetAll()" title="Reset filter" aria-label="Reset filter">
+                <button type="button" class="sf-reset-btn" x-cloak x-show="hasActiveFilters" @click="resetAll()"
+                    title="Reset filter" aria-label="Reset filter">
                     <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />

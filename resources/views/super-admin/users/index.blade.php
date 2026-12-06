@@ -37,16 +37,9 @@
                 <span class="sa-users-count">{{ number_format($users->total()) }} akun</span>
             </header>
 
-            <x-search.filter-bar
-                :action="route('admin.users.index')"
-                target="#sa-users-results"
-                sync-targets="#sa-users-panel-heading"
-                :search-value="$filters['search'] ?? ''"
-                placeholder="Cari nama, username, role, atau gudang..."
-                aria-label="Cari pengguna"
-                :reset-url="route('admin.users.index')"
-                :suggest-endpoint="route('admin.users.search')"
-                :suggest-min-length="3">
+            <x-search.filter-bar :action="route('admin.users.index')" target="#sa-users-results" sync-targets="#sa-users-panel-heading"
+                :search-value="$filters['search'] ?? ''" placeholder="Cari nama, username, role, atau gudang..." aria-label="Cari pengguna"
+                :reset-url="route('admin.users.index')" :suggest-endpoint="route('admin.users.search')" :suggest-min-length="3">
                 <label class="sr-only" for="users-role-filter">Filter role</label>
                 <select id="users-role-filter" name="role" data-filter-label="Role" aria-label="Filter role">
                     <option value="">Semua role</option>
@@ -66,93 +59,90 @@
             </x-search.filter-bar>
 
             <div id="sa-users-results">
-            <div class="table-responsive sa-users-table-wrap">
-                <table class="data-table sa-users-table">
-                    <thead>
-                        <tr>
-                            <th>Pengguna</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($users as $user)
+                <div class="table-responsive sa-users-table-wrap">
+                    <table class="data-table sa-users-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div class="sa-users-identity">
-                                        <span class="sa-users-avatar" aria-hidden="true">
-                                            {{ strtoupper(substr($user->name, 0, 1)) }}
-                                        </span>
-                                        <span>
-                                            <strong>@include('components.search-highlight', [
-                                                'value' => $user->name,
-                                                'query' => $filters['search'] ?? '',
-                                            ])</strong>
-                                            <small>@include('components.search-highlight', [
-                                                'value' => $user->username,
-                                                'query' => $filters['search'] ?? '',
-                                            ])</small>
-                                        </span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="sa-users-badges">
-                                        @forelse ($user->roles as $role)
-                                            <span class="sa-users-role">@include('components.search-highlight', [
-                                                'value' => $role->name,
-                                                'query' => $filters['search'] ?? '',
-                                            ])</span>
-                                        @empty
-                                            <span class="sa-users-empty">Belum ada role</span>
-                                        @endforelse
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="sa-users-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
-                                        <span aria-hidden="true"></span>
-                                        {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="sa-users-actions">
-                                        @can('admin.users.update')
-                                            <a class="btn btn-outline btn-sm"
-                                                href="{{ route('admin.users.edit', $user) }}">Ubah</a>
-                                        @endcan
-                                        @can('admin.users.delete')
-                                            @if (auth()->id() !== $user->id)
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-danger btn-sm"
-                                                    @click="deleteModal = true; deleteUrl = @js(route('admin.users.destroy', $user)); deleteTarget = @js($user->username)"
-                                                >
-                                                    Hapus
-                                                </button>
-                                            @else
-                                                <span class="sa-users-empty">Akun sendiri</span>
-                                            @endif
-                                        @endcan
-                                    </div>
-                                </td>
+                                <th>Pengguna</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4">
-                                    <div class="sa-users-empty-state">
-                                        <strong>Tidak ada pengguna yang cocok</strong>
-                                        <span>Coba ubah kata kunci atau filter pencarian.</span>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @forelse ($users as $user)
+                                <tr>
+                                    <td>
+                                        <div class="sa-users-identity">
+                                            <span class="sa-users-avatar" aria-hidden="true">
+                                                {{ strtoupper(substr($user->name, 0, 1)) }}
+                                            </span>
+                                            <span>
+                                                <strong>@include('components.search-highlight', [
+                                                    'value' => $user->name,
+                                                    'query' => $filters['search'] ?? '',
+                                                ])</strong>
+                                                <small>@include('components.search-highlight', [
+                                                    'value' => $user->username,
+                                                    'query' => $filters['search'] ?? '',
+                                                ])</small>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="sa-users-badges">
+                                            @forelse ($user->roles as $role)
+                                                <span class="sa-users-role">@include('components.search-highlight', [
+                                                    'value' => $role->name,
+                                                    'query' => $filters['search'] ?? '',
+                                                ])</span>
+                                            @empty
+                                                <span class="sa-users-empty">Belum ada role</span>
+                                            @endforelse
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="sa-users-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
+                                            <span aria-hidden="true"></span>
+                                            {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="sa-users-actions">
+                                            @can('admin.users.update')
+                                                <a class="btn btn-outline btn-sm"
+                                                    href="{{ route('admin.users.edit', $user) }}">Ubah</a>
+                                            @endcan
+                                            @can('admin.users.delete')
+                                                @if (auth()->id() !== $user->id)
+                                                    <button type="button" class="btn btn-danger btn-sm"
+                                                        @click="deleteModal = true; deleteUrl = @js(route('admin.users.destroy', $user)); deleteTarget = @js($user->username)">
+                                                        Hapus
+                                                    </button>
+                                                @else
+                                                    <span class="sa-users-empty">Akun sendiri</span>
+                                                @endif
+                                            @endcan
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4">
+                                        <div class="sa-users-empty-state">
+                                            <strong>Tidak ada pengguna yang cocok</strong>
+                                            <span>Coba ubah kata kunci atau filter pencarian.</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
 
-            @if ($users->hasPages())
-                <div class="sa-users-pagination">{{ $users->links() }}</div>
-            @endif
+                @if ($users->hasPages())
+                    <div class="sa-users-pagination">{{ $users->links() }}</div>
+                @endif
             </div>
         </section>
 

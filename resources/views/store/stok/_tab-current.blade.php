@@ -52,22 +52,15 @@
         </article>
     </section>
 
-    <x-search.filter-bar
-        :action="route('store.stok.index')"
-        target="#store-stock-results"
-        :search-value="$search"
-        placeholder="Cari nama atau kode (min. 3 karakter)..."
-        aria-label="Cari stok barang"
-        :reset-url="route('store.stok.index', ['tab' => 'stok_saat_ini'])"
-        :min-length="3"
-        :hidden="['tab' => 'stok_saat_ini']">
+    <x-search.filter-bar :action="route('store.stok.index')" target="#store-stock-results" :search-value="$search"
+        placeholder="Cari nama atau kode (min. 3 karakter)..." aria-label="Cari stok barang" :reset-url="route('store.stok.index', ['tab' => 'stok_saat_ini'])"
+        :min-length="3" :hidden="['tab' => 'stok_saat_ini']">
         <label for="store-stock-category" class="sr-only">Filter kategori barang</label>
         <select id="store-stock-category" name="kategori_id" data-filter-label="Kategori"
             aria-label="Filter kategori barang">
             <option value="">Semua Kategori</option>
             @foreach ($kategoriList as $kat)
-                <option value="{{ $kat->id }}"
-                    {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>
+                <option value="{{ $kat->id }}" {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>
                     {{ $kat->nama }}
                 </option>
             @endforeach
@@ -86,8 +79,7 @@
         </select>
 
         <label for="store-stock-status" class="sr-only">Filter kondisi stok</label>
-        <select id="store-stock-status" name="status" data-filter-label="Kondisi"
-            aria-label="Filter kondisi stok">
+        <select id="store-stock-status" name="status" data-filter-label="Kondisi" aria-label="Filter kondisi stok">
             <option value="">Semua Kondisi</option>
             <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Stok Aman</option>
             <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Mendekati Minimum</option>
@@ -116,9 +108,8 @@
 
             foreach ($parts ?: [$value] as $index => $part) {
                 $escapedPart = e($part);
-                $html .= $index % 2 === 1
-                    ? '<mark class="store-stock-match">' . $escapedPart . '</mark>'
-                    : $escapedPart;
+                $html .=
+                    $index % 2 === 1 ? '<mark class="store-stock-match">' . $escapedPart . '</mark>' : $escapedPart;
             }
 
             return new \Illuminate\Support\HtmlString($html);
@@ -130,9 +121,11 @@
             <header class="store-stock-panel-header">
                 <div>
                     <h2 id="store-stock-results-title">Persediaan &amp; Penempatan Rak</h2>
-                    <p>Saldo aktual, rak penyimpanan utama, dan kondisi stok pada {{ $activeUnit?->nama ?? 'Gudang Store' }}.</p>
+                    <p>Saldo aktual, rak penyimpanan utama, dan kondisi stok pada
+                        {{ $activeUnit?->nama ?? 'Gudang Store' }}.</p>
                 </div>
-                <span class="store-stock-result-count">{{ number_format($barangs->total(), 0, ',', '.') }} barang</span>
+                <span class="store-stock-result-count">{{ number_format($barangs->total(), 0, ',', '.') }}
+                    barang</span>
             </header>
 
             {{-- Desktop Table --}}
@@ -157,18 +150,22 @@
                                 $brg = $item['model'];
                                 $lokasi = $item['lokasi'] ?? null;
                                 $stokAktual = (float) ($item['stok_aktual'] ?? 0);
-                                $minimumStok = (int) ($item['minimum_stok'] ?? $brg->minimum_stok ?? 0);
+                                $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                                 $badge = $item['badge'];
                                 $statusText = $item['status_text'];
                                 $totalMasuk = (float) ($item['total_masuk'] ?? 0);
                                 $totalKeluar = (float) ($item['total_keluar'] ?? 0);
-                                $qtyFmt = fmod(abs($stokAktual), 1.0) > 0 ? number_format($stokAktual, 2, ',', '.') : number_format($stokAktual, 0, ',', '.');
+                                $qtyFmt =
+                                    fmod(abs($stokAktual), 1.0) > 0
+                                        ? number_format($stokAktual, 2, ',', '.')
+                                        : number_format($stokAktual, 0, ',', '.');
                             @endphp
                             <tr>
                                 <td><span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span></td>
                                 <td>
                                     <strong>{!! $highlightStockSearch($brg->nama) !!}</strong>
-                                    <div class="store-stock-subline">Min: {{ number_format($minimumStok, 0, ',', '.') }} {{ $brg->satuan?->nama }}</div>
+                                    <div class="store-stock-subline">Min:
+                                        {{ number_format($minimumStok, 0, ',', '.') }} {{ $brg->satuan?->nama }}</div>
                                 </td>
                                 <td>{{ $brg->kategori?->nama ?? 'Umum' }}</td>
                                 <td>
@@ -182,11 +179,13 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="store-stock-amount is-in">+{{ number_format($totalMasuk, 0, ',', '.') }}</span>
+                                    <span
+                                        class="store-stock-amount is-in">+{{ number_format($totalMasuk, 0, ',', '.') }}</span>
                                     <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
                                 </td>
                                 <td>
-                                    <span class="store-stock-amount is-out">-{{ number_format($totalKeluar, 0, ',', '.') }}</span>
+                                    <span
+                                        class="store-stock-amount is-out">-{{ number_format($totalKeluar, 0, ',', '.') }}</span>
                                     <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
                                 </td>
                                 <td>
@@ -199,8 +198,7 @@
                                         @if ($canCreateStoreStok)
                                             <button type="button" class="btn btn-sm btn-outline"
                                                 data-action="{{ route('store.stok.lokasi.update', $brg->id) }}"
-                                                data-kode="{{ $brg->kode }}"
-                                                data-nama="{{ $brg->nama }}"
+                                                data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                                 data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                                 data-minimum-stok="{{ $minimumStok }}"
                                                 @click="openLokasiAssignModal($event.currentTarget)">
@@ -231,19 +229,23 @@
                         $brg = $item['model'];
                         $lokasi = $item['lokasi'] ?? null;
                         $stokAktual = (float) ($item['stok_aktual'] ?? 0);
-                        $minimumStok = (int) ($item['minimum_stok'] ?? $brg->minimum_stok ?? 0);
+                        $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                         $badge = $item['badge'];
                         $statusText = $item['status_text'];
                         $totalMasuk = (float) ($item['total_masuk'] ?? 0);
                         $totalKeluar = (float) ($item['total_keluar'] ?? 0);
-                        $qtyFmt = fmod(abs($stokAktual), 1.0) > 0 ? number_format($stokAktual, 2, ',', '.') : number_format($stokAktual, 0, ',', '.');
+                        $qtyFmt =
+                            fmod(abs($stokAktual), 1.0) > 0
+                                ? number_format($stokAktual, 2, ',', '.')
+                                : number_format($stokAktual, 0, ',', '.');
                     @endphp
                     <article class="store-stock-mobile-card">
                         <div class="store-stock-mobile-head">
                             <div>
                                 <span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span>
                                 <h3>{!! $highlightStockSearch($brg->nama) !!}</h3>
-                                <span class="store-stock-unit">{{ $brg->kategori?->nama ?? 'Umum' }} · {{ $brg->satuan?->nama ?? '-' }}</span>
+                                <span class="store-stock-unit">{{ $brg->kategori?->nama ?? 'Umum' }} ·
+                                    {{ $brg->satuan?->nama ?? '-' }}</span>
                             </div>
                             <span class="badge {{ $badge }}">{{ $statusText }}</span>
                         </div>
@@ -263,11 +265,13 @@
                             </div>
                             <div class="store-stock-mobile-stat">
                                 <span>Masuk / Keluar</span>
-                                <strong>+{{ number_format($totalMasuk, 0, ',', '.') }} / -{{ number_format($totalKeluar, 0, ',', '.') }}</strong>
+                                <strong>+{{ number_format($totalMasuk, 0, ',', '.') }} /
+                                    -{{ number_format($totalKeluar, 0, ',', '.') }}</strong>
                             </div>
                             <div class="store-stock-mobile-stat">
                                 <span>Minimum</span>
-                                <strong>{{ number_format($minimumStok, 0, ',', '.') }} {{ $brg->satuan?->nama }}</strong>
+                                <strong>{{ number_format($minimumStok, 0, ',', '.') }}
+                                    {{ $brg->satuan?->nama }}</strong>
                             </div>
                         </div>
 
@@ -275,8 +279,7 @@
                             @if ($canCreateStoreStok)
                                 <button type="button" class="btn btn-sm btn-outline"
                                     data-action="{{ route('store.stok.lokasi.update', $brg->id) }}"
-                                    data-kode="{{ $brg->kode }}"
-                                    data-nama="{{ $brg->nama }}"
+                                    data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                     data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                     data-minimum-stok="{{ $minimumStok }}"
                                     @click="openLokasiAssignModal($event.currentTarget)">

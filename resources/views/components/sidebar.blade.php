@@ -33,7 +33,8 @@
                         <a href="{{ route($menu['route']) }}"
                             class="nav-item {{ request()->routeIs($menu['route']) || request()->routeIs($menu['route'] . '.*') ? 'active' : '' }}">
                             <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" class="icon-inline" aria-hidden="true">
+                                fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
+                                aria-hidden="true">
                                 @switch ($icon)
                                     @case('dashboard')
                                         <path d="M4 13h6V4H4v9Zm10 7h6v-9h-6v9ZM4 20h6v-3H4v3Zm10-12h6V4h-6v4Z" />

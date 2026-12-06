@@ -4,8 +4,10 @@
 
 @php
     $u = auth()->user();
-    $canReadStok =
-        \App\Support\Authorization\PermissionAccess::allows($u, ['admin_gu.stok.read', 'recording_gu.stok.read']);
+    $canReadStok = \App\Support\Authorization\PermissionAccess::allows($u, [
+        'admin_gu.stok.read',
+        'recording_gu.stok.read',
+    ]);
     $canImportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.import');
     $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
     $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');

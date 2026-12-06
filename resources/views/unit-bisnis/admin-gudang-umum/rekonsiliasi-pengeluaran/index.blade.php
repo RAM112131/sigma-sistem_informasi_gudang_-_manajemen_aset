@@ -102,17 +102,12 @@
             <div class="gu-card-heading" style="flex-direction: column; align-items: stretch; gap: 12px;">
                 <h2>Daftar Antrean BPB dari Recording GU</h2>
 
-                <x-search.filter-bar
-                    style="margin-bottom: 0;"
-                    :action="route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index')"
-                    target="#gu-bpb-results"
-                    sync-targets="#verification-workspace"
-                    search-name="q"
-                    :search-value="$filters['q']"
-                    placeholder="Cari nomor pengeluaran, divisi, SPK..."
-                    aria-label="Cari nomor BPB, bagian, atau SPK"
-                    :reset-url="route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', ['status' => $filters['status']])"
-                    :hidden="['status' => $filters['status']]">
+                <x-search.filter-bar style="margin-bottom: 0;" :action="route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index')" target="#gu-bpb-results"
+                    sync-targets="#verification-workspace" search-name="q" :search-value="$filters['q']"
+                    placeholder="Cari nomor pengeluaran, divisi, SPK..." aria-label="Cari nomor BPB, bagian, atau SPK"
+                    :reset-url="route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', [
+                        'status' => $filters['status'],
+                    ])" :hidden="['status' => $filters['status']]">
                     <label class="sr-only" for="bpb-peminta-filter">Peminta</label>
                     <select id="bpb-peminta-filter" name="bagian_peminta" data-filter-label="Peminta" aria-label="Peminta">
                         <option value="">Semua Peminta</option>
@@ -129,163 +124,168 @@
             </div>
 
             <div id="gu-bpb-results">
-            <div class="gu-queue-table-wrap hidden lg:block" role="region" aria-label="Daftar antrean bon pengeluaran"
-                tabindex="0">
-                <table class="gu-queue-table gu-bpb-list-table">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="px-4 py-2.5">Nomor Pengeluaran</th>
-                            <th scope="col" class="px-4 py-2.5">Divisi Peminta</th>
-                            <th scope="col" class="px-4 py-2.5">Tanggal</th>
-                            <th scope="col" class="px-4 py-2.5 text-center">Total Item</th>
-                            <th scope="col" class="px-4 py-2.5">Status Verifikasi</th>
-                            <th scope="col" class="px-4 py-2.5 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($issues as $issue)
-                            @php
-                                $isPending = $issue->status_verifikasi === 'menunggu_verifikasi';
-                                $isSelected = $selectedIssue && $selectedIssue->is($issue);
-                                $statusLabel = match ($issue->status_verifikasi) {
-                                    'terverifikasi', 'sesuai' => 'Terverifikasi',
-                                    'ditolak' => 'Ditolak',
-                                    default => $isSelected ? 'Sedang Diverifikasi' : 'Menunggu Verifikasi',
-                                };
-                                $statusClass = match ($issue->status_verifikasi) {
-                                    'terverifikasi', 'sesuai' => 'bg-[#3F7A52] text-white',
-                                    'ditolak' => 'bg-[#C1443C] text-white',
-                                    default => $isSelected ? 'bg-[#B8791A] text-[#1F2523]' : 'bg-[#5B6B79] text-white',
-                                };
-                            @endphp
-                            <tr @class([
-                                'border-l-4 border-l-[#145C54] bg-[#E8F1EF]' => $isSelected,
-                                'transition-colors hover:bg-[#F2F0EB]' => !$isSelected,
-                            ])>
-                                <td class="px-4 py-3">
-                                    <span class="sr-only">Nomor Pengeluaran: </span>
-                                    <span
-                                        class="block font-mono font-bold {{ $isSelected ? 'text-[#145C54]' : 'text-[#1F2523]' }}">{{ $issue->nomor_bpb }}</span>
-                                </td>
-                                <td class="px-4 py-3 font-semibold">{{ $issue->bagian_peminta }}</td>
-                                <td class="px-4 py-3">
-                                    <span
-                                        class="block">{{ \Illuminate\Support\Carbon::parse($issue->tanggal)->translatedFormat('d M Y') }}</span>
-                                    <span
-                                        class="mt-0.5 block font-mono text-[11px] text-[#5B6B79]">{{ $issue->waktu_keluar }}
-                                        WIB</span>
-                                </td>
-                                <td class="px-4 py-3 text-center tabular-nums">
-                                    <span
-                                        class="rounded border border-[#E4E2DC] bg-white px-2 py-0.5 font-medium">{{ number_format($issue->details_count) }}
-                                        item</span>
-                                    @if ($isPending && $issue->draft_details_count > 0)
-                                        <span class="mt-1 block text-[10px] font-semibold text-[#145C54]">Draf
-                                            tersimpan</span>
-                                    @endif
-                                </td>
-                                <td class="px-4 py-3"><span
-                                        class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $statusClass }}"><span
-                                            class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ $statusLabel }}</span>
-                                </td>
-                                <td class="px-4 py-3 text-right">
-                                    @if ($isSelected)
-                                        <span
-                                            class="inline-flex items-center gap-1 rounded bg-[#145C54] px-3 py-1.5 font-medium text-white">Aktif
-                                            Dibuka
-                                            <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 20 20"
-                                                fill="none" stroke="currentColor" stroke-width="1.8">
-                                                <path d="m5 7 5 5 5-5" />
-                                            </svg>
-                                        </span>
-                                    @else
-                                        <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', array_merge($filters, ['pengeluaran_id' => $issue->getKey()])) }}#verification-workspace"
-                                            class="inline-flex min-h-10 items-center justify-center gap-1 rounded border border-[#E4E2DC] bg-white px-3 text-xs font-medium text-[#1F2523] transition hover:bg-[#F7F6F3] focus:outline-none focus:ring-2 focus:ring-[#145C54]/30">
-                                            <span>{{ $isPending ? ($issue->draft_details_count > 0 ? 'Buka Draf' : 'Pilih') : 'Lihat hasil' }}</span>
-                                            <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 20 20"
-                                                fill="none" stroke="currentColor" stroke-width="1.8">
-                                                <path d="m7 4 6 6-6 6" />
-                                            </svg>
-                                        </a>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
+                <div class="gu-queue-table-wrap hidden lg:block" role="region" aria-label="Daftar antrean bon pengeluaran"
+                    tabindex="0">
+                    <table class="gu-queue-table gu-bpb-list-table">
+                        <thead>
                             <tr>
-                                <td colspan="6" class="gu-table-empty">
-                                    <p class="font-semibold text-[#1F2523]">Tidak ada BPB pada filter ini</p>
-                                    <p class="mt-1 text-sm text-[#5B6B79]">Coba ubah tanggal, user pencatat, atau kata
-                                        pencarian.</p>
-                                </td>
+                                <th scope="col" class="px-4 py-2.5">Nomor Pengeluaran</th>
+                                <th scope="col" class="px-4 py-2.5">Divisi Peminta</th>
+                                <th scope="col" class="px-4 py-2.5">Tanggal</th>
+                                <th scope="col" class="px-4 py-2.5 text-center">Total Item</th>
+                                <th scope="col" class="px-4 py-2.5">Status Verifikasi</th>
+                                <th scope="col" class="px-4 py-2.5 text-right">Aksi</th>
                             </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="grid gap-3 py-3 lg:hidden">
-                @forelse($issues as $issue)
-                    @php
-                        $isPending = $issue->status_verifikasi === 'menunggu_verifikasi';
-                        $isSelected = $selectedIssue && $selectedIssue->is($issue);
-                        $statusLabel = match ($issue->status_verifikasi) {
-                            'terverifikasi', 'sesuai' => 'Terverifikasi',
-                            'ditolak' => 'Ditolak',
-                            default => $isSelected ? 'Sedang Diverifikasi' : 'Menunggu Verifikasi',
-                        };
-                        $statusClass = match ($issue->status_verifikasi) {
-                            'terverifikasi', 'sesuai' => 'bg-[#3F7A52] text-white',
-                            'ditolak' => 'bg-[#C1443C] text-white',
-                            default => $isSelected ? 'bg-[#B8791A] text-[#1F2523]' : 'bg-[#5B6B79] text-white',
-                        };
-                    @endphp
-                    <article @class([
-                        'rounded-lg border border-[#145C54] bg-[#E8F1EF] p-3' => $isSelected,
-                        'rounded-lg border border-[#E4E2DC] p-3' => !$isSelected,
-                    ])>
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="text-[10px] font-semibold uppercase tracking-wide text-[#5B6B79]">Nomor
-                                    Pengeluaran</p>
-                                <p class="truncate font-mono font-bold text-[#1F2523]">{{ $issue->nomor_bpb }}</p>
-                                <p class="mt-1 text-xs text-[#5B6B79]">
-                                    {{ \Illuminate\Support\Carbon::parse($issue->tanggal)->translatedFormat('d M Y') }} ·
-                                    {{ $issue->waktu_keluar }} WIB</p>
-                            </div>
-                            <span
-                                class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $statusClass }}">{{ $statusLabel }}</span>
-                        </div>
-                        <div class="mt-3 flex items-end justify-between gap-3">
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-medium text-[#1F2523]">{{ $issue->bagian_peminta }}</p>
-                                <p class="mt-1 text-xs text-[#5B6B79]">{{ number_format($issue->details_count) }} item BPB
-                                </p>
-                            </div>
-                            @if ($isSelected)
-                                <span
-                                    class="inline-flex min-h-11 shrink-0 items-center rounded bg-[#145C54] px-3 text-xs font-bold text-white">Aktif
-                                    Dibuka</span>
-                            @else
-                                <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', array_merge($filters, ['pengeluaran_id' => $issue->getKey()])) }}#verification-workspace"
-                                    class="inline-flex min-h-11 shrink-0 items-center justify-center rounded bg-[#145C54] px-3 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#145C54]/30">
-                                    {{ $isPending ? ($issue->draft_details_count > 0 ? 'Buka Draf' : 'Pilih') : 'Lihat' }}
-                                </a>
-                            @endif
-                        </div>
-                    </article>
-                @empty
-                    <div class="py-8 text-center">
-                        <p class="font-semibold text-[#1F2523]">Tidak ada BPB pada filter ini</p>
-                        <p class="mt-1 text-sm text-[#5B6B79]">Coba ubah filter pencarian.</p>
-                    </div>
-                @endforelse
-            </div>
-
-            @if ($issues->hasPages())
-                <div class="mt-4 border-t border-[#E4E2DC] pt-3">
-                    {{ $issues->links() }}
+                        </thead>
+                        <tbody>
+                            @forelse($issues as $issue)
+                                @php
+                                    $isPending = $issue->status_verifikasi === 'menunggu_verifikasi';
+                                    $isSelected = $selectedIssue && $selectedIssue->is($issue);
+                                    $statusLabel = match ($issue->status_verifikasi) {
+                                        'terverifikasi', 'sesuai' => 'Terverifikasi',
+                                        'ditolak' => 'Ditolak',
+                                        default => $isSelected ? 'Sedang Diverifikasi' : 'Menunggu Verifikasi',
+                                    };
+                                    $statusClass = match ($issue->status_verifikasi) {
+                                        'terverifikasi', 'sesuai' => 'bg-[#3F7A52] text-white',
+                                        'ditolak' => 'bg-[#C1443C] text-white',
+                                        default => $isSelected
+                                            ? 'bg-[#B8791A] text-[#1F2523]'
+                                            : 'bg-[#5B6B79] text-white',
+                                    };
+                                @endphp
+                                <tr @class([
+                                    'border-l-4 border-l-[#145C54] bg-[#E8F1EF]' => $isSelected,
+                                    'transition-colors hover:bg-[#F2F0EB]' => !$isSelected,
+                                ])>
+                                    <td class="px-4 py-3">
+                                        <span class="sr-only">Nomor Pengeluaran: </span>
+                                        <span
+                                            class="block font-mono font-bold {{ $isSelected ? 'text-[#145C54]' : 'text-[#1F2523]' }}">{{ $issue->nomor_bpb }}</span>
+                                    </td>
+                                    <td class="px-4 py-3 font-semibold">{{ $issue->bagian_peminta }}</td>
+                                    <td class="px-4 py-3">
+                                        <span
+                                            class="block">{{ \Illuminate\Support\Carbon::parse($issue->tanggal)->translatedFormat('d M Y') }}</span>
+                                        <span
+                                            class="mt-0.5 block font-mono text-[11px] text-[#5B6B79]">{{ $issue->waktu_keluar }}
+                                            WIB</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-center tabular-nums">
+                                        <span
+                                            class="rounded border border-[#E4E2DC] bg-white px-2 py-0.5 font-medium">{{ number_format($issue->details_count) }}
+                                            item</span>
+                                        @if ($isPending && $issue->draft_details_count > 0)
+                                            <span class="mt-1 block text-[10px] font-semibold text-[#145C54]">Draf
+                                                tersimpan</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3"><span
+                                            class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold {{ $statusClass }}"><span
+                                                class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ $statusLabel }}</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        @if ($isSelected)
+                                            <span
+                                                class="inline-flex items-center gap-1 rounded bg-[#145C54] px-3 py-1.5 font-medium text-white">Aktif
+                                                Dibuka
+                                                <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 20 20"
+                                                    fill="none" stroke="currentColor" stroke-width="1.8">
+                                                    <path d="m5 7 5 5 5-5" />
+                                                </svg>
+                                            </span>
+                                        @else
+                                            <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', array_merge($filters, ['pengeluaran_id' => $issue->getKey()])) }}#verification-workspace"
+                                                class="inline-flex min-h-10 items-center justify-center gap-1 rounded border border-[#E4E2DC] bg-white px-3 text-xs font-medium text-[#1F2523] transition hover:bg-[#F7F6F3] focus:outline-none focus:ring-2 focus:ring-[#145C54]/30">
+                                                <span>{{ $isPending ? ($issue->draft_details_count > 0 ? 'Buka Draf' : 'Pilih') : 'Lihat hasil' }}</span>
+                                                <svg aria-hidden="true" class="h-3.5 w-3.5" viewBox="0 0 20 20"
+                                                    fill="none" stroke="currentColor" stroke-width="1.8">
+                                                    <path d="m7 4 6 6-6 6" />
+                                                </svg>
+                                            </a>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="gu-table-empty">
+                                        <p class="font-semibold text-[#1F2523]">Tidak ada BPB pada filter ini</p>
+                                        <p class="mt-1 text-sm text-[#5B6B79]">Coba ubah tanggal, user pencatat, atau kata
+                                            pencarian.</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
-            @endif
+
+                <div class="grid gap-3 py-3 lg:hidden">
+                    @forelse($issues as $issue)
+                        @php
+                            $isPending = $issue->status_verifikasi === 'menunggu_verifikasi';
+                            $isSelected = $selectedIssue && $selectedIssue->is($issue);
+                            $statusLabel = match ($issue->status_verifikasi) {
+                                'terverifikasi', 'sesuai' => 'Terverifikasi',
+                                'ditolak' => 'Ditolak',
+                                default => $isSelected ? 'Sedang Diverifikasi' : 'Menunggu Verifikasi',
+                            };
+                            $statusClass = match ($issue->status_verifikasi) {
+                                'terverifikasi', 'sesuai' => 'bg-[#3F7A52] text-white',
+                                'ditolak' => 'bg-[#C1443C] text-white',
+                                default => $isSelected ? 'bg-[#B8791A] text-[#1F2523]' : 'bg-[#5B6B79] text-white',
+                            };
+                        @endphp
+                        <article @class([
+                            'rounded-lg border border-[#145C54] bg-[#E8F1EF] p-3' => $isSelected,
+                            'rounded-lg border border-[#E4E2DC] p-3' => !$isSelected,
+                        ])>
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-semibold uppercase tracking-wide text-[#5B6B79]">Nomor
+                                        Pengeluaran</p>
+                                    <p class="truncate font-mono font-bold text-[#1F2523]">{{ $issue->nomor_bpb }}</p>
+                                    <p class="mt-1 text-xs text-[#5B6B79]">
+                                        {{ \Illuminate\Support\Carbon::parse($issue->tanggal)->translatedFormat('d M Y') }}
+                                        ·
+                                        {{ $issue->waktu_keluar }} WIB</p>
+                                </div>
+                                <span
+                                    class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ $statusClass }}">{{ $statusLabel }}</span>
+                            </div>
+                            <div class="mt-3 flex items-end justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-[#1F2523]">{{ $issue->bagian_peminta }}
+                                    </p>
+                                    <p class="mt-1 text-xs text-[#5B6B79]">{{ number_format($issue->details_count) }} item
+                                        BPB
+                                    </p>
+                                </div>
+                                @if ($isSelected)
+                                    <span
+                                        class="inline-flex min-h-11 shrink-0 items-center rounded bg-[#145C54] px-3 text-xs font-bold text-white">Aktif
+                                        Dibuka</span>
+                                @else
+                                    <a href="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', array_merge($filters, ['pengeluaran_id' => $issue->getKey()])) }}#verification-workspace"
+                                        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded bg-[#145C54] px-3 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#145C54]/30">
+                                        {{ $isPending ? ($issue->draft_details_count > 0 ? 'Buka Draf' : 'Pilih') : 'Lihat' }}
+                                    </a>
+                                @endif
+                            </div>
+                        </article>
+                    @empty
+                        <div class="py-8 text-center">
+                            <p class="font-semibold text-[#1F2523]">Tidak ada BPB pada filter ini</p>
+                            <p class="mt-1 text-sm text-[#5B6B79]">Coba ubah filter pencarian.</p>
+                        </div>
+                    @endforelse
+                </div>
+
+                @if ($issues->hasPages())
+                    <div class="mt-4 border-t border-[#E4E2DC] pt-3">
+                        {{ $issues->links() }}
+                    </div>
+                @endif
             </div>
         </section>
 

@@ -101,31 +101,29 @@
             <article class="gu-card gu-chart-card gu-movement-chart-card">
                 <div class="gu-card-heading">
                     <h2>Transaksi Mingguan</h2>
-                        <form class="gu-chart-controls" method="GET"
-                            action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
-                            aria-label="Filter rentang grafik transaksi" data-admin-gu-chart-form>
-                            <input type="hidden" name="period" value="custom" data-chart-period>
-                            <div class="gu-chart-period-tabs" role="group" aria-label="Periode grafik">
-                                <button
-                                    class="gu-chart-period-button {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
-                                    type="button" data-chart-week
-                                    aria-pressed="{{ $chartRange['period'] === 'week' ? 'true' : 'false' }}">7 Hari
-                                    Terakhir</button>
-                            </div>
-                            <div class="gu-date-range">
-                                <label class="gu-date-field" for="gu-chart-start-date">
-                                    <input id="gu-chart-start-date" type="date" name="start_date"
-                                        aria-label="Tanggal mulai" value="{{ $chartRange['start_date'] }}"
-                                        max="{{ today()->toDateString() }}" required data-chart-start-date>
-                                </label>
-                                <span class="gu-date-separator" aria-hidden="true">&mdash;</span>
-                                <label class="gu-date-field" for="gu-chart-end-date">
-                                    <input id="gu-chart-end-date" type="date" name="end_date" aria-label="Tanggal akhir"
-                                        value="{{ $chartRange['end_date'] }}" max="{{ today()->toDateString() }}" required
-                                        data-chart-end-date>
-                                </label>
-                            </div>
-                        </form>
+                    <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
+                        aria-label="Filter rentang grafik transaksi" data-admin-gu-chart-form>
+                        <input type="hidden" name="period" value="custom" data-chart-period>
+                        <div class="gu-chart-period-tabs" role="group" aria-label="Periode grafik">
+                            <button class="gu-chart-period-button {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
+                                type="button" data-chart-week
+                                aria-pressed="{{ $chartRange['period'] === 'week' ? 'true' : 'false' }}">7 Hari
+                                Terakhir</button>
+                        </div>
+                        <div class="gu-date-range">
+                            <label class="gu-date-field" for="gu-chart-start-date">
+                                <input id="gu-chart-start-date" type="date" name="start_date" aria-label="Tanggal mulai"
+                                    value="{{ $chartRange['start_date'] }}" max="{{ today()->toDateString() }}" required
+                                    data-chart-start-date>
+                            </label>
+                            <span class="gu-date-separator" aria-hidden="true">&mdash;</span>
+                            <label class="gu-date-field" for="gu-chart-end-date">
+                                <input id="gu-chart-end-date" type="date" name="end_date" aria-label="Tanggal akhir"
+                                    value="{{ $chartRange['end_date'] }}" max="{{ today()->toDateString() }}" required
+                                    data-chart-end-date>
+                            </label>
+                        </div>
+                    </form>
                     @endif
                 </div>
                 <div class="gu-chart-filter-error" role="alert" data-chart-filter-error
@@ -257,8 +255,8 @@
                         <span class="gu-eyebrow">Kontrol persediaan</span>
                         <h2>Kontrol Stok di Bawah Minimum</h2>
                     </div>
-                        <a class="gu-stock-action gu-stock-action-header"
-                            href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">Ajukan ke Store</a>
+                    <a class="gu-stock-action gu-stock-action-header"
+                        href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">Ajukan ke Store</a>
                 </div>
                 <p class="gu-card-description">Prioritas pengajuan permintaan barang ke Gudang Store Armada.</p>
 
