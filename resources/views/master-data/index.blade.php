@@ -195,10 +195,7 @@
             @if ($canViewBarang)
                 <a id="master-tab-barang" href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
                     class="btn {{ $activeTab === 'barang' ? 'btn-primary' : 'btn-outline' }}"
-                    <div x-show="liveSearchError" x-cloak class="form-error" role="alert" style="margin-bottom: 12px;"
-            x-text="liveSearchError"></div>
-
-        @if ($activeTab === 'barang') aria-current="page" @endif>Master Barang</a>
+                    @if ($activeTab === 'barang') aria-current="page" @endif>Master Barang</a>
             @endif
             @if ($canViewKategori)
                 <a id="master-tab-kategori" href="{{ route('master.barang.index', ['tab' => 'kategori']) }}"
