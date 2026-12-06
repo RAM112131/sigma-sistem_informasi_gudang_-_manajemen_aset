@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
         // Role permissions must exist before users receive assignments.
         $this->call([
             RolePermissionSeeder::class,
+            UnitBisnisMasterSeeder::class,
             UserSeeder::class,
             SatuanSeeder::class,
             KategoriSeeder::class,

@@ -12,19 +12,19 @@
 @endpush
 
 @php
-    $canReadStoreStok =
-        auth()
-            ->user()
-            ?->canAny(['store_stok.read', 'store.read']) ?? false;
-    $canImportStoreStok =
-        auth()
-            ->user()
-            ?->canAny(['store_stok.create', 'stok_awal.import']) ?? false;
+    $authUser = auth()->user();
+    $canReadStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, ['store_stok.read', 'store.read']);
+    $canCreateStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, 'store_stok.create');
+    $canImportStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, ['store_stok.create', 'stok_awal.import']);
+    $resolvedTab = ! $canReadStoreStok && $canImportStoreStok ? 'import_data_awal' : ($activeTab ?? 'stok_saat_ini');
+    if ($errors->hasAny(['kode', 'nama', 'keterangan']) && $canReadStoreStok) {
+        $resolvedTab = 'lokasi_penyimpanan';
+    }
 @endphp
 
 @section('content')
     <div class="store-stock-page" x-data="{
-        currentTab: '{{ !$canReadStoreStok && $canImportStoreStok ? 'import_data_awal' : $activeTab ?? 'stok_saat_ini' }}',
+        currentTab: '{{ $resolvedTab }}',
         stockHistoryOpen: false,
         stockHistoryLoading: false,
         stockHistoryError: '',
@@ -33,6 +33,89 @@
         stockHistoryUrl: '',
         stockHistoryController: null,
         stockHistoryReturnFocus: null,
+        initialStockModalOpen: false,
+        initialStockForm: {
+            barang_id: '{{ old('barang_id', '') }}',
+            qty: '{{ old('qty', '') }}',
+            lokasi_id: '{{ old('lokasi_id', '') }}',
+            harga_satuan: '{{ old('harga_satuan', '') }}',
+            tanggal: '{{ old('tanggal', now()->format('Y-m-d')) }}',
+            catatan: '{{ old('catatan', '') }}'
+        },
+        lokasiAssignModalOpen: false,
+        lokasiAssignForm: {
+            action: '',
+            barang_kode: '',
+            barang_nama: '',
+            lokasi_id: '',
+            minimum_stok: '0'
+        },
+        rackModalOpen: false,
+        rackForm: {
+            mode: 'create',
+            action: '{{ route('store.lokasi.store') }}',
+            kode: '',
+            nama: '',
+            keterangan: '',
+            is_aktif: true
+        },
+        openInitialStockModal() {
+            this.initialStockModalOpen = true;
+        },
+        closeInitialStockModal() {
+            this.initialStockModalOpen = false;
+        },
+        onInitialBarangChange() {
+            const select = document.getElementById('store-initial-barang');
+            const opt = select?.selectedOptions?.[0];
+            if (!opt) return;
+            if (!this.initialStockForm.lokasi_id && opt.dataset.lokasi) {
+                this.initialStockForm.lokasi_id = opt.dataset.lokasi;
+            }
+            if (!this.initialStockForm.harga_satuan && Number(opt.dataset.harga || 0) > 0) {
+                this.initialStockForm.harga_satuan = opt.dataset.harga;
+            }
+        },
+        openLokasiAssignModal(button) {
+            const d = button.dataset;
+            this.lokasiAssignForm = {
+                action: d.action || '',
+                barang_kode: d.kode || '',
+                barang_nama: d.nama || '',
+                lokasi_id: d.lokasiId || '',
+                minimum_stok: d.minimumStok || '0'
+            };
+            this.lokasiAssignModalOpen = true;
+        },
+        closeLokasiAssignModal() {
+            this.lokasiAssignModalOpen = false;
+        },
+        openCreateRackModal() {
+            this.rackForm = {
+                mode: 'create',
+                action: '{{ route('store.lokasi.store') }}',
+                kode: '',
+                nama: '',
+                keterangan: '',
+                is_aktif: true
+            };
+            this.rackModalOpen = true;
+        },
+        openEditRackModal(button) {
+            const d = button.dataset;
+            this.rackForm = {
+                mode: 'edit',
+                action: d.action || '',
+                kode: d.kode || '',
+                nama: d.nama || '',
+                keterangan: d.keterangan || '',
+                is_aktif: d.aktif === '1'
+            };
+            this.rackModalOpen = true;
+        },
+        closeRackModal() {
+            this.rackModalOpen = false;
+        },
         async openStockHistory(url) {
             this.stockHistoryController?.abort();
             const controller = new AbortController();
@@ -102,11 +185,16 @@
 
         <header class="store-stock-header">
             <div>
-                <p class="store-stock-eyebrow">INVENTARIS GUDANG</p>
+                <p class="store-stock-eyebrow">INVENTARIS GUDANG · {{ strtoupper($activeUnit?->nama ?? 'STORE') }}</p>
                 <h1>Stok Gudang Store</h1>
-                <p class="store-stock-description">Pantau saldo persediaan, riwayat mutasi, dan data awal gudang.</p>
+                <p class="store-stock-description">Pantau saldo persediaan, penempatan rak penyimpanan, dan stok awal gudang.</p>
             </div>
             <div class="store-stock-actions">
+                @if ($canCreateStoreStok)
+                    <button type="button" class="btn btn-primary" @click="openInitialStockModal()">
+                        + Tambah Stok Awal
+                    </button>
+                @endif
                 <a href="{{ route('store.laporan.index') }}" class="btn btn-outline">
                     <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2" class="icon-inline">
@@ -117,6 +205,18 @@
                 </a>
             </div>
         </header>
+
+        @if (session('success'))
+            <div class="store-stock-alert is-success" role="status">{{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="store-stock-alert is-error" role="alert">{{ session('error') }}</div>
+        @endif
+        @if ($errors->any())
+            <div class="store-stock-alert is-error" role="alert">
+                <strong>Periksa kembali input:</strong> {{ $errors->first() }}
+            </div>
+        @endif
 
         {{-- Tab Navigation --}}
         <div class="store-stock-tabs" role="tablist" aria-label="Bagian stok gudang">
@@ -132,6 +232,18 @@
                         <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
                     </svg>
                     Stok Real-Time
+                </button>
+                <button id="store-stock-tab-lokasi" type="button" class="btn" role="tab"
+                    aria-controls="store-stock-panel-lokasi" :aria-selected="currentTab === 'lokasi_penyimpanan'"
+                    :class="currentTab === 'lokasi_penyimpanan' ? 'btn-primary' : 'btn-outline'"
+                    @click="currentTab='lokasi_penyimpanan'">
+                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" class="icon-inline">
+                        <rect x="3" y="4" width="18" height="16" rx="2" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                        <line x1="3" y1="15" x2="21" y2="15" />
+                    </svg>
+                    Lokasi / Rak ({{ $lokasiAllList->count() }})
                 </button>
             @endif
             @if ($canImportStoreStok)
@@ -150,232 +262,15 @@
             @endif
         </div>
 
-        {{-- ═══════════════════════════════════════════ TAB 1: STOK REAL-TIME ═══ --}}
-        <div id="store-stock-panel-current" role="tabpanel" aria-labelledby="store-stock-tab-current"
-            x-show="currentTab === 'stok_saat_ini'">
-            <x-search.filter-bar
-                :action="route('store.stok.index')"
-                target="#store-stock-results"
-                :search-value="$search"
-                placeholder="Cari nama atau kode (min. 3 karakter)..."
-                aria-label="Cari stok barang"
-                :reset-url="route('store.stok.index', ['tab' => 'stok_saat_ini'])"
-                :min-length="3"
-                :hidden="['tab' => 'stok_saat_ini']">
-                <label for="store-stock-category" class="sr-only">Filter kategori barang</label>
-                <select id="store-stock-category" name="kategori_id" data-filter-label="Kategori"
-                    aria-label="Filter kategori barang">
-                    <option value="">Semua Kategori</option>
-                    @foreach ($kategoriList as $kat)
-                        <option value="{{ $kat->id }}"
-                            {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>
-                            {{ $kat->nama }}</option>
-                    @endforeach
-                </select>
+        @if ($canReadStoreStok)
+            @include('store.stok._tab-current')
+            @include('store.stok._tab-lokasi')
+        @endif
 
-                <label for="store-stock-status" class="sr-only">Filter kondisi stok</label>
-                <select id="store-stock-status" name="status" data-filter-label="Kondisi"
-                    aria-label="Filter kondisi stok">
-                    <option value="">Semua Kondisi</option>
-                    <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Stok Aman</option>
-                    <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Mendekati Minimum
-                    </option>
-                    <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Stok Habis / Kritis
-                    </option>
-                </select>
-            </x-search.filter-bar>
-            @error('search')
-                <p class="form-error" role="alert">{{ $message }}</p>
-            @enderror
-            @error('q')
-                <p class="form-error" role="alert">{{ $message }}</p>
-            @enderror
-
-            <div id="store-stock-results">
-                <section class="store-stock-panel" aria-labelledby="store-stock-results-title">
-                    <header class="store-stock-panel-header">
-                        <div>
-                            <h2 id="store-stock-results-title">Persediaan Saat Ini</h2>
-                            <p>Saldo aktual dan kondisi stok untuk gudang yang sedang dipilih.</p>
-                        </div>
-                        <span class="store-stock-result-count">{{ number_format($barangs->total()) }} barang</span>
-                    </header>
-                    <div class="table-responsive">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Kode</th>
-                                    <th>Nama Barang</th>
-                                    <th>Kategori</th>
-                                    <th>Total Masuk</th>
-                                    <th>Total Keluar</th>
-                                    <th>Stok Saat Ini</th>
-                                    <th>Kondisi</th>
-                                    <th style="text-align:right;">Mutasi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php
-                                    $highlightStockSearch = static function (string $value) use (
-                                        $search,
-                                    ): \Illuminate\Support\HtmlString {
-                                        if (mb_strlen($search) < 3) {
-                                            return new \Illuminate\Support\HtmlString(e($value));
-                                        }
-
-                                        $parts = preg_split(
-                                            '/(' . preg_quote($search, '/') . ')/iu',
-                                            $value,
-                                            -1,
-                                            PREG_SPLIT_DELIM_CAPTURE,
-                                        );
-                                        $html = '';
-
-                                        foreach ($parts ?: [$value] as $index => $part) {
-                                            $escapedPart = e($part);
-                                            $html .=
-                                                $index % 2 === 1
-                                                    ? '<mark class="store-stock-match">' . $escapedPart . '</mark>'
-                                                    : $escapedPart;
-                                        }
-
-                                        return new \Illuminate\Support\HtmlString($html);
-                                    };
-                                @endphp
-                                @forelse($barangs as $item)
-                                    @php
-                                        $brg = $item['model'];
-                                        $stokAktual = $item['stok_aktual'];
-                                        $badge = $item['badge'];
-                                        $statusText = $item['status_text'];
-                                        $totalMasuk = $item['total_masuk'];
-                                        $totalKeluar = $item['total_keluar'];
-                                    @endphp
-                                    <tr>
-                                        <td><span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span></td>
-                                        <td><strong>{!! $highlightStockSearch($brg->nama) !!}</strong></td>
-                                        <td>{{ $brg->kategori?->nama ?? 'Umum' }}</td>
-                                        <td><span class="store-stock-amount"
-                                                style="color:var(--status-success);">+{{ $totalMasuk }}</span> <span
-                                                class="store-stock-unit">{{ $brg->satuan?->nama }}</span></td>
-                                        <td><span class="store-stock-amount"
-                                                style="color:var(--status-critical);">-{{ $totalKeluar }}</span> <span
-                                                class="store-stock-unit">{{ $brg->satuan?->nama }}</span></td>
-                                        <td><span class="store-stock-current">{{ $stokAktual }}</span> <span
-                                                class="store-stock-unit">{{ $brg->satuan?->nama }}</span></td>
-                                        <td><span class="badge {{ $badge }}">{{ $statusText }}</span></td>
-                                        <td>
-                                            <button type="button" class="btn btn-sm btn-outline"
-                                                data-history-url="{{ route('store.stok.kartu', $brg->id) }}"
-                                                @click="stockHistoryReturnFocus=$event.currentTarget; openStockHistory($event.currentTarget.dataset.historyUrl)">
-                                                Lihat Kartu Stok <span aria-hidden="true">→</span>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="8"
-                                            style="text-align:center;padding:32px 0;color:var(--text-muted);">Tidak ada
-                                            data stok ditemukan.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="store-stock-pagination">{{ $barangs->links() }}</div>
-                </section>
-            </div>
-        </div>
-
-        <div x-cloak x-show="stockHistoryOpen" x-transition.opacity class="store-stock-modal-backdrop"
-            role="presentation" @click.self="closeStockHistory()"
-            @keydown.escape.window="if (stockHistoryOpen) closeStockHistory()">
-            <section x-show="stockHistoryOpen" x-transition class="store-stock-modal" role="dialog" aria-modal="true"
-                aria-labelledby="store-stock-modal-title" x-ref="stockHistoryDialog" tabindex="-1"
-                @keydown.tab="trapStockHistoryFocus($event)">
-                <header class="store-stock-modal-header">
-                    <div>
-                        <p class="store-stock-eyebrow">KARTU STOK · AUDIT MUTASI</p>
-                        <h2 id="store-stock-modal-title"
-                            x-text="stockHistoryBarang ? stockHistoryBarang.nama : 'Riwayat Mutasi Barang'"></h2>
-                        <p class="store-stock-description" x-show="stockHistoryBarang">
-                            <span x-text="stockHistoryBarang?.kode"></span>
-                            <span aria-hidden="true">·</span>
-                            <span x-text="stockHistoryBarang?.kategori"></span>
-                            <span aria-hidden="true">·</span>
-                            Satuan: <span x-text="stockHistoryBarang?.satuan"></span>
-                            <span aria-hidden="true">·</span>
-                            Minimum: <span x-text="stockHistoryBarang?.minimum_stok"></span>
-                        </p>
-                    </div>
-                    <button type="button" class="btn btn-outline store-stock-modal-close" x-ref="stockHistoryClose"
-                        aria-label="Tutup kartu stok" @click="closeStockHistory()">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </header>
-
-                <div class="store-stock-modal-content">
-                    <div x-show="stockHistoryLoading" class="store-stock-modal-feedback" role="status">
-                        Memuat riwayat mutasi stok...
-                    </div>
-                    <div x-show="stockHistoryError" class="store-stock-modal-feedback store-stock-modal-error"
-                        role="alert" x-text="stockHistoryError"></div>
-                    <template
-                        x-if="!stockHistoryLoading && !stockHistoryError && stockHistoryBarang && stockHistoryMutations.length === 0">
-                        <div class="store-stock-modal-feedback">Belum ada mutasi stok yang tercatat untuk barang ini.</div>
-                    </template>
-
-                    <div class="table-responsive"
-                        x-show="!stockHistoryLoading && !stockHistoryError && stockHistoryMutations.length > 0">
-                        <table class="data-table store-stock-modal-table">
-                            <thead>
-                                <tr>
-                                    <th>Waktu Mutasi</th>
-                                    <th>Jenis Transaksi</th>
-                                    <th>No. Dokumen</th>
-                                    <th>Pihak Terkait</th>
-                                    <th>Qty Masuk</th>
-                                    <th>Qty Keluar</th>
-                                    <th>Saldo</th>
-                                    <th>Petugas</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <template x-for="(mutation, index) in stockHistoryMutations"
-                                    :key="`${mutation.ref}-${index}`">
-                                    <tr>
-                                        <td class="tabular" x-text="formatStockHistoryDate(mutation.tanggal)"></td>
-                                        <td><span class="badge" :class="mutation.badge" x-text="mutation.jenis"></span>
-                                        </td>
-                                        <td><strong class="store-stock-ref" x-text="mutation.ref"></strong></td>
-                                        <td x-text="mutation.pihak"></td>
-                                        <td class="store-stock-in"
-                                            x-text="mutation.masuk > 0 ? `+${mutation.masuk}` : '—'"></td>
-                                        <td class="store-stock-out"
-                                            x-text="mutation.keluar > 0 ? `-${mutation.keluar}` : '—'"></td>
-                                        <td class="store-stock-balance"><span x-text="mutation.saldo"></span> <span
-                                                x-text="stockHistoryBarang?.satuan"></span></td>
-                                        <td x-text="mutation.petugas"></td>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <footer class="store-stock-modal-footer">
-                    <span>Riwayat ini untuk penelusuran dan audit; perubahan stok dilakukan melalui penerimaan atau
-                        pengeluaran.</span>
-                    <div class="store-stock-actions">
-                        <button type="button" class="btn btn-outline" @click="window.print()">Cetak</button>
-                        <button type="button" class="btn btn-primary" @click="closeStockHistory()">Selesai</button>
-                    </div>
-                </footer>
-            </section>
-        </div>
+        @include('store.stok._modals')
 
         {{-- ═══════════════════════════════════════════ TAB 2: IMPORT WIZARD ═══ --}}
-        @if (auth()->user()?->can('store_stok.create') || auth()->user()?->can('stok_awal.import'))
+        @if ($canImportStoreStok)
             <div id="store-stock-panel-import" role="tabpanel" aria-labelledby="store-stock-tab-import"
                 x-show="currentTab === 'import_data_awal'" x-cloak x-data="importGridFlow()" x-init="init()">
 
@@ -465,7 +360,7 @@
                         <div
                             style="margin-top:14px;padding:12px 14px;background:rgba(20,92,84,.05);border:1px solid rgba(20,92,84,.15);border-radius:var(--radius);font-size:.79rem;color:var(--text-muted);">
                             <strong style="color:var(--brand-primary);">Kolom template:</strong>
-                            <code style="margin-left:6px;">kode_barang · nama_barang · kategori · satuan · qty · kondisi ·
+                            <code style="margin-left:6px;">kode_barang · nama_barang · kategori · satuan · qty · lokasi · kondisi ·
                                 catatan</code>
                         </div>
 
@@ -509,6 +404,11 @@
                                 <option value="{{ $satuan->nama }}"></option>
                             @endforeach
                         </datalist>
+                        <datalist id="store-paste-locations">
+                            @foreach ($lokasiList as $loc)
+                                <option value="{{ $loc->kode }}">{{ $loc->nama }}</option>
+                            @endforeach
+                        </datalist>
 
                         <div class="stock-paste-grid-wrap">
                             <table class="stock-paste-grid" aria-label="Grid tempel stok awal">
@@ -535,8 +435,7 @@
                                                 <td>
                                                     <input type="text"
                                                         :inputmode="field.key === 'qty' ? 'decimal' : 'text'"
-                                                        :list="field.key === 'kategori' ? 'store-paste-categories' : (field
-                                                            .key === 'satuan' ? 'store-paste-units' : null)"
+                                                        :list="field.key === 'kategori' ? 'store-paste-categories' : (field.key === 'satuan' ? 'store-paste-units' : (field.key === 'lokasi' ? 'store-paste-locations' : null))"
                                                         :aria-label="`${field.label}, baris ${pasteRowIndex(visibleRowIndex) + 1}`"
                                                         :data-paste-row="pasteRowIndex(visibleRowIndex)"
                                                         :data-paste-column="fieldIndex"
@@ -818,6 +717,7 @@ self.onmessage = function(msg) {
                     kategori: ['kategori', 'category', 'kat', 'jenis'],
                     satuan: ['satuan', 'unit', 'uom', 'satuan dasar'],
                     qty: ['qty', 'quantity', 'jumlah', 'stok', 'stock', 'amount'],
+                    lokasi: ['lokasi', 'rak', 'lokasi_rak', 'location', 'rack'],
                     kondisi: ['kondisi', 'condition', 'status'],
                     catatan: ['catatan', 'notes', 'note', 'keterangan', 'remark'],
                 },
@@ -845,6 +745,11 @@ self.onmessage = function(msg) {
                         key: 'qty',
                         label: 'Qty / Jumlah',
                         required: true
+                    },
+                    {
+                        key: 'lokasi',
+                        label: 'Lokasi / Rak',
+                        required: false
                     },
                     {
                         key: 'kondisi',

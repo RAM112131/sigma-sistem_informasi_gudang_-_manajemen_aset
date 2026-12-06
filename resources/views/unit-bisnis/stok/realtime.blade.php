@@ -11,7 +11,7 @@
                     {{ number_format($stockSummary['total_barang'], 0, ',', '.') }}
                     <small>Barang</small>
                 </div>
-                <span class="physical-stock-metric-note">Aktif di Gudang Unit</span>
+                <span class="physical-stock-metric-note">Aktif di {{ $activeUnit?->nama ?? 'Gudang Unit' }}</span>
             </div>
             <span class="physical-stock-metric-icon">
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -123,8 +123,9 @@
                     @forelse($barangs as $item)
                         @php
                             $brg = $item['model'];
-                            $stokAktual = (float) $item['stok_aktual'];
-                            $minimumStok = (float) $brg->minimum_stok;
+                            $stokAktual = (float) ($item['stok_aktual'] ?? 0);
+                            $minimumStok = (float) ($item['minimum_stok'] ?? $brg->minimum_stok ?? 0);
+                            $hppTerakhir = (float) ($item['hpp_terakhir'] ?? $brg->harga_satuan ?? 0);
                             $statusCode =
                                 $stokAktual <= 0 ? 'habis' : ($stokAktual <= $minimumStok ? 'menipis' : 'aman');
                             $statusLabel =
@@ -160,9 +161,9 @@
                                     {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</span>
                             </td>
                             <td class="physical-stock-number" style="text-align:right;">
-                                @if ((float) $brg->harga_satuan > 0)
+                                @if ($hppTerakhir > 0)
                                     <span class="physical-stock-price">Rp
-                                        {{ number_format((float) $brg->harga_satuan, 0, ',', '.') }}</span>
+                                        {{ number_format($hppTerakhir, 0, ',', '.') }}</span>
                                 @else
                                     <span class="physical-stock-minimum">Belum diatur</span>
                                 @endif
@@ -247,6 +248,85 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+
+        {{-- Responsive Mobile Cards --}}
+        <div class="physical-stock-mobile-list" aria-label="Daftar stok unit bisnis versi mobile">
+            @forelse($barangs as $item)
+                @php
+                    $brg = $item['model'];
+                    $stokAktual = (float) ($item['stok_aktual'] ?? 0);
+                    $minimumStok = (float) ($item['minimum_stok'] ?? $brg->minimum_stok ?? 0);
+                    $hppTerakhir = (float) ($item['hpp_terakhir'] ?? $brg->harga_satuan ?? 0);
+                    $statusCode = $stokAktual <= 0 ? 'habis' : ($stokAktual <= $minimumStok ? 'menipis' : 'aman');
+                    $statusLabel = $statusCode === 'habis' ? 'Habis' : ($statusCode === 'menipis' ? 'Menipis' : 'Aman');
+                    $statusClass = $statusCode === 'habis' ? 'is-empty' : ($statusCode === 'menipis' ? 'is-low' : 'is-safe');
+                    $quantityDecimals = fmod(abs($stokAktual), 1.0) > 0 ? 2 : 0;
+                    $minimumDecimals = fmod(abs($minimumStok), 1.0) > 0 ? 2 : 0;
+                @endphp
+                <article class="physical-stock-mobile-card">
+                    <div class="physical-stock-mobile-head">
+                        <div>
+                            <span class="physical-stock-item-code">{{ $brg->kode }}</span>
+                            <span class="physical-stock-item-name">{{ $brg->nama }}</span>
+                            <div class="physical-stock-mobile-meta">
+                                <span class="physical-stock-category-chip">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
+                                <span class="physical-stock-unit">· {{ $brg->satuan?->nama ?? '—' }}</span>
+                            </div>
+                        </div>
+                        <span class="physical-stock-status {{ $statusClass }}">{{ $statusLabel }}</span>
+                    </div>
+
+                    <div class="physical-stock-mobile-stats">
+                        <div>
+                            <span>Stok Saat Ini</span>
+                            <strong>{{ number_format($stokAktual, $quantityDecimals, ',', '.') }} {{ $brg->satuan?->nama ?? '' }}</strong>
+                            <small>Min: {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</small>
+                        </div>
+                        <div>
+                            <span>HPP Berlaku</span>
+                            @if ($hppTerakhir > 0)
+                                <strong>Rp {{ number_format($hppTerakhir, 0, ',', '.') }}</strong>
+                            @else
+                                <strong class="is-muted">Belum diatur</strong>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="physical-stock-mobile-actions">
+                        <button class="btn btn-sm btn-outline" type="button"
+                            @click="openStockCard('{{ route('unit-bisnis.stok.kartu', ['barang' => $brg->id]) }}')">
+                            Kartu Stok
+                        </button>
+                        @if ($canEditStok)
+                            <button class="btn btn-sm btn-outline" type="button"
+                                data-id="{{ $brg->id }}"
+                                data-action="{{ route('unit-bisnis.stok.update', ['barang' => $brg->id]) }}"
+                                data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
+                                data-kategori-id="{{ $brg->kategori_id ?? '' }}"
+                                data-satuan-id="{{ $brg->satuan_id ?? '' }}"
+                                data-minimum-stok="{{ $brg->minimum_stok }}"
+                                data-harga-satuan="{{ $brg->harga_satuan }}"
+                                data-deskripsi="{{ $brg->deskripsi }}"
+                                @click="openStockEdit($event.currentTarget)">
+                                Edit
+                            </button>
+                        @endif
+                        @if ($canDeleteStok)
+                            <button class="btn btn-sm btn-outline is-delete" type="button"
+                                data-action="{{ route('unit-bisnis.stok.destroy', ['barang' => $brg->id]) }}"
+                                data-name="{{ $brg->nama }}"
+                                @click="openStockDelete($event.currentTarget)">
+                                Hapus
+                            </button>
+                        @endif
+                    </div>
+                </article>
+            @empty
+                <div class="physical-stock-empty">
+                    <div>Tidak ada barang yang sesuai dengan pencarian atau filter.</div>
+                </div>
+            @endforelse
         </div>
         <footer class="physical-stock-pagination">
             <span>
@@ -391,15 +471,90 @@
 
 @php
     $stockEditHasErrors =
-        $errors->has('kode') ||
-        $errors->has('nama') ||
-        $errors->has('kategori_id') ||
-        $errors->has('satuan_id') ||
-        $errors->has('minimum_stok') ||
-        $errors->has('harga_satuan') ||
-        $errors->has('deskripsi');
+        old('_method') === 'PUT' &&
+        ($errors->has('kode') ||
+            $errors->has('nama') ||
+            $errors->has('kategori_id') ||
+            $errors->has('satuan_id') ||
+            $errors->has('minimum_stok') ||
+            $errors->has('harga_satuan') ||
+            $errors->has('deskripsi'));
     $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
 @endphp
+
+@if ($canImportStok)
+    <div x-show="unitInitialStockModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop"
+        role="presentation" @click.self="closeUnitInitialStockModal()"
+        @keydown.escape.window="if (unitInitialStockModalOpen) closeUnitInitialStockModal()">
+        <section class="stock-card-modal stock-edit-modal" role="dialog" aria-modal="true"
+            aria-labelledby="unit-initial-stock-title" tabindex="-1">
+            <header class="stock-card-modal-header">
+                <div>
+                    <h2 id="unit-initial-stock-title">Tambah Stok Awal {{ $activeUnit?->nama ?? 'Unit Bisnis' }}</h2>
+                    <div class="stock-card-modal-subtitle">Saldo awal tercatat langsung di tabel stok dan buku mutasi unit.</div>
+                </div>
+                <button class="stock-edit-close" type="button" aria-label="Tutup form stok awal"
+                    @click="closeUnitInitialStockModal()">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m18 6-12 12M6 6l12 12" />
+                    </svg>
+                </button>
+            </header>
+            <div class="stock-card-modal-body">
+                <form action="{{ route('unit-bisnis.stok.awal.store') }}" method="POST">
+                    @csrf
+                    <div class="stock-edit-grid">
+                        <div class="stock-edit-field is-full">
+                            <label for="unit-initial-barang">Pilih Barang Katalog</label>
+                            <select id="unit-initial-barang" name="barang_id"
+                                x-model="unitInitialStockForm.barang_id" @change="onUnitInitialBarangChange()" required>
+                                <option value="">— Pilih Barang —</option>
+                                @foreach ($initialStockBarangs as $brgOption)
+                                    @php
+                                        $existingUnitStok = $brgOption->stoks->first();
+                                    @endphp
+                                    <option value="{{ $brgOption->id }}"
+                                        data-harga="{{ (float) ($existingUnitStok?->hpp_terakhir ?? $brgOption->harga_satuan ?? 0) }}">
+                                        {{ $brgOption->kode }} — {{ $brgOption->nama }} ({{ $brgOption->satuan?->nama ?? '-' }}){{ $existingUnitStok ? ' · Stok: ' . number_format((float) $existingUnitStok->qty, 0, ',', '.') : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="stock-edit-field">
+                            <label for="unit-initial-qty">Jumlah Stok Awal</label>
+                            <input id="unit-initial-qty" type="number" name="qty" min="0.01" step="0.01"
+                                x-model="unitInitialStockForm.qty" placeholder="Contoh: 10" required>
+                        </div>
+
+                        <div class="stock-edit-field">
+                            <label for="unit-initial-tanggal">Tanggal Acuan</label>
+                            <input id="unit-initial-tanggal" type="date" name="tanggal"
+                                x-model="unitInitialStockForm.tanggal">
+                        </div>
+
+                        <div class="stock-edit-field">
+                            <label for="unit-initial-harga">HPP Berlaku (Rp)</label>
+                            <input id="unit-initial-harga" type="number" name="harga_satuan" min="0" step="0.01"
+                                x-model="unitInitialStockForm.harga_satuan" placeholder="0">
+                        </div>
+
+                        <div class="stock-edit-field is-full">
+                            <label for="unit-initial-catatan">Catatan</label>
+                            <input id="unit-initial-catatan" type="text" name="catatan" maxlength="255"
+                                x-model="unitInitialStockForm.catatan" placeholder="Opsional: saldo awal unit bisnis">
+                        </div>
+                    </div>
+
+                    <div class="stock-edit-actions">
+                        <button class="stock-edit-button" type="button" @click="closeUnitInitialStockModal()">Batal</button>
+                        <button class="stock-edit-button is-primary" type="submit">Simpan Stok Awal</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+@endif
 <div x-show="stockEditOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
     @click.self="closeStockEdit()" @keydown.escape.window="closeStockEdit()"
     @if ($stockEditOldId) data-id="{{ $stockEditOldId }}"

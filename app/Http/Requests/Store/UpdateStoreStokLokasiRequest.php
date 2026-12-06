@@ -6,13 +6,12 @@ namespace App\Http\Requests\Store;
 
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
-final class FilterPermintaanStoreRequest extends FormRequest
+final class UpdateStoreStokLokasiRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['store_pengeluaran.read', 'store.distribusi']);
+        return PermissionAccess::allows($this->user(), ['store_stok.create']);
     }
 
     /**
@@ -21,8 +20,8 @@ final class FilterPermintaanStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', Rule::in(['baru', 'diproses', 'selesai', 'ditolak'])],
-            'search' => ['nullable', 'string', 'max:255'],
+            'lokasi_id' => ['nullable', 'integer', 'exists:lokasi_penyimpanan,id'],
+            'minimum_stok' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 }

@@ -11,11 +11,15 @@ use App\Http\Requests\UnitBisnis\RecordingGudangUmum\AnalyzeUnitStockImportReque
 use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ParseUnitStockExcelRequest;
 use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ProcessUnitStockImportRequest;
 use App\Http\Requests\UnitBisnis\RecordingGudangUmum\SearchUnitStockImportRequest;
+use App\Http\Requests\UnitBisnis\StoreInitialUnitStockRequest;
 use App\Http\Requests\UnitBisnis\UpdateUnitStockRequest;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
+use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\Inventory\StockLedgerService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\StokService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\JsonResponse;
@@ -32,11 +36,16 @@ final class StokController extends Controller
 {
     public function __construct(
         protected readonly StokService $stokService,
+        private readonly StockLedgerService $stockLedgerService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
     public function index(FilterUnitStockRequest $request): View
     {
         $filters = $request->validated();
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+
         $search = trim($filters['search'] ?? '');
         $searchInputKey = 'search';
         if ($search === '') {
@@ -53,7 +62,7 @@ final class StokController extends Controller
             'search_key' => $searchInputKey,
             'kategori_id' => is_scalar($kategoriId) ? $kategoriId : null,
             'status' => is_string($statusFilter) ? $statusFilter : null,
-        ], 'unit_bisnis');
+        ], 'unit_bisnis', 15, $unit?->id);
 
         $stockEditSatuanList = $listingData['satuanList']->values();
 
@@ -64,9 +73,40 @@ final class StokController extends Controller
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
             'importCatalogItems' => $this->stokService->getImportCatalogItems('unit_bisnis'),
-            'stockSummary' => $this->stokService->getStockSummary('unit_bisnis'),
+            'stockSummary' => $this->stokService->getStockSummary('unit_bisnis', $unit?->id),
             'stockEditSatuanList' => $stockEditSatuanList,
+            'initialStockBarangs' => $this->stokService->getAvailableBarangsForInitialStock('unit_bisnis', $unit?->id),
         ]);
+    }
+
+    public function storeInitialStock(StoreInitialUnitStockRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        abort_unless($unit instanceof UnitBisnis, 404, 'Unit bisnis tidak ditemukan.');
+
+        $validated = $request->validated();
+        $barang = Barang::query()
+            ->whereKey((int) $validated['barang_id'])
+            ->where('scope', 'unit_bisnis')
+            ->firstOrFail();
+
+        $this->stockLedgerService->recordInitialStock(
+            unit: $unit,
+            barang: $barang,
+            qty: (float) $validated['qty'],
+            hargaAwal: (float) ($validated['harga_awal'] ?? 0),
+            tanggalAcuan: (string) $validated['tanggal_acuan'],
+            lokasiId: null,
+            minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
+            catatan: $validated['catatan'] ?? 'Input stok awal unit bisnis',
+            userId: $user?->id,
+            sumber: 'manual',
+        );
+
+        return redirect()
+            ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])
+            ->with('success', "Stok awal '{$barang->nama}' berhasil ditambahkan ke {$unit->nama}.");
     }
 
     public function edit(Request $request, Barang $barang): View
@@ -223,6 +263,8 @@ final class StokController extends Controller
     public function processImport(ProcessUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
 
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
@@ -230,6 +272,7 @@ final class StokController extends Controller
             (int) Auth::id(),
             $validated['tanggal_acuan'],
             $validated['catatan_umum'] ?? null,
+            $unit?->id,
         );
 
         return response()->json([

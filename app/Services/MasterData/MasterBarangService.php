@@ -591,7 +591,6 @@ final class MasterBarangService
 
         $tables = [
             'mutasi_stoks',
-            'stok_awals',
             'stok_opname_details',
             'permintaan_barang_details',
             'penerimaan_barang_store_details',

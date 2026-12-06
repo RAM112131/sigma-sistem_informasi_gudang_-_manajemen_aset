@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -37,12 +38,18 @@ class UserSeeder extends Seeder
 
     private function seedOperationalUsers(): void
     {
-        // 1. Admin Gudang Store (Armada)
+        // 1. Admin Gudang Store (Tamanhati Store)
+        $storeUnit = UnitBisnis::query()->where('nama', 'Tamanhati Store')->first();
+        $sukahatiUnit = UnitBisnis::query()->where('nama', 'Sukahati')->first();
+
         $adminStore = User::withTrashed()->updateOrCreate(
             ['username' => 'adminstore'],
             ['name' => 'Admin Store', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
         );
         $adminStore->syncRoles([Role::findByName('Admin Gudang Store', 'web')]);
+        if ($storeUnit instanceof UnitBisnis) {
+            $adminStore->unitBisnis()->syncWithoutDetaching([$storeUnit->id]);
+        }
 
         // 2. Admin Gudang Umum (RPA Sukahati)
         $adminGU = User::withTrashed()->updateOrCreate(
@@ -50,6 +57,9 @@ class UserSeeder extends Seeder
             ['name' => 'Admin GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
         );
         $adminGU->syncRoles([Role::findByName('Admin Gudang Umum', 'web')]);
+        if ($sukahatiUnit instanceof UnitBisnis) {
+            $adminGU->unitBisnis()->syncWithoutDetaching([$sukahatiUnit->id]);
+        }
 
         // 3. Recording Gudang Umum (RPA Sukahati)
         $recordingGU = User::withTrashed()->updateOrCreate(
@@ -57,6 +67,9 @@ class UserSeeder extends Seeder
             ['name' => 'Recording GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
         );
         $recordingGU->syncRoles([Role::findByName('Recording Gudang Umum', 'web')]);
+        if ($sukahatiUnit instanceof UnitBisnis) {
+            $recordingGU->unitBisnis()->syncWithoutDetaching([$sukahatiUnit->id]);
+        }
     }
 
     /**

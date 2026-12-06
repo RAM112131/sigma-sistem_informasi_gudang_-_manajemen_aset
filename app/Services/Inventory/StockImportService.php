@@ -7,11 +7,15 @@ namespace App\Services\Inventory;
 use App\Imports\ColumnMappedRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
+use App\Models\LokasiPenyimpanan;
 use App\Models\MasterBarang;
+use App\Models\MutasiStok;
 use App\Models\Satuan;
-use App\Models\StokAwal;
+use App\Models\Stok;
+use App\Models\UnitBisnis;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -28,6 +32,7 @@ final readonly class StockImportService
     public function __construct(
         private MasterBarangService $masterBarangService,
         private ?SemanticSearchService $semanticSearch = null,
+        private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
     /**
@@ -52,9 +57,12 @@ final readonly class StockImportService
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
 
-        $existingStokAwalIds = $barangResults->isEmpty()
+        $unit = $this->resolveUnit($scope);
+        $existingStokAwalIds = ($barangResults->isEmpty() || ! $unit instanceof UnitBisnis)
             ? []
-            : StokAwal::query()
+            : MutasiStok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
                 ->whereIn('barang_id', $barangResults->pluck('id'))
                 ->pluck('barang_id')
                 ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
@@ -135,9 +143,12 @@ final readonly class StockImportService
             ->limit($fetchLimit)
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
 
-        $existingStokAwalIds = $barangResults->isEmpty()
+        $unit = $this->resolveUnit($scope);
+        $existingStokAwalIds = ($barangResults->isEmpty() || ! $unit instanceof UnitBisnis)
             ? []
-            : StokAwal::query()
+            : MutasiStok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
                 ->whereIn('barang_id', $barangResults->pluck('id'))
                 ->pluck('barang_id')
                 ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
@@ -248,11 +259,12 @@ final readonly class StockImportService
         int $userId,
         string $tanggalAcuan,
         ?string $catatanUmum = null,
+        ?int $unitBisnisId = null,
     ): array {
         $result = ['success_count' => 0, 'created_count' => 0, 'skipped_count' => 0, 'error_rows' => []];
 
         foreach (array_chunk($rows, 250) as $chunk) {
-            $chunkResult = $this->importRows($chunk, $scope, $userId, $tanggalAcuan, $catatanUmum);
+            $chunkResult = $this->importRows($chunk, $scope, $userId, $tanggalAcuan, $catatanUmum, $unitBisnisId);
             $result['success_count'] += $chunkResult['success_count'];
             $result['created_count'] += $chunkResult['created_count'];
             $result['skipped_count'] += $chunkResult['skipped_count'];
@@ -312,10 +324,15 @@ final readonly class StockImportService
             $existingNamas = $existingBarang->keyBy(
                 static fn (Barang $barang): string => mb_strtolower(trim($barang->nama))
             );
-            $existingStokAwalIds = StokAwal::query()
-                ->whereIn('barang_id', $existingBarang->pluck('id'))
-                ->pluck('barang_id')
-                ->flip();
+            $unit = $this->resolveUnit($scope);
+            $existingStokAwalIds = ($existingBarang->isEmpty() || ! $unit instanceof UnitBisnis)
+                ? collect()
+                : MutasiStok::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
+                    ->whereIn('barang_id', $existingBarang->pluck('id'))
+                    ->pluck('barang_id')
+                    ->flip();
             $existingSatuans = Satuan::query()
                 ->whereIn('id', $existingBarang->pluck('satuan_id')->filter()->unique())
                 ->get(['id', 'kode'])
@@ -477,14 +494,32 @@ final readonly class StockImportService
      * @param  array<int, array<string, mixed>>  $rows
      * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
      */
-    public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null): array
+    public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array
     {
-        return DB::transaction(function () use ($rows, $scope, $userId, $tanggalAcuan, $catatanUmum): array {
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        if (! $unit instanceof UnitBisnis) {
+            throw ValidationException::withMessages([
+                'unit_bisnis' => 'Unit bisnis aktif untuk penyimpanan stok tidak ditemukan.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unit): array {
             $success = 0;
             $created = 0;
             $errors = [];
 
-            foreach (array_chunk($rows, 500, true) as $chunk) {
+            $lokasiByKey = LokasiPenyimpanan::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true)
+                ->get(['id', 'kode', 'nama'])
+                ->reduce(static function (array $carry, LokasiPenyimpanan $loc): array {
+                    $carry[mb_strtolower(trim($loc->kode))] = (int) $loc->id;
+                    $carry[mb_strtolower(trim($loc->nama))] = (int) $loc->id;
+
+                    return $carry;
+                }, []);
+
+            foreach (array_chunk($rows, 250, true) as $chunk) {
                 $codes = collect($chunk)
                     ->map(static fn (array $row): string => strtoupper(trim((string) ($row['kode_barang'] ?? ''))))
                     ->filter()
@@ -535,10 +570,21 @@ final readonly class StockImportService
 
                 $existingStokAwalIds = $existingBarangs->isEmpty()
                     ? []
-                    : StokAwal::query()
+                    : MutasiStok::query()
+                        ->where('unit_bisnis_id', $unit->id)
+                        ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
                         ->whereIn('barang_id', $existingBarangs->pluck('id'))
                         ->pluck('barang_id')
                         ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
+                        ->all();
+                $existingStoksByBarang = $existingBarangs->isEmpty()
+                    ? []
+                    : Stok::query()
+                        ->where('unit_bisnis_id', $unit->id)
+                        ->whereIn('barang_id', $existingBarangs->pluck('id'))
+                        ->lockForUpdate()
+                        ->get(['id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir'])
+                        ->keyBy('barang_id')
                         ->all();
                 $categoriesByName = $categoryNames->isEmpty()
                     ? []
@@ -556,7 +602,8 @@ final readonly class StockImportService
                         ->mapWithKeys(static fn (Satuan $satuan): array => [strtoupper($satuan->kode) => $satuan])
                         ->all();
 
-                $stokAwalBatch = [];
+                $stokUpsertBatch = [];
+                $mutasiPending = [];
                 $now = now();
 
                 foreach ($chunk as $index => $row) {
@@ -663,14 +710,44 @@ final readonly class StockImportService
                             }
                         }
 
-                        $stokAwalBatch[] = [
+                        $existingStok = $existingStoksByBarang[(int) $barang->id] ?? null;
+                        $saldoSebelum = $existingStok ? (float) $existingStok->qty : 0.0;
+                        $qtyAwal = (float) $row['qty'];
+                        $saldoSesudah = round($saldoSebelum + $qtyAwal, 3);
+                        $lokasiText = mb_strtolower(trim((string) ($row['lokasi'] ?? '')));
+                        $lokasiId = $lokasiText !== '' ? ($lokasiByKey[$lokasiText] ?? null) : ($existingStok?->lokasi_id);
+                        $effectiveMinStok = $minimumStok ?? ($existingStok ? (float) $existingStok->minimum_stok : (float) ($barang->minimum_stok ?? 10));
+                        $effectiveHarga = $hargaSatuan > 0
+                            ? $hargaSatuan
+                            : ($existingStok && (float) $existingStok->hpp_terakhir > 0
+                                ? (float) $existingStok->hpp_terakhir
+                                : (float) ($barang->harga_satuan ?? 0));
+
+                        $stokUpsertBatch[(int) $barang->id] = [
+                            'unit_bisnis_id' => $unit->id,
                             'barang_id' => $barang->id,
-                            'qty' => (int) $row['qty'],
-                            'harga_awal' => $hargaSatuan,
-                            'tanggal_acuan' => $tanggalAcuan,
-                            'catatan' => trim((string) ($row['catatan'] ?? '')) ?: ($catatanUmum ?? 'Import Data Awal'),
-                            'sumber' => 'import',
-                            'diinput_oleh' => $userId,
+                            'lokasi_id' => $lokasiId,
+                            'qty' => $saldoSesudah,
+                            'minimum_stok' => $effectiveMinStok,
+                            'hpp_terakhir' => $effectiveHarga,
+                            'is_aktif' => true,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+
+                        $mutasiPending[] = [
+                            'unit_bisnis_id' => $unit->id,
+                            'barang_id' => $barang->id,
+                            'lokasi_id' => $lokasiId,
+                            'tanggal' => $tanggalAcuan,
+                            'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+                            'referensi_type' => Stok::class,
+                            'qty_perubahan' => $qtyAwal,
+                            'saldo_sebelum' => $saldoSebelum,
+                            'saldo_sesudah' => $saldoSesudah,
+                            'harga_satuan' => $effectiveHarga,
+                            'keterangan' => '[Import] '.(trim((string) ($row['catatan'] ?? '')) ?: ($catatanUmum ?? 'Import Data Awal')),
+                            'created_by' => $userId,
                             'created_at' => $now,
                             'updated_at' => $now,
                         ];
@@ -699,8 +776,26 @@ final readonly class StockImportService
                     }
                 }
 
-                if ($stokAwalBatch !== []) {
-                    StokAwal::insert($stokAwalBatch);
+                if ($stokUpsertBatch !== []) {
+                    $upserts = array_values($stokUpsertBatch);
+                    Stok::query()->upsert(
+                        $upserts,
+                        ['unit_bisnis_id', 'barang_id'],
+                        ['lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif', 'updated_at'],
+                    );
+
+                    $stokIdsByBarang = Stok::query()
+                        ->where('unit_bisnis_id', $unit->id)
+                        ->whereIn('barang_id', array_keys($stokUpsertBatch))
+                        ->pluck('id', 'barang_id');
+
+                    $mutasiBatch = array_map(static function (array $item) use ($stokIdsByBarang): array {
+                        $item['referensi_id'] = $stokIdsByBarang[$item['barang_id']] ?? null;
+
+                        return $item;
+                    }, $mutasiPending);
+
+                    MutasiStok::query()->insert($mutasiBatch);
                 }
             }
 
@@ -872,6 +967,7 @@ final readonly class StockImportService
                 'qty' => '',
                 'harga_satuan' => '',
                 'minimum_stok' => '',
+                'lokasi' => '',
                 'catatan' => '',
             ];
             foreach ($cells as $idx => $value) {
@@ -884,5 +980,11 @@ final readonly class StockImportService
         }
 
         return ['rows' => $mapped];
+    }
+
+    private function resolveUnit(string $scope, ?int $unitBisnisId = null): ?UnitBisnis
+    {
+        return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
+            ->resolve(null, $scope, $unitBisnisId);
     }
 }

@@ -127,11 +127,11 @@ class StockMutationReportService
         $zero = 'CAST(0 AS NUMERIC)';
         $sources = [];
 
-        $sources[] = DB::table('stok_awals')
-            ->whereNull('deleted_at')
-            ->where('tanggal_acuan', '<', $start)
+        $sources[] = DB::table('mutasi_stoks')
+            ->where('jenis_mutasi', 'stok_awal')
+            ->where('tanggal', '<', $start)
             ->select('barang_id')
-            ->selectRaw("SUM(qty) AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty")
+            ->selectRaw("SUM(qty_perubahan) AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty")
             ->groupBy('barang_id');
 
         $goodReceipt = 'CASE WHEN d.qty_diperiksa IS NOT NULL '.

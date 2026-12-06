@@ -15,6 +15,22 @@ class MutasiStok extends Model
 {
     use HasFactory, Loggable;
 
+    public const string JENIS_STOK_AWAL = 'stok_awal';
+
+    public const string JENIS_MASUK = 'masuk';
+
+    public const string JENIS_KELUAR = 'keluar';
+
+    public const string JENIS_OPNAME = 'penyesuaian_opname';
+
+    public const string JENIS_TRANSFER_MASUK = 'transfer_masuk';
+
+    public const string JENIS_TRANSFER_KELUAR = 'transfer_keluar';
+
+    public const string JENIS_PINDAH_LOKASI = 'pindah_lokasi';
+
+    public const string JENIS_RETUR = 'retur';
+
     protected $table = 'mutasi_stoks';
 
     /**

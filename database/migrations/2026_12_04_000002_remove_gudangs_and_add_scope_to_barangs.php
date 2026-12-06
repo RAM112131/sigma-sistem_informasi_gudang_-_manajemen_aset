@@ -75,15 +75,6 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasTable('stok_awals') && Schema::hasColumn('stok_awals', 'gudang_id')) {
-            Schema::table('stok_awals', function (Blueprint $table): void {
-                $table->dropForeign(['gudang_id']);
-                $table->dropUnique('unique_gudang_barang_stok_awal');
-                $table->dropColumn('gudang_id');
-                $table->unique('barang_id', 'unique_barang_stok_awal');
-            });
-        }
-
         if (Schema::hasTable('stok_opnames') && Schema::hasColumn('stok_opnames', 'gudang_id')) {
             Schema::table('stok_opnames', function (Blueprint $table): void {
                 $table->dropForeign(['gudang_id']);

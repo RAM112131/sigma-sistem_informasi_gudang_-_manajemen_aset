@@ -954,3 +954,110 @@
                 transition: none;
             }
         }
+
+        .physical-stock-alert {
+            margin: 0 0 14px;
+            padding: 10px 14px;
+            border-radius: var(--radius);
+            font-size: .85rem;
+            font-weight: 600;
+        }
+
+        .physical-stock-alert.is-success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+
+        .physical-stock-alert.is-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+        }
+
+        .physical-stock-mobile-list {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .physical-stock-table-wrap {
+                display: none;
+            }
+
+            .physical-stock-mobile-list {
+                display: grid;
+                gap: 10px;
+                padding: 12px;
+            }
+
+            .physical-stock-mobile-card {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 14px;
+                border: 1px solid var(--surface-border);
+                border-radius: var(--radius-lg);
+                background: var(--surface-base);
+            }
+
+            .physical-stock-mobile-head {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .physical-stock-mobile-meta {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: 4px;
+            }
+
+            .physical-stock-mobile-stats {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px 12px;
+                padding-top: 10px;
+                border-top: 1px dashed var(--surface-border);
+            }
+
+            .physical-stock-mobile-stats span {
+                display: block;
+                font-size: 11px;
+                color: var(--text-muted);
+                font-weight: 600;
+            }
+
+            .physical-stock-mobile-stats strong {
+                display: block;
+                font-size: 13px;
+                color: var(--text-primary);
+                font-weight: 800;
+            }
+
+            .physical-stock-mobile-stats strong.is-muted {
+                color: var(--text-muted);
+                font-weight: 600;
+                font-style: italic;
+            }
+
+            .physical-stock-mobile-stats small {
+                font-size: 11px;
+                color: var(--text-muted);
+            }
+
+            .physical-stock-mobile-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                padding-top: 8px;
+                border-top: 1px solid var(--surface-border);
+            }
+
+            .physical-stock-mobile-actions .btn {
+                flex: 1 1 auto;
+                justify-content: center;
+            }
+        }

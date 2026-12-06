@@ -12,6 +12,7 @@ use App\Http\Controllers\Portal\WelcomeController;
 use App\Http\Controllers\Store\DashboardStoreController;
 use App\Http\Controllers\Store\LaporanExportController;
 use App\Http\Controllers\Store\LaporanStoreController;
+use App\Http\Controllers\Store\LokasiPenyimpananController;
 use App\Http\Controllers\Store\PenerimaanStoreController;
 use App\Http\Controllers\Store\PengeluaranStoreController;
 use App\Http\Controllers\Store\StokStoreController;
@@ -159,6 +160,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/stok/{barang}/kartu', [StokStoreController::class, 'kartuStok'])->name('stok.kartu');
         });
         Route::middleware('permission:store_stok.create')->group(function () {
+            Route::post('/stok/awal', [StokStoreController::class, 'storeInitialStock'])->name('stok.awal.store');
+            Route::patch('/stok/{barang}/lokasi', [StokStoreController::class, 'updateLokasi'])->name('stok.lokasi.update');
+            Route::post('/lokasi', [LokasiPenyimpananController::class, 'store'])->name('lokasi.store');
+            Route::put('/lokasi/{lokasi}', [LokasiPenyimpananController::class, 'update'])->name('lokasi.update');
+            Route::patch('/lokasi/{lokasi}/toggle', [LokasiPenyimpananController::class, 'toggle'])->name('lokasi.toggle');
+            Route::delete('/lokasi/{lokasi}', [LokasiPenyimpananController::class, 'destroy'])->name('lokasi.destroy');
             Route::get('/stok/import-template', [StokStoreController::class, 'downloadImportTemplate'])->name('stok.import-template');
             Route::post('/stok/import-analyze', [StokStoreController::class, 'analyzeImport'])->name('stok.import-analyze');
             Route::post('/stok/import-process', [StokStoreController::class, 'processImport'])->name('stok.import-process');
@@ -373,6 +380,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/stok/{barang}', [UnitBisnisStokController::class, 'destroy'])->middleware('permission:admin_gu.stok.delete')->name('stok.destroy');
         });
         Route::middleware('permission:admin_gu.stok.import')->group(function () {
+            Route::post('/stok/awal', [UnitBisnisStokController::class, 'storeInitialStock'])->name('stok.awal.store');
             Route::get('/stok/import-template', [UnitBisnisStokController::class, 'downloadImportTemplate'])->name('stok.import-template');
             Route::post('/stok/import-excel', [UnitBisnisStokController::class, 'parseImportExcel'])->name('stok.import-excel');
             Route::get('/stok/import-search', [UnitBisnisStokController::class, 'searchImportCatalog'])->name('stok.import-search');

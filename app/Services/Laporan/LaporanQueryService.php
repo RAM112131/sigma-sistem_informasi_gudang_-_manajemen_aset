@@ -216,11 +216,11 @@ class LaporanQueryService
 
     private function pergerakanStok(Carbon $tanggalCutoff): QueryBuilder
     {
-        $stokAwal = DB::table('stok_awals')
-            ->whereNull('deleted_at')
-            ->where('tanggal_acuan', '<=', $tanggalCutoff->toDateString())
+        $stokAwal = DB::table('mutasi_stoks')
+            ->where('jenis_mutasi', 'stok_awal')
+            ->where('tanggal', '<=', $tanggalCutoff->toDateString())
             ->select('barang_id')
-            ->selectRaw('qty AS delta');
+            ->selectRaw('qty_perubahan AS delta');
 
         $penerimaanDetail = DB::table('penerimaan_barang_store_details AS detail')
             ->join('penerimaan_barang_stores AS header', 'header.id', '=', 'detail.penerimaan_barang_store_id')

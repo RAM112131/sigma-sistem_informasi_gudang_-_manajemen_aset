@@ -158,10 +158,10 @@ final class LaporanStoreService
         string $end,
     ): array {
         if ($type === 'stok_akhir') {
-            $initial = DB::table('stok_awals')
-                ->whereNull('deleted_at')
+            $initial = DB::table('mutasi_stoks')
+                ->where('jenis_mutasi', 'stok_awal')
                 ->select('barang_id')
-                ->selectRaw("qty AS quantity, 'awal' AS kind");
+                ->selectRaw("qty_perubahan AS quantity, 'awal' AS kind");
 
             $receiptDetails = DB::table('penerimaan_barang_store_details AS detail')
                 ->join('penerimaan_barang_stores AS header', 'header.id', '=', 'detail.penerimaan_barang_store_id')

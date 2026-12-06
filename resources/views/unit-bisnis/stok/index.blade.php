@@ -9,7 +9,7 @@
     $canImportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.import');
     $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
     $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');
-
+    $canExportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.export');
 @endphp
 
 
@@ -21,6 +21,28 @@
         stockCardLoading: false,
         stockCardError: '',
         stockCard: null,
+        unitInitialStockModalOpen: {{ $errors->has('qty') && old('_method') !== 'PUT' ? 'true' : 'false' }},
+        unitInitialStockForm: {
+            barang_id: '{{ old('barang_id', '') }}',
+            qty: '{{ old('qty', '') }}',
+            harga_satuan: '{{ old('harga_satuan', '') }}',
+            tanggal: '{{ old('tanggal', now()->format('Y-m-d')) }}',
+            catatan: '{{ old('catatan', '') }}'
+        },
+        openUnitInitialStockModal() {
+            this.unitInitialStockModalOpen = true;
+        },
+        closeUnitInitialStockModal() {
+            this.unitInitialStockModalOpen = false;
+        },
+        onUnitInitialBarangChange() {
+            const select = document.getElementById('unit-initial-barang');
+            const opt = select?.selectedOptions?.[0];
+            if (!opt) return;
+            if (!this.unitInitialStockForm.harga_satuan && Number(opt.dataset.harga || 0) > 0) {
+                this.unitInitialStockForm.harga_satuan = opt.dataset.harga;
+            }
+        },
         stockEditOpen: false,
         stockEditTrigger: null,
         stockDeleteOpen: false,
@@ -122,10 +144,46 @@
 
         <header class="physical-stock-header">
             <div>
+                <div class="physical-stock-breadcrumb">
+                    <span>UNIT BISNIS</span>
+                    <span aria-hidden="true">·</span>
+                    <strong>{{ $activeUnit?->nama ?? 'Gudang Unit' }}</strong>
+                </div>
                 <h1>Stok Barang Fisik</h1>
-                <p>Kelola stok fisik dan data stok awal.</p>
+                <p>Kelola stok fisik, HPP berlaku, dan stok awal pada {{ $activeUnit?->nama ?? 'Gudang Unit' }}.</p>
+            </div>
+            <div class="physical-stock-header-actions">
+                @if ($canImportStok)
+                    <button type="button" class="btn btn-primary" @click="openUnitInitialStockModal()">
+                        + Tambah Stok Awal
+                    </button>
+                @endif
+                @if ($canExportStok)
+                    <a href="{{ route('unit-bisnis.stok.export', request()->only(['search', 'q', 'kategori_id', 'status'])) }}"
+                        class="physical-stock-export" data-turbo="false">
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        Export CSV
+                    </a>
+                @endif
             </div>
         </header>
+
+        @if (session('success'))
+            <div class="physical-stock-alert is-success" role="status">{{ session('success') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="physical-stock-alert is-error" role="alert">{{ session('error') }}</div>
+        @endif
+        @if ($errors->any())
+            <div class="physical-stock-alert is-error" role="alert">
+                <strong>Periksa kembali input:</strong> {{ $errors->first() }}
+            </div>
+        @endif
 
         {{-- Tab Navigation --}}
         <div style="display:flex;gap:8px;border-bottom:2px solid var(--surface-border);margin-bottom:20px;">

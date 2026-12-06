@@ -7,8 +7,10 @@ namespace Database\Seeders;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
+use App\Models\MutasiStok;
 use App\Models\Satuan;
-use App\Models\StokAwal;
+use App\Models\Stok;
+use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -143,6 +145,11 @@ class UnitBisnisSeeder extends Seeder
             ],
         ];
 
+        $sukahatiUnit = UnitBisnis::query()->firstOrCreate(
+            ['nama' => 'Sukahati'],
+            ['alamat' => 'Unit Bisnis Sukahati', 'keterangan' => 'Unit bisnis gudang umum Sukahati.', 'is_aktif' => true]
+        );
+
         foreach ($sukahatiItems as $item) {
             $master = MasterBarang::firstOrCreate(
                 ['kode' => $item['kode']],
@@ -169,15 +176,34 @@ class UnitBisnisSeeder extends Seeder
                 ]
             );
 
-            StokAwal::updateOrCreate(
+            $stok = Stok::query()->updateOrCreate(
+                ['unit_bisnis_id' => $sukahatiUnit->id, 'barang_id' => $barang->id],
                 [
+                    'lokasi_id' => null,
+                    'qty' => $item['stok_awal'],
+                    'minimum_stok' => $item['minimum_stok'],
+                    'hpp_terakhir' => $barang->harga_satuan ?? 0,
+                    'is_aktif' => true,
+                ]
+            );
+
+            MutasiStok::query()->firstOrCreate(
+                [
+                    'unit_bisnis_id' => $sukahatiUnit->id,
                     'barang_id' => $barang->id,
+                    'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
                 ],
                 [
-                    'qty' => $item['stok_awal'],
-                    'tanggal_acuan' => '2026-10-01',
-                    'catatan' => 'Saldo awal opname fisik gudang unit',
-                    'diinput_oleh' => $userAdmin?->id,
+                    'lokasi_id' => null,
+                    'tanggal' => '2026-10-01',
+                    'referensi_type' => Stok::class,
+                    'referensi_id' => $stok->id,
+                    'qty_perubahan' => $item['stok_awal'],
+                    'saldo_sebelum' => 0,
+                    'saldo_sesudah' => $item['stok_awal'],
+                    'harga_satuan' => $stok->hpp_terakhir,
+                    'keterangan' => 'Saldo awal opname fisik gudang unit',
+                    'created_by' => $userAdmin?->id,
                 ]
             );
         }
@@ -235,15 +261,34 @@ class UnitBisnisSeeder extends Seeder
                 ]
             );
 
-            StokAwal::updateOrCreate(
+            $stok = Stok::query()->updateOrCreate(
+                ['unit_bisnis_id' => $sukahatiUnit->id, 'barang_id' => $barang->id],
                 [
+                    'lokasi_id' => null,
+                    'qty' => $item['stok_awal'],
+                    'minimum_stok' => $item['minimum_stok'],
+                    'hpp_terakhir' => $barang->harga_satuan ?? 0,
+                    'is_aktif' => true,
+                ]
+            );
+
+            MutasiStok::query()->firstOrCreate(
+                [
+                    'unit_bisnis_id' => $sukahatiUnit->id,
                     'barang_id' => $barang->id,
+                    'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
                 ],
                 [
-                    'qty' => $item['stok_awal'],
-                    'tanggal_acuan' => '2026-10-01',
-                    'catatan' => 'Saldo awal opname fisik unit Tamansari',
-                    'diinput_oleh' => $userAdmin?->id,
+                    'lokasi_id' => null,
+                    'tanggal' => '2026-10-01',
+                    'referensi_type' => Stok::class,
+                    'referensi_id' => $stok->id,
+                    'qty_perubahan' => $item['stok_awal'],
+                    'saldo_sebelum' => 0,
+                    'saldo_sesudah' => $item['stok_awal'],
+                    'harga_satuan' => $stok->hpp_terakhir,
+                    'keterangan' => 'Saldo awal opname fisik unit Tamansari',
+                    'created_by' => $userAdmin?->id,
                 ]
             );
         }

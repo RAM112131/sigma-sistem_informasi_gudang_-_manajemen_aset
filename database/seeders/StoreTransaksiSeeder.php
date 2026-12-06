@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\Barang;
+use App\Models\LokasiPenyimpanan;
+use App\Models\MutasiStok;
 use App\Models\PenerimaanBarangStore;
 use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
 use App\Models\Satuan;
-use App\Models\StokAwal;
+use App\Models\Stok;
 use App\Models\TransferBarang;
+use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -63,31 +66,78 @@ class StoreTransaksiSeeder extends Seeder
         $satuanRoll = Satuan::where('kode', 'ROLL')->first() ?? Satuan::first();
 
         // ══════════════════════════════════════════════════════════════
-        // 1. STOK AWAL GUDANG STORE
+        // 1. LOKASI RAK & STOK AWAL GUDANG STORE
         // ══════════════════════════════════════════════════════════════
+        $storeUnit = UnitBisnis::query()->firstOrCreate(
+            ['nama' => 'Tamanhati Store'],
+            ['alamat' => 'Unit Bisnis Tamanhati Store', 'keterangan' => 'Unit bisnis sentral Store.', 'is_aktif' => true]
+        );
+
+        $rakA = LokasiPenyimpanan::query()->firstOrCreate(
+            ['unit_bisnis_id' => $storeUnit->id, 'kode' => 'RAK-A'],
+            ['nama' => 'Rak A — Bahan Pokok & Olahan', 'is_aktif' => true]
+        );
+        $rakB = LokasiPenyimpanan::query()->firstOrCreate(
+            ['unit_bisnis_id' => $storeUnit->id, 'kode' => 'RAK-B'],
+            ['nama' => 'Rak B — Kemasan & Etiket', 'is_aktif' => true]
+        );
+        $rakC = LokasiPenyimpanan::query()->firstOrCreate(
+            ['unit_bisnis_id' => $storeUnit->id, 'kode' => 'RAK-C'],
+            ['nama' => 'Rak C — Cold Storage & Sanitasi', 'is_aktif' => true]
+        );
+
         $stokItems = [
-            ['barang' => $barangBeras,    'qty' => 500],
-            ['barang' => $barangMinyak,   'qty' => 300],
-            ['barang' => $barangBumbu,    'qty' => 450],
-            ['barang' => $barangPlastik,  'qty' => 250],
-            ['barang' => $barangDeterjen, 'qty' => 150],
-            ['barang' => $barangSosis,    'qty' => 200],
-            ['barang' => $barangAir,      'qty' => 600],
-            ['barang' => $barangEtiket,   'qty' => 120],
-            ['barang' => $barangNugget,   'qty' => 180],
+            ['barang' => $barangBeras,    'qty' => 500, 'lokasi' => $rakA],
+            ['barang' => $barangMinyak,   'qty' => 300, 'lokasi' => $rakA],
+            ['barang' => $barangBumbu,    'qty' => 450, 'lokasi' => $rakA],
+            ['barang' => $barangPlastik,  'qty' => 250, 'lokasi' => $rakB],
+            ['barang' => $barangDeterjen, 'qty' => 150, 'lokasi' => $rakC],
+            ['barang' => $barangSosis,    'qty' => 200, 'lokasi' => $rakC],
+            ['barang' => $barangAir,      'qty' => 600, 'lokasi' => $rakA],
+            ['barang' => $barangEtiket,   'qty' => 120, 'lokasi' => $rakB],
+            ['barang' => $barangNugget,   'qty' => 180, 'lokasi' => $rakC],
         ];
 
+        $seedDate = now()->startOfMonth()->toDateString();
+
         foreach ($stokItems as $sItem) {
-            if ($sItem['barang']) {
-                StokAwal::firstOrCreate(
-                    ['barang_id' => $sItem['barang']->id],
-                    [
-                        'qty' => $sItem['qty'],
-                        'tanggal_acuan' => now()->startOfMonth(),
-                        'diinput_oleh' => $adminStore->id,
-                        'sumber' => 'manual',
-                    ]
-                );
+            if (! $sItem['barang']) {
+                continue;
+            }
+
+            $stok = Stok::query()->firstOrCreate(
+                ['unit_bisnis_id' => $storeUnit->id, 'barang_id' => $sItem['barang']->id],
+                [
+                    'lokasi_id' => $sItem['lokasi']->id,
+                    'qty' => $sItem['qty'],
+                    'minimum_stok' => $sItem['barang']->minimum_stok ?? 10,
+                    'hpp_terakhir' => $sItem['barang']->harga_satuan ?? 0,
+                    'is_aktif' => true,
+                ]
+            );
+
+            $hasOpening = MutasiStok::query()
+                ->where('unit_bisnis_id', $storeUnit->id)
+                ->where('barang_id', $sItem['barang']->id)
+                ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
+                ->exists();
+
+            if (! $hasOpening) {
+                MutasiStok::query()->create([
+                    'unit_bisnis_id' => $storeUnit->id,
+                    'barang_id' => $sItem['barang']->id,
+                    'lokasi_id' => $stok->lokasi_id,
+                    'tanggal' => $seedDate,
+                    'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+                    'referensi_type' => Stok::class,
+                    'referensi_id' => $stok->id,
+                    'qty_perubahan' => $sItem['qty'],
+                    'saldo_sebelum' => 0,
+                    'saldo_sesudah' => $sItem['qty'],
+                    'harga_satuan' => $stok->hpp_terakhir,
+                    'keterangan' => 'Saldo awal gudang Store',
+                    'created_by' => $adminStore->id,
+                ]);
             }
         }
 

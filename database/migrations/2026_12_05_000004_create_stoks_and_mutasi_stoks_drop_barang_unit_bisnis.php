@@ -17,15 +17,16 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
                 $table->foreignId('barang_id')->constrained('barangs')->cascadeOnDelete();
-                $table->foreignId('lokasi_id')->constrained('lokasi_penyimpanan')->cascadeOnDelete();
+                $table->foreignId('lokasi_id')->nullable()->constrained('lokasi_penyimpanan')->nullOnDelete();
                 $table->decimal('qty', 15, 3)->default(0);
                 $table->decimal('minimum_stok', 15, 3)->default(0);
                 $table->decimal('hpp_terakhir', 15, 2)->default(0);
                 $table->boolean('is_aktif')->default(true);
                 $table->timestamps();
 
-                $table->unique(['unit_bisnis_id', 'barang_id', 'lokasi_id'], 'stoks_unit_barang_lokasi_unique');
-                $table->index(['unit_bisnis_id', 'is_aktif']);
+                $table->unique(['unit_bisnis_id', 'barang_id'], 'stoks_unit_barang_unique');
+                $table->index(['unit_bisnis_id', 'is_aktif', 'qty'], 'stoks_unit_aktif_qty_idx');
+                $table->index(['unit_bisnis_id', 'lokasi_id'], 'stoks_unit_lokasi_idx');
             });
         }
 

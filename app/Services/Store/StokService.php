@@ -6,15 +6,19 @@ namespace App\Services\Store;
 
 use App\Models\Barang;
 use App\Models\KategoriBarang;
+use App\Models\LokasiPenyimpanan;
+use App\Models\MutasiStok;
 use App\Models\PenerimaanBarangStore;
 use App\Models\PenerimaanBarangStoreDetail;
 use App\Models\Satuan;
-use App\Models\StokAwal;
+use App\Models\Stok;
 use App\Models\StokOpnameDetail;
 use App\Models\TransferBarang;
+use App\Models\UnitBisnis;
 use App\Services\Inventory\StockImportService;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -32,60 +36,29 @@ final class StokService
         private readonly MasterBarangService $masterBarangService,
         private readonly ?StockImportService $stockImportService = null,
         private readonly ?SemanticSearchService $semanticSearch = null,
+        private readonly ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
     /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string}  $filters
+     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
      * @return array{
      *     barangs: LengthAwarePaginator,
      *     kategoriList: \Illuminate\Database\Eloquent\Collection,
-     *     satuanList: \Illuminate\Database\Eloquent\Collection
+     *     satuanList: \Illuminate\Database\Eloquent\Collection,
+     *     lokasiList: \Illuminate\Database\Eloquent\Collection,
+     *     activeUnit: ?UnitBisnis
      * }
      */
-    public function getListingData(array $filters, string $scope = 'store', int $perPage = 15): array
+    public function getListingData(array $filters, string $scope = 'store', int $perPage = 15, ?int $unitBisnisId = null): array
     {
-        $query = $this->listingQuery($filters, $scope);
-        $statusFilter = $filters['status'] ?? null;
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        $hasStokLedger = $unit instanceof UnitBisnis
+            && Stok::query()->where('unit_bisnis_id', $unit->id)->exists();
 
-        if (in_array($statusFilter, ['aman', 'warning', 'kritis', 'critical'], true)) {
-            $allBarangs = (clone $query)->orderBy('nama')->get(['id', 'minimum_stok']);
-            $stokTotals = $this->totals($allBarangs->modelKeys(), $scope);
-            $filteredIds = $allBarangs
-                ->filter(fn (Barang $barang): bool => $this->matchesStatus(
-                    $this->presentStockItem($barang, $stokTotals),
-                    $statusFilter,
-                ))
-                ->modelKeys();
-            $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
-            $pageIds = collect($filteredIds)->forPage($currentPage, $perPage)->values();
-            $pageBarangs = $pageIds->isEmpty()
-                ? collect()
-                : (clone $query)
-                    ->with(['kategori:id,nama', 'satuan:id,nama'])
-                    ->whereKey($pageIds)
-                    ->get()
-                    ->keyBy('id');
-            $pageItems = $pageIds
-                ->map(fn (int|string $id): ?array => ($barang = $pageBarangs->get($id)) instanceof Barang
-                    ? $this->presentStockItem($barang, $stokTotals)
-                    : null)
-                ->filter()
-                ->values();
-
-            $barangs = new \Illuminate\Pagination\LengthAwarePaginator(
-                $pageItems,
-                count($filteredIds),
-                $perPage,
-                $currentPage,
-                ['path' => \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPath()]
-            );
-            $barangs->withQueryString();
+        if ($hasStokLedger) {
+            $barangs = $this->paginateFromStoks($unit, $filters, $scope, $perPage);
         } else {
-            $barangsRaw = $query->with(['kategori', 'satuan'])->orderBy('nama')->paginate($perPage)->withQueryString();
-            $stokTotals = $this->totals($barangsRaw->getCollection()->pluck('id'), $scope);
-            $barangs = $barangsRaw->through(
-                fn (Barang $barang): array => $this->presentStockItem($barang, $stokTotals)
-            );
+            $barangs = $this->paginateLegacyBarangs($filters, $scope, $perPage);
         }
 
         $kategoris = Cache::remember(
@@ -108,20 +81,48 @@ final class StokService
                 ->map(static fn (Satuan $item): array => $item->getAttributes())
                 ->all(),
         );
+        $lokasiList = $unit instanceof UnitBisnis && $scope === 'store'
+            ? LokasiPenyimpanan::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true)
+                ->orderBy('kode')
+                ->get(['id', 'unit_bisnis_id', 'kode', 'nama', 'is_aktif'])
+            : collect();
 
         return [
             'barangs' => $barangs,
             'kategoriList' => KategoriBarang::hydrate($kategoris),
             'satuanList' => Satuan::hydrate($satuans),
+            'lokasiList' => $lokasiList,
+            'activeUnit' => $unit,
         ];
     }
 
     /**
      * @return array{total_barang: int, stok_menipis: int, stok_habis: int}
      */
-    public function getStockSummary(string $scope = 'store'): array
+    public function getStockSummary(string $scope = 'store', ?int $unitBisnisId = null): array
     {
-        return Cache::remember("stock_summary:{$scope}", 30, function () use ($scope): array {
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        $cacheKey = $unit instanceof UnitBisnis ? "stock_summary:{$scope}:{$unit->id}" : "stock_summary:{$scope}";
+
+        return Cache::remember($cacheKey, 30, function () use ($scope, $unit): array {
+            if ($unit instanceof UnitBisnis && Stok::query()->where('unit_bisnis_id', $unit->id)->exists()) {
+                $row = DB::table('stoks')
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('is_aktif', true)
+                    ->selectRaw('COUNT(*) AS total_barang')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN qty <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN qty > 0 AND qty <= minimum_stok THEN 1 ELSE 0 END), 0) AS stok_menipis')
+                    ->first();
+
+                return [
+                    'total_barang' => (int) ($row->total_barang ?? 0),
+                    'stok_menipis' => (int) ($row->stok_menipis ?? 0),
+                    'stok_habis' => (int) ($row->stok_habis ?? 0),
+                ];
+            }
+
             $barangs = Barang::query()
                 ->forScope($scope)
                 ->where('is_aktif', true)
@@ -392,16 +393,20 @@ final class StokService
         int $userId,
         string $tanggalAcuan,
         ?string $catatanUmum = null,
+        ?int $unitBisnisId = null,
     ): array {
-        $result = $this->importService()->importRowsInChunks($rows, $scope, $userId, $tanggalAcuan, $catatanUmum);
-        self::clearWarehouseCache($scope);
+        $result = $this->importService()->importRowsInChunks($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unitBisnisId);
+        self::clearWarehouseCache($scope, $unitBisnisId);
 
         return $result;
     }
 
-    public static function clearWarehouseCache(string $scope = 'store'): void
+    public static function clearWarehouseCache(string $scope = 'store', ?int $unitBisnisId = null): void
     {
         Cache::forget("stock_summary:{$scope}");
+        if ($unitBisnisId !== null) {
+            Cache::forget("stock_summary:{$scope}:{$unitBisnisId}");
+        }
         Cache::forget("import_catalog:{$scope}");
         Cache::forget("dashboard_store_{$scope}");
         Cache::forget('dashboard_store');
@@ -429,12 +434,12 @@ final class StokService
         }
 
         $sources = [
-            DB::table('stok_awals')
-                ->whereNull('deleted_at')
+            DB::table('mutasi_stoks')
+                ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
                 ->whereIn('barang_id', $ids)
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('tanggal_acuan', '<=', $cutoffAt->toDateString()))
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('tanggal', '<=', $cutoffAt->toDateString()))
                 ->select('barang_id')
-                ->selectRaw('SUM(qty) AS awal, CAST(NULL AS NUMERIC) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
+                ->selectRaw('SUM(qty_perubahan) AS awal, CAST(NULL AS NUMERIC) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
                 ->groupBy('barang_id'),
         ];
 
@@ -590,24 +595,68 @@ final class StokService
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function mutations(Barang $barang, ?string $scope = null): Collection
+    public function mutations(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): Collection
     {
         $resolvedScope = $scope ?? ($barang->scope ?: 'store');
+        $unit = $this->resolveUnit($resolvedScope, $unitBisnisId);
 
-        $initial = StokAwal::query()
-            ->with('diinputOleh:id,name')
-            ->where('barang_id', $barang->id)
-            ->get(['id', 'diinput_oleh', 'tanggal_acuan', 'qty'])
-            ->map(fn (StokAwal $stock) => [
-                'tanggal' => $stock->tanggal_acuan,
-                'jenis' => 'STOK AWAL',
-                'badge' => 'badge-neutral',
-                'ref' => 'STOK-AWAL-'.$stock->id,
-                'pihak' => 'Opname Awal',
-                'masuk' => (float) $stock->qty,
-                'keluar' => 0.0,
-                'petugas' => $stock->diinputOleh?->name ?? 'Sistem',
-            ]);
+        if ($unit instanceof UnitBisnis) {
+            $ledgerMutations = MutasiStok::query()
+                ->with(['lokasi:id,kode,nama', 'creator:id,name'])
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->orderBy('tanggal')
+                ->orderBy('id')
+                ->get([
+                    'id',
+                    'unit_bisnis_id',
+                    'barang_id',
+                    'lokasi_id',
+                    'tanggal',
+                    'jenis_mutasi',
+                    'referensi_type',
+                    'referensi_id',
+                    'qty_perubahan',
+                    'saldo_sebelum',
+                    'saldo_sesudah',
+                    'harga_satuan',
+                    'keterangan',
+                    'created_by',
+                ]);
+
+            if ($ledgerMutations->isNotEmpty()) {
+                return $ledgerMutations->map(static function (MutasiStok $mutasi): array {
+                    [$label, $badge] = match ($mutasi->jenis_mutasi) {
+                        MutasiStok::JENIS_STOK_AWAL => ['STOK AWAL', 'badge-neutral'],
+                        MutasiStok::JENIS_MASUK => ['BARANG MASUK', 'badge-success'],
+                        MutasiStok::JENIS_TRANSFER_MASUK => ['TERIMA TRANSFER', 'badge-success'],
+                        MutasiStok::JENIS_TRANSFER_KELUAR, MutasiStok::JENIS_KELUAR => ['BARANG KELUAR', 'badge-critical'],
+                        MutasiStok::JENIS_PINDAH_LOKASI => ['PINDAH RAK', 'badge-neutral'],
+                        MutasiStok::JENIS_OPNAME => ['STOK OPNAME', (float) $mutasi->qty_perubahan < 0 ? 'badge-critical' : 'badge-success'],
+                        MutasiStok::JENIS_RETUR => ['PENGEMBALIAN', 'badge-warning'],
+                        default => [strtoupper($mutasi->jenis_mutasi), 'badge-neutral'],
+                    };
+
+                    $delta = (float) $mutasi->qty_perubahan;
+
+                    return [
+                        'tanggal' => $mutasi->tanggal,
+                        'jenis' => $label,
+                        'badge' => $badge,
+                        'ref' => strtoupper($mutasi->jenis_mutasi).'-'.$mutasi->id,
+                        'pihak' => $mutasi->keterangan ?: ($mutasi->lokasi ? "Rak {$mutasi->lokasi->kode}" : 'Gudang'),
+                        'lokasi' => $mutasi->lokasi ? "{$mutasi->lokasi->kode} — {$mutasi->lokasi->nama}" : null,
+                        'masuk' => max(0.0, $delta),
+                        'keluar' => max(0.0, -$delta),
+                        'saldo' => (float) $mutasi->saldo_sesudah,
+                        'harga_satuan' => (float) $mutasi->harga_satuan,
+                        'petugas' => $mutasi->creator?->name ?? 'Sistem',
+                    ];
+                })->values();
+            }
+        }
+
+        $initial = collect();
 
         if ($resolvedScope === 'store') {
             $details = PenerimaanBarangStoreDetail::query()
@@ -719,11 +768,19 @@ final class StokService
      *     mutasi: Collection<int, array<string, mixed>>
      * }
      */
-    public function getStockCardData(Barang $barang, string $scope = 'store'): array
+    public function getStockCardData(Barang $barang, string $scope = 'store', ?int $unitBisnisId = null): array
     {
         abort_unless(($barang->scope ?: 'store') === $scope, 404);
 
         $barang->loadMissing(['kategori', 'satuan']);
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        $stok = $unit instanceof UnitBisnis
+            ? Stok::query()
+                ->with('lokasi:id,kode,nama')
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->first()
+            : null;
 
         return [
             'barang' => [
@@ -731,17 +788,173 @@ final class StokService
                 'kode' => $barang->kode,
                 'kategori' => $barang->kategori?->nama ?? 'Umum',
                 'satuan' => $barang->satuan?->nama ?? '—',
-                'minimum_stok' => (int) $barang->minimum_stok,
-                'harga_satuan' => (float) ($barang->harga_satuan ?? 0),
+                'minimum_stok' => (int) ($stok?->minimum_stok ?? $barang->minimum_stok),
+                'harga_satuan' => (float) ($stok?->hpp_terakhir > 0 ? $stok->hpp_terakhir : ($barang->harga_satuan ?? 0)),
+                'lokasi' => $stok?->lokasi ? "{$stok->lokasi->kode} — {$stok->lokasi->nama}" : null,
             ],
-            'gudang' => $scope === 'store' ? 'Gudang Store' : 'Unit Bisnis',
-            'mutasi' => $this->mutations($barang, $scope)
+            'gudang' => $unit?->nama ?? ($scope === 'store' ? 'Gudang Store' : 'Unit Bisnis'),
+            'mutasi' => $this->mutations($barang, $scope, $unit?->id)
                 ->map(fn (array $mutation): array => [
                     ...$mutation,
                     'tanggal' => Carbon::parse($mutation['tanggal'])->toIso8601String(),
                 ])
                 ->values(),
         ];
+    }
+
+    /**
+     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
+     */
+    private function paginateFromStoks(UnitBisnis $unit, array $filters, string $scope, int $perPage): LengthAwarePaginator
+    {
+        $searchKey = $filters['search_key'] ?? 'search';
+        $search = trim((string) ($filters[$searchKey] ?? ''));
+        $kategoriId = $filters['kategori_id'] ?? null;
+        $lokasiId = $filters['lokasi_id'] ?? null;
+        $statusFilter = $filters['status'] ?? null;
+
+        $query = Stok::query()
+            ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
+            ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stoks.lokasi_id')
+            ->where('stoks.unit_bisnis_id', $unit->id)
+            ->where('stoks.is_aktif', true)
+            ->whereNull('barangs.deleted_at')
+            ->where('barangs.is_aktif', true)
+            ->select('stoks.*')
+            ->with([
+                'barang:id,kode,nama,kategori_id,satuan_id,minimum_stok,harga_satuan,deskripsi,scope',
+                'barang.kategori:id,nama',
+                'barang.satuan:id,nama',
+                'lokasi:id,unit_bisnis_id,kode,nama',
+            ]);
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->applyTextSearchColumns(
+                $query,
+                $search,
+                ['barangs.kode', 'barangs.nama', 'lok.kode', 'lok.nama'],
+            );
+        }
+
+        if (! empty($kategoriId)) {
+            $query->where('barangs.kategori_id', (int) $kategoriId);
+        }
+
+        if ($lokasiId === 'none') {
+            $query->whereNull('stoks.lokasi_id');
+        } elseif (! empty($lokasiId)) {
+            $query->where('stoks.lokasi_id', (int) $lokasiId);
+        }
+
+        match ($statusFilter) {
+            'kritis' => $query->where('stoks.qty', '<=', 0),
+            'warning' => $query->where('stoks.qty', '>', 0)->whereColumn('stoks.qty', '<=', 'stoks.minimum_stok'),
+            'aman' => $query->whereColumn('stoks.qty', '>', 'stoks.minimum_stok'),
+            'critical' => $query->whereColumn('stoks.qty', '<=', 'stoks.minimum_stok'),
+            default => null,
+        };
+
+        $paginated = $query->orderBy('barangs.nama')->paginate($perPage)->withQueryString();
+        $visibleBarangIds = $paginated->getCollection()->pluck('barang_id')->filter()->values();
+
+        $movementTotals = $visibleBarangIds->isEmpty()
+            ? collect()
+            : DB::table('mutasi_stoks')
+                ->where('unit_bisnis_id', $unit->id)
+                ->whereIn('barang_id', $visibleBarangIds)
+                ->select('barang_id')
+                ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi = ? THEN qty_perubahan ELSE 0 END), 0) AS awal', [MutasiStok::JENIS_STOK_AWAL])
+                ->selectRaw('COALESCE(SUM(CASE WHEN qty_perubahan > 0 THEN qty_perubahan ELSE 0 END), 0) AS masuk')
+                ->selectRaw('COALESCE(SUM(CASE WHEN qty_perubahan < 0 THEN ABS(qty_perubahan) ELSE 0 END), 0) AS keluar')
+                ->groupBy('barang_id')
+                ->get()
+                ->keyBy('barang_id');
+
+        return $paginated->through(static function (Stok $stok) use ($movementTotals): array {
+            $barang = $stok->barang;
+            $agg = $movementTotals->get($stok->barang_id);
+            $stokAktual = max(0.0, (float) $stok->qty);
+            $minimumStok = (float) $stok->minimum_stok;
+
+            [$statusText, $badge] = match (true) {
+                $stokAktual <= 0 => ['Habis / Kritis', 'badge-critical'],
+                $stokAktual <= $minimumStok => ['Mendekati Minimum', 'badge-warning'],
+                default => ['Aman', 'badge-success'],
+            };
+
+            return [
+                'model' => $barang,
+                'stok' => $stok,
+                'lokasi' => $stok->lokasi,
+                'stok_aktual' => $stokAktual,
+                'total_masuk' => (float) ($agg->masuk ?? $stokAktual),
+                'total_keluar' => (float) ($agg->keluar ?? 0),
+                'total_stok_awal' => (float) ($agg->awal ?? 0),
+                'hpp_terakhir' => (float) ($stok->hpp_terakhir > 0 ? $stok->hpp_terakhir : ($barang->harga_satuan ?? 0)),
+                'minimum_stok' => (int) $minimumStok,
+                'status_text' => $statusText,
+                'badge' => $badge,
+            ];
+        });
+    }
+
+    /**
+     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string}  $filters
+     */
+    private function paginateLegacyBarangs(array $filters, string $scope, int $perPage): LengthAwarePaginator
+    {
+        $query = $this->listingQuery($filters, $scope);
+        $statusFilter = $filters['status'] ?? null;
+
+        if (in_array($statusFilter, ['aman', 'warning', 'kritis', 'critical'], true)) {
+            $allBarangs = (clone $query)->orderBy('nama')->get(['id', 'minimum_stok']);
+            $stokTotals = $this->totals($allBarangs->modelKeys(), $scope);
+            $filteredIds = $allBarangs
+                ->filter(fn (Barang $barang): bool => $this->matchesStatus(
+                    $this->presentStockItem($barang, $stokTotals),
+                    $statusFilter,
+                ))
+                ->modelKeys();
+            $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+            $pageIds = collect($filteredIds)->forPage($currentPage, $perPage)->values();
+            $pageBarangs = $pageIds->isEmpty()
+                ? collect()
+                : (clone $query)
+                    ->with(['kategori:id,nama', 'satuan:id,nama'])
+                    ->whereKey($pageIds)
+                    ->get()
+                    ->keyBy('id');
+            $pageItems = $pageIds
+                ->map(fn (int|string $id): ?array => ($barang = $pageBarangs->get($id)) instanceof Barang
+                    ? $this->presentStockItem($barang, $stokTotals)
+                    : null)
+                ->filter()
+                ->values();
+
+            $barangs = new \Illuminate\Pagination\LengthAwarePaginator(
+                $pageItems,
+                count($filteredIds),
+                $perPage,
+                $currentPage,
+                ['path' => \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPath()]
+            );
+            $barangs->withQueryString();
+
+            return $barangs;
+        }
+
+        $barangsRaw = $query->with(['kategori', 'satuan'])->orderBy('nama')->paginate($perPage)->withQueryString();
+        $stokTotals = $this->totals($barangsRaw->getCollection()->pluck('id'), $scope);
+
+        return $barangsRaw->through(
+            fn (Barang $barang): array => $this->presentStockItem($barang, $stokTotals)
+        );
+    }
+
+    private function resolveUnit(string $scope, ?int $unitBisnisId = null): ?UnitBisnis
+    {
+        return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
+            ->resolve(null, $scope, $unitBisnisId);
     }
 
     /**
@@ -805,13 +1018,32 @@ final class StokService
     }
 
     /**
+     * @return Collection<int, Barang>
+     */
+    public function getAvailableBarangsForInitialStock(string $scope = 'store', ?int $unitBisnisId = null): Collection
+    {
+        return Barang::query()
+            ->where('scope', $scope)
+            ->where('is_aktif', true)
+            ->with(['satuan:id,nama,kode', 'kategori:id,nama'])
+            ->when(
+                $unitBisnisId !== null,
+                fn (Builder $q) => $q->with([
+                    'stoks' => fn ($sq) => $sq->where('unit_bisnis_id', $unitBisnisId)->select(['id', 'unit_bisnis_id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir']),
+                ])
+            )
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'harga_satuan', 'scope']);
+    }
+
+    /**
      * Process validated import rows in a transaction. Intended to be called by a queue job.
      *
      * @param  array<int, array<string, mixed>>  $rows
      * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
      */
-    public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null): array
+    public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array
     {
-        return $this->importService()->importRows($rows, $scope, $userId, $tanggalAcuan, $catatanUmum);
+        return $this->importService()->importRows($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unitBisnisId);
     }
 }
