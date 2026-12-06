@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AdminGu\Reports;
 
+use App\Services\SemanticSearchService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,10 @@ class OpnameDiscrepancyReportService
         'applied',
     ];
 
-    public function __construct(private readonly ReportCache $cache) {}
+    public function __construct(
+        private readonly ReportCache $cache,
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
 
     /**
      * @param  array{category_id?: int|string|null, search?: string|null}  $filters
@@ -241,15 +245,14 @@ class OpnameDiscrepancyReportService
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
-            $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(static function (Builder $matching) use ($operator, $search, $barangAlias, $detailAlias): void {
-                $matching->where("{$barangAlias}.kode", $operator, '%'.$search.'%')
-                    ->orWhere("{$barangAlias}.nama", $operator, '%'.$search.'%');
-                if ($detailAlias !== null) {
-                    $matching->orWhere("{$detailAlias}.kode_barang", $operator, '%'.$search.'%')
-                        ->orWhere("{$detailAlias}.nama_barang", $operator, '%'.$search.'%');
-                }
-            });
+            $columns = ["{$barangAlias}.kode", "{$barangAlias}.nama"];
+            if ($detailAlias !== null) {
+                $columns[] = "{$detailAlias}.kode_barang";
+                $columns[] = "{$detailAlias}.nama_barang";
+            }
+
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($query, $search, $columns);
         }
     }
 }

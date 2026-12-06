@@ -9,39 +9,23 @@
                     <span>Satuan bersifat global, dipakai semua gudang, dan dapat ditambah kapan pun.</span>
                 </div>
 
-                <form method="GET" action="{{ route('master.barang.index') }}" class="card satuan-toolbar"
+                <x-search.filter-bar
+                    :action="route('master.barang.index')"
+                    target="#master-satuan-results"
+                    :search-value="$filters['search'] ?? ''"
+                    placeholder="Cari satuan atau nama panjang..."
                     aria-label="Cari dan filter satuan"
-                    @submit.prevent="submitLiveFilter($el, '#master-satuan-results')">
-                    <input type="hidden" name="tab" value="satuan">
-                    <input type="hidden" name="per_page" value="20">
-                    <div class="form-group">
-                        <label for="satuan-search" class="sr-only">Cari Satuan</label>
-                        <div class="catalog-search-field">
-                            <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
-                                height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m20 20-4-4" />
-                            </svg>
-                            <input id="satuan-search" type="search" name="search" class="form-control"
-                                value="{{ $filters['search'] ?? '' }}" placeholder="Cari satuan atau nama panjang…"
-                                @input.debounce.400ms="submitLiveFilter($el.form, '#master-satuan-results')">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="satuan-status-filter" class="sr-only">Status</label>
-                        <select id="satuan-status-filter" name="status" class="form-control"
-                            @change="submitLiveFilter($el.form, '#master-satuan-results')">
-                            <option value="">Semua Status</option>
-                            <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
-                            <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Terapkan</button>
-                </form>
+                    :reset-url="route('master.barang.index', ['tab' => 'satuan'])"
+                    :hidden="['tab' => 'satuan', 'per_page' => '20']">
+                    <label for="satuan-status-filter" class="sr-only">Status</label>
+                    <select id="satuan-status-filter" name="status" data-filter-label="Status" aria-label="Status">
+                        <option value="">Semua Status</option>
+                        <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
+                        <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
+                    </select>
+                </x-search.filter-bar>
 
-                <div id="master-satuan-results"
-                    :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
+                <div id="master-satuan-results">
                 <div class="card" style="padding: 0; overflow: visible;">
                     <div class="table-responsive">
                         <table class="data-table satuan-table">

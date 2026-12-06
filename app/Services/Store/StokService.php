@@ -14,6 +14,7 @@ use App\Models\StokOpnameDetail;
 use App\Models\TransferBarang;
 use App\Services\Inventory\StockImportService;
 use App\Services\MasterData\MasterBarangService;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -30,6 +31,7 @@ final class StokService
     public function __construct(
         private readonly MasterBarangService $masterBarangService,
         private readonly ?StockImportService $stockImportService = null,
+        private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
     /**
@@ -354,13 +356,7 @@ final class StokService
             ->where('is_aktif', true);
 
         if ($search !== '') {
-            $pattern = '%'.$search.'%';
-            $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-
-            $query->where(function (Builder $matching) use ($pattern, $operator): void {
-                $matching->where('kode', $operator, $pattern)
-                    ->orWhere('nama', $operator, $pattern);
-            });
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->apply($query, 'barangs', $search);
         }
 
         if (! empty($filters['kategori_id'])) {

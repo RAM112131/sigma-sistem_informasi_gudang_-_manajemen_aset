@@ -10,7 +10,7 @@ return new class extends Migration
 {
     private const VECTOR_TABLES = [
         'users',
-        'gudangs',
+        'unit_bisnis',
         'audit_logs',
         'master_barangs',
         'barangs',

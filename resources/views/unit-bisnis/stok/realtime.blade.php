@@ -68,52 +68,33 @@
         </article>
     </section>
 
-    <section class="physical-stock-filter" aria-label="Pencarian dan filter stok">
-        <form x-ref="stockSearchForm" action="{{ route('unit-bisnis.stok.index') }}" method="GET"
-            class="physical-stock-search">
-            <input type="hidden" name="tab" value="stok_saat_ini">
-            <label for="physical-stock-search" class="sr-only">Cari kode barang atau nama barang</label>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-            </svg>
-            <input id="physical-stock-search" type="search" name="search" value="{{ $search }}"
-                placeholder="Cari Kode Barang atau Nama Barang..." autocomplete="off"
-                @input.debounce.500ms="searchUnitStock($event.target.value)"
-                @keydown.enter.prevent="searchUnitStock($event.target.value)">
-        </form>
+    <x-search.filter-bar
+        :action="route('unit-bisnis.stok.index')"
+        target="#unit-stock-results"
+        :search-value="$search"
+        placeholder="Cari Kode Barang atau Nama Barang (min. 3 karakter)..."
+        aria-label="Cari kode barang atau nama barang"
+        :reset-url="route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])"
+        :min-length="3"
+        :hidden="['tab' => 'stok_saat_ini']">
+        <label for="physical-stock-category" class="sr-only">Filter kategori</label>
+        <select id="physical-stock-category" name="kategori_id" data-filter-label="Kategori" aria-label="Filter kategori">
+            <option value="">Semua Kategori</option>
+            @foreach ($kategoriList as $kat)
+                <option value="{{ $kat->id }}"
+                    {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>{{ $kat->nama }}
+                </option>
+            @endforeach
+        </select>
 
-        <form x-ref="stockFilterForm" action="{{ route('unit-bisnis.stok.index') }}" method="GET"
-            class="physical-stock-controls">
-            <input type="hidden" name="tab" value="stok_saat_ini">
-            @if ($search)
-                <input type="hidden" name="search" value="{{ $search }}">
-            @endif
-            <label for="physical-stock-category" class="sr-only">Filter kategori</label>
-            <select id="physical-stock-category" name="kategori_id" class="physical-stock-category"
-                onchange="this.form.submit()">
-                <option value="">Semua Kategori</option>
-                @foreach ($kategoriList as $kat)
-                    <option value="{{ $kat->id }}"
-                        {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>{{ $kat->nama }}
-                    </option>
-                @endforeach
-            </select>
-            <label for="physical-stock-status-filter" class="sr-only">Filter status stok</label>
-            <select id="physical-stock-status-filter" name="status" class="physical-stock-status-filter"
-                onchange="this.form.submit()">
-                <option value="">Semua Status Stok</option>
-                <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Aman</option>
-                <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Menipis</option>
-                <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Habis</option>
-            </select>
-        </form>
-    </section>
-
-    <div class="physical-stock-search-state" aria-live="polite">
-        <span x-show="stockSearchLoading" role="status">Memuat stok...</span>
-        <span x-show="stockSearchMessage" x-text="stockSearchMessage" role="alert"></span>
-    </div>
+        <label for="physical-stock-status-filter" class="sr-only">Filter status stok</label>
+        <select id="physical-stock-status-filter" name="status" data-filter-label="Status Stok" aria-label="Filter status stok">
+            <option value="">Semua Status Stok</option>
+            <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Aman</option>
+            <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Menipis</option>
+            <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Habis</option>
+        </select>
+    </x-search.filter-bar>
     @error('search')
         <p class="form-error" role="alert">{{ $message }}</p>
     @enderror

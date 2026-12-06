@@ -25,9 +25,6 @@
 @section('content')
     <div class="store-stock-page" x-data="{
         currentTab: '{{ !$canReadStoreStok && $canImportStoreStok ? 'import_data_awal' : $activeTab ?? 'stok_saat_ini' }}',
-        stockSearchLoading: false,
-        stockSearchMessage: '',
-        stockSearchController: null,
         stockHistoryOpen: false,
         stockHistoryLoading: false,
         stockHistoryError: '',
@@ -100,53 +97,6 @@
             return Number.isNaN(date.getTime()) ?
                 value :
                 new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-        },
-        async searchStoreStock(searchTerm) {
-            const normalizedSearch = searchTerm.trim();
-            this.stockSearchController?.abort();
-            if (normalizedSearch.length > 0 && normalizedSearch.length < 3) {
-                this.stockSearchMessage = 'Masukkan minimal 3 karakter untuk mencari.';
-                return;
-            }
-    
-            const controller = new AbortController();
-            this.stockSearchController = controller;
-            const searchForm = this.$refs.stockSearchForm;
-            const filterForm = this.$refs.stockFilterForm;
-            const url = new URL(searchForm.action);
-    
-            for (const [key, value] of new FormData(filterForm).entries()) {
-                if (typeof value === 'string' && value.trim() !== '') {
-                    url.searchParams.set(key, value);
-                } else {
-                    url.searchParams.delete(key);
-                }
-            }
-            url.searchParams.set('tab', 'stok_saat_ini');
-            if (normalizedSearch) url.searchParams.set('search', normalizedSearch);
-            else url.searchParams.delete('search');
-            url.searchParams.delete('page');
-    
-            this.stockSearchLoading = true;
-            this.stockSearchMessage = '';
-            try {
-                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: controller.signal });
-                if (!response.ok) throw new Error('Pencarian stok gagal dimuat.');
-                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-                const source = doc.querySelector('#store-stock-results');
-                const target = document.querySelector('#store-stock-results');
-                if (!source || !target) throw new Error('Hasil pencarian stok tidak ditemukan.');
-                target.innerHTML = source.innerHTML;
-                window.history.replaceState({}, '', url);
-                if (window.Alpine) window.Alpine.initTree(target);
-            } catch (error) {
-                if (error.name !== 'AbortError') this.stockSearchMessage = error.message || 'Terjadi kesalahan saat mencari stok.';
-            } finally {
-                if (this.stockSearchController === controller) {
-                    this.stockSearchLoading = false;
-                    this.stockSearchController = null;
-                }
-            }
         }
     }">
 
@@ -203,56 +153,43 @@
         {{-- ═══════════════════════════════════════════ TAB 1: STOK REAL-TIME ═══ --}}
         <div id="store-stock-panel-current" role="tabpanel" aria-labelledby="store-stock-tab-current"
             x-show="currentTab === 'stok_saat_ini'">
-            <div class="store-stock-toolbar">
-                <form x-ref="stockSearchForm" action="{{ route('store.stok.index') }}" method="GET" class="search-box">
-                    <input type="hidden" name="tab" value="stok_saat_ini">
-                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" class="search-icon icon-inline">
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input type="search" name="search" value="{{ $search }}" class="search-input"
-                        aria-label="Cari stok barang" placeholder="Cari nama atau kode (min. 3 karakter)..."
-                        autocomplete="off" @input.debounce.500ms="searchStoreStock($event.target.value)"
-                        @keydown.enter.prevent="searchStoreStock($event.target.value)">
-                </form>
-                @error('search')
-                    <p class="form-error" role="alert">{{ $message }}</p>
-                @enderror
-                @error('q')
-                    <p class="form-error" role="alert">{{ $message }}</p>
-                @enderror
-                <form x-ref="stockFilterForm" action="{{ route('store.stok.index') }}" method="GET"
-                    class="store-stock-filters">
-                    <input type="hidden" name="tab" value="stok_saat_ini">
-                    @if ($search)
-                        <input type="hidden" name="search" value="{{ $search }}">
-                    @endif
-                    <select name="kategori_id" class="select-filter" aria-label="Filter kategori barang"
-                        onchange="this.form.submit()">
-                        <option value="">Semua Kategori</option>
-                        @foreach ($kategoriList as $kat)
-                            <option value="{{ $kat->id }}"
-                                {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>
-                                {{ $kat->nama }}</option>
-                        @endforeach
-                    </select>
-                    <select name="status" class="select-filter" aria-label="Filter kondisi stok"
-                        onchange="this.form.submit()">
-                        <option value="">Semua Kondisi</option>
-                        <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Stok Aman</option>
-                        <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Mendekati Minimum
-                        </option>
-                        <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Stok Habis / Kritis
-                        </option>
-                    </select>
-                </form>
-            </div>
+            <x-search.filter-bar
+                :action="route('store.stok.index')"
+                target="#store-stock-results"
+                :search-value="$search"
+                placeholder="Cari nama atau kode (min. 3 karakter)..."
+                aria-label="Cari stok barang"
+                :reset-url="route('store.stok.index', ['tab' => 'stok_saat_ini'])"
+                :min-length="3"
+                :hidden="['tab' => 'stok_saat_ini']">
+                <label for="store-stock-category" class="sr-only">Filter kategori barang</label>
+                <select id="store-stock-category" name="kategori_id" data-filter-label="Kategori"
+                    aria-label="Filter kategori barang">
+                    <option value="">Semua Kategori</option>
+                    @foreach ($kategoriList as $kat)
+                        <option value="{{ $kat->id }}"
+                            {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>
+                            {{ $kat->nama }}</option>
+                    @endforeach
+                </select>
 
-            <div class="store-stock-message" aria-live="polite">
-                <span x-show="stockSearchLoading" role="status">Mencari stok...</span>
-                <span x-show="stockSearchMessage" x-text="stockSearchMessage" role="alert"></span>
-            </div>
+                <label for="store-stock-status" class="sr-only">Filter kondisi stok</label>
+                <select id="store-stock-status" name="status" data-filter-label="Kondisi"
+                    aria-label="Filter kondisi stok">
+                    <option value="">Semua Kondisi</option>
+                    <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Stok Aman</option>
+                    <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Mendekati Minimum
+                    </option>
+                    <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Stok Habis / Kritis
+                    </option>
+                </select>
+            </x-search.filter-bar>
+            @error('search')
+                <p class="form-error" role="alert">{{ $message }}</p>
+            @enderror
+            @error('q')
+                <p class="form-error" role="alert">{{ $message }}</p>
+            @enderror
 
             <div id="store-stock-results">
                 <section class="store-stock-panel" aria-labelledby="store-stock-results-title">

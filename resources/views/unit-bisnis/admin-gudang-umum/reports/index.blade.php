@@ -57,47 +57,33 @@
             </div>
         </header>
 
-        <section
-            class="report-surface report-filter-panel rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <form method="GET" action="{{ route('unit-bisnis.admin-gu.laporan.index') }}"
-                    class="report-filter-form grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[170px_minmax(180px,1fr)_minmax(220px,1.3fr)_auto] xl:items-end">
-                    <input type="hidden" name="tab" value="{{ $filters['tab'] }}">
-                    <input type="hidden" name="matrix_mode" value="{{ $filters['matrix_mode'] }}">
-                    @if ($filters['source_type'])
-                        <input type="hidden" name="source_type" value="{{ $filters['source_type'] }}">
-                    @endif
-                    <label class="report-field block">
-                        <span class="report-field-label mb-1.5 block text-xs font-semibold text-slate-700">Periode
-                            laporan</span>
-                        <input type="month" name="period" value="{{ $filters['period'] }}" required
-                            class="report-control min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-[#145C54] focus:ring-2 focus:ring-[#145C54]/15">
-                    </label>
-                    <label class="report-field block">
-                        <span class="report-field-label mb-1.5 block text-xs font-semibold text-slate-700">Kategori
-                            barang</span>
-                        <select name="category_id"
-                            class="report-control min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition focus:border-[#145C54] focus:ring-2 focus:ring-[#145C54]/15">
-                            <option value="">Semua kategori</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected($filters['category_id'] === (int) $category->id)>{{ $category->nama }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="report-field block">
-                        <span class="report-field-label mb-1.5 block text-xs font-semibold text-slate-700">Cari kode / nama
-                            SKU</span>
-                        <input type="search" name="search" value="{{ $filters['search'] }}" maxlength="255"
-                            placeholder="Contoh: BRG-001 atau tepung"
-                            class="report-control min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#145C54] focus:ring-2 focus:ring-[#145C54]/15">
-                    </label>
-                    <button type="submit"
-                        class="report-filter-submit inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0F4740] px-5 text-sm font-semibold text-white transition hover:bg-[#145C54] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
-                        Terapkan Filter
-                    </button>
-                </form>
-            </section>
+        <x-search.filter-bar
+            :action="route('unit-bisnis.admin-gu.laporan.index')"
+            target="#gu-reports-results"
+            :search-value="$filters['search']"
+            placeholder="Cari kode / nama SKU..."
+            aria-label="Cari kode atau nama SKU"
+            :reset-url="route('unit-bisnis.admin-gu.laporan.index', ['tab' => $filters['tab'], 'period' => $filters['period'], 'matrix_mode' => $filters['matrix_mode']])"
+            :hidden="array_filter([
+                'tab' => $filters['tab'],
+                'matrix_mode' => $filters['matrix_mode'],
+                'source_type' => $filters['source_type'],
+            ])">
+            <label class="sr-only" for="report-period-filter">Periode laporan</label>
+            <input id="report-period-filter" type="month" name="period" value="{{ $filters['period'] }}" required
+                data-filter-label="Periode" aria-label="Periode laporan">
 
+            <label class="sr-only" for="report-category-filter">Kategori barang</label>
+            <select id="report-category-filter" name="category_id" data-filter-label="Kategori" aria-label="Kategori barang">
+                <option value="">Semua kategori</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->id }}" @selected($filters['category_id'] === (int) $category->id)>{{ $category->nama }}
+                    </option>
+                @endforeach
+            </select>
+        </x-search.filter-bar>
+
+        <div id="gu-reports-results">
             <nav class="report-tabs overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"
                 aria-label="Tab laporan">
                 <div class="report-tabs-list flex min-w-max gap-1 p-1.5" role="tablist">
@@ -129,5 +115,6 @@
                         @include('unit-bisnis.admin-gudang-umum.reports._tab-mutasi')
                 @endswitch
             </main>
+        </div>
     </div>
 @endsection

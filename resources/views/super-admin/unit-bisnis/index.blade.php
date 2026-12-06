@@ -25,7 +25,7 @@
         @enderror
 
         <section class="sa-users-panel" aria-labelledby="sa-unit-bisnis-panel-title">
-            <header class="sa-users-panel-heading">
+            <header id="sa-unit-bisnis-panel-heading" class="sa-users-panel-heading">
                 <div>
                     <span class="sa-users-eyebrow">Direktori Unit</span>
                     <h2 id="sa-unit-bisnis-panel-title">Daftar Unit Bisnis</h2>
@@ -34,59 +34,25 @@
                 <span class="sa-users-count">{{ number_format($unitBisnisList->total()) }} unit</span>
             </header>
 
-            <div class="sa-vector-search" x-data="superAdminSearch" data-search-endpoint="{{ route('admin.unit-bisnis.search') }}"
-                data-min-length="1" @click.outside="open = false" @keydown.escape="open = false">
-                <form class="sa-users-toolbar" method="GET" action="{{ route('admin.unit-bisnis.index') }}" x-ref="form">
-                    <label class="sa-users-search">
-                        <span class="sr-only">Cari unit bisnis</span>
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="m16 16 4 4" />
-                        </svg>
-                        <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" x-model="query"
-                            autocomplete="off" placeholder="Cari nama atau alamat unit bisnis">
-                    </label>
+            <x-search.filter-bar
+                :action="route('admin.unit-bisnis.index')"
+                target="#sa-unit-bisnis-results"
+                sync-targets="#sa-unit-bisnis-panel-heading"
+                :search-value="$filters['search'] ?? ''"
+                placeholder="Cari nama atau alamat unit bisnis..."
+                aria-label="Cari unit bisnis"
+                :reset-url="route('admin.unit-bisnis.index')"
+                :suggest-endpoint="route('admin.unit-bisnis.search')"
+                :suggest-min-length="1">
+                <label class="sr-only" for="unit-status-filter">Filter status</label>
+                <select id="unit-status-filter" name="status" data-filter-label="Status" aria-label="Filter status">
+                    <option value="">Semua status</option>
+                    <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                    <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+                </select>
+            </x-search.filter-bar>
 
-                    <div class="sa-users-filters">
-                        <label class="sr-only" for="unit-status-filter">Filter status</label>
-                        <select class="select-filter" id="unit-status-filter" name="status">
-                            <option value="">Semua status</option>
-                            <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                            <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
-                        </select>
-
-                        <button class="btn btn-primary" type="submit">Terapkan</button>
-                        <a class="btn btn-outline" href="{{ route('admin.unit-bisnis.index') }}">Reset</a>
-                    </div>
-                </form>
-
-                <div class="sa-vector-search-results" x-cloak x-show="open" role="listbox" aria-label="Saran unit bisnis">
-                    <template x-for="item in results" :key="item.id">
-                        <button class="sa-vector-search-option" type="button" role="option" @click="choose(item)">
-                            <strong>
-                                <template x-for="(segment, index) in segments(item.primary)" :key="index">
-                                    <span>
-                                        <mark class="sa-search-match" x-show="segment.match" x-text="segment.text"></mark>
-                                        <span x-show="!segment.match" x-text="segment.text"></span>
-                                    </span>
-                                </template>
-                            </strong>
-                            <small>
-                                <template x-for="(segment, index) in segments(item.secondary)" :key="index">
-                                    <span>
-                                        <mark class="sa-search-match" x-show="segment.match" x-text="segment.text"></mark>
-                                        <span x-show="!segment.match" x-text="segment.text"></span>
-                                    </span>
-                                </template>
-                            </small>
-                        </button>
-                    </template>
-                    <p class="sa-vector-search-message" x-cloak x-show="message && !loading" role="alert"
-                        x-text="message"></p>
-                    <p class="sa-vector-search-loading" x-cloak x-show="loading">Mencari…</p>
-                </div>
-            </div>
-
+            <div id="sa-unit-bisnis-results">
             <div class="table-responsive sa-users-table-wrap">
                 <table class="data-table sa-users-table">
                     <thead>
@@ -154,6 +120,7 @@
             @if ($unitBisnisList->hasPages())
                 <div class="sa-users-pagination">{{ $unitBisnisList->links() }}</div>
             @endif
+            </div>
         </section>
 
         @include('super-admin.partials.delete-modal', [

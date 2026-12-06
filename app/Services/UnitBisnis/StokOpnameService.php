@@ -8,6 +8,7 @@ use App\Models\Barang;
 use App\Models\StokOpname;
 use App\Models\StokOpnameDetail;
 use App\Models\User;
+use App\Services\SemanticSearchService;
 use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,7 @@ final class StokOpnameService
 
     public function __construct(
         private readonly StokService $stokService,
+        private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
     public static function defaultPeriod(): string
@@ -80,12 +82,8 @@ final class StokOpnameService
 
         $search = trim($filters['q'] ?? '');
         if ($search !== '') {
-            $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $pattern = '%'.$search.'%';
-            $query->where(static function (Builder $matching) use ($operator, $pattern): void {
-                $matching->where('barangs.kode', $operator, $pattern)
-                    ->orWhere('barangs.nama', $operator, $pattern);
-            });
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($query, $search, ['barangs.kode', 'barangs.nama']);
         }
 
         $status = $filters['status'] ?? 'semua';

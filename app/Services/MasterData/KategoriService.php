@@ -6,6 +6,7 @@ namespace App\Services\MasterData;
 
 use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 class KategoriService
 {
+    public function __construct(
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
+
     /**
      * @return array{
      *     kategoris: LengthAwarePaginator,
@@ -27,15 +32,19 @@ class KategoriService
         ?int $drawerCategoryId = null,
         string $drawerSearch = '',
     ): array {
-        $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-        $categories = KategoriBarang::query()
+        $query = KategoriBarang::query()
             ->withCount([
                 'masterBarangs',
                 'masterBarangs as active_master_barangs_count' => fn (Builder $query): Builder => $query
                     ->where('is_aktif', true),
             ])
-            ->when($search !== '', fn (Builder $query): Builder => $query->where('nama', $operator, '%'.$search.'%'))
-            ->when($status !== null && $status !== '', fn (Builder $query): Builder => $query->where('is_aktif', (bool) $status))
+            ->when($status !== null && $status !== '', fn (Builder $query): Builder => $query->where('is_aktif', (bool) $status));
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->apply($query, 'kategori_barangs', $search);
+        }
+
+        $categories = $query
             ->orderBy('nama')
             ->paginate($perPage, ['*'], 'kategori_page')
             ->withQueryString();
@@ -51,11 +60,8 @@ class KategoriService
                 ->where('kategori_id', $categoryDrawer->id);
 
             if ($drawerSearch !== '') {
-                $pattern = '%'.$drawerSearch.'%';
-                $categoryBarangQuery->where(function (Builder $query) use ($operator, $pattern): void {
-                    $query->where('kode', $operator, $pattern)
-                        ->orWhere('nama', $operator, $pattern);
-                });
+                ($this->semanticSearch ?? app(SemanticSearchService::class))
+                    ->applyTextSearchColumns($categoryBarangQuery, $drawerSearch, ['kode', 'nama']);
             }
 
             $categoryBarang = $categoryBarangQuery

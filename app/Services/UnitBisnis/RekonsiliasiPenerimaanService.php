@@ -8,6 +8,7 @@ use App\Models\PenerimaanPemindahanUnit;
 use App\Models\PenerimaanUnit;
 use App\Models\PenerimaanUnitDetail;
 use App\Models\User;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,10 @@ use stdClass;
 
 final class RekonsiliasiPenerimaanService
 {
+    public function __construct(
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array{
@@ -641,13 +646,16 @@ final class RekonsiliasiPenerimaanService
         }
 
         if ($filters['q'] !== '') {
-            $search = '%'.mb_strtolower($filters['q']).'%';
-            $query->where(static function (QueryBuilder $query) use ($search): void {
-                $query->whereRaw('LOWER(receipts.nomor_rcv) LIKE ?', [$search])
-                    ->orWhereRaw('LOWER(receipts.nama_supplier) LIKE ?', [$search])
-                    ->orWhereRaw('LOWER(COALESCE(receipts.po_referensi, \'\')) LIKE ?', [$search])
-                    ->orWhereRaw('LOWER(COALESCE(receipts.nomor_surat_jalan, \'\')) LIKE ?', [$search]);
-            });
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->applyTextSearchColumns(
+                $query,
+                $filters['q'],
+                [
+                    'receipts.nomor_rcv',
+                    'receipts.nama_supplier',
+                    'receipts.po_referensi',
+                    'receipts.nomor_surat_jalan',
+                ],
+            );
         }
 
         return $query;

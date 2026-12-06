@@ -15,6 +15,7 @@ use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
 use App\Models\TransferBarang;
 use App\Models\User;
+use App\Services\SemanticSearchService;
 use App\Services\Store\PengeluaranStoreService;
 use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -31,6 +32,7 @@ final class AdminGudangUmumService
     public function __construct(
         private readonly PengeluaranStoreService $pengeluaranStoreService,
         private readonly StokService $stokService,
+        private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
     /**
@@ -415,7 +417,8 @@ final class AdminGudangUmumService
         }
 
         if ($search !== '') {
-            $query->where('nomor_pr', 'LIKE', "%{$search}%");
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->apply($query, 'permintaan_barangs', $search);
         }
 
         $permintaans = $query

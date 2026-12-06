@@ -5,81 +5,48 @@
                 ])
             @else
                 <section id="master-barang-panel" aria-labelledby="master-tab-barang">
-                    <form method="GET" action="{{ route('master.barang.index') }}" class="card catalog-filter-card"
-                        aria-label="Filter katalog master barang"
-                        @submit.prevent="submitLiveFilter($el, '#master-barang-results')">
-                        <input type="hidden" name="tab" value="barang">
-                        <input type="hidden" name="registrasi" value="{{ $filters['registrasi'] ?? 'semua' }}">
-                        <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
-                        <div class="catalog-filter-primary">
-                            <div class="form-group">
-                                <label for="filter-search" class="sr-only">Cari Barang</label>
-                                <div class="catalog-search-field">
-                                    <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
-                                        height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2">
-                                        <circle cx="11" cy="11" r="7" />
-                                        <path d="m20 20-4-4" />
-                                    </svg>
-                                    <input id="filter-search" type="search" name="search" class="form-control"
-                                        value="{{ $filters['search'] ?? '' }}"
-                                        placeholder="Cari kode, nama, kategori, atau satuan"
-                                        @input.debounce.400ms="submitLiveFilter($el.form, '#master-barang-results')">
-                                </div>
-                                @error('search')
-                                    <span class="form-error" role="alert">{{ $message }}</span>
-                                @enderror
-                            </div>
-                            <div class="form-group">
-                                <label for="filter-kategori" class="sr-only">Kategori Master</label>
-                                <select id="filter-kategori" name="kategori_id" class="form-control"
-                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
-                                    <option value="">Semua Kategori</option>
-                                    @foreach ($kategoriList as $kategori)
-                                        <option value="{{ $kategori->id }}" @selected(($filters['kategori_id'] ?? '') == $kategori->id)>
-                                            {{ $kategori->nama }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="filter-satuan" class="sr-only">Satuan Ukur</label>
-                                <select id="filter-satuan" name="satuan_id" class="form-control"
-                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
-                                    <option value="">Semua Satuan</option>
-                                    @foreach ($satuanList as $satuan)
-                                        <option value="{{ $satuan->id }}" @selected(($filters['satuan_id'] ?? '') == $satuan->id)>
-                                            {{ $satuan->nama }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        <div class="catalog-filter-secondary">
-                            <div class="form-group">
-                                <label for="filter-status" class="sr-only">Status Master</label>
-                                <select id="filter-status" name="status" class="form-control"
-                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
-                                    <option value="">Semua Status</option>
-                                    <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
-                                    <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
-                                </select>
-                            </div>
-                            <div class="catalog-filter-actions">
-                                <a href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
-                                    class="btn btn-outline catalog-filter-reset" aria-label="Reset filter"
-                                    title="Reset filter">
-                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                        stroke-linejoin="round">
-                                        <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
-                                        <path d="M3 3v5h5" />
-                                    </svg>
-                                </a>
-                            </div>
-                        </div>
-                    </form>
+                    <x-search.filter-bar
+                        :action="route('master.barang.index')"
+                        target="#master-barang-results"
+                        :search-value="$filters['search'] ?? ''"
+                        placeholder="Cari kode, nama, kategori, atau satuan..."
+                        aria-label="Cari kode, nama, kategori, atau satuan"
+                        :reset-url="route('master.barang.index', ['tab' => 'barang'])"
+                        :hidden="[
+                            'tab' => 'barang',
+                            'registrasi' => $filters['registrasi'] ?? 'semua',
+                            'per_page' => $filters['per_page'],
+                        ]">
+                        <label for="filter-kategori" class="sr-only">Kategori Master</label>
+                        <select id="filter-kategori" name="kategori_id" data-filter-label="Kategori"
+                            aria-label="Kategori Master">
+                            <option value="">Semua Kategori</option>
+                            @foreach ($kategoriList as $kategori)
+                                <option value="{{ $kategori->id }}" @selected(($filters['kategori_id'] ?? '') == $kategori->id)>
+                                    {{ $kategori->nama }}</option>
+                            @endforeach
+                        </select>
 
-                    <div id="master-barang-results"
-                        :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
+                        <label for="filter-satuan" class="sr-only">Satuan Ukur</label>
+                        <select id="filter-satuan" name="satuan_id" data-filter-label="Satuan"
+                            aria-label="Satuan Ukur">
+                            <option value="">Semua Satuan</option>
+                            @foreach ($satuanList as $satuan)
+                                <option value="{{ $satuan->id }}" @selected(($filters['satuan_id'] ?? '') == $satuan->id)>
+                                    {{ $satuan->nama }}</option>
+                            @endforeach
+                        </select>
+
+                        <label for="filter-status" class="sr-only">Status Master</label>
+                        <select id="filter-status" name="status" data-filter-label="Status"
+                            aria-label="Status Master">
+                            <option value="">Semua Status</option>
+                            <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
+                            <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
+                        </select>
+                    </x-search.filter-bar>
+
+                    <div id="master-barang-results">
                     <div class="card catalog-results-card">
                         <div class="table-responsive">
                             <table class="data-table catalog-table">
@@ -364,8 +331,7 @@
                                 @endif
                             </span>
                             <form method="GET" action="{{ route('master.barang.index') }}"
-                                class="catalog-pagination-size"
-                                @submit.prevent="submitLiveFilter($el, '#master-barang-results')">
+                                class="catalog-pagination-size">
                                 <input type="hidden" name="tab" value="barang">
                                 <input type="hidden" name="search" value="{{ $filters['search'] ?? '' }}">
                                 <input type="hidden" name="kategori_id" value="{{ $filters['kategori_id'] ?? '' }}">
@@ -374,7 +340,7 @@
                                 <input type="hidden" name="registrasi" value="{{ $filters['registrasi'] ?? 'semua' }}">
                                 <label for="catalog-per-page">Baris:</label>
                                 <select id="catalog-per-page" name="per_page" class="form-control"
-                                    @change="submitLiveFilter($el.form, '#master-barang-results')">
+                                    @change="$el.form.requestSubmit()">
                                     @foreach ([8, 15, 25, 50] as $pageSize)
                                         <option value="{{ $pageSize }}" @selected($filters['per_page'] === $pageSize)>
                                             {{ $pageSize }}</option>

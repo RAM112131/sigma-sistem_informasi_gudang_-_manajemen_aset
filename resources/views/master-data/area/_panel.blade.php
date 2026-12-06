@@ -50,50 +50,23 @@
         </section>
     @endif
 
-    <form method="GET" action="{{ route('master.barang.index') }}" class="card area-toolbar"
+    <x-search.filter-bar
+        :action="route('master.barang.index')"
+        target="#master-area-results"
+        :search-value="$filters['search'] ?? ''"
+        placeholder="Cari nama area atau user..."
         aria-label="Cari dan filter user peminta atau area"
-        @submit.prevent="submitLiveFilter($el, '#master-area-results')">
-        <input type="hidden" name="tab" value="area">
-        <input type="hidden" name="area_periode" value="{{ $selectedAreaPeriod }}">
-        <div class="form-group">
-            <label for="area-search" class="sr-only">Cari nama area atau user</label>
-            <div class="catalog-search-field">
-                <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
-                    height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-4-4" />
-                </svg>
-                <input id="area-search" type="search" name="search" class="form-control"
-                    value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama area atau user…"
-                    @input.debounce.400ms="submitLiveFilter($el.form, '#master-area-results')">
-            </div>
-        </div>
-        <div class="form-group">
-            <label for="area-status-filter" class="sr-only">Status</label>
-            <select id="area-status-filter" name="status" class="form-control"
-                @change="submitLiveFilter($el.form, '#master-area-results')">
-                <option value="">Semua Status</option>
-                <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
-                <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
-            </select>
-        </div>
-        <div class="catalog-filter-actions">
-            <a href="{{ route('master.barang.index', ['tab' => 'area']) }}"
-                class="btn btn-outline catalog-filter-reset" aria-label="Reset filter"
-                title="Reset filter">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
-                    <path d="M3 3v5h5" />
-                </svg>
-            </a>
-        </div>
-    </form>
+        :reset-url="route('master.barang.index', ['tab' => 'area'])"
+        :hidden="['tab' => 'area', 'area_periode' => $selectedAreaPeriod]">
+        <label for="area-status-filter" class="sr-only">Status</label>
+        <select id="area-status-filter" name="status" data-filter-label="Status" aria-label="Status">
+            <option value="">Semua Status</option>
+            <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
+            <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
+        </select>
+    </x-search.filter-bar>
 
-    <div id="master-area-results"
-        :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
+    <div id="master-area-results">
         <div class="card" style="padding: 0; overflow: hidden;">
             <div class="table-responsive">
                 <table class="data-table area-master-table">

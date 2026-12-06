@@ -136,38 +136,31 @@
         </section>
 
         <section class="receipt-panel">
-            <form id="receipt-filter-form" method="GET"
-                action="{{ route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index') }}" class="receipt-user-filters">
-                <input type="hidden" name="status" value="{{ $filters['status'] }}">
-                <label class="receipt-search">
-                    <span class="sr-only">Cari nomor RCV, surat jalan, supplier, atau nomor permintaan</span>
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m20 20-4-4" />
-                    </svg>
-                    <input type="search" name="q" value="{{ $filters['q'] }}" maxlength="100"
-                        placeholder="Cari RCV, surat jalan, supplier, PR..." autocomplete="off">
-                </label>
+            <x-search.filter-bar
+                :action="route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index')"
+                target="#receipt-results"
+                sync-targets="#receipt-workspace-region,#receipt-receiver-filter"
+                search-name="q"
+                :search-value="$filters['q']"
+                placeholder="Cari RCV, surat jalan, supplier, PR..."
+                aria-label="Cari nomor RCV, surat jalan, supplier, atau nomor permintaan"
+                :reset-url="route('unit-bisnis.admin-gu.rekonsiliasi-penerimaan.index', ['status' => $filters['status']])"
+                :max-length="100"
+                :hidden="['status' => $filters['status']]">
                 <label class="sr-only" for="receipt-receiver-filter">Petugas penerima</label>
-                <select id="receipt-receiver-filter" name="diterima_oleh" class="receipt-filter-select">
+                <select id="receipt-receiver-filter" name="diterima_oleh" data-filter-label="Petugas"
+                    aria-label="Petugas penerima">
                     <option value="">Semua Petugas Penerima</option>
                     @foreach ($receivers as $receiver)
                         <option value="{{ $receiver->getKey() }}" @selected((int) $filters['diterima_oleh'] === (int) $receiver->getKey())>{{ $receiver->name }}
                         </option>
                     @endforeach
                 </select>
+
                 <label class="sr-only" for="receipt-date-filter">Tanggal penerimaan</label>
                 <input id="receipt-date-filter" type="date" name="tanggal" value="{{ $filters['tanggal'] }}"
-                    class="receipt-filter-date">
-                <button type="submit" class="receipt-filter-submit" aria-label="Terapkan filter">
-                    <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d="M20 7v5h-5M4 17v-5h5" />
-                        <path d="M5.5 9a7 7 0 0 1 11.6-2L20 12M4 12l2.9 5a7 7 0 0 0 11.6-2" />
-                    </svg>
-                </button>
-            </form>
-
-            <p class="receipt-search-feedback" data-receipt-search-feedback role="status" aria-live="polite" hidden></p>
+                    data-filter-label="Tanggal" aria-label="Tanggal penerimaan">
+            </x-search.filter-bar>
 
             <div id="receipt-results">
                 <div class="receipt-table-wrap hidden lg:block">
@@ -708,119 +701,3 @@
         </div>
     </div>
 @endsection
-
-@push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const form = document.getElementById('receipt-filter-form');
-            const searchInput = form?.querySelector('input[name="q"]');
-            const receiverFilter = document.getElementById('receipt-receiver-filter');
-            const results = document.getElementById('receipt-results');
-            const workspace = document.getElementById('receipt-workspace-region');
-            const feedback = document.querySelector('[data-receipt-search-feedback]');
-
-            if (!form || !searchInput || !receiverFilter || !results || !workspace || !feedback) {
-                console.error(
-                    'Pencarian penerimaan tidak dapat diinisialisasi: elemen filter atau hasil tidak ditemukan.'
-                );
-                return;
-            }
-
-            let activeRequest = null;
-            let debounceTimer = null;
-            let feedbackTimer = null;
-
-            const refreshReceipts = async () => {
-                activeRequest?.abort();
-                if (feedbackTimer !== null) {
-                    window.clearTimeout(feedbackTimer);
-                    feedbackTimer = null;
-                }
-
-                const request = new AbortController();
-                activeRequest = request;
-
-                const url = new URL(form.action, window.location.href);
-                url.search = new URLSearchParams(new FormData(form)).toString();
-                url.searchParams.delete('page');
-
-                form.setAttribute('aria-busy', 'true');
-                feedback.hidden = false;
-                feedback.classList.remove('is-error');
-                feedback.textContent = 'Memuat hasil pencarian...';
-
-                try {
-                    const response = await fetch(url, {
-                        headers: {
-                            Accept: 'text/html',
-                            'X-Requested-With': 'XMLHttpRequest',
-                        },
-                        credentials: 'same-origin',
-                        signal: request.signal,
-                    });
-
-                    if (!response.ok) {
-                        throw new Error('Pencarian penerimaan gagal dimuat. Coba lagi.');
-                    }
-
-                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-                    const updatedResults = page.querySelector('#receipt-results');
-                    const updatedWorkspace = page.querySelector('#receipt-workspace-region');
-                    const updatedReceiverFilter = page.querySelector('#receipt-receiver-filter');
-
-                    if (!updatedResults || !updatedWorkspace || !updatedReceiverFilter) {
-                        throw new Error(
-                            'Hasil pencarian penerimaan tidak ditemukan. Coba muat ulang halaman.');
-                    }
-
-                    results.innerHTML = updatedResults.innerHTML;
-                    workspace.innerHTML = updatedWorkspace.innerHTML;
-                    receiverFilter.innerHTML = updatedReceiverFilter.innerHTML;
-                    receiverFilter.value = updatedReceiverFilter.value;
-                    window.history.replaceState({}, '', url);
-
-                    if (window.Alpine) {
-                        window.Alpine.initTree(workspace);
-                    }
-
-                    feedback.hidden = false;
-                    feedback.textContent = 'Hasil penerimaan diperbarui.';
-                    feedbackTimer = window.setTimeout(() => {
-                        feedback.hidden = true;
-                        feedback.textContent = '';
-                        feedbackTimer = null;
-                    }, 1500);
-                } catch (error) {
-                    if (!request.signal.aborted) {
-                        feedback.classList.add('is-error');
-                        feedback.textContent = error instanceof Error ?
-                            error.message :
-                            'Terjadi kesalahan saat mencari penerimaan.';
-                    }
-                } finally {
-                    if (activeRequest === request) {
-                        form.removeAttribute('aria-busy');
-                        activeRequest = null;
-                    }
-                }
-            };
-
-            form.addEventListener('submit', (event) => {
-                event.preventDefault();
-                window.clearTimeout(debounceTimer);
-                refreshReceipts();
-            });
-
-            searchInput.addEventListener('input', () => {
-                window.clearTimeout(debounceTimer);
-                debounceTimer = window.setTimeout(refreshReceipts, 350);
-            });
-
-            form.addEventListener('change', (event) => {
-                if (event.target === receiverFilter || event.target?.name === 'tanggal') {
-                    refreshReceipts();
-                }
-            });
-        });
-    </script>
-@endpush

@@ -10,6 +10,7 @@ use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -33,8 +34,10 @@ final class SemanticSearchService
             return $query;
         }
 
-        if (! $this->isProviderConfigured() || ! $this->hasVectorColumn($table)) {
-            return $this->applyTextSearch($query, $table, $target, $search);
+        if (($target['mode'] ?? 'vector') !== 'vector'
+            || ! $this->isProviderConfigured()
+            || ! $this->hasVectorColumn($table)) {
+            return $this->applyTextSearch($query, $target, $search);
         }
 
         try {
@@ -42,15 +45,19 @@ final class SemanticSearchService
         } catch (\Throwable $exception) {
             report($exception);
 
-            return $this->applyTextSearch($query, $table, $target, $search);
+            return $this->applyTextSearch($query, $target, $search);
         }
 
         $column = $table.'.embedding_search';
+        $threshold = (float) config('semantic_search.distance_threshold', 0.65);
 
         if ($table === 'audit_logs') {
             $pattern = '%'.$search.'%';
-            $query->where(function (Builder $matching) use ($column, $pattern): void {
-                $matching->whereNotNull($column)
+            $query->where(function (Builder $matching) use ($column, $embedding, $threshold, $pattern): void {
+                $matching->where(function (Builder $vectorQuery) use ($column, $embedding, $threshold): void {
+                    $vectorQuery->whereNotNull($column)
+                        ->whereRaw("({$column} <=> ?::vector) <= ?", [$embedding, $threshold]);
+                })
                     ->orWhere('action', 'like', $pattern)
                     ->orWhere('description', 'like', $pattern)
                     ->orWhere('ip_address', 'like', $pattern)
@@ -59,22 +66,65 @@ final class SemanticSearchService
                 'CASE WHEN action LIKE ? OR description LIKE ? OR ip_address LIKE ? OR CAST(changes AS TEXT) LIKE ? THEN 0 ELSE 1 END',
                 [$pattern, $pattern, $pattern, $pattern],
             );
-        } elseif ($table === 'users') {
-            $threshold = (float) config('semantic_search.distance_threshold', 0.65);
-            $query->where(function (Builder $matching) use ($column, $embedding, $threshold, $table, $target, $search): void {
+        } else {
+            $query->where(function (Builder $matching) use ($column, $embedding, $threshold, $target, $search): void {
                 $matching->where(function (Builder $vectorQuery) use ($column, $embedding, $threshold): void {
                     $vectorQuery->whereNotNull($column)
                         ->whereRaw("({$column} <=> ?::vector) <= ?", [$embedding, $threshold]);
-                })->orWhere(fn (Builder $unindexed) => $this->applyTextSearch($unindexed, $table, $target, $search));
-            });
-        } else {
-            $query->where(function (Builder $matching) use ($column, $search, $table, $target): void {
-                $matching->whereNotNull($column)
-                    ->orWhere(fn (Builder $unindexed) => $this->applyTextSearch($unindexed, $table, $target, $search));
+                })->orWhere(fn (Builder $fallback) => $this->applyTextSearch($fallback, $target, $search));
             });
         }
 
         return $query->whereVectorSimilarTo($column, $embedding);
+    }
+
+    /**
+     * Centralized driver-aware text filter for QueryBuilder and custom Eloquent queries.
+     *
+     * @template TBuilder of Builder<Model>|QueryBuilder
+     *
+     * @param  TBuilder  $query
+     * @param  list<string>  $columns
+     * @param  array<string, list<string>>  $relations
+     * @return TBuilder
+     */
+    public function applyTextSearchColumns(
+        Builder|QueryBuilder $query,
+        string $search,
+        array $columns,
+        array $relations = [],
+    ): Builder|QueryBuilder {
+        $search = trim($search);
+
+        if ($search === '' || ($columns === [] && $relations === [])) {
+            return $query;
+        }
+
+        $pattern = '%'.$search.'%';
+        $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
+        return $query->where(function (Builder|QueryBuilder $matching) use ($columns, $relations, $pattern, $operator): void {
+            $hasCondition = false;
+
+            foreach ($columns as $column) {
+                $method = $hasCondition ? 'orWhere' : 'where';
+                $matching->{$method}($column, $operator, $pattern);
+                $hasCondition = true;
+            }
+
+            if ($matching instanceof Builder) {
+                foreach ($relations as $relation => $relationColumns) {
+                    $method = $hasCondition ? 'orWhereHas' : 'whereHas';
+                    $matching->{$method}($relation, function (Builder $relationQuery) use ($relationColumns, $pattern, $operator): void {
+                        foreach ($relationColumns as $index => $relColumn) {
+                            $relMethod = $index === 0 ? 'where' : 'orWhere';
+                            $relationQuery->{$relMethod}($relColumn, $operator, $pattern);
+                        }
+                    });
+                    $hasCondition = true;
+                }
+            }
+        });
     }
 
     public function generateVector(string $text): string
@@ -145,7 +195,9 @@ final class SemanticSearchService
     {
         $targets = config('semantic_search.targets', []);
 
-        if (! isset($targets[$table]) || DB::connection()->getDriverName() !== 'pgsql') {
+        if (! isset($targets[$table])
+            || ($targets[$table]['mode'] ?? 'vector') !== 'vector'
+            || DB::connection()->getDriverName() !== 'pgsql') {
             return false;
         }
 
@@ -254,7 +306,7 @@ final class SemanticSearchService
     }
 
     /**
-     * Queue missing embeddings for all registered targets.
+     * Queue missing embeddings for all registered vector targets.
      *
      * @return array{queued: int, skipped: list<string>}
      */
@@ -269,6 +321,10 @@ final class SemanticSearchService
         $targets = config('semantic_search.targets', []);
 
         foreach ($targets as $table => $config) {
+            if (($config['mode'] ?? 'vector') !== 'vector') {
+                continue;
+            }
+
             if (! $this->hasVectorColumn($table)) {
                 $skipped[] = $table;
 
@@ -298,7 +354,7 @@ final class SemanticSearchService
     }
 
     /**
-     * @return array{model: class-string<Model>, columns: list<string>, relations?: array<string, list<string>>, eager?: list<string>}
+     * @return array{mode?: string, model: class-string<Model>, columns: list<string>, relations?: array<string, list<string>>, eager?: list<string>}
      */
     private function targetConfig(string $table): array
     {
@@ -316,28 +372,13 @@ final class SemanticSearchService
      * @param  array{columns: list<string>, relations?: array<string, list<string>>}  $target
      * @return Builder<Model>
      */
-    private function applyTextSearch(Builder $query, string $table, array $target, string $search): Builder
+    private function applyTextSearch(Builder $query, array $target, string $search): Builder
     {
-        $pattern = '%'.$search.'%';
-        $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-        $columns = $target['columns'] ?? [];
-        $relations = $target['relations'] ?? [];
-
-        return $query->where(function (Builder $matching) use ($columns, $relations, $pattern, $operator): void {
-            foreach ($columns as $index => $column) {
-                $method = $index === 0 ? 'where' : 'orWhere';
-                $matching->{$method}($column, $operator, $pattern);
-            }
-
-            foreach ($relations as $relation => $relationColumns) {
-                $matching->orWhereHas($relation, function (Builder $relationQuery) use ($relationColumns, $pattern, $operator): void {
-                    foreach ($relationColumns as $index => $relColumn) {
-                        $method = $index === 0 ? 'where' : 'orWhere';
-                        $relationQuery->{$method}($relColumn, $operator, $pattern);
-                    }
-                });
-            }
-        });
+        return $this->applyTextSearchColumns(
+            $query,
+            $search,
+            $target['columns'] ?? [],
+            $target['relations'] ?? [],
+        );
     }
 }
-

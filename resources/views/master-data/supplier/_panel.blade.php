@@ -1,28 +1,21 @@
 <section class="catalog-section" aria-label="Master data supplier">
-    <div class="catalog-toolbar" style="margin-bottom: 16px;">
-        <form method="GET" action="{{ route('master.barang.index') }}" class="catalog-search-form" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;"
-            @submit.prevent="submitLiveFilter($el, '#master-supplier-results')">
-            <input type="hidden" name="tab" value="supplier">
-            <label for="supplier-search" class="sr-only">Cari supplier</label>
-            <input id="supplier-search" type="search" name="search" class="form-control"
-                value="{{ $filters['search'] ?? '' }}" placeholder="Cari kode, nama, kontak, atau telepon supplier" style="min-width: 260px;"
-                @input.debounce.400ms="submitLiveFilter($el.form, '#master-supplier-results')">
-            <label for="supplier-status-filter" class="sr-only">Filter status supplier</label>
-            <select id="supplier-status-filter" name="status" class="select-filter"
-                @change="submitLiveFilter($el.form, '#master-supplier-results')">
-                <option value="">Semua status</option>
-                <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
-                <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
-            </select>
-            <button type="submit" class="btn btn-outline">Cari</button>
-            @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
-                <a href="{{ route('master.barang.index', ['tab' => 'supplier']) }}" class="btn btn-outline">Reset</a>
-            @endif
-        </form>
-    </div>
+    <x-search.filter-bar
+        :action="route('master.barang.index')"
+        target="#master-supplier-results"
+        :search-value="$filters['search'] ?? ''"
+        placeholder="Cari kode, nama, kontak, atau telepon supplier..."
+        aria-label="Cari dan filter supplier"
+        :reset-url="route('master.barang.index', ['tab' => 'supplier'])"
+        :hidden="['tab' => 'supplier']">
+        <label for="supplier-status-filter" class="sr-only">Status</label>
+        <select id="supplier-status-filter" name="status" data-filter-label="Status" aria-label="Status">
+            <option value="">Semua status</option>
+            <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
+            <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
+        </select>
+    </x-search.filter-bar>
 
-    <div id="master-supplier-results"
-        :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
+    <div id="master-supplier-results">
     <div class="table-responsive">
         <table class="data-table">
             <thead>

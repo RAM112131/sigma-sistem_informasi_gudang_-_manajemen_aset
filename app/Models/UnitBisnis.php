@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Traits\HasSemanticSearch;
 use App\Traits\Loggable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class UnitBisnis extends Model
 {
-    use HasFactory, Loggable, SoftDeletes;
+    use HasFactory, HasSemanticSearch, Loggable, SoftDeletes;
 
     protected $table = 'unit_bisnis';
 
@@ -67,5 +68,14 @@ class UnitBisnis extends Model
     public function scopeAktif(Builder $query): Builder
     {
         return $query->where('is_aktif', true);
+    }
+
+    public function getSemanticText(): string
+    {
+        return implode(' ', array_filter([
+            $this->nama,
+            $this->alamat,
+            $this->keterangan,
+        ]));
     }
 }

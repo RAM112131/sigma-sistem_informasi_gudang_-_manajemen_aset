@@ -161,25 +161,23 @@
                         @endforeach
                     </nav>
 
-                    <form method="GET" action="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
-                        class="stocktake-search-form flex w-full gap-2 sm:w-auto">
-                        <input type="hidden" name="periode" value="{{ $period }}">
-                        <input type="hidden" name="status" value="{{ $filters['status'] }}">
-                        <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
-                        <label class="stocktake-search relative block w-full sm:w-72">
-                            <span class="sr-only">Cari kode SKU atau nama barang</span>
-                            <svg aria-hidden="true" class="absolute left-3 top-3 h-4 w-4 text-[#71807B]" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="1.8">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m20 20-4-4" />
-                            </svg>
-                            <input type="search" name="q" value="{{ $filters['q'] }}"
-                                placeholder="Cari SKU atau nama barang..."
-                                class="stocktake-search-input min-h-10 w-full rounded-lg border border-[#D7DDD9] bg-white py-2 pl-9 pr-3 text-xs outline-none transition focus:border-[#145C54] focus:ring-2 focus:ring-[#145C54]/15 lg:min-h-9 lg:py-1.5">
-                        </label>
-                        <button type="submit"
-                            class="stocktake-search-submit min-h-10 rounded-lg bg-[#145C54] px-3 text-xs font-semibold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40 lg:min-h-9 lg:px-2.5">Cari</button>
-                    </form>
+                    <div class="w-full sm:w-auto" style="flex: 1 1 280px; max-width: 440px;">
+                        <x-search.filter-bar
+                            style="margin-bottom: 0;"
+                            :action="route('unit-bisnis.admin-gu.stok-opname.index')"
+                            target="#stok-opname-results"
+                            search-name="q"
+                            :search-value="$filters['q']"
+                            placeholder="Cari SKU atau nama barang..."
+                            aria-label="Cari kode SKU atau nama barang"
+                            :reset-url="route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => $period, 'status' => $filters['status'], 'per_page' => $filters['per_page']])"
+                            :show-filter-button="false"
+                            :hidden="[
+                                'periode' => $period,
+                                'status' => $filters['status'],
+                                'per_page' => $filters['per_page'],
+                            ]" />
+                    </div>
                 </div>
                 <p class="stocktake-lock-notice px-4 py-2 text-xs text-[#5B6B79]">
                     @if ($isApplied)
@@ -190,6 +188,7 @@
                     @endif
                 </p>
 
+                <div id="stok-opname-results">
                 <form id="opname-form" method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.draft') }}"
                     x-data="{
                         prepareSubmit(event) {
@@ -500,6 +499,7 @@
                             </a>
                         </div>
                     </div>
+                </div>
                 </div>
             </section>
 

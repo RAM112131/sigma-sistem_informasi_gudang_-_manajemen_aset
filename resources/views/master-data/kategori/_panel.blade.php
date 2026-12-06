@@ -9,37 +9,23 @@
                     <span>Kategori adalah pengelompokan katalog global, bukan data stok per gudang.</span>
                 </div>
 
-                <form method="GET" action="{{ route('master.barang.index') }}" class="card kategori-toolbar"
+                <x-search.filter-bar
+                    :action="route('master.barang.index')"
+                    target="#master-kategori-results"
+                    :search-value="$filters['search'] ?? ''"
+                    placeholder="Cari nama kategori..."
                     aria-label="Cari dan filter kategori"
-                    @submit.prevent="submitLiveFilter($el, '#master-kategori-results')">
-                    <input type="hidden" name="tab" value="kategori">
-                    <div class="form-group">
-                        <label for="kategori-search" class="sr-only">Cari Kategori</label>
-                        <div class="catalog-search-field">
-                            <svg aria-hidden="true" class="catalog-search-icon icon-inline" width="18"
-                                height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m20 20-4-4" />
-                            </svg>
-                            <input id="kategori-search" type="search" name="search" class="form-control"
-                                value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama kategori…"
-                                @input.debounce.400ms="submitLiveFilter($el.form, '#master-kategori-results')">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="kategori-status-filter" class="sr-only">Status</label>
-                        <select id="kategori-status-filter" name="status" class="form-control"
-                            @change="submitLiveFilter($el.form, '#master-kategori-results')">
-                            <option value="">Semua Status</option>
-                            <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
-                            <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
-                        </select>
-                    </div>
-                </form>
+                    :reset-url="route('master.barang.index', ['tab' => 'kategori'])"
+                    :hidden="['tab' => 'kategori']">
+                    <label for="kategori-status-filter" class="sr-only">Status</label>
+                    <select id="kategori-status-filter" name="status" data-filter-label="Status" aria-label="Status">
+                        <option value="">Semua Status</option>
+                        <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
+                        <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
+                    </select>
+                </x-search.filter-bar>
 
-                <div id="master-kategori-results"
-                    :style="liveSearchLoading ? 'opacity: 0.65; transition: opacity 150ms;' : ''">
+                <div id="master-kategori-results">
                 <div class="card" style="padding: 0; overflow: hidden;">
                     <div class="table-responsive">
                         <table class="data-table kategori-table">

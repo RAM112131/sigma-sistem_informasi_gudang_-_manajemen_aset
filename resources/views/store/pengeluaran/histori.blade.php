@@ -128,60 +128,32 @@
         @include('store.pengeluaran.partials.tabs')
 
         {{-- Search & Filter --}}
-        <div class="card expense-history-filter">
-            <form action="{{ route('store.pengeluaran.index') }}" method="GET">
-                <input type="hidden" name="tab" value="histori">
+        <x-search.filter-bar
+            :action="route('store.pengeluaran.index')"
+            target="#store-pengeluaran-results"
+            :search-value="$search"
+            placeholder="Cari no. dokumen, barang, kode, req, pemohon..."
+            aria-label="Cari histori pengeluaran"
+            :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])"
+            :hidden="['tab' => 'histori']">
+            <label for="histori-status-filter" class="sr-only">Filter status pengeluaran</label>
+            <select id="histori-status-filter" name="status" data-filter-label="Status" aria-label="Filter status pengeluaran">
+                <option value="">Semua Status</option>
+                <option value="diminta" @selected(($status ?? '') === 'diminta')>Menunggu Pengiriman</option>
+                <option value="dikirim" @selected(($status ?? '') === 'dikirim')>Dalam Pengiriman</option>
+                <option value="diterima" @selected(($status ?? '') === 'diterima')>Selesai / Diterima</option>
+            </select>
 
-                <div class="expense-history-search">
-                    <input type="search" name="search" class="form-control" aria-label="Cari histori pengeluaran"
-                        placeholder="Cari no. dokumen, barang, kode, req, pemohon…" value="{{ $search }}"
-                        autocomplete="off" oninput="handleLiveSearch(this)"
-                        @if (!empty($search)) autofocus onfocus="this.setSelectionRange(this.value.length, this.value.length)" @endif>
-                </div>
+            <label for="histori-tgl-awal" class="sr-only">Tanggal awal</label>
+            <input id="histori-tgl-awal" type="date" name="tgl_awal" data-filter-label="Dari" aria-label="Tanggal awal"
+                value="{{ $tglAwal }}">
 
-                <div style="min-width: 170px;">
-                    <select name="status" class="form-control" aria-label="Filter status pengeluaran"
-                        onchange="this.form.submit()">
-                        <option value="">Semua Status</option>
-                        <option value="diminta" @selected(($status ?? '') === 'diminta')>Menunggu Pengiriman</option>
-                        <option value="dikirim" @selected(($status ?? '') === 'dikirim')>Dalam Pengiriman</option>
-                        <option value="diterima" @selected(($status ?? '') === 'diterima')>Selesai / Diterima</option>
-                    </select>
-                </div>
+            <label for="histori-tgl-akhir" class="sr-only">Tanggal akhir</label>
+            <input id="histori-tgl-akhir" type="date" name="tgl_akhir" data-filter-label="Sampai" aria-label="Tanggal akhir"
+                value="{{ $tglAkhir }}">
+        </x-search.filter-bar>
 
-                <label class="expense-history-date">
-                    <span>Dari</span>
-                    <input type="date" name="tgl_awal" class="form-control" aria-label="Tanggal awal"
-                        value="{{ $tglAwal }}" onchange="this.form.submit()">
-                </label>
-
-                <label class="expense-history-date">
-                    <span>Sampai</span>
-                    <input type="date" name="tgl_akhir" class="form-control" aria-label="Tanggal akhir"
-                        value="{{ $tglAkhir }}" onchange="this.form.submit()">
-                </label>
-
-                <button type="submit" class="btn btn-primary">Filter</button>
-
-                @if ($search || $tglAwal || $tglAkhir || ($status ?? ''))
-                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}" class="btn btn-outline">Reset</a>
-                @endif
-            </form>
-        </div>
-
-        <script>
-            window._sigmaHistorySearchTimer = window._sigmaHistorySearchTimer || null;
-            window.handleLiveSearch = function(input) {
-                clearTimeout(window._sigmaHistorySearchTimer);
-                window._sigmaHistorySearchTimer = setTimeout(function() {
-                    const val = input.value.trim();
-                    if (val.length >= 3 || val.length === 0) {
-                        input.form.submit();
-                    }
-                }, 400);
-            };
-        </script>
-
+        <div id="store-pengeluaran-results">
         {{-- Summary --}}
         <div class="expense-history-summary" role="status">
             Menampilkan <strong>{{ $paginatedDocs->firstItem() ?? 0 }}–{{ $paginatedDocs->lastItem() ?? 0 }}</strong>
@@ -391,6 +363,7 @@
                 {{ $paginatedDocs->links() }}
             </div>
         @endif
+        </div>
 
     </div>
 @endsection

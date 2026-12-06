@@ -7,6 +7,7 @@ namespace App\Services\MasterData;
 use App\Models\DivisiPeminta;
 use App\Models\PengeluaranUnit;
 use App\Models\UnitBisnis;
+use App\Services\SemanticSearchService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\JoinClause;
@@ -16,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 final class DivisiPemintaService
 {
+    public function __construct(
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
+
     /**
      * @return array{
      *     areas: LengthAwarePaginator,
@@ -183,9 +188,7 @@ final class DivisiPemintaService
         string $search,
         ?string $status = null,
     ): LengthAwarePaginator {
-        $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-
-        return DB::table('divisi_pemintas as area')
+        $query = DB::table('divisi_pemintas as area')
             ->leftJoin('unit_bisnis as ub', 'ub.id', '=', 'area.unit_bisnis_id')
             ->leftJoin('pengeluaran_units as issue', function (JoinClause $join) use ($monthStart, $monthEnd): void {
                 $join->whereBetween('issue.tanggal', [$monthStart, $monthEnd])
@@ -195,8 +198,14 @@ final class DivisiPemintaService
                     });
             })
             ->leftJoin('pengeluaran_unit_details as detail', 'detail.pengeluaran_unit_id', '=', 'issue.id')
-            ->when($search !== '', fn ($query) => $query->where('area.nama', $operator, "%{$search}%"))
-            ->when($status !== null && $status !== '', fn ($query) => $query->where('area.is_aktif', (bool) $status))
+            ->when($status !== null && $status !== '', fn ($query) => $query->where('area.is_aktif', (bool) $status));
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($query, $search, ['area.nama', 'area.kode']);
+        }
+
+        return $query
             ->select([
                 'area.id',
                 'area.unit_bisnis_id',

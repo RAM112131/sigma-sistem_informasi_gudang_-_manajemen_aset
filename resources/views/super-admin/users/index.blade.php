@@ -28,7 +28,7 @@
         @enderror
 
         <section class="sa-users-panel" aria-labelledby="sa-users-panel-title">
-            <header class="sa-users-panel-heading">
+            <header id="sa-users-panel-heading" class="sa-users-panel-heading">
                 <div>
                     <span class="sa-users-eyebrow">Direktori Akun</span>
                     <h2 id="sa-users-panel-title">Pengguna Sistem</h2>
@@ -37,69 +37,35 @@
                 <span class="sa-users-count">{{ number_format($users->total()) }} akun</span>
             </header>
 
-            <div class="sa-vector-search" x-data="superAdminSearch" data-search-endpoint="{{ route('admin.users.search') }}"
-                @click.outside="open = false" @keydown.escape="open = false">
-                <form class="sa-users-toolbar" method="GET" action="{{ route('admin.users.index') }}" x-ref="form">
-                    <label class="sa-users-search">
-                        <span class="sr-only">Cari pengguna</span>
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="m16 16 4 4" />
-                        </svg>
-                        <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" x-model="query"
-                            autocomplete="off" placeholder="Cari nama, username, role, atau gudang">
-                    </label>
+            <x-search.filter-bar
+                :action="route('admin.users.index')"
+                target="#sa-users-results"
+                sync-targets="#sa-users-panel-heading"
+                :search-value="$filters['search'] ?? ''"
+                placeholder="Cari nama, username, role, atau gudang..."
+                aria-label="Cari pengguna"
+                :reset-url="route('admin.users.index')"
+                :suggest-endpoint="route('admin.users.search')"
+                :suggest-min-length="3">
+                <label class="sr-only" for="users-role-filter">Filter role</label>
+                <select id="users-role-filter" name="role" data-filter-label="Role" aria-label="Filter role">
+                    <option value="">Semua role</option>
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->name }}" @selected(($filters['role'] ?? '') === $role->name)>
+                            {{ $role->name }}
+                        </option>
+                    @endforeach
+                </select>
 
-                    <div class="sa-users-filters">
-                        <label class="sr-only" for="users-role-filter">Filter role</label>
-                        <select class="select-filter" id="users-role-filter" name="role">
-                            <option value="">Semua role</option>
-                            @foreach ($roles as $role)
-                                <option value="{{ $role->name }}" @selected(($filters['role'] ?? '') === $role->name)>
-                                    {{ $role->name }}
-                                </option>
-                            @endforeach
-                        </select>
+                <label class="sr-only" for="users-status-filter">Filter status akun</label>
+                <select id="users-status-filter" name="status" data-filter-label="Status" aria-label="Filter status akun">
+                    <option value="">Semua status</option>
+                    <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
+                    <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
+                </select>
+            </x-search.filter-bar>
 
-                        <label class="sr-only" for="users-status-filter">Filter status akun</label>
-                        <select class="select-filter" id="users-status-filter" name="status">
-                            <option value="">Semua status</option>
-                            <option value="active" @selected(($filters['status'] ?? '') === 'active')>Aktif</option>
-                            <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Nonaktif</option>
-                        </select>
-
-                        <button class="btn btn-primary" type="submit">Terapkan</button>
-                        <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Reset</a>
-                    </div>
-                </form>
-
-                <div class="sa-vector-search-results" x-cloak x-show="open" role="listbox" aria-label="Saran pengguna">
-                    <template x-for="item in results" :key="item.id">
-                        <button class="sa-vector-search-option" type="button" role="option" @click="choose(item)">
-                            <strong>
-                                <template x-for="(segment, index) in segments(item.primary)" :key="index">
-                                    <span>
-                                        <mark class="sa-search-match" x-show="segment.match" x-text="segment.text"></mark>
-                                        <span x-show="!segment.match" x-text="segment.text"></span>
-                                    </span>
-                                </template>
-                            </strong>
-                            <small>
-                                <template x-for="(segment, index) in segments(item.secondary)" :key="index">
-                                    <span>
-                                        <mark class="sa-search-match" x-show="segment.match" x-text="segment.text"></mark>
-                                        <span x-show="!segment.match" x-text="segment.text"></span>
-                                    </span>
-                                </template>
-                            </small>
-                        </button>
-                    </template>
-                    <p class="sa-vector-search-message" x-cloak x-show="message && !loading" role="alert"
-                        x-text="message"></p>
-                    <p class="sa-vector-search-loading" x-cloak x-show="loading">Mencari…</p>
-                </div>
-            </div>
-
+            <div id="sa-users-results">
             <div class="table-responsive sa-users-table-wrap">
                 <table class="data-table sa-users-table">
                     <thead>
@@ -187,6 +153,7 @@
             @if ($users->hasPages())
                 <div class="sa-users-pagination">{{ $users->links() }}</div>
             @endif
+            </div>
         </section>
 
         @include('super-admin.partials.delete-modal', [

@@ -147,11 +147,7 @@ final readonly class PengeluaranStoreService
             ]);
 
         if ($search !== '') {
-            $permintaanQuery->where(function (Builder $q) use ($search): void {
-                $q->where('nomor_pr', 'LIKE', "%{$search}%")
-                    ->orWhereHas('peminta', fn (Builder $u) => $u->where('name', 'LIKE', "%{$search}%"))
-                    ->orWhereHas('details.barang', fn (Builder $b) => $b->where('nama', 'LIKE', "%{$search}%"));
-            });
+            $this->semanticSearch->apply($permintaanQuery, 'permintaan_barangs', $search);
         }
 
         if ($status !== '') {
@@ -291,11 +287,15 @@ final readonly class PengeluaranStoreService
         }
 
         if ($search !== '') {
-            $docQuery->where(function (Builder $q) use ($search): void {
-                $q->where('nomor_sj', 'LIKE', "%{$search}%")
-                    ->orWhereHas('barang', fn (Builder $b) => $b->where('nama', 'LIKE', "%{$search}%")->orWhere('kode', 'LIKE', "%{$search}%"))
-                    ->orWhereHas('permintaanBarang', fn (Builder $p) => $p->where('nomor_pr', 'LIKE', "%{$search}%"));
-            });
+            $this->semanticSearch->applyTextSearchColumns(
+                $docQuery,
+                $search,
+                ['nomor_sj'],
+                [
+                    'barang' => ['nama', 'kode'],
+                    'permintaanBarang' => ['nomor_pr'],
+                ],
+            );
         }
 
         if (! empty($tglAwal)) {

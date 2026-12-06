@@ -126,76 +126,6 @@
                     receiptTokenBySupplier: {},
                     receiptTokenOwners: {},
                     receiptTokensInUse: new Set(),
-                    historySearchLoading: false,
-                    historySearchMessage: '',
-                    historySearchController: null,
-
-                    async searchReceiptHistory(searchTerm) {
-                        const normalizedSearch = searchTerm.trim();
-                        this.historySearchController?.abort();
-                        this.historySearchController = null;
-                        this.historySearchLoading = false;
-
-                        const target = document.querySelector('#receipt-history-results');
-                        if (normalizedSearch.length > 0 && normalizedSearch.length < 3) {
-                            this.historySearchMessage = 'Masukkan minimal 3 karakter untuk mencari.';
-                            if (target) target.hidden = true;
-                            return;
-                        }
-
-                        if (target) target.hidden = true;
-                        const controller = new AbortController();
-                        this.historySearchController = controller;
-
-                        const form = this.$refs.receiptHistoryFilter || document.querySelector(
-                            'form.receipt-filter-bar');
-                        const url = new URL(form.action);
-                        for (const [key, value] of new FormData(form).entries()) {
-                            if (typeof value === 'string' && value.trim() !== '') {
-                                url.searchParams.set(key, value);
-                            } else {
-                                url.searchParams.delete(key);
-                            }
-                        }
-                        if (normalizedSearch) {
-                            url.searchParams.set('search', normalizedSearch);
-                        } else {
-                            url.searchParams.delete('search');
-                        }
-                        url.searchParams.delete('page');
-
-                        this.historySearchLoading = true;
-                        this.historySearchMessage = '';
-
-                        try {
-                            const response = await fetch(url, {
-                                headers: {
-                                    'X-Requested-With': 'XMLHttpRequest'
-                                },
-                                signal: controller.signal
-                            });
-                            if (!response.ok) throw new Error('Pencarian riwayat penerimaan gagal dimuat.');
-
-                            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-                            const source = doc.querySelector('#receipt-history-results');
-                            if (!source || !target) throw new Error('Hasil pencarian riwayat tidak ditemukan.');
-
-                            target.innerHTML = source.innerHTML;
-                            target.hidden = false;
-                            window.history.replaceState({}, '', url);
-                            if (window.Alpine) window.Alpine.initTree(target);
-                        } catch (error) {
-                            if (error.name !== 'AbortError') {
-                                this.historySearchMessage = error.message ||
-                                    'Terjadi kesalahan saat mencari riwayat.';
-                            }
-                        } finally {
-                            if (this.historySearchController === controller) {
-                                this.historySearchLoading = false;
-                                this.historySearchController = null;
-                            }
-                        }
-                    },
 
                     receiptNumberPreview(groupIndex) {
                         const group = this.sourceGroups[groupIndex];
@@ -1366,45 +1296,32 @@
                     </div>
                 </div>
 
-                <form x-ref="receiptHistoryFilter" action="{{ route('store.penerimaan.index') }}" method="GET"
-                    class="receipt-filter-bar">
-                    <input type="hidden" name="tab" value="riwayat_penerimaan">
-                    <label class="search-box receipt-filter-search" aria-label="Pencarian semantik penerimaan">
-                        <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" class="search-icon icon-inline" aria-hidden="true">
-                            <circle cx="11" cy="11" r="8" />
-                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                        </svg>
-                        <input type="search" name="search" value="{{ $search }}" class="search-input"
-                            placeholder="Ketik minimal 3 karakter; hasil muncul otomatis..." autocomplete="off"
-                            aria-label="Cari nomor RCV, supplier, atau detail barang"
-                            @input.debounce.300ms="searchReceiptHistory($event.target.value)">
-                    </label>
-                    <select name="supplier" class="form-control">
+                <x-search.filter-bar
+                    :action="route('store.penerimaan.index')"
+                    target="#receipt-history-results"
+                    :search-value="$search"
+                    placeholder="Ketik minimal 3 karakter; cari nomor RCV, supplier, atau barang..."
+                    aria-label="Cari nomor RCV, supplier, atau detail barang"
+                    :reset-url="route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan'])"
+                    :min-length="3"
+                    :hidden="['tab' => 'riwayat_penerimaan']">
+                    <label for="receipt-supplier-filter" class="sr-only">Supplier</label>
+                    <select id="receipt-supplier-filter" name="supplier" data-filter-label="Supplier" aria-label="Supplier">
                         <option value="">Semua supplier</option>
                         @foreach ($suppliers as $supplierOption)
                             <option value="{{ $supplierOption }}" @selected($supplier === $supplierOption)>{{ $supplierOption }}
                             </option>
                         @endforeach
                     </select>
-                    <input type="date" name="date_from" value="{{ $dateFrom }}" x-model="historyDateFrom"
-                        @change="if (historyDateTo < historyDateFrom) historyDateTo = historyDateFrom"
-                        class="form-control" aria-label="Tanggal awal">
-                    <input type="date" name="date_to" value="{{ $dateTo }}" x-model="historyDateTo"
-                        :min="historyDateFrom" min="{{ $dateFrom }}" class="form-control"
-                        aria-label="Tanggal akhir">
-                    <div class="receipt-filter-actions">
-                        <button type="submit" class="btn btn-primary">Filter</button>
-                        <a href="{{ route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']) }}"
-                            class="btn btn-outline">Reset</a>
-                    </div>
-                </form>
-                <div style="min-height:20px;margin:4px 2px 8px;font-size:.75rem;color:var(--text-muted);"
-                    aria-live="polite">
-                    <span x-show="historySearchLoading" role="status">Mencari riwayat...</span>
-                    <span x-show="historySearchMessage" x-text="historySearchMessage" role="alert"
-                        style="color:var(--status-critical);"></span>
-                </div>
+
+                    <label for="receipt-date-from" class="sr-only">Tanggal awal</label>
+                    <input id="receipt-date-from" type="date" name="date_from" value="{{ $dateFrom }}"
+                        data-filter-label="Dari" aria-label="Tanggal awal">
+
+                    <label for="receipt-date-to" class="sr-only">Tanggal akhir</label>
+                    <input id="receipt-date-to" type="date" name="date_to" value="{{ $dateTo }}"
+                        data-filter-label="Sampai" aria-label="Tanggal akhir">
+                </x-search.filter-bar>
                 @error('search')
                     <p class="form-error" role="alert">{{ $message }}</p>
                 @enderror

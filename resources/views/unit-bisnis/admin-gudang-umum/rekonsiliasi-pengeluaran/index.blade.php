@@ -99,42 +99,36 @@
         </section>
 
         <section class="gu-card">
-            <div class="gu-card-heading">
+            <div class="gu-card-heading" style="flex-direction: column; align-items: stretch; gap: 12px;">
                 <h2>Daftar Antrean BPB dari Recording GU</h2>
 
-                <form method="GET" action="{{ route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index') }}"
-                    x-data="{}" class="gu-bpb-filter-form">
-                    <input type="hidden" name="status" value="{{ $filters['status'] }}">
-                    <label class="gu-bpb-search">
-                        <span class="sr-only">Cari nomor BPB, bagian, atau SPK</span>
-                        <svg aria-hidden="true" class="gu-bpb-search-icon" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="1.8">
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="m20 20-4-4" />
-                        </svg>
-                        <input type="search" name="q" value="{{ $filters['q'] }}"
-                            placeholder="Cari nomor pengeluaran, divisi, SPK..."
-                            class="gu-bpb-filter-control gu-bpb-search-input"
-                            x-on:input.debounce.450ms="$el.form.requestSubmit()">
-                    </label>
-                    <label class="block">
-                        <span class="sr-only">Peminta</span>
-                        <select name="bagian_peminta" class="gu-bpb-filter-control" x-on:change="$el.form.requestSubmit()">
-                            <option value="">Semua Peminta</option>
-                            @foreach ($pemintas as $peminta)
-                                <option value="{{ $peminta }}" @selected($filters['bagian_peminta'] === $peminta)>{{ $peminta }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="block">
-                        <span class="sr-only">Tanggal BPB</span>
-                        <input type="date" name="tanggal" value="{{ $filters['tanggal'] }}"
-                            class="gu-bpb-filter-control" x-on:change="$el.form.requestSubmit()">
-                    </label>
-                </form>
+                <x-search.filter-bar
+                    style="margin-bottom: 0;"
+                    :action="route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index')"
+                    target="#gu-bpb-results"
+                    sync-targets="#verification-workspace"
+                    search-name="q"
+                    :search-value="$filters['q']"
+                    placeholder="Cari nomor pengeluaran, divisi, SPK..."
+                    aria-label="Cari nomor BPB, bagian, atau SPK"
+                    :reset-url="route('unit-bisnis.admin-gu.rekonsiliasi-pengeluaran.index', ['status' => $filters['status']])"
+                    :hidden="['status' => $filters['status']]">
+                    <label class="sr-only" for="bpb-peminta-filter">Peminta</label>
+                    <select id="bpb-peminta-filter" name="bagian_peminta" data-filter-label="Peminta" aria-label="Peminta">
+                        <option value="">Semua Peminta</option>
+                        @foreach ($pemintas as $peminta)
+                            <option value="{{ $peminta }}" @selected($filters['bagian_peminta'] === $peminta)>{{ $peminta }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <label class="sr-only" for="bpb-date-filter">Tanggal BPB</label>
+                    <input id="bpb-date-filter" type="date" name="tanggal" value="{{ $filters['tanggal'] }}"
+                        data-filter-label="Tanggal" aria-label="Tanggal BPB">
+                </x-search.filter-bar>
             </div>
 
+            <div id="gu-bpb-results">
             <div class="gu-queue-table-wrap hidden lg:block" role="region" aria-label="Daftar antrean bon pengeluaran"
                 tabindex="0">
                 <table class="gu-queue-table gu-bpb-list-table">
@@ -292,6 +286,7 @@
                     {{ $issues->links() }}
                 </div>
             @endif
+            </div>
         </section>
 
         @if ($selectedIssue)

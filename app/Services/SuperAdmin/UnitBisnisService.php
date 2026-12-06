@@ -6,6 +6,7 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -16,6 +17,7 @@ final readonly class UnitBisnisService
 {
     public function __construct(
         private ActivityLogService $activityLogService,
+        private ?SemanticSearchService $semanticSearch = null,
     ) {}
 
     /**
@@ -26,18 +28,17 @@ final readonly class UnitBisnisService
         $search = trim((string) ($filters['search'] ?? ''));
         $status = trim((string) ($filters['status'] ?? ''));
 
-        return UnitBisnis::query()
+        $query = UnitBisnis::query()
             ->select(['id', 'nama', 'alamat', 'keterangan', 'is_aktif', 'updated_at'])
             ->withCount('users')
-            ->when($search !== '', static function (Builder $query) use ($search): void {
-                $pattern = '%'.strtolower($search).'%';
-                $query->where(static function (Builder $subQuery) use ($pattern): void {
-                    $subQuery->whereRaw('LOWER(nama) LIKE ?', [$pattern])
-                        ->orWhereRaw('LOWER(COALESCE(alamat, \'\')) LIKE ?', [$pattern]);
-                });
-            })
             ->when($status === 'active', static fn (Builder $query): Builder => $query->where('is_aktif', true))
-            ->when($status === 'inactive', static fn (Builder $query): Builder => $query->where('is_aktif', false))
+            ->when($status === 'inactive', static fn (Builder $query): Builder => $query->where('is_aktif', false));
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->apply($query, 'unit_bisnis', $search);
+        }
+
+        return $query
             ->orderBy('nama')
             ->paginate(15)
             ->withQueryString();

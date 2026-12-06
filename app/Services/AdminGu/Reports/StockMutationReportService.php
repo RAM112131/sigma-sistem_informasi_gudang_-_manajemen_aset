@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AdminGu\Reports;
 
+use App\Services\SemanticSearchService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,10 @@ class StockMutationReportService
         'applied',
     ];
 
-    public function __construct(private readonly ReportCache $cache) {}
+    public function __construct(
+        private readonly ReportCache $cache,
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
 
     /**
      * @param  array{category_id?: int|string|null, search?: string|null, page?: int}  $filters
@@ -218,11 +222,8 @@ class StockMutationReportService
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
-            $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->where(static function (Builder $matching) use ($operator, $search): void {
-                $matching->where('b.kode', $operator, '%'.$search.'%')
-                    ->orWhere('b.nama', $operator, '%'.$search.'%');
-            });
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($query, $search, ['b.kode', 'b.nama']);
         }
     }
 }

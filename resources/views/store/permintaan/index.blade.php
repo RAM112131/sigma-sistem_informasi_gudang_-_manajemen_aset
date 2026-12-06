@@ -37,39 +37,25 @@
             </div>
         @endif
 
-        <!-- Search & Dropdown Filter Bar -->
-        <div class="card" style="margin-bottom:10px !important; padding:10px 14px;">
-            <form action="{{ route('store.permintaan.index') }}" method="GET"
-                style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-                <div style="flex:1; min-width:260px;">
-                    <input type="search" name="search" id="searchInput" class="form-control"
-                        style="min-height:34px; font-size:0.85rem;"
-                        placeholder="Cari no. permintaan, departemen, pemohon, barang" value="{{ $search }}"
-                        autocomplete="off" oninput="debounceSearch(this)">
-                </div>
-
-                <div style="width:200px;">
-                    <select name="status" class="form-control" style="min-height:34px; font-size:0.85rem;"
-                        onchange="this.form.submit()">
-                        <option value="">Semua status</option>
-                        <option value="baru" @selected($status === 'baru')>Menunggu Pengeluaran</option>
-                        <option value="diproses" @selected($status === 'diproses')>Diproses / Pengeluaran</option>
-                        <option value="selesai" @selected($status === 'selesai')>Selesai</option>
-                        <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="btn btn-outline"
-                    style="min-height:34px; padding:4px 12px; font-size:0.82rem;">Cari</button>
-                @if ($search || $status)
-                    <a href="{{ route('store.permintaan.index') }}" class="btn btn-outline"
-                        style="min-height:34px; padding:4px 12px; font-size:0.82rem; color:var(--text-muted);">Reset</a>
-                @endif
-            </form>
-        </div>
+        <x-search.filter-bar
+            :action="route('store.permintaan.index')"
+            target="#store-permintaan-results"
+            :search-value="$search"
+            placeholder="Cari no. permintaan, departemen, pemohon, barang..."
+            aria-label="Cari no. permintaan, departemen, pemohon, barang"
+            :reset-url="route('store.permintaan.index')">
+            <label for="store-permintaan-status" class="sr-only">Filter status permintaan</label>
+            <select id="store-permintaan-status" name="status" data-filter-label="Status" aria-label="Filter status permintaan">
+                <option value="">Semua status</option>
+                <option value="baru" @selected($status === 'baru')>Menunggu Pengeluaran</option>
+                <option value="diproses" @selected($status === 'diproses')>Diproses / Pengeluaran</option>
+                <option value="selesai" @selected($status === 'selesai')>Selesai</option>
+                <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
+            </select>
+        </x-search.filter-bar>
 
         <!-- Tight & Compact List of Permintaan Cards -->
-        <div style="display:flex; flex-direction:column; gap:6px;">
+        <div id="store-permintaan-results" style="display:flex; flex-direction:column; gap:6px;">
             @forelse($permintaans as $permintaan)
                 <div class="card"
                     style="margin-bottom:0 !important; border:1px solid var(--surface-border, #E2E8F0); border-radius:8px; padding:8px 14px; box-shadow:0 1px 2px rgba(0,0,0,0.02); background:#FFFFFF;">
@@ -343,8 +329,4 @@
             </div>
         @endif
     </div>
-
-    @push('scripts')
-        @vite('resources/js/pages/store/permintaan/index.js')
-    @endpush
 @endsection

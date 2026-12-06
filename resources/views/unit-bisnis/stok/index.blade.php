@@ -17,9 +17,6 @@
 @section('content')
     <div x-data="{
         currentTab: '{{ !$canReadStok && $canImportStok ? 'import_data_awal' : $activeTab ?? 'stok_saat_ini' }}',
-        stockSearchLoading: false,
-        stockSearchMessage: '',
-        stockSearchController: null,
         stockCardOpen: false,
         stockCardLoading: false,
         stockCardError: '',
@@ -80,53 +77,6 @@
             this.stockDeleteOpen = false;
             this.stockDeleteTrigger = null;
             this.$nextTick(() => trigger?.focus());
-        },
-        async searchUnitStock(searchTerm, allowShortSearch = false) {
-            const normalizedSearch = searchTerm.trim();
-            this.stockSearchController?.abort();
-            if (!allowShortSearch && normalizedSearch.length > 0 && normalizedSearch.length < 3) {
-                this.stockSearchMessage = 'Masukkan minimal 3 karakter untuk mencari.';
-                return;
-            }
-    
-            const controller = new AbortController();
-            this.stockSearchController = controller;
-            const searchForm = this.$refs.stockSearchForm;
-            const filterForm = this.$refs.stockFilterForm;
-            const url = new URL(searchForm.action);
-    
-            for (const [key, value] of new FormData(filterForm).entries()) {
-                if (typeof value === 'string' && value.trim() !== '') {
-                    url.searchParams.set(key, value);
-                } else {
-                    url.searchParams.delete(key);
-                }
-            }
-            url.searchParams.set('tab', 'stok_saat_ini');
-            if (normalizedSearch) url.searchParams.set('search', normalizedSearch);
-            else url.searchParams.delete('search');
-            url.searchParams.delete('page');
-    
-            this.stockSearchLoading = true;
-            this.stockSearchMessage = '';
-            try {
-                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: controller.signal });
-                if (!response.ok) throw new Error('Pencarian stok gagal dimuat.');
-                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-                const source = doc.querySelector('#unit-stock-results');
-                const target = document.querySelector('#unit-stock-results');
-                if (!source || !target) throw new Error('Hasil pencarian stok tidak ditemukan.');
-                target.innerHTML = source.innerHTML;
-                window.history.replaceState({}, '', url);
-                if (window.Alpine) window.Alpine.initTree(target);
-            } catch (error) {
-                if (error.name !== 'AbortError') this.stockSearchMessage = error.message || 'Terjadi kesalahan saat mencari stok.';
-            } finally {
-                if (this.stockSearchController === controller) {
-                    this.stockSearchLoading = false;
-                    this.stockSearchController = null;
-                }
-            }
         },
         async openStockCard(url) {
             this.stockCardOpen = true;

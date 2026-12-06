@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Services\MasterData;
 
 use App\Models\Satuan;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SatuanService
 {
+    public function __construct(
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
+
     private const array UNIT_ALIASES = [
         'liter' => ['kode' => 'ltr', 'nama' => 'Liter'],
         'litre' => ['kode' => 'ltr', 'nama' => 'Liter'],
@@ -99,11 +103,7 @@ class SatuanService
             ->withCount('masterBarangs');
 
         if ($search !== '') {
-            $pattern = '%'.mb_strtolower($search).'%';
-            $query->where(function (Builder $matching) use ($pattern): void {
-                $matching->whereRaw('LOWER(kode) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(nama) LIKE ?', [$pattern]);
-            });
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->apply($query, 'satuans', $search);
         }
 
         if ($status !== null && $status !== '') {

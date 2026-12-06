@@ -513,34 +513,25 @@
                     </div>
                 </div>
 
-                <form class="receipt-filter-bar gu-request-filter" method="GET"
-                    action="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">
-                    <input type="hidden" name="tab" value="riwayat_permintaan">
-                    <label class="search-box receipt-filter-search">
-                        <svg class="search-icon icon-inline" width="16" height="16" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="11" cy="11" r="8" />
-                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                        </svg>
-                        <input class="search-input" type="search" id="gu-request-search" name="search"
-                            value="{{ $search }}" placeholder="Cari nomor permintaan..."
-                            aria-label="Cari nomor permintaan">
-                    </label>
+                <x-search.filter-bar
+                    :action="route('unit-bisnis.admin-gu.permintaan.index')"
+                    target="#gu-permintaan-results"
+                    :search-value="$search"
+                    placeholder="Cari nomor permintaan..."
+                    aria-label="Cari nomor permintaan"
+                    :reset-url="route('unit-bisnis.admin-gu.permintaan.index', ['tab' => 'riwayat_permintaan'])"
+                    :hidden="['tab' => 'riwayat_permintaan']">
                     <label class="sr-only" for="gu-request-status">Filter berdasarkan status</label>
-                    <select class="form-control" id="gu-request-status" name="status">
+                    <select id="gu-request-status" name="status" data-filter-label="Status" aria-label="Filter berdasarkan status">
                         <option value="">Semua status</option>
                         <option value="baru" @selected($status === 'baru')>Menunggu Store</option>
                         <option value="diproses" @selected($status === 'diproses')>Dalam Pengiriman</option>
                         <option value="selesai" @selected($status === 'selesai')>Selesai</option>
                         <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
                     </select>
-                    <div class="receipt-filter-actions">
-                        <button type="submit" class="btn btn-primary">Filter</button>
-                        <a href="{{ route('unit-bisnis.admin-gu.permintaan.index', ['tab' => 'riwayat_permintaan']) }}"
-                            class="btn btn-outline">Reset</a>
-                    </div>
-                </form>
+                </x-search.filter-bar>
 
+                <div id="gu-permintaan-results">
                 <div class="receipt-history-section-title">
                     <h3>Daftar Permintaan</h3>
                     <span>{{ number_format($permintaans->total(), 0, ',', '.') }} permintaan</span>
@@ -698,6 +689,7 @@
                 @if ($permintaans->hasPages())
                     <div class="gu-request-pagination">{{ $permintaans->links() }}</div>
                 @endif
+                </div>
             </div>
         </section>
     </main>

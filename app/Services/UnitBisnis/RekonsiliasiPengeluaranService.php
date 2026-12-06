@@ -7,6 +7,7 @@ namespace App\Services\UnitBisnis;
 use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\User;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -16,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 final class RekonsiliasiPengeluaranService
 {
+    public function __construct(
+        private readonly ?SemanticSearchService $semanticSearch = null,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array{
@@ -253,14 +258,8 @@ final class RekonsiliasiPengeluaranService
         }
 
         if ($filters['q'] !== '') {
-            $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $searchTerm = '%'.$filters['q'].'%';
-
-            $query->where(static function (Builder $searchQuery) use ($operator, $searchTerm): void {
-                $searchQuery
-                    ->where('nomor_bpb', $operator, $searchTerm)
-                    ->orWhere('bagian_peminta', $operator, $searchTerm);
-            });
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->apply($query, 'pengeluaran_units', $filters['q']);
         }
 
         return $query;

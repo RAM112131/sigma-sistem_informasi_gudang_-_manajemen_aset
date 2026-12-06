@@ -5,29 +5,31 @@ declare(strict_types=1);
 namespace App\Services\MasterData;
 
 use App\Models\Supplier;
+use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 final readonly class SupplierService
 {
+    public function __construct(
+        private ?SemanticSearchService $semanticSearch = null,
+    ) {}
+
     public function getListingData(
         string $search = '',
         string|int|null $status = null,
         int $perPage = 20,
     ): LengthAwarePaginator {
-        return Supplier::query()
+        $query = Supplier::query()
             ->select(['id', 'kode', 'nama', 'kontak', 'telepon', 'email', 'alamat', 'is_aktif'])
-            ->when($search !== '', static function (Builder $query) use ($search): void {
-                $pattern = '%'.mb_strtolower($search).'%';
-                $query->where(static function (Builder $subQuery) use ($pattern): void {
-                    $subQuery->whereRaw('LOWER(nama) LIKE ?', [$pattern])
-                        ->orWhereRaw('LOWER(COALESCE(kode, \'\')) LIKE ?', [$pattern])
-                        ->orWhereRaw('LOWER(COALESCE(kontak, \'\')) LIKE ?', [$pattern])
-                        ->orWhereRaw('LOWER(COALESCE(telepon, \'\')) LIKE ?', [$pattern]);
-                });
-            })
-            ->when($status !== null && $status !== '', static fn (Builder $query): Builder => $query->where('is_aktif', (bool) $status))
+            ->when($status !== null && $status !== '', static fn (Builder $query): Builder => $query->where('is_aktif', (bool) $status));
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))->apply($query, 'suppliers', $search);
+        }
+
+        return $query
             ->orderBy('nama')
             ->paginate($perPage)
             ->withQueryString();
