@@ -531,14 +531,14 @@
 
                         <div class="stock-edit-field">
                             <label for="unit-initial-tanggal">Tanggal Acuan</label>
-                            <input id="unit-initial-tanggal" type="date" name="tanggal"
-                                x-model="unitInitialStockForm.tanggal">
+                            <input id="unit-initial-tanggal" type="date" name="tanggal_acuan"
+                                x-model="unitInitialStockForm.tanggal_acuan" required>
                         </div>
 
                         <div class="stock-edit-field">
                             <label for="unit-initial-harga">HPP Berlaku (Rp)</label>
-                            <input id="unit-initial-harga" type="number" name="harga_satuan" min="0"
-                                step="0.01" x-model="unitInitialStockForm.harga_satuan" placeholder="0">
+                            <input id="unit-initial-harga" type="number" name="harga_awal" min="0"
+                                step="0.01" x-model="unitInitialStockForm.harga_awal" placeholder="0">
                         </div>
 
                         <div class="stock-edit-field is-full">

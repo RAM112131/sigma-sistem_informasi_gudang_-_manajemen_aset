@@ -136,9 +136,10 @@
                     </div>
 
                     <div class="store-stock-field">
-                        <label for="store-initial-tanggal">Tanggal Acuan</label>
-                        <input id="store-initial-tanggal" type="date" name="tanggal"
-                            x-model="initialStockForm.tanggal">
+                        <label for="store-initial-tanggal">Tanggal Acuan <span
+                                class="stock-paste-required">*</span></label>
+                        <input id="store-initial-tanggal" type="date" name="tanggal_acuan"
+                            x-model="initialStockForm.tanggal_acuan" required>
                     </div>
 
                     <div class="store-stock-field">
@@ -154,8 +155,8 @@
 
                     <div class="store-stock-field">
                         <label for="store-initial-harga">HPP Satuan (Rp)</label>
-                        <input id="store-initial-harga" type="number" name="harga_satuan" min="0"
-                            step="0.01" x-model="initialStockForm.harga_satuan" placeholder="0">
+                        <input id="store-initial-harga" type="number" name="harga_awal" min="0"
+                            step="0.01" x-model="initialStockForm.harga_awal" placeholder="0">
                     </div>
 
                     <div class="store-stock-field is-full">

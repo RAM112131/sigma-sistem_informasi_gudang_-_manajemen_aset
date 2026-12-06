@@ -39,13 +39,13 @@
         stockHistoryUrl: '',
         stockHistoryController: null,
         stockHistoryReturnFocus: null,
-        initialStockModalOpen: false,
+        initialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal']) ? 'true' : 'false' }},
         initialStockForm: {
             barang_id: '{{ old('barang_id', '') }}',
             qty: '{{ old('qty', '') }}',
             lokasi_id: '{{ old('lokasi_id', '') }}',
-            harga_satuan: '{{ old('harga_satuan', '') }}',
-            tanggal: '{{ old('tanggal', now()->format('Y-m-d')) }}',
+            harga_awal: '{{ old('harga_awal', '') }}',
+            tanggal_acuan: '{{ old('tanggal_acuan', now()->format('Y-m-d')) }}',
             catatan: '{{ old('catatan', '') }}'
         },
         lokasiAssignModalOpen: false,
@@ -78,8 +78,8 @@
             if (!this.initialStockForm.lokasi_id && opt.dataset.lokasi) {
                 this.initialStockForm.lokasi_id = opt.dataset.lokasi;
             }
-            if (!this.initialStockForm.harga_satuan && Number(opt.dataset.harga || 0) > 0) {
-                this.initialStockForm.harga_satuan = opt.dataset.harga;
+            if (!this.initialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
+                this.initialStockForm.harga_awal = opt.dataset.harga;
             }
         },
         openLokasiAssignModal(button) {

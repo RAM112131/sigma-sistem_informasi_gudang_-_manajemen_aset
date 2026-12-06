@@ -23,12 +23,12 @@
         stockCardLoading: false,
         stockCardError: '',
         stockCard: null,
-        unitInitialStockModalOpen: {{ $errors->has('qty') && old('_method') !== 'PUT' ? 'true' : 'false' }},
+        unitInitialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal']) && old('_method') !== 'PUT' ? 'true' : 'false' }},
         unitInitialStockForm: {
             barang_id: '{{ old('barang_id', '') }}',
             qty: '{{ old('qty', '') }}',
-            harga_satuan: '{{ old('harga_satuan', '') }}',
-            tanggal: '{{ old('tanggal', now()->format('Y-m-d')) }}',
+            harga_awal: '{{ old('harga_awal', '') }}',
+            tanggal_acuan: '{{ old('tanggal_acuan', now()->format('Y-m-d')) }}',
             catatan: '{{ old('catatan', '') }}'
         },
         openUnitInitialStockModal() {
@@ -41,8 +41,8 @@
             const select = document.getElementById('unit-initial-barang');
             const opt = select?.selectedOptions?.[0];
             if (!opt) return;
-            if (!this.unitInitialStockForm.harga_satuan && Number(opt.dataset.harga || 0) > 0) {
-                this.unitInitialStockForm.harga_satuan = opt.dataset.harga;
+            if (!this.unitInitialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
+                this.unitInitialStockForm.harga_awal = opt.dataset.harga;
             }
         },
         stockEditOpen: false,
