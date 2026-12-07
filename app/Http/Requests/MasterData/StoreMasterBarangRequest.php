@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MasterData;
 
+use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
 use App\Models\MasterBarang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 final class StoreMasterBarangRequest extends FormRequest
 {
+    use ResolvesMasterBarangUnitBisnis;
+
     public function authorize(): bool
     {
         return PermissionAccess::allows($this->user(), 'barang.create');
@@ -22,6 +25,7 @@ final class StoreMasterBarangRequest extends FormRequest
         $this->merge([
             'kode' => strtoupper(trim((string) $this->input('kode'))),
             'nama' => trim((string) $this->input('nama')),
+            'unit_bisnis_ids' => $this->resolvedUnitBisnisIdsInput(),
         ]);
     }
 
@@ -39,7 +43,7 @@ final class StoreMasterBarangRequest extends FormRequest
             'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id')->where('is_aktif', true)],
             'satuan_id' => ['required', Rule::exists('satuans', 'id')->where('is_aktif', true)],
             'deskripsi' => ['nullable', 'string'],
-            'unit_bisnis_ids' => ['nullable', 'array'],
+            'unit_bisnis_ids' => ['required', 'array', 'min:1'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
         ];
     }
@@ -49,6 +53,8 @@ final class StoreMasterBarangRequest extends FormRequest
     {
         return [
             'kode.unique' => 'Kode barang sudah digunakan. Gunakan kode barang yang berbeda.',
+            'unit_bisnis_ids.required' => $this->unitBisnisRequiredMessage(),
+            'unit_bisnis_ids.min' => $this->unitBisnisRequiredMessage(),
         ];
     }
 

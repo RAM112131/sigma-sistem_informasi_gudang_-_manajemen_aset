@@ -2,6 +2,10 @@
                 @include('master-data.import._form', [
                     'categorySuggestions' => $categorySuggestions,
                     'unitSuggestions' => $unitSuggestions,
+                    'unitBisnisList' => $unitBisnisList ?? collect(),
+                    'importPreview' => $importPreview ?? null,
+                    'isSuperAdminMasterActor' => $isSuperAdminMasterActor ?? false,
+                    'assignedUnitBisnisNames' => $assignedUnitBisnisNames ?? [],
                 ])
             @else
                 <section id="master-barang-panel" aria-labelledby="master-tab-barang">
@@ -134,7 +138,7 @@
                                                                     @click="modal = '{{ $editModalKey }}'">Edit</button>
                                                                 <form
                                                                     action="{{ route('master.barang.toggle', $masterBarang) }}"
-                                                                    method="POST" style="display: inline;">
+                                                                    method="POST" data-turbo="false" style="display: inline;">
                                                                     @csrf
                                                                     @method('PATCH')
                                                                     <button type="submit" class="btn btn-outline btn-sm">
@@ -145,8 +149,8 @@
                                                             @can('barang.delete')
                                                                 <form
                                                                     action="{{ route('master.barang.destroy', $masterBarang) }}"
-                                                                    method="POST"
-                                                                    onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')"
+                                                                    method="POST" data-turbo="false"
+                                                                    onsubmit="return confirm('Hapus master barang ' + {{ \Illuminate\Support\Js::from($masterBarang->nama) }} + '?')"
                                                                     style="display: inline;">
                                                                     @csrf
                                                                     @method('DELETE')
@@ -184,8 +188,6 @@
                                                                 @method('PUT')
                                                                 <input type="hidden" name="_modal"
                                                                     value="{{ $editModalKey }}">
-                                                                <input type="hidden" name="_unit_bisnis_sync"
-                                                                    value="1">
                                                                 <div class="modal-body">
                                                                     <div class="master-barang-form-grid">
                                                                         <div class="form-group">
@@ -256,34 +258,43 @@
                                                                             </select>
                                                                         </div>
 
-                                                                        <div class="form-group form-group-full">
-                                                                            <span class="form-label">Lingkup / Akses Unit
-                                                                                Bisnis</span>
-                                                                            @php
-                                                                                $editUnitIds = $isEditFormError
-                                                                                    ? array_map(
-                                                                                        'intval',
-                                                                                        (array) old(
-                                                                                            'unit_bisnis_ids',
-                                                                                            [],
-                                                                                        ),
-                                                                                    )
-                                                                                    : $assignedUnitIds;
-                                                                            @endphp
-                                                                            <div
-                                                                                style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
-                                                                                @foreach ($unitBisnisList as $ub)
-                                                                                    <label
-                                                                                        style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
-                                                                                        <input type="checkbox"
-                                                                                            name="unit_bisnis_ids[]"
-                                                                                            value="{{ $ub->id }}"
-                                                                                            @checked(in_array((int) $ub->id, $editUnitIds, true))>
-                                                                                        <span>{{ $ub->nama }}</span>
-                                                                                    </label>
-                                                                                @endforeach
+                                                                        @if ($isSuperAdminMasterActor ?? false)
+                                                                            <div class="form-group form-group-full">
+                                                                                <span class="form-label">Lingkup / Akses
+                                                                                    Unit Bisnis <span
+                                                                                        aria-hidden="true">*</span></span>
+                                                                                @php
+                                                                                    $editUnitIds = $isEditFormError
+                                                                                        ? array_map(
+                                                                                            'intval',
+                                                                                            (array) old(
+                                                                                                'unit_bisnis_ids',
+                                                                                                [],
+                                                                                            ),
+                                                                                        )
+                                                                                        : $assignedUnitIds;
+                                                                                @endphp
+                                                                                <div
+                                                                                    style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                                                                    @foreach ($unitBisnisList as $ub)
+                                                                                        <label
+                                                                                            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                                                            <input type="checkbox"
+                                                                                                name="unit_bisnis_ids[]"
+                                                                                                value="{{ $ub->id }}"
+                                                                                                @checked(in_array((int) $ub->id, $editUnitIds, true))>
+                                                                                            <span>{{ $ub->nama }}</span>
+                                                                                        </label>
+                                                                                    @endforeach
+                                                                                </div>
+                                                                                @if ($isEditFormError)
+                                                                                    @error('unit_bisnis_ids')
+                                                                                        <span class="form-error"
+                                                                                            role="alert">{{ $message }}</span>
+                                                                                    @enderror
+                                                                                @endif
                                                                             </div>
-                                                                        </div>
+                                                                        @endif
                                                                         <div class="form-group form-group-full">
                                                                             <label
                                                                                 for="edit-deskripsi-{{ $masterBarang->id }}"
@@ -298,7 +309,7 @@
                                                                 <div class="master-barang-modal-actions">
                                                                     <form class="master-barang-inline-form"
                                                                         action="{{ route('master.barang.toggle', $masterBarang) }}"
-                                                                        method="POST">
+                                                                        method="POST" data-turbo="false">
                                                                         @csrf
                                                                         @method('PATCH')
                                                                         <button class="btn btn-outline btn-sm"
@@ -307,12 +318,12 @@
                                                                     @can('barang.delete')
                                                                         <form class="master-barang-inline-form"
                                                                             action="{{ route('master.barang.destroy', $masterBarang) }}"
-                                                                            method="POST"
-                                                                            onsubmit="return confirm('Hapus master barang {{ addslashes($masterBarang->nama) }}?')">
+                                                                            method="POST" data-turbo="false"
+                                                                            onsubmit="return confirm('Hapus master barang ' + {{ \Illuminate\Support\Js::from($masterBarang->nama) }} + '?')">
                                                                             @csrf
                                                                             @method('DELETE')
                                                                             <button class="btn btn-outline btn-sm"
-                                                                                style="color: var(--status-critical);"
+                                                                                style="color: var(--status-critical, #e53e3e);"
                                                                                 type="submit">Hapus</button>
                                                                         </form>
                                                                     @endcan
@@ -448,25 +459,41 @@
                                         </select>
                                     </div>
 
-                                    <div class="form-group form-group-full">
-                                        <span class="form-label">Lingkup / Akses Unit Bisnis</span>
-                                        @php
-                                            $createUnitIds =
-                                                $errors->any() && old('_modal') === 'create'
-                                                    ? array_map('intval', (array) old('unit_bisnis_ids', []))
-                                                    : [];
-                                        @endphp
-                                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
-                                            @foreach ($unitBisnisList as $ub)
-                                                <label
-                                                    style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
-                                                    <input type="checkbox" name="unit_bisnis_ids[]"
-                                                        value="{{ $ub->id }}" @checked(in_array((int) $ub->id, $createUnitIds, true))>
-                                                    <span>{{ $ub->nama }}</span>
-                                                </label>
-                                            @endforeach
+                                    @if ($isSuperAdminMasterActor ?? false)
+                                        <div class="form-group form-group-full">
+                                            <span class="form-label">Lingkup / Akses Unit Bisnis <span
+                                                    aria-hidden="true">*</span></span>
+                                            @php
+                                                $createUnitIds =
+                                                    $errors->any() && old('_modal') === 'create'
+                                                        ? array_map('intval', (array) old('unit_bisnis_ids', []))
+                                                        : [];
+                                            @endphp
+                                            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                                @foreach ($unitBisnisList as $ub)
+                                                    <label
+                                                        style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                        <input type="checkbox" name="unit_bisnis_ids[]"
+                                                            value="{{ $ub->id }}" @checked(in_array((int) $ub->id, $createUnitIds, true))>
+                                                        <span>{{ $ub->nama }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                            @if ($errors->any() && old('_modal') === 'create')
+                                                @error('unit_bisnis_ids')
+                                                    <span class="form-error" role="alert">{{ $message }}</span>
+                                                @enderror
+                                            @endif
                                         </div>
-                                    </div>
+                                    @elseif (!empty($assignedUnitBisnisNames))
+                                        <div class="form-group form-group-full">
+                                            <span class="form-label">Unit Bisnis</span>
+                                            <p class="catalog-summary-note" style="margin: 4px 0 0;">
+                                                Otomatis terdaftar ke unit bisnis Anda:
+                                                <strong>{{ implode(', ', $assignedUnitBisnisNames) }}</strong>
+                                            </p>
+                                        </div>
+                                    @endif
                                     <div class="form-group form-group-full">
                                         <label for="new-deskripsi" class="form-label">Deskripsi</label>
                                         <textarea id="new-deskripsi" name="deskripsi" class="form-control" rows="3">{{ $errors->any() && old('_modal') === 'create' ? old('deskripsi') : '' }}</textarea>

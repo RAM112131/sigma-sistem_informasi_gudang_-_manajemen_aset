@@ -53,6 +53,7 @@ final class IndexMasterBarangRequest extends FormRequest
             'drawer_search' => ['nullable', 'string', 'max:255'],
             'tab' => ['nullable', 'in:barang,kategori,satuan,area,supplier'],
             'barang_view' => ['nullable', 'in:catalog,add,import'],
+            'import_token' => ['nullable', 'uuid'],
         ];
     }
 }

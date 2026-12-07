@@ -58,6 +58,15 @@ final class MasterBarangService
         $canCreateSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.create');
         $canUpdateSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.update');
         $canDeleteSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.delete');
+        $isSuperAdminMasterActor = $user instanceof User && $user->hasAnyRole(['Super Admin', 'super_admin']);
+        $assignedUnitBisnisNames = ($user instanceof User && ! $isSuperAdminMasterActor)
+            ? $user->unitBisnis()
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->pluck('nama')
+                ->values()
+                ->all()
+            : [];
 
         $activeTab = $filters['tab'] ?? null;
         if ($activeTab === 'barang' && ! $userCanBarang) {
@@ -183,6 +192,11 @@ final class MasterBarangService
             'categorySuggestions' => $categorySuggestions,
             'unitSuggestions' => $unitSuggestions,
             'unitAliases' => SatuanService::aliases(),
+            'isSuperAdminMasterActor' => $isSuperAdminMasterActor,
+            'assignedUnitBisnisNames' => $assignedUnitBisnisNames,
+            'importPreview' => ($activeBarangView === 'import' && $user instanceof User && is_string($filters['import_token'] ?? null))
+                ? $this->getImportPreview($filters['import_token'], (int) $user->getKey())
+                : null,
         ];
     }
 
@@ -547,7 +561,7 @@ final class MasterBarangService
     public function delete(MasterBarang $masterBarang): string
     {
         return DB::transaction(function () use ($masterBarang): string {
-            $barangIds = $masterBarang->barangs()->pluck('id');
+            $barangIds = $masterBarang->barangs()->withTrashed()->pluck('id');
 
             if ($barangIds->isNotEmpty() && $this->hasOperationalTransactions($barangIds->all())) {
                 throw ValidationException::withMessages([
@@ -557,11 +571,11 @@ final class MasterBarangService
 
             if ($barangIds->isNotEmpty()) {
                 Stok::query()->whereIn('barang_id', $barangIds)->delete();
-                $masterBarang->barangs()->delete();
+                $masterBarang->barangs()->withTrashed()->forceDelete();
             }
 
             $name = $masterBarang->nama;
-            $masterBarang->delete();
+            $masterBarang->forceDelete();
             self::clearReferenceCache();
 
             return $name;
@@ -579,6 +593,7 @@ final class MasterBarangService
 
         $tables = [
             'mutasi_stoks',
+            'transfer_barangs',
             'stok_opname_details',
             'permintaan_barang_details',
             'penerimaan_barang_store_details',
@@ -621,6 +636,64 @@ final class MasterBarangService
     public function confirmRows(array $rows, array $unitBisnisIds = []): array
     {
         return $this->importService()->confirmRows($rows, $unitBisnisIds, $this);
+    }
+
+    /**
+     * @param  list<int|string>  $unitBisnisIds
+     * @return array{
+     *     token: string,
+     *     file_name: string,
+     *     unit_bisnis_ids: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     summary: array<string, int>
+     * }
+     */
+    public function previewImportExcel(UploadedFile $file, int $userId, array $unitBisnisIds = []): array
+    {
+        return $this->importService()->previewExcel($file, $userId, $unitBisnisIds);
+    }
+
+    /**
+     * @return array{
+     *     token: string,
+     *     file_name: string,
+     *     unit_bisnis_ids: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     summary: array<string, int>
+     * }|null
+     */
+    public function getImportPreview(string $token, int $userId): ?array
+    {
+        return $this->importService()->getPreview($token, $userId);
+    }
+
+    /**
+     * @param  list<int|string>|null  $unitBisnisIds
+     * @return array{
+     *     rows: list<array<string, mixed>>,
+     *     success_count: int,
+     *     skipped_count: int,
+     *     skipped_problem_count: int,
+     *     registered_warehouse_count: int
+     * }
+     */
+    public function confirmImportPreview(string $token, int $userId, ?array $unitBisnisIds = null): array
+    {
+        return $this->importService()->confirmPreview($token, $userId, $unitBisnisIds, $this);
+    }
+
+    /**
+     * @return array{
+     *     token: string,
+     *     file_name: string,
+     *     unit_bisnis_ids: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     summary: array<string, int>
+     * }
+     */
+    public function removeImportPreviewRow(string $token, int $userId, int $rowIndex): array
+    {
+        return $this->importService()->removePreviewRow($token, $userId, $rowIndex);
     }
 
     private function importService(): MasterBarangImportService

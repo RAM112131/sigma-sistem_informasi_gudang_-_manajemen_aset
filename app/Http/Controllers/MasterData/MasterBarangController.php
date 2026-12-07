@@ -10,6 +10,7 @@ use App\Http\Requests\MasterData\AnalyzeMasterBarangImportRequest;
 use App\Http\Requests\MasterData\ConfirmMasterBarangImportRequest;
 use App\Http\Requests\MasterData\ImportMasterBarangExcelRequest;
 use App\Http\Requests\MasterData\IndexMasterBarangRequest;
+use App\Http\Requests\MasterData\RemoveImportPreviewRowRequest;
 use App\Http\Requests\MasterData\StoreMasterBarangRequest;
 use App\Http\Requests\MasterData\UpdateMasterBarangRequest;
 use App\Models\MasterBarang;
@@ -51,10 +52,29 @@ final class MasterBarangController extends Controller
         return Excel::download(new MasterBarangTemplateExport, 'template_master_barang.xlsx');
     }
 
-    public function parseImportExcel(ImportMasterBarangExcelRequest $request): StreamedResponse
+    public function parseImportExcel(ImportMasterBarangExcelRequest $request): RedirectResponse|StreamedResponse
     {
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Pilih file template Excel yang sudah diisi.');
+
+        if (! $request->expectsJson()) {
+            $user = $request->user();
+            abort_unless($user instanceof User, 403);
+
+            $preview = $this->masterBarangService->previewImportExcel(
+                $file,
+                (int) $user->getKey(),
+                $request->validated('unit_bisnis_ids', []) ?? [],
+            );
+
+            return redirect()
+                ->route('master.barang.index', [
+                    'tab' => 'barang',
+                    'barang_view' => 'import',
+                    'import_token' => $preview['token'],
+                ])
+                ->with('success', 'File Excel berhasil dibaca menggunakan Laravel Excel. Periksa hasil validasi di bawah sebelum menyimpan.');
+        }
 
         $parsed = $this->masterBarangService->readExcel($file);
         $stream = $parsed['stream'];
@@ -87,8 +107,62 @@ final class MasterBarangController extends Controller
         return response()->json($analysis);
     }
 
-    public function confirmImport(ConfirmMasterBarangImportRequest $request): JsonResponse
+    public function removeImportRow(RemoveImportPreviewRowRequest $request): RedirectResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $preview = $this->masterBarangService->removeImportPreviewRow(
+            (string) $request->validated('preview_token'),
+            (int) $user->getKey(),
+            (int) $request->validated('row_index'),
+        );
+
+        if (($preview['rows'] ?? []) === []) {
+            return redirect()
+                ->route('master.barang.index', [
+                    'tab' => 'barang',
+                    'barang_view' => 'import',
+                ])
+                ->with('success', 'Baris terakhir dihapus dari pratinjau. Unggah file Excel baru jika ingin melanjutkan.');
+        }
+
+        return redirect()
+            ->route('master.barang.index', [
+                'tab' => 'barang',
+                'barang_view' => 'import',
+                'import_token' => $preview['token'],
+            ])
+            ->with('success', 'Baris berhasil dihapus dari pratinjau impor.');
+    }
+
+    public function confirmImport(ConfirmMasterBarangImportRequest $request): RedirectResponse|JsonResponse
+    {
+        $previewToken = $request->validated('preview_token');
+
+        if (is_string($previewToken) && $previewToken !== '') {
+            $user = $request->user();
+            abort_unless($user instanceof User, 403);
+
+            $result = $this->masterBarangService->confirmImportPreview(
+                $previewToken,
+                (int) $user->getKey(),
+                $request->validated('unit_bisnis_ids', []) ?? [],
+            );
+
+            $message = "{$result['success_count']} master barang berhasil diimpor.";
+            if ($result['registered_warehouse_count'] > 0) {
+                $message .= " Terhubung ke {$result['registered_warehouse_count']} akses unit bisnis.";
+            }
+            if ($result['skipped_problem_count'] > 0) {
+                $message .= " {$result['skipped_problem_count']} baris bermasalah/sudah ada dilewati.";
+            }
+
+            return redirect()
+                ->route('master.barang.index', ['tab' => 'barang'])
+                ->with('success', $message);
+        }
+
         $result = $this->masterBarangService->confirmRows(
             $request->validated('rows'),
             $request->validated('unit_bisnis_ids', []) ?? [],

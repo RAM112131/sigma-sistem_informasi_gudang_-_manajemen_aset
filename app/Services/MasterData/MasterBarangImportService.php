@@ -10,7 +10,9 @@ use App\Models\KategoriBarang;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\Stok;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -69,6 +71,212 @@ final class MasterBarangImportService
                 fclose($stream);
             }
         }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function readExcelRows(UploadedFile $file): array
+    {
+        $parsed = $this->readExcel($file);
+        $stream = $parsed['stream'];
+        $rows = [];
+
+        try {
+            while (($line = fgets($stream)) !== false) {
+                $decoded = json_decode($line, true);
+
+                if (is_array($decoded)) {
+                    $rows[] = $decoded;
+                }
+            }
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        if ($rows === []) {
+            throw ValidationException::withMessages([
+                'file' => 'Belum ada baris barang pada sheet Master Barang.',
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<int|string>  $unitBisnisIds
+     * @return array{
+     *     token: string,
+     *     file_name: string,
+     *     unit_bisnis_ids: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     summary: array<string, int>
+     * }
+     */
+    public function previewExcel(UploadedFile $file, int $userId, array $unitBisnisIds = []): array
+    {
+        $rows = $this->readExcelRows($file);
+        $analysis = $this->analyzeRows($rows);
+        $token = (string) Str::uuid();
+        $resolvedUnitIds = array_values(array_unique(array_filter(array_map('intval', $unitBisnisIds), static fn (int $id): bool => $id > 0)));
+
+        $payload = [
+            'token' => $token,
+            'file_name' => $file->getClientOriginalName(),
+            'unit_bisnis_ids' => $resolvedUnitIds,
+            'rows' => $analysis['rows'],
+            'summary' => $analysis['summary'],
+        ];
+
+        $this->previewCacheStore()->put(
+            $this->previewCacheKey($userId, $token),
+            $payload,
+            now()->addMinutes(30),
+        );
+
+        return $payload;
+    }
+
+    /**
+     * @return array{
+     *     token: string,
+     *     file_name: string,
+     *     unit_bisnis_ids: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     summary: array<string, int>
+     * }|null
+     */
+    public function getPreview(string $token, int $userId): ?array
+    {
+        $cached = $this->previewCacheStore()->get($this->previewCacheKey($userId, $token));
+
+        return is_array($cached) ? $cached : null;
+    }
+
+    /**
+     * @param  list<int|string>|null  $unitBisnisIds
+     * @return array{
+     *     rows: list<array<string, mixed>>,
+     *     success_count: int,
+     *     skipped_count: int,
+     *     skipped_problem_count: int,
+     *     registered_warehouse_count: int
+     * }
+     */
+    public function confirmPreview(
+        string $token,
+        int $userId,
+        ?array $unitBisnisIds = null,
+        ?MasterBarangService $masterBarangService = null,
+    ): array {
+        $preview = $this->getPreview($token, $userId);
+
+        if ($preview === null) {
+            throw ValidationException::withMessages([
+                'preview_token' => 'Sesi pratinjau impor sudah berakhir. Silakan unggah ulang file Excel Anda.',
+            ]);
+        }
+
+        $allRows = $preview['rows'] ?? [];
+        $validRows = array_values(array_filter(
+            $allRows,
+            static fn (array $row): bool => in_array($row['status'] ?? '', ['new', 'reused'], true),
+        ));
+
+        if ($validRows === []) {
+            throw ValidationException::withMessages([
+                'preview_token' => 'Tidak ada baris valid yang siap disimpan. Perbaiki data pada file Excel lalu unggah kembali.',
+            ]);
+        }
+
+        $resolvedUnitIds = $unitBisnisIds ?? ($preview['unit_bisnis_ids'] ?? []);
+        $result = $this->confirmRows($validRows, $resolvedUnitIds, $masterBarangService);
+
+        if ($result['success_count'] > 0) {
+            $this->previewCacheStore()->forget($this->previewCacheKey($userId, $token));
+        }
+
+        return [
+            ...$result,
+            'skipped_problem_count' => count($allRows) - count($validRows),
+        ];
+    }
+
+    /**
+     * @return array{
+     *     token: string,
+     *     file_name: string,
+     *     unit_bisnis_ids: list<int>,
+     *     rows: list<array<string, mixed>>,
+     *     summary: array<string, int>
+     * }
+     */
+    public function removePreviewRow(string $token, int $userId, int $rowIndex): array
+    {
+        $preview = $this->getPreview($token, $userId);
+
+        if ($preview === null) {
+            throw ValidationException::withMessages([
+                'preview_token' => 'Sesi pratinjau impor sudah berakhir. Silakan unggah ulang file Excel Anda.',
+            ]);
+        }
+
+        $rows = array_values($preview['rows'] ?? []);
+
+        if (! array_key_exists($rowIndex, $rows)) {
+            throw ValidationException::withMessages([
+                'row_index' => 'Baris pratinjau yang dipilih tidak ditemukan.',
+            ]);
+        }
+
+        unset($rows[$rowIndex]);
+        $remainingRawRows = array_values(array_map(
+            static fn (array $row): array => [
+                'line' => (int) ($row['line'] ?? 1),
+                'kode_barang' => (string) ($row['kode_barang'] ?? ''),
+                'nama_barang' => (string) ($row['nama_barang'] ?? ''),
+                'kategori' => (string) ($row['kategori'] ?? ''),
+                'satuan' => (string) ($row['satuan'] ?? ''),
+                'deskripsi' => (string) ($row['deskripsi'] ?? ''),
+            ],
+            $rows,
+        ));
+
+        if ($remainingRawRows === []) {
+            $this->previewCacheStore()->forget($this->previewCacheKey($userId, $token));
+
+            return [
+                ...$preview,
+                'rows' => [],
+                'summary' => [
+                    'total' => 0,
+                    'new' => 0,
+                    'reused' => 0,
+                    'registered' => 0,
+                    'duplicate' => 0,
+                    'conflict' => 0,
+                    'invalid' => 0,
+                    'ignored' => 0,
+                ],
+            ];
+        }
+
+        $analysis = $this->analyzeRows($remainingRawRows);
+        $updated = [
+            ...$preview,
+            'rows' => $analysis['rows'],
+            'summary' => $analysis['summary'],
+        ];
+
+        $this->previewCacheStore()->put(
+            $this->previewCacheKey($userId, $token),
+            $updated,
+            now()->addMinutes(30),
+        );
+
+        return $updated;
     }
 
     /**
@@ -812,5 +1020,21 @@ final class MasterBarangImportService
             'ignored' => 'Baris kosong',
             default => 'Status tidak diketahui',
         };
+    }
+
+    private function previewCacheStore(): CacheRepository
+    {
+        $defaultStore = config('cache.default');
+
+        if ($defaultStore === 'array' && ! app()->environment('testing')) {
+            return Cache::store('database');
+        }
+
+        return Cache::store();
+    }
+
+    private function previewCacheKey(int $userId, string $token): string
+    {
+        return "master_barang_import_preview:{$userId}:{$token}";
     }
 }

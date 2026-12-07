@@ -1,6 +1,5 @@
   import Alpine from 'alpinejs';
   import { start as startTurbo } from '@hotwired/turbo';
-  import { initMasterBarangImport } from './master-barang-import.js';
   import { createQuickAddModal } from './quick-add-modal.js';
   import { createRecordingGuIssue } from './recording-gu-issue.js';
   import { createRecordingGuReceipt } from './recording-gu-receipt.js';
@@ -21,11 +20,6 @@
       layoutState.sidebarOpen = false;
     }
 
-    const importRoot = document.querySelector('#master-barang-import');
-    if (importRoot) {
-      delete importRoot.dataset.initialized;
-    }
-
     Array.from(document.body.children).forEach((element) => {
       Alpine.destroyTree(element);
     });
@@ -33,8 +27,6 @@
 
   document.addEventListener('turbo:load', () => {
     Alpine.initTree(document.body);
-
-    initMasterBarangImport();
 
     if (document.querySelector('[data-admin-gu-dashboard]')) {
       import('./admin-gu-dashboard.js').then(({ mountAdminGUDashboard }) => {

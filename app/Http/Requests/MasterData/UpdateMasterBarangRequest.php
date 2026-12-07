@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MasterData;
 
+use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
 use App\Models\MasterBarang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 final class UpdateMasterBarangRequest extends FormRequest
 {
+    use ResolvesMasterBarangUnitBisnis;
+
     public function authorize(): bool
     {
         return PermissionAccess::allows($this->user(), 'barang.update');
@@ -24,8 +27,8 @@ final class UpdateMasterBarangRequest extends FormRequest
             'nama' => trim((string) $this->input('nama')),
         ];
 
-        if ($this->boolean('_unit_bisnis_sync')) {
-            $merged['unit_bisnis_ids'] = $this->input('unit_bisnis_ids', []);
+        if ($this->isSuperAdminActor()) {
+            $merged['unit_bisnis_ids'] = $this->resolvedUnitBisnisIdsInput();
         }
 
         $this->merge($merged);
@@ -48,7 +51,7 @@ final class UpdateMasterBarangRequest extends FormRequest
             'satuan_id' => ['required', Rule::exists('satuans', 'id')->where('is_aktif', true)],
             'deskripsi' => ['nullable', 'string'],
             'is_aktif' => ['required', 'boolean'],
-            'unit_bisnis_ids' => ['nullable', 'array'],
+            'unit_bisnis_ids' => $this->isSuperAdminActor() ? ['required', 'array', 'min:1'] : ['sometimes', 'array'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
         ];
     }
@@ -58,6 +61,8 @@ final class UpdateMasterBarangRequest extends FormRequest
     {
         return [
             'kode.unique' => 'Kode barang sudah digunakan. Gunakan kode barang yang berbeda.',
+            'unit_bisnis_ids.required' => $this->unitBisnisRequiredMessage(),
+            'unit_bisnis_ids.min' => $this->unitBisnisRequiredMessage(),
         ];
     }
 

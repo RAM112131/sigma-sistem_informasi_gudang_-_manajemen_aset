@@ -250,6 +250,46 @@
             color: #52625c;
         }
 
+        .mbi-targets-spaced {
+            margin-top: 16px;
+        }
+
+        .mbi-section-heading-wrap {
+            flex-wrap: wrap;
+        }
+
+        .mbi-grid-wrap-spaced {
+            margin-top: 16px;
+            min-height: 0;
+        }
+
+        .mbi-col-center {
+            text-align: center !important;
+        }
+
+        .mbi-grid .mbi-preview-cell,
+        .mbi-preview-table .mbi-result-cell {
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .mbi-preview-table td:last-child {
+            padding: 6px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .mbi-grid .mbi-status-registered {
+            background: #e8eef5;
+            color: #2f4b6e;
+        }
+
+        .mbi-confirm-form {
+            margin-top: 16px;
+        }
+
         .mbi-grid td:last-child {
             padding: 4px;
             text-align: center;
