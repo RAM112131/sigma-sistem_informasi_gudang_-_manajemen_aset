@@ -103,7 +103,8 @@
                     <div class="store-stock-mobile-grid">
                         <div class="store-stock-mobile-stat">
                             <span>Barang Ditempatkan</span>
-                            <strong>{{ number_format((int) ($loc->stok_items_count ?? 0), 0, ',', '.') }} Barang</strong>
+                            <strong>{{ number_format((int) ($loc->stok_items_count ?? 0), 0, ',', '.') }}
+                                Barang</strong>
                         </div>
                     </div>
                     @if ($canCreateStoreStok)

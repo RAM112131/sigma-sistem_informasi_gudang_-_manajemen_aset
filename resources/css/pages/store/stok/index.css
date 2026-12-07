@@ -148,6 +148,25 @@
             font-size: var(--store-stock-body);
         }
 
+        .store-stock-realtime-table th,
+        .store-stock-realtime-table td {
+            padding: 10px 8px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .store-stock-realtime-table .store-stock-name-cell {
+            width: 100%;
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .store-stock-realtime-table .text-right {
+            text-align: right;
+        }
+
         .store-stock-panel .data-table th:last-child,
         .store-stock-panel .data-table td:last-child {
             text-align: right;
@@ -840,7 +859,8 @@
             align-items: center;
             justify-content: flex-end;
             gap: 6px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            white-space: nowrap;
         }
 
         .store-rack-delete-btn {
@@ -1006,6 +1026,104 @@
             }
 
             .store-stock-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .ssi-alert-success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .ssi-meta-bar {
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            gap: 12px;
+            align-items: end;
+        }
+
+        .ssi-meta-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ssi-meta-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ssi-grid-wrap {
+            margin-top: 0;
+        }
+
+        .ssi-grid {
+            min-width: 1120px;
+        }
+
+        .ssi-col-row {
+            width: 48px;
+        }
+
+        .ssi-col-kode {
+            width: 110px;
+        }
+
+        .ssi-col-nama {
+            width: 190px;
+        }
+
+        .ssi-col-kat {
+            width: 125px;
+        }
+
+        .ssi-col-sat {
+            width: 82px;
+        }
+
+        .ssi-col-qty {
+            width: 78px;
+        }
+
+        .ssi-col-min {
+            width: 84px;
+        }
+
+        .ssi-col-lok {
+            width: 110px;
+        }
+
+        .ssi-col-cat {
+            width: 150px;
+        }
+
+        .ssi-col-status {
+            width: 138px;
+        }
+
+        .ssi-col-aksi {
+            width: 74px;
+        }
+
+        .ssi-num-input {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ssi-empty-filter {
+            text-align: center;
+            padding: 20px;
+            color: #5b6b79;
+        }
+
+        @media (max-width: 720px) {
+            .ssi-meta-bar {
                 grid-template-columns: 1fr;
             }
         }

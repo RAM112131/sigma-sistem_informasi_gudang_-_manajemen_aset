@@ -359,8 +359,8 @@ final class StokService
         $stokAktual = max(0.0, $totalMasuk - $totalKeluar);
 
         [$statusText, $badge] = match (true) {
-            $stokAktual <= 0 => ['Habis / Kritis', 'badge-critical'],
-            $stokAktual <= $barang->minimum_stok => ['Mendekati Minimum', 'badge-warning'],
+            $stokAktual <= 0 => ['Habis', 'badge-critical'],
+            $stokAktual <= $barang->minimum_stok => ['Menipis', 'badge-warning'],
             default => ['Aman', 'badge-success'],
         };
 
@@ -971,8 +971,8 @@ final class StokService
             $lokasi = $lokasiId ? $lokasiById->get((int) $lokasiId) : null;
 
             [$statusText, $badge] = match (true) {
-                $stokAktual <= 0 => ['Habis / Kritis', 'badge-critical'],
-                $stokAktual <= $minimumStok => ['Mendekati Minimum', 'badge-warning'],
+                $stokAktual <= 0 => ['Habis', 'badge-critical'],
+                $stokAktual <= $minimumStok => ['Menipis', 'badge-warning'],
                 default => ['Aman', 'badge-success'],
             };
 
@@ -1092,6 +1092,14 @@ final class StokService
     public function searchImportCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
     {
         return $this->importService()->searchCatalog($scope, $search, $field, $limit);
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    public function readStoreImportExcelRows(UploadedFile $file): array
+    {
+        return $this->importService()->readStoreExcelRows($file);
     }
 
     /**

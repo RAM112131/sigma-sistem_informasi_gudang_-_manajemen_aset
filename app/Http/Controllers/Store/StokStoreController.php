@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Store;
 
+use App\Exports\Store\StoreStockTemplateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\AnalyzeStoreStockImportRequest;
 use App\Http\Requests\Store\FilterStokStoreRequest;
+use App\Http\Requests\Store\ImportStoreStockExcelRequest;
 use App\Http\Requests\Store\ProcessStoreStockImportRequest;
 use App\Http\Requests\Store\StoreInitialStoreStockRequest;
 use App\Http\Requests\Store\UpdateStoreStokLokasiRequest;
@@ -21,7 +23,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class StokStoreController extends Controller
 {
@@ -91,7 +94,7 @@ final class StokStoreController extends Controller
             unit: $unit,
             barang: $barang,
             qty: (float) $validated['qty'],
-            hargaAwal: (float) ($validated['harga_awal'] ?? 0),
+            hargaAwal: 0.0,
             tanggalAcuan: (string) $validated['tanggal_acuan'],
             lokasiId: isset($validated['lokasi_id']) ? (int) $validated['lokasi_id'] : null,
             minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
@@ -123,7 +126,6 @@ final class StokStoreController extends Controller
             lokasiId: isset($validated['lokasi_id']) ? (int) $validated['lokasi_id'] : null,
             minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
             userId: (int) $user->id,
-            hppTerakhir: isset($validated['hpp_terakhir']) ? (float) $validated['hpp_terakhir'] : null,
         );
 
         return redirect()
@@ -132,22 +134,29 @@ final class StokStoreController extends Controller
     }
 
     /**
-     * Download CSV template for Import Data Awal.
+     * Download Excel template for Import Stok Awal Store.
      */
-    public function downloadImportTemplate(): StreamedResponse
+    public function downloadImportTemplate(): BinaryFileResponse
     {
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="template_import_stok_awal_store.csv"',
-        ];
+        return Excel::download(
+            new StoreStockTemplateExport,
+            'template_import_stok_awal_store.xlsx',
+        );
+    }
 
-        return response()->stream(function () {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'lokasi', 'catatan']);
-            fputcsv($handle, ['STR-001', 'Kardus Box Store 30x20', 'Kemasan Store', 'pcs', '250', '5000', '20', 'RAK-B', 'Stok fisik opname awal']);
-            fputcsv($handle, ['STR-002', 'Plastik HD Bening Roll', 'Kemasan Store', 'roll', '40', '18000', '10', 'RAK-B', 'Stok fisik opname awal']);
-            fclose($handle);
-        }, 200, $headers);
+    /**
+     * Parse uploaded Excel/CSV file via Laravel Excel and return analyzed grid rows.
+     */
+    public function parseImportExcel(ImportStoreStockExcelRequest $request): JsonResponse
+    {
+        $file = $request->file('file');
+        $rows = $this->stokService->readStoreImportExcelRows($file);
+        $analysis = $this->stokService->analyzeImportRows($rows, 'store');
+
+        return response()->json([
+            ...$analysis,
+            'file_name' => $file->getClientOriginalName(),
+        ]);
     }
 
     /**
@@ -171,6 +180,18 @@ final class StokStoreController extends Controller
     public function processImport(ProcessStoreStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $analysis = $this->stokService->analyzeImportRows($validated['rows'], 'store');
+        $hasBlockedRows = collect($analysis['rows'])->contains(
+            static fn (array $row): bool => ($row['status'] ?? 'error') !== 'ok'
+        );
+
+        if ($hasBlockedRows) {
+            return response()->json([
+                'message' => 'Masih ada baris dengan status Sudah ada atau Perlu diperbaiki. Perbaiki atau hapus baris tersebut sebelum menyimpan.',
+                ...$analysis,
+            ], 422);
+        }
+
         $user = $request->user();
         $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
 

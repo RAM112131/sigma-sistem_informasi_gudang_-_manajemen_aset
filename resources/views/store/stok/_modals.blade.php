@@ -123,7 +123,8 @@
                                     data-harga="{{ (float) ($existingStok?->hpp_terakhir ?? ($brgOption->harga_satuan ?? 0)) }}"
                                     data-current="{{ (float) ($existingStok?->qty ?? 0) }}">
                                     {{ $brgOption->kode }} — {{ $brgOption->nama }}
-                                    ({{ $brgOption->satuan?->nama ?? '-' }}){{ $existingStok ? ' · Stok: ' . number_format((float) $existingStok->qty, 0, ',', '.') : '' }}
+                                    ({{ $brgOption->satuan?->nama ?? '-' }})
+                                    {{ $existingStok ? ' · Stok: ' . number_format((float) $existingStok->qty, 0, ',', '.') : '' }}
                                 </option>
                             @endforeach
                         </select>
@@ -152,12 +153,6 @@
                                 </option>
                             @endforeach
                         </select>
-                    </div>
-
-                    <div class="store-stock-field">
-                        <label for="store-initial-harga">HPP Satuan (Rp)</label>
-                        <input id="store-initial-harga" type="number" name="harga_awal" min="0"
-                            step="0.01" x-model="initialStockForm.harga_awal" placeholder="0">
                     </div>
 
                     <div class="store-stock-field">
@@ -206,8 +201,8 @@
                         Saldo: <strong x-text="`${lokasiAssignForm.saldo} ${lokasiAssignForm.satuan}`"></strong>
                     </p>
                 </div>
-                <button type="button" class="btn btn-outline store-stock-modal-close" aria-label="Tutup form edit stok"
-                    @click="closeLokasiAssignModal()">
+                <button type="button" class="btn btn-outline store-stock-modal-close"
+                    aria-label="Tutup form edit stok" @click="closeLokasiAssignModal()">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </header>
@@ -216,7 +211,7 @@
                 @csrf
                 @method('PATCH')
                 <div class="store-stock-form-grid">
-                    <div class="store-stock-field is-full">
+                    <div class="store-stock-field">
                         <label for="store-assign-lokasi">Lokasi / Rak Penyimpanan</label>
                         <select id="store-assign-lokasi" name="lokasi_id" x-model="lokasiAssignForm.lokasi_id">
                             <option value="">Belum Ditentukan</option>
@@ -232,15 +227,11 @@
                         <input id="store-assign-min" type="number" name="minimum_stok" min="0"
                             step="1" x-model="lokasiAssignForm.minimum_stok" required>
                     </div>
-                    <div class="store-stock-field">
-                        <label for="store-assign-hpp">HPP / Harga Satuan (Rp)</label>
-                        <input id="store-assign-hpp" type="number" name="hpp_terakhir" min="0"
-                            step="0.01" x-model="lokasiAssignForm.hpp_terakhir" placeholder="0">
-                    </div>
                 </div>
 
                 <footer class="store-stock-modal-footer">
-                    <span>Saldo fisik hanya diubah melalui transaksi/opname, sedangkan identitas barang dikelola di Master Data. Perubahan rak tercatat otomatis di Kartu Stok.</span>
+                    <span>Saldo fisik hanya diubah melalui transaksi/opname, sedangkan identitas barang dikelola di
+                        Master Data. Perubahan rak tercatat otomatis di Kartu Stok.</span>
                     <div class="store-stock-actions">
                         <button type="button" class="btn btn-outline"
                             @click="closeLokasiAssignModal()">Batal</button>

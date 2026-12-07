@@ -167,6 +167,7 @@ Route::middleware('auth')->group(function () {
             Route::patch('/lokasi/{lokasi}/toggle', [LokasiPenyimpananController::class, 'toggle'])->name('lokasi.toggle');
             Route::delete('/lokasi/{lokasi}', [LokasiPenyimpananController::class, 'destroy'])->name('lokasi.destroy');
             Route::get('/stok/import-template', [StokStoreController::class, 'downloadImportTemplate'])->name('stok.import-template');
+            Route::post('/stok/import-excel', [StokStoreController::class, 'parseImportExcel'])->name('stok.import-excel');
             Route::post('/stok/import-analyze', [StokStoreController::class, 'analyzeImport'])->name('stok.import-analyze');
             Route::post('/stok/import-process', [StokStoreController::class, 'processImport'])->name('stok.import-process');
         });

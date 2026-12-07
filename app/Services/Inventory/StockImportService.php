@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inventory;
 
 use App\Imports\ColumnMappedRowsImport;
+use App\Imports\StoreStockRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\LokasiPenyimpanan;
@@ -21,6 +22,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -286,7 +288,20 @@ final readonly class StockImportService
         $results = [];
         $seenKodes = [];
         $seenNamas = [];
-        $summary = ['total' => 0, 'ok' => 0, 'duplicate' => 0, 'skip' => 0, 'error' => 0, 'new_barang' => 0];
+        $summary = ['total' => 0, 'ok' => 0, 'duplicate' => 0, 'skip' => 0, 'error' => 0, 'already_exists' => 0, 'new_barang' => 0];
+        $unit = $this->resolveUnit($scope);
+        $lokasiByKey = $unit instanceof UnitBisnis
+            ? LokasiPenyimpanan::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true)
+                ->get(['id', 'kode', 'nama'])
+                ->reduce(static function (array $carry, LokasiPenyimpanan $loc): array {
+                    $carry[mb_strtolower(trim($loc->kode))] = (int) $loc->id;
+                    $carry[mb_strtolower(trim($loc->nama))] = (int) $loc->id;
+
+                    return $carry;
+                }, [])
+            : [];
 
         foreach (array_chunk($rows, 500, true) as $chunk) {
             $codes = collect($chunk)
@@ -324,7 +339,6 @@ final readonly class StockImportService
             $existingNamas = $existingBarang->keyBy(
                 static fn (Barang $barang): string => mb_strtolower(trim($barang->nama))
             );
-            $unit = $this->resolveUnit($scope);
             $existingStokAwalIds = ($existingBarang->isEmpty() || ! $unit instanceof UnitBisnis)
                 ? collect()
                 : MutasiStok::query()
@@ -355,7 +369,7 @@ final readonly class StockImportService
                     : null;
                 $hargaRaw = trim((string) ($row['harga_satuan'] ?? ''));
                 $hargaSatuan = 0.0;
-                if ($hargaRaw !== '') {
+                if ($scope !== 'store' && $hargaRaw !== '') {
                     if (! is_numeric($hargaRaw) || (float) $hargaRaw < 0) {
                         $issues[] = 'harga_satuan harus berupa angka minimal 0';
                     } else {
@@ -371,6 +385,10 @@ final readonly class StockImportService
                     } else {
                         $minimumStok = (int) $numericMinimumStok;
                     }
+                }
+                $lokasi = trim((string) ($row['lokasi'] ?? ''));
+                if ($lokasi !== '' && ! isset($lokasiByKey[mb_strtolower($lokasi)])) {
+                    $issues[] = "Lokasi / Rak '{$lokasi}' tidak ditemukan atau tidak aktif.";
                 }
                 $catatan = trim((string) ($row['catatan'] ?? ''));
 
@@ -455,6 +473,11 @@ final readonly class StockImportService
                 }
 
                 $status = $issues === [] ? 'ok' : 'error';
+                $statusLabel = match (true) {
+                    $status === 'ok' => 'Valid',
+                    $stokAwalSudahAda => 'Sudah ada',
+                    default => 'Perlu diperbaiki',
+                };
                 $results[] = [
                     'row' => $rowNumber,
                     'kode_barang' => $kode,
@@ -464,18 +487,24 @@ final readonly class StockImportService
                     'qty' => $qty,
                     'harga_satuan' => $hargaSatuan,
                     'minimum_stok' => $minimumStok,
+                    'lokasi' => $lokasi,
                     'catatan' => $catatan,
                     'status' => $status,
+                    'status_label' => $statusLabel,
                     'is_duplicate' => false,
                     'dup_reason' => null,
                     'is_new_barang' => $isNewBarang,
                     'stok_awal_exists' => $stokAwalSudahAda,
                     'issues' => $issues,
+                    'preparation_notes' => $issues,
                     'warnings' => $warnings,
                 ];
 
                 $summary['total']++;
                 $summary[$status]++;
+                if ($stokAwalSudahAda && $status === 'error') {
+                    $summary['already_exists']++;
+                }
                 if ($isNewBarang && $status === 'ok') {
                     $summary['new_barang']++;
                 }
@@ -676,9 +705,11 @@ final readonly class StockImportService
                             );
                         }
 
-                        $hargaSatuan = isset($row['harga_satuan']) && is_numeric($row['harga_satuan'])
-                            ? max(0.0, (float) $row['harga_satuan'])
-                            : 0.0;
+                        $hargaSatuan = $scope === 'store'
+                            ? 0.0
+                            : (isset($row['harga_satuan']) && is_numeric($row['harga_satuan'])
+                                ? max(0.0, (float) $row['harga_satuan'])
+                                : 0.0);
                         $minimumStok = isset($row['minimum_stok']) && is_numeric($row['minimum_stok'])
                             ? max(0, (int) $row['minimum_stok'])
                             : null;
@@ -717,11 +748,13 @@ final readonly class StockImportService
                         $lokasiText = mb_strtolower(trim((string) ($row['lokasi'] ?? '')));
                         $lokasiId = $lokasiText !== '' ? ($lokasiByKey[$lokasiText] ?? null) : ($existingStok?->lokasi_id);
                         $effectiveMinStok = $minimumStok ?? ($existingStok ? (float) $existingStok->minimum_stok : (float) ($barang->minimum_stok ?? 10));
-                        $effectiveHarga = $hargaSatuan > 0
-                            ? $hargaSatuan
-                            : ($existingStok && (float) $existingStok->hpp_terakhir > 0
-                                ? (float) $existingStok->hpp_terakhir
-                                : (float) ($barang->harga_satuan ?? 0));
+                        $effectiveHarga = $scope === 'store'
+                            ? 0.0
+                            : ($hargaSatuan > 0
+                                ? $hargaSatuan
+                                : ($existingStok && (float) $existingStok->hpp_terakhir > 0
+                                    ? (float) $existingStok->hpp_terakhir
+                                    : (float) ($barang->harga_satuan ?? 0)));
 
                         $stokUpsertBatch[(int) $barang->id] = [
                             'unit_bisnis_id' => $unit->id,
@@ -980,6 +1013,69 @@ final readonly class StockImportService
         }
 
         return ['rows' => $mapped];
+    }
+
+    /**
+     * Read Store initial stock rows from an uploaded Excel/CSV file using Laravel Excel.
+     *
+     * @return list<array<string, string>>
+     */
+    public function readStoreExcelRows(UploadedFile $file): array
+    {
+        $sheetName = $this->resolveStoreImportSheetName($file);
+        $stream = tmpfile();
+
+        if (! is_resource($stream)) {
+            throw new RuntimeException('Penyimpanan sementara untuk membaca file Excel tidak tersedia.');
+        }
+
+        try {
+            $import = new StoreStockRowsImport($stream, $sheetName);
+            Excel::import($import, $file);
+
+            if ($import->rowCount() === 0) {
+                throw ValidationException::withMessages([
+                    'file' => 'Tidak ada baris data pada file Excel yang dipilih.',
+                ]);
+            }
+
+            rewind($stream);
+            $rows = [];
+            while (($line = fgets($stream)) !== false) {
+                $decoded = json_decode($line, true);
+                if (is_array($decoded)) {
+                    $rows[] = $decoded;
+                }
+            }
+
+            return $rows;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private function resolveStoreImportSheetName(UploadedFile $file): string
+    {
+        $path = $file->getPathname();
+        $reader = IOFactory::createReaderForFile($path);
+        $sheetNames = $reader->listWorksheetNames($path);
+
+        foreach ($sheetNames as $name) {
+            if (Str::lower(Str::squish((string) $name)) === Str::lower(StoreStockRowsImport::SHEET_NAME)) {
+                return (string) $name;
+            }
+        }
+
+        if (count($sheetNames) === 1) {
+            return (string) $sheetNames[0];
+        }
+
+        throw ValidationException::withMessages([
+            'file' => sprintf(
+                'Sheet "%s" tidak ditemukan. Gunakan template import stok awal Store yang tersedia.',
+                StoreStockRowsImport::SHEET_NAME,
+            ),
+        ]);
     }
 
     private function resolveUnit(string $scope, ?int $unitBisnisId = null): ?UnitBisnis

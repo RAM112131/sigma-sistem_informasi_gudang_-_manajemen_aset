@@ -70,7 +70,8 @@
         <select id="store-stock-lokasi" name="lokasi_id" data-filter-label="Lokasi / Rak"
             aria-label="Filter lokasi rak">
             <option value="">Semua Rak / Lokasi</option>
-            <option value="none" {{ (string) ($lokasiId ?? '') === 'none' ? 'selected' : '' }}>Belum Masuk Rak</option>
+            <option value="none" {{ (string) ($lokasiId ?? '') === 'none' ? 'selected' : '' }}>Belum Masuk Rak
+            </option>
             @foreach ($lokasiList as $loc)
                 <option value="{{ $loc->id }}"
                     {{ (string) ($lokasiId ?? '') === (string) $loc->id ? 'selected' : '' }}>
@@ -82,9 +83,9 @@
         <label for="store-stock-status" class="sr-only">Filter kondisi stok</label>
         <select id="store-stock-status" name="status" data-filter-label="Kondisi" aria-label="Filter kondisi stok">
             <option value="">Semua Kondisi</option>
-            <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Stok Aman</option>
-            <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Mendekati Minimum</option>
-            <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Stok Habis / Kritis</option>
+            <option value="aman" {{ $statusFilter === 'aman' ? 'selected' : '' }}>Aman</option>
+            <option value="warning" {{ $statusFilter === 'warning' ? 'selected' : '' }}>Menipis</option>
+            <option value="kritis" {{ $statusFilter === 'kritis' ? 'selected' : '' }}>Habis</option>
         </select>
     </x-search.filter-bar>
 
@@ -131,15 +132,16 @@
 
             {{-- Desktop Table --}}
             <div class="table-responsive store-stock-desktop-table">
-                <table class="data-table">
+                <table class="data-table store-stock-realtime-table">
                     <thead>
                         <tr>
-                            <th style="width:46px;text-align:center;">No.</th>
-                            <th>Kode &amp; Nama Barang</th>
-                            <th>Kategori &amp; Satuan</th>
+                            <th style="width:40px;text-align:center;">No.</th>
+                            <th>Kode Barang</th>
+                            <th>Nama Barang</th>
+                            <th>Kategori</th>
                             <th>Lokasi / Rak</th>
-                            <th>Stok Saat Ini</th>
-                            <th>Min. Stok</th>
+                            <th class="text-right">Stok Saat Ini</th>
+                            <th class="text-right">Min. Stok</th>
                             <th>Kondisi</th>
                             <th class="text-right">Aksi</th>
                         </tr>
@@ -151,11 +153,8 @@
                                 $lokasi = $item['lokasi'] ?? null;
                                 $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                                 $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
-                                $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
                                 $badge = $item['badge'];
                                 $statusText = $item['status_text'];
-                                $totalMasuk = (float) ($item['total_masuk'] ?? 0);
-                                $totalKeluar = (float) ($item['total_keluar'] ?? 0);
                                 $qtyFmt =
                                     fmod(abs($stokAktual), 1.0) > 0
                                         ? number_format($stokAktual, 2, ',', '.')
@@ -166,13 +165,12 @@
                                     {{ $barangs->firstItem() + $loop->index }}
                                 </td>
                                 <td>
-                                    <div class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</div>
+                                    <span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span>
+                                </td>
+                                <td class="store-stock-name-cell">
                                     <strong>{!! $highlightStockSearch($brg->nama) !!}</strong>
                                 </td>
-                                <td>
-                                    <div>{{ $brg->kategori?->nama ?? 'Umum' }}</div>
-                                    <span class="store-stock-unit">{{ $brg->satuan?->nama ?? '—' }}</span>
-                                </td>
+                                <td>{{ $brg->kategori?->nama ?? 'Umum' }}</td>
                                 <td>
                                     @if ($lokasi)
                                         <span class="store-rack-pill" title="{{ $lokasi->nama }}">
@@ -182,20 +180,12 @@
                                         <span class="store-rack-empty">Belum ditentukan</span>
                                     @endif
                                 </td>
-                                <td>
-                                    <div>
-                                        <span class="store-stock-current">{{ $qtyFmt }}</span>
-                                        <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
-                                    </div>
-                                    <div class="store-stock-subline">
-                                        <span class="store-stock-amount is-in">+{{ number_format($totalMasuk, 0, ',', '.') }}</span>
-                                        <span aria-hidden="true">·</span>
-                                        <span class="store-stock-amount is-out">-{{ number_format($totalKeluar, 0, ',', '.') }}</span>
-                                    </div>
+                                <td class="text-right">
+                                    <span class="store-stock-current">{{ $qtyFmt }}</span>
                                 </td>
-                                <td>
-                                    <span class="store-stock-amount">{{ number_format($minimumStok, 0, ',', '.') }}</span>
-                                    <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
+                                <td class="text-right">
+                                    <span
+                                        class="store-stock-amount">{{ number_format($minimumStok, 0, ',', '.') }}</span>
                                 </td>
                                 <td><span class="badge {{ $badge }}">{{ $statusText }}</span></td>
                                 <td>
@@ -209,7 +199,6 @@
                                                 data-saldo="{{ $qtyFmt }}"
                                                 data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                                 data-minimum-stok="{{ $minimumStok }}"
-                                                data-hpp-terakhir="{{ $hppTerakhir }}"
                                                 @click="openLokasiAssignModal($event.currentTarget)">
                                                 Edit
                                             </button>
@@ -217,14 +206,14 @@
                                         <button type="button" class="btn btn-sm btn-outline"
                                             data-history-url="{{ route('store.stok.kartu', $brg->id) }}"
                                             @click="stockHistoryReturnFocus=$event.currentTarget; openStockHistory($event.currentTarget.dataset.historyUrl)">
-                                            Kartu Stok <span aria-hidden="true">→</span>
+                                            Kartu Stok
                                         </button>
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="store-stock-empty-cell">Tidak ada data stok ditemukan.</td>
+                                <td colspan="9" class="store-stock-empty-cell">Tidak ada data stok ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -239,11 +228,8 @@
                         $lokasi = $item['lokasi'] ?? null;
                         $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                         $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
-                        $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
                         $badge = $item['badge'];
                         $statusText = $item['status_text'];
-                        $totalMasuk = (float) ($item['total_masuk'] ?? 0);
-                        $totalKeluar = (float) ($item['total_keluar'] ?? 0);
                         $qtyFmt =
                             fmod(abs($stokAktual), 1.0) > 0
                                 ? number_format($stokAktual, 2, ',', '.')
@@ -254,8 +240,7 @@
                             <div>
                                 <span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span>
                                 <h3>{!! $highlightStockSearch($brg->nama) !!}</h3>
-                                <span class="store-stock-unit">{{ $brg->kategori?->nama ?? 'Umum' }} ·
-                                    {{ $brg->satuan?->nama ?? '-' }}</span>
+                                <span class="store-stock-unit">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
                             </div>
                             <span class="badge {{ $badge }}">{{ $statusText }}</span>
                         </div>
@@ -263,7 +248,7 @@
                         <div class="store-stock-mobile-grid">
                             <div class="store-stock-mobile-stat">
                                 <span>Stok Saat Ini</span>
-                                <strong>{{ $qtyFmt }} <small>{{ $brg->satuan?->nama }}</small></strong>
+                                <strong>{{ $qtyFmt }}</strong>
                             </div>
                             <div class="store-stock-mobile-stat">
                                 <span>Lokasi / Rak</span>
@@ -274,14 +259,8 @@
                                 @endif
                             </div>
                             <div class="store-stock-mobile-stat">
-                                <span>Masuk / Keluar</span>
-                                <strong>+{{ number_format($totalMasuk, 0, ',', '.') }} /
-                                    -{{ number_format($totalKeluar, 0, ',', '.') }}</strong>
-                            </div>
-                            <div class="store-stock-mobile-stat">
                                 <span>Minimum</span>
-                                <strong>{{ number_format($minimumStok, 0, ',', '.') }}
-                                    {{ $brg->satuan?->nama }}</strong>
+                                <strong>{{ number_format($minimumStok, 0, ',', '.') }}</strong>
                             </div>
                         </div>
 
@@ -291,11 +270,9 @@
                                     data-action="{{ route('store.stok.lokasi.update', $brg->id) }}"
                                     data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                     data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
-                                    data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
-                                    data-saldo="{{ $qtyFmt }}"
+                                    data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
                                     data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                     data-minimum-stok="{{ $minimumStok }}"
-                                    data-hpp-terakhir="{{ $hppTerakhir }}"
                                     @click="openLokasiAssignModal($event.currentTarget)">
                                     Edit
                                 </button>
