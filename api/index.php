@@ -9,6 +9,7 @@ if (! is_dir('/tmp/bootstrap/cache') || ! is_dir($storagePath.'/logs')) {
         $storagePath.'/app/private',
         $storagePath.'/app/public',
         $storagePath.'/framework/cache/data',
+        $storagePath.'/framework/cache/laravel-excel',
         $storagePath.'/framework/sessions',
         $storagePath.'/framework/views',
         $storagePath.'/logs',

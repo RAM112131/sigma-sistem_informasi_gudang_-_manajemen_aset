@@ -597,6 +597,14 @@ final class MasterBarangService
     }
 
     /**
+     * @return array{stream: resource, total: int}
+     */
+    public function readExcel(UploadedFile $file): array
+    {
+        return $this->importService()->readExcel($file);
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $rows
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */

@@ -677,12 +677,7 @@ function initializeInput(root) {
     grid.clearPasteHistory();
     database = await openDatabase();
     activeRun = await getRun(database, token);
-    if (
-      !activeRun
-      || activeRun.userId !== Number(root.dataset.userId)
-      || !Array.isArray(activeRun.warehouseIds)
-      || activeRun.warehouseIds.length === 0
-    ) {
+    if (!activeRun || activeRun.userId !== Number(root.dataset.userId)) {
       throw new Error('Hasil pemeriksaan tidak ditemukan di penyimpanan browser.');
     }
     activeRun.total = Number(activeRun.total);
@@ -836,7 +831,7 @@ function initializeInput(root) {
 
   tbody.addEventListener('input', scheduleGridReview);
   root.addEventListener('change', event => {
-    if (event.target.matches('[data-warehouse-option]')) {
+    if (event.target.matches('[data-unit-bisnis-option]')) {
       if (activeRun?.source === 'excel') {
         parseButton.click();
       } else {
