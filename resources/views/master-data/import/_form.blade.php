@@ -22,6 +22,7 @@
         'analyzeUrl' => route('master.barang.import.analyze'),
         'isSuperAdmin' => $isSuperAdmin,
         'previewToken' => (string) ($importPreview['token'] ?? old('preview_token', '')),
+        'loadedFileName' => (string) ($importPreview['file_name'] ?? ''),
         'initialUnitIds' => $selectedUnitIds,
         'initialRows' => array_values($initialRows),
         'initialSummary' => $importPreview['summary'] ?? null,
@@ -77,6 +78,10 @@
                     accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
                 <button class="btn btn-primary" type="submit">Periksa file</button>
             </div>
+            <p class="mbi-muted" x-show="loadedFileName !== ''" x-cloak>
+                Menampilkan hasil dari file: <strong x-text="loadedFileName"></strong> (input file otomatis
+                direset browser setelah unggah).
+            </p>
         </form>
     </section>
 

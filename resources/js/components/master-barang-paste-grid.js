@@ -48,6 +48,7 @@ export function createMasterBarangPasteGrid(config = {}) {
     analyzeUrl: config.analyzeUrl || '',
     isSuperAdmin: Boolean(config.isSuperAdmin),
     previewToken: config.previewToken || '',
+    loadedFileName: config.loadedFileName || '',
     selectedUnitIds: Array.isArray(config.initialUnitIds)
       ? config.initialUnitIds.map((id) => String(id))
       : [],
@@ -235,8 +236,15 @@ export function createMasterBarangPasteGrid(config = {}) {
       );
       this.summary = null;
       this.previewToken = '';
+      this.loadedFileName = '';
       this.page = 1;
       this.errorMessage = '';
+
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('import_token')) {
+        url.searchParams.delete('import_token');
+        window.history.replaceState({}, '', url.toString());
+      }
     },
 
     markRowDirty(index) {
