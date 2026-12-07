@@ -449,7 +449,7 @@ final class MasterBarangImportService
                 : Satuan::query()->whereIn('id', $unitIds)->get()->keyBy('id');
             $mastersByCode = $codes->isEmpty()
                 ? collect()
-                : MasterBarang::withTrashed()
+                : MasterBarang::query()
                     ->with(['kategori:id,nama', 'satuan:id,nama'])
                     ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
                     ->lockForUpdate()
@@ -459,7 +459,7 @@ final class MasterBarangImportService
 
             $existingBarangs = ($scopes === [] || ($codes->isEmpty() && $masterIds->isEmpty()))
                 ? collect()
-                : Barang::withTrashed()
+                : Barang::query()
                     ->whereIn('scope', $scopes)
                     ->where(static function (Builder $query) use ($codes, $masterIds): void {
                         if ($codes->isNotEmpty()) {
@@ -470,7 +470,7 @@ final class MasterBarangImportService
                             $query->{$method}('master_barang_id', $masterIds);
                         }
                     })
-                    ->get(['id', 'scope', 'master_barang_id', 'kode', 'deleted_at']);
+                    ->get(['id', 'scope', 'master_barang_id', 'kode']);
 
             $barangsByScopeCode = [];
             $barangsByScopeMaster = [];
@@ -514,7 +514,7 @@ final class MasterBarangImportService
 
                 $master = $mastersByCode->get($row['kode_barang']);
 
-                if ($master instanceof MasterBarang && ($master->trashed() || ! $master->is_aktif)) {
+                if ($master instanceof MasterBarang && ! $master->is_aktif) {
                     throw ValidationException::withMessages([
                         'rows' => "Barang pada baris {$row['line']} berubah setelah diperiksa. Tidak ada data yang disimpan; periksa ulang seluruh data.",
                     ]);
@@ -552,8 +552,11 @@ final class MasterBarangImportService
                 }
 
                 if (! $master instanceof MasterBarang) {
+                    $normalizedCode = strtoupper(trim((string) $row['kode_barang']));
+                    MasterBarangService::purgeTrashedByCode($normalizedCode);
+
                     $master = MasterBarang::query()->create([
-                        'kode' => strtoupper(trim((string) $row['kode_barang'])),
+                        'kode' => $normalizedCode,
                         'nama' => trim((string) $row['nama_barang']),
                         'kategori_id' => $row['kategori_id'],
                         'satuan_id' => $row['satuan_id'],
@@ -568,19 +571,10 @@ final class MasterBarangImportService
                 $existingBarang = $barangsByScopeMaster['unit_bisnis'][(int) $master->id] ?? null;
 
                 if ($existingBarang instanceof Barang) {
-                    if ($existingBarang->trashed()) {
-                        $existingBarang->restore();
-                        $existingBarang->update([
-                            'kategori_id' => $row['kategori_id'],
-                            'satuan_id' => $row['satuan_id'],
-                            'kode' => $master->kode,
-                            'nama' => $master->nama,
-                            'deskripsi' => $master->deskripsi,
-                            'is_aktif' => true,
-                        ]);
-                    }
                     $registeredBarang = $existingBarang;
                 } else {
+                    MasterBarangService::purgeTrashedByCode($master->kode, 'unit_bisnis');
+
                     $registeredBarang = Barang::query()->create([
                         'scope' => 'unit_bisnis',
                         'master_barang_id' => $master->id,
@@ -672,14 +666,14 @@ final class MasterBarangImportService
 
         $masters = $codes->isEmpty()
             ? collect()
-            : MasterBarang::withTrashed()
+            : MasterBarang::query()
                 ->with(['kategori:id,nama', 'satuan:id,nama'])
                 ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
                 ->get()
                 ->keyBy(static fn (MasterBarang $master): string => strtoupper(trim((string) $master->kode)));
         $mastersByName = $names->isEmpty()
             ? collect()
-            : MasterBarang::withTrashed()
+            : MasterBarang::query()
                 ->whereIn(DB::raw('LOWER(TRIM(nama))'), $names)
                 ->get(['id', 'kode', 'nama'])
                 ->groupBy(fn (MasterBarang $master): string => $this->normalizeName($master->nama));
@@ -687,15 +681,15 @@ final class MasterBarangImportService
 
         $registeredBarangs = $masterIds->isEmpty()
             ? collect()
-            : Barang::withTrashed()
+            : Barang::query()
                 ->where('scope', $scope)
                 ->whereIn('master_barang_id', $masterIds)
-                ->get(['id', 'master_barang_id', 'kode', 'deleted_at'])
+                ->get(['id', 'master_barang_id', 'kode'])
                 ->keyBy('master_barang_id');
 
         $localCodes = $codes->isEmpty()
             ? collect()
-            : Barang::withTrashed()
+            : Barang::query()
                 ->where('scope', $scope)
                 ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
                 ->get(['kode', 'master_barang_id'])
@@ -759,9 +753,9 @@ final class MasterBarangImportService
                         $status = 'conflict';
                         $issues[] = "Nama '{$row['nama_barang']}' duplikat di tabel dengan kode lain (huruf besar/kecil dianggap sama).";
                         $identityBlocked = true;
-                    } elseif ($master instanceof MasterBarang && ($master->trashed() || ! $master->is_aktif)) {
+                    } elseif ($master instanceof MasterBarang && ! $master->is_aktif) {
                         $status = 'conflict';
-                        $issues[] = "Kode '{$code}' milik master nonaktif/dihapus ({$master->nama}).";
+                        $issues[] = "Kode '{$code}' milik master nonaktif ({$master->nama}).";
                         $identityBlocked = true;
                     } elseif (
                         $master instanceof MasterBarang

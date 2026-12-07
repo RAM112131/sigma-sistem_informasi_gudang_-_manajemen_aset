@@ -310,6 +310,22 @@ final class MasterBarangService
         Cache::forget('master_barang:summary');
     }
 
+    public static function purgeTrashedByCode(string $code, ?string $scope = null): void
+    {
+        $normalizedCode = strtoupper(trim($code));
+
+        Barang::onlyTrashed()
+            ->when($scope !== null, static fn (Builder $query): Builder => $query->where('scope', $scope))
+            ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
+            ->forceDelete();
+
+        if ($scope === null) {
+            MasterBarang::onlyTrashed()
+                ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
+                ->forceDelete();
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -320,8 +336,11 @@ final class MasterBarangService
             ?? null;
 
         $created = DB::transaction(function () use ($attributes): MasterBarang {
+            $normalizedCode = strtoupper(trim((string) $attributes['kode']));
+            self::purgeTrashedByCode($normalizedCode);
+
             $masterBarang = MasterBarang::create([
-                'kode' => strtoupper(trim((string) $attributes['kode'])),
+                'kode' => $normalizedCode,
                 'nama' => trim((string) $attributes['nama']),
                 'kategori_id' => $attributes['kategori_id'],
                 'satuan_id' => $attributes['satuan_id'],
