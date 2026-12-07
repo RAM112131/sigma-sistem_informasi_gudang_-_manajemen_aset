@@ -206,7 +206,12 @@ export function createMasterBarangPasteGrid(config = {}) {
 
     visibleRows() {
       const start = (this.page - 1) * this.pageSize;
-      return this.filteredEntries().slice(start, start + this.pageSize);
+      return this.filteredEntries()
+        .slice(start, start + this.pageSize)
+        .map((entry, offset) => ({
+          ...entry,
+          displayNumber: start + offset + 1,
+        }));
     },
 
     prevPage() {
@@ -240,9 +245,6 @@ export function createMasterBarangPasteGrid(config = {}) {
         row.line = idx + 1;
       });
       this.page = Math.min(this.page, this.totalPages());
-      if (this.statusFilter !== 'all' && this.filteredEntries().length === 0) {
-        this.statusFilter = 'all';
-      }
       if (this.nonBlankRows().length === 0) {
         this.summary = null;
         this.errorMessage = '';
