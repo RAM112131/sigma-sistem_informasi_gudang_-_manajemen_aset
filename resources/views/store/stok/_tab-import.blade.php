@@ -269,21 +269,20 @@
                     <strong x-text="summary ? (summary.total ?? 0) : 0"></strong>
                 </div>
                 <div class="mbi-stat">
+                    <span>Baru</span>
+                    <strong x-text="summary ? (summary.new ?? 0) : 0"></strong>
+                </div>
+                <div class="mbi-stat">
                     <span>Valid</span>
                     <strong x-text="summary ? (summary.ok ?? 0) : 0"></strong>
                 </div>
                 <div class="mbi-stat">
-                    <span>Barang Baru</span>
-                    <strong x-text="summary ? (summary.new_barang ?? 0) : 0"></strong>
-                </div>
-                <div class="mbi-stat">
                     <span>Sudah Ada</span>
-                    <strong x-text="summary ? (summary.already_exists ?? 0) : 0"></strong>
+                    <strong x-text="summary ? (summary.registered ?? summary.already_exists ?? 0) : 0"></strong>
                 </div>
                 <div class="mbi-stat">
                     <span>Perlu Diperbaiki</span>
-                    <strong
-                        x-text="summary ? Math.max(0, (summary.error ?? 0) - (summary.already_exists ?? 0)) : 0"></strong>
+                    <strong x-text="summary ? (summary.error ?? 0) : 0"></strong>
                 </div>
             </div>
 

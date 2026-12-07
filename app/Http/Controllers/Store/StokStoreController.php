@@ -182,7 +182,7 @@ final class StokStoreController extends Controller
         $validated = $request->validated();
         $analysis = $this->stokService->analyzeImportRows($validated['rows'], 'store');
         $hasBlockedRows = collect($analysis['rows'])->contains(
-            static fn (array $row): bool => ($row['status'] ?? 'error') !== 'ok'
+            static fn (array $row): bool => ! in_array($row['status'] ?? 'error', ['ok', 'new'], true)
         );
 
         if ($hasBlockedRows) {

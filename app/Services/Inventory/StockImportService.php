@@ -280,7 +280,7 @@ final readonly class StockImportService
      * @param  array<int, array<string, mixed>>  $rows
      * @return array{
      *     rows: array<int, array<string, mixed>>,
-     *     summary: array{total:int, ok:int, duplicate:int, skip:int, error:int, new_barang:int}
+     *     summary: array{total:int, ok:int, new:int, registered:int, duplicate:int, skip:int, error:int, already_exists:int, new_barang:int}
      * }
      */
     public function analyzeImportRows(array $rows, string $scope = 'store'): array
@@ -288,8 +288,19 @@ final readonly class StockImportService
         $results = [];
         $seenKodes = [];
         $seenNamas = [];
-        $summary = ['total' => 0, 'ok' => 0, 'duplicate' => 0, 'skip' => 0, 'error' => 0, 'already_exists' => 0, 'new_barang' => 0];
+        $summary = [
+            'total' => 0,
+            'ok' => 0,
+            'new' => 0,
+            'registered' => 0,
+            'duplicate' => 0,
+            'skip' => 0,
+            'error' => 0,
+            'already_exists' => 0,
+            'new_barang' => 0,
+        ];
         $unit = $this->resolveUnit($scope);
+        $unitLabel = $unit instanceof UnitBisnis ? $unit->nama : ($scope === 'store' ? 'Tamanhati Store' : 'Unit Bisnis');
         $lokasiByKey = $unit instanceof UnitBisnis
             ? LokasiPenyimpanan::query()
                 ->where('unit_bisnis_id', $unit->id)
@@ -314,12 +325,34 @@ final readonly class StockImportService
                 ->filter()
                 ->unique()
                 ->values();
+            $categoryNames = collect($chunk)
+                ->map(static fn (array $row): string => mb_strtolower(trim((string) ($row['kategori'] ?? ''))))
+                ->filter()
+                ->unique()
+                ->values();
+            $satuanCodes = collect($chunk)
+                ->map(static fn (array $row): string => strtoupper(trim((string) ($row['satuan'] ?? ''))))
+                ->filter()
+                ->unique()
+                ->values();
             $masterIndexes = $this->indexImportMasterBarangs(
                 $this->findImportMasterBarangs($codes, $names)
             );
+            $categoriesByLower = $categoryNames->isEmpty()
+                ? collect()
+                : KategoriBarang::withTrashed()
+                    ->whereIn(DB::raw('LOWER(TRIM(nama))'), $categoryNames)
+                    ->get(['id', 'nama', 'is_aktif', 'deleted_at'])
+                    ->keyBy(static fn (KategoriBarang $kat): string => mb_strtolower(trim($kat->nama)));
+            $satuansByUpper = $satuanCodes->isEmpty()
+                ? collect()
+                : Satuan::withTrashed()
+                    ->whereIn(DB::raw('UPPER(TRIM(kode))'), $satuanCodes)
+                    ->get(['id', 'kode', 'nama', 'is_aktif', 'deleted_at'])
+                    ->keyBy(static fn (Satuan $sat): string => strtoupper(trim($sat->kode)));
             $existingBarang = collect();
             if ($codes->isNotEmpty() || $names->isNotEmpty()) {
-                $existingBarang = Barang::query()
+                $existingBarang = Barang::withTrashed()
                     ->forScope($scope)
                     ->where(function ($query) use ($codes, $names): void {
                         if ($codes->isNotEmpty()) {
@@ -331,7 +364,7 @@ final readonly class StockImportService
                             $query->{$method}(DB::raw('LOWER(TRIM(nama))'), $names);
                         }
                     })
-                    ->get(['id', 'kode', 'nama', 'satuan_id', 'master_barang_id']);
+                    ->get(['id', 'kode', 'nama', 'satuan_id', 'master_barang_id', 'is_aktif', 'deleted_at']);
             }
             $existingKodes = $existingBarang->keyBy(
                 static fn (Barang $barang): string => strtoupper(trim($barang->kode))
@@ -347,6 +380,13 @@ final readonly class StockImportService
                     ->whereIn('barang_id', $existingBarang->pluck('id'))
                     ->pluck('barang_id')
                     ->flip();
+            $existingUnitStoks = ($existingBarang->isEmpty() || ! $unit instanceof UnitBisnis)
+                ? collect()
+                : Stok::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->whereIn('barang_id', $existingBarang->pluck('id'))
+                    ->get(['barang_id', 'is_aktif'])
+                    ->keyBy('barang_id');
             $existingSatuans = Satuan::query()
                 ->whereIn('id', $existingBarang->pluck('satuan_id')->filter()->unique())
                 ->get(['id', 'kode'])
@@ -355,12 +395,14 @@ final readonly class StockImportService
             foreach ($chunk as $index => $row) {
                 $rowNumber = (int) ($row['row'] ?? $index + 1);
                 $issues = [];
+                $preparationNotes = [];
                 $warnings = [];
 
                 $kode = strtoupper(trim((string) ($row['kode_barang'] ?? '')));
                 $nama = trim((string) ($row['nama_barang'] ?? ''));
                 $lowerNama = mb_strtolower($nama);
                 $kategori = trim((string) ($row['kategori'] ?? ''));
+                $lowerKategori = mb_strtolower($kategori);
                 $satuan = strtoupper(trim((string) ($row['satuan'] ?? '')));
                 $qtyRaw = trim((string) ($row['qty'] ?? ''));
                 $numericQty = is_numeric($qtyRaw) ? (float) $qtyRaw : null;
@@ -388,7 +430,7 @@ final readonly class StockImportService
                 }
                 $lokasi = trim((string) ($row['lokasi'] ?? ''));
                 if ($lokasi !== '' && ! isset($lokasiByKey[mb_strtolower($lokasi)])) {
-                    $issues[] = "Lokasi / Rak '{$lokasi}' tidak ditemukan atau tidak aktif.";
+                    $issues[] = "Lokasi / Rak '{$lokasi}' tidak ditemukan atau tidak aktif di gudang {$unitLabel}.";
                 }
                 $catatan = trim((string) ($row['catatan'] ?? ''));
 
@@ -442,6 +484,7 @@ final readonly class StockImportService
                         $issues[] = "Nama '{$nama}' sudah digunakan dengan kode '{$byNama->kode}'.";
                     }
 
+                    $matchingMaster = null;
                     if ($issues === []) {
                         $masterConflict = $this->importMasterConflictMessage(
                             $kode,
@@ -453,31 +496,96 @@ final readonly class StockImportService
 
                         if ($masterConflict !== null) {
                             $issues[] = $masterConflict;
+                        } else {
+                            $matchingMaster = $this->resolveMatchingMasterBarang(
+                                $kode,
+                                $nama,
+                                $masterIndexes['by_code'],
+                                $masterIndexes['by_name'],
+                                $existing?->master_barang_id === null ? null : (int) $existing->master_barang_id,
+                            );
+
+                            if ($matchingMaster instanceof MasterBarang) {
+                                $masterKategori = trim((string) ($matchingMaster->kategori?->nama ?? ''));
+                                $masterSatuanKode = strtoupper(trim((string) ($matchingMaster->satuan?->kode ?? '')));
+                                $masterSatuanNama = mb_strtolower(trim((string) ($matchingMaster->satuan?->nama ?? '')));
+
+                                if ($masterKategori !== '' && mb_strtolower($masterKategori) !== $lowerKategori) {
+                                    $issues[] = "Kategori tidak cocok dengan Master Barang ('{$masterKategori}').";
+                                }
+                                if (
+                                    $masterSatuanKode !== ''
+                                    && $masterSatuanKode !== $satuan
+                                    && ($masterSatuanNama === '' || $masterSatuanNama !== mb_strtolower($satuan))
+                                ) {
+                                    $issues[] = "Satuan tidak cocok dengan Master Barang ('{$masterSatuanKode}').";
+                                }
+                            }
                         }
                     }
 
-                    if ($existing) {
+                    $katRecord = $categoriesByLower->get($lowerKategori);
+                    if ($katRecord instanceof KategoriBarang && ($katRecord->trashed() || ! $katRecord->is_aktif)) {
+                        $issues[] = "Kategori '{$kategori}' sedang nonaktif.";
+                    }
+
+                    $satRecord = $satuansByUpper->get($satuan);
+                    if ($satRecord instanceof Satuan && ($satRecord->trashed() || ! $satRecord->is_aktif)) {
+                        $issues[] = "Satuan '{$satuan}' sedang nonaktif.";
+                    }
+
+                    if ($existing instanceof Barang) {
+                        if ($existing->trashed() || ! $existing->is_aktif) {
+                            $issues[] = "Barang '{$existing->nama}' sedang nonaktif di gudang {$unitLabel}.";
+                        }
+
+                        $unitStok = $existingUnitStoks->get($existing->id);
+                        if ($unitStok instanceof Stok && ! $unitStok->is_aktif) {
+                            $issues[] = "Stok barang '{$existing->nama}' dinonaktifkan di gudang {$unitLabel}.";
+                        }
+
                         $stokAwalSudahAda = $existingStokAwalIds->has($existing->id);
                         if ($stokAwalSudahAda) {
-                            $issues[] = 'Stok awal untuk barang ini sudah pernah tercatat di gudang Store.';
+                            $issues[] = "Stok awal untuk barang ini sudah pernah tercatat di gudang {$unitLabel}.";
                         }
 
                         $satuanExisting = $existingSatuans->get($existing->satuan_id);
                         if ($satuanExisting && strtoupper(trim($satuanExisting->kode)) !== $satuan) {
                             $issues[] = "Satuan tidak cocok: barang existing menggunakan '{$satuanExisting->kode}'.";
                         }
-                    } else {
-                        $isNewBarang = true;
-                        $warnings[] = "Barang baru akan dibuat otomatis: {$kode} — {$nama}";
+                    }
+
+                    if ($issues === []) {
+                        if (! $existing instanceof Barang && ! $matchingMaster instanceof MasterBarang) {
+                            $isNewBarang = true;
+                            $note = "Barang baru akan ditambahkan otomatis ke Master Barang dan stok gudang {$unitLabel}.";
+                            $preparationNotes[] = $note;
+                            $warnings[] = $note;
+                            if (! $katRecord instanceof KategoriBarang) {
+                                $preparationNotes[] = "Kategori baru '{$kategori}' akan dibuat otomatis.";
+                            }
+                            if (! $satRecord instanceof Satuan) {
+                                $preparationNotes[] = "Satuan baru '{$satuan}' akan dibuat otomatis.";
+                            }
+                        } else {
+                            $preparationNotes[] = "Menggunakan data Master Barang yang sudah ada untuk stok gudang {$unitLabel}.";
+                        }
                     }
                 }
 
-                $status = $issues === [] ? 'ok' : 'error';
-                $statusLabel = match (true) {
-                    $status === 'ok' => 'Valid',
-                    $stokAwalSudahAda => 'Sudah ada',
+                $status = match (true) {
+                    $issues !== [] && $stokAwalSudahAda && count($issues) === 1 => 'registered',
+                    $issues !== [] => 'error',
+                    $isNewBarang => 'new',
+                    default => 'ok',
+                };
+                $statusLabel = match ($status) {
+                    'new' => 'Baru',
+                    'ok' => 'Valid',
+                    'registered' => 'Sudah ada',
                     default => 'Perlu diperbaiki',
                 };
+
                 $results[] = [
                     'row' => $rowNumber,
                     'kode_barang' => $kode,
@@ -496,16 +604,16 @@ final readonly class StockImportService
                     'is_new_barang' => $isNewBarang,
                     'stok_awal_exists' => $stokAwalSudahAda,
                     'issues' => $issues,
-                    'preparation_notes' => $issues,
+                    'preparation_notes' => $preparationNotes,
                     'warnings' => $warnings,
                 ];
 
                 $summary['total']++;
                 $summary[$status]++;
-                if ($stokAwalSudahAda && $status === 'error') {
+                if ($stokAwalSudahAda) {
                     $summary['already_exists']++;
                 }
-                if ($isNewBarang && $status === 'ok') {
+                if ($isNewBarang && $status === 'new') {
                     $summary['new_barang']++;
                 }
             }
@@ -846,6 +954,7 @@ final readonly class StockImportService
         }
 
         $query = MasterBarang::withTrashed()
+            ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
             ->where(function ($query) use ($codes, $names): void {
                 if ($codes->isNotEmpty()) {
                     $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
@@ -861,7 +970,7 @@ final readonly class StockImportService
             $query->lockForUpdate();
         }
 
-        return $query->get(['id', 'kode', 'nama', 'is_aktif', 'deleted_at']);
+        return $query->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'is_aktif', 'deleted_at']);
     }
 
     /**
@@ -923,6 +1032,24 @@ final readonly class StockImportService
         }
 
         return null;
+    }
+
+    private function resolveMatchingMasterBarang(
+        string $kode,
+        string $nama,
+        Collection $masterBarangsByCode,
+        Collection $masterBarangsByName,
+        ?int $linkedMasterBarangId = null,
+    ): ?MasterBarang {
+        $lowerNama = mb_strtolower(trim($nama));
+        $codeMatches = $masterBarangsByCode->get($kode, collect());
+        $nameMatches = $masterBarangsByName->get($lowerNama, collect());
+
+        return $codeMatches->first(
+            static fn (MasterBarang $masterBarang): bool => mb_strtolower(trim($masterBarang->nama)) === $lowerNama
+        ) ?? $nameMatches->first(
+            static fn (MasterBarang $masterBarang): bool => (int) $masterBarang->id === $linkedMasterBarangId
+        );
     }
 
     /**

@@ -37,10 +37,14 @@ function normalizeIncomingRow(row, index) {
   const stokAwalExists = Boolean(row?.stok_awal_exists);
   const status = String(row?.status || 'pending');
   let defaultLabel = 'Belum diperiksa';
-  if (status === 'ok') {
+  if (status === 'new') {
+    defaultLabel = 'Baru';
+  } else if (status === 'ok') {
     defaultLabel = 'Valid';
+  } else if (status === 'registered' || (status === 'error' && stokAwalExists)) {
+    defaultLabel = 'Sudah ada';
   } else if (status === 'error') {
-    defaultLabel = stokAwalExists ? 'Sudah ada' : 'Perlu diperbaiki';
+    defaultLabel = 'Perlu diperbaiki';
   }
 
   return {
@@ -143,18 +147,27 @@ export function createStoreStockPasteGrid(config = {}) {
     },
 
     statusBadgeClass(row) {
-      if (row?.status === 'ok') {
+      if (row?.status === 'new') {
         return 'mbi-status-new';
       }
+      if (row?.status === 'ok') {
+        return 'mbi-status-reused';
+      }
+      if (row?.status === 'registered' || row?.stok_awal_exists) {
+        return 'mbi-status-registered';
+      }
       if (row?.status === 'error') {
-        return row?.stok_awal_exists ? 'mbi-status-registered' : 'mbi-status-invalid';
+        return 'mbi-status-invalid';
       }
       return 'mbi-status-pending';
     },
 
     noteTone(row) {
+      if (row?.status === 'registered' || row?.stok_awal_exists) {
+        return 'is-warn';
+      }
       if (row?.status === 'error') {
-        return row?.stok_awal_exists ? 'is-warn' : 'is-error';
+        return 'is-error';
       }
       return 'is-info';
     },
@@ -230,10 +243,10 @@ export function createStoreStockPasteGrid(config = {}) {
         return this.rows.length;
       }
       if (group === 'valid') {
-        return this.rows.filter((row) => row.status === 'ok').length;
+        return this.rows.filter((row) => ['ok', 'new'].includes(row.status)).length;
       }
       if (group === 'registered') {
-        return this.rows.filter((row) => row.status === 'error' && row.stok_awal_exists).length;
+        return this.rows.filter((row) => row.status === 'registered' || row.stok_awal_exists).length;
       }
       if (group === 'fix') {
         return this.rows.filter((row) => row.status === 'error' && !row.stok_awal_exists).length;
@@ -250,10 +263,10 @@ export function createStoreStockPasteGrid(config = {}) {
     filteredEntries() {
       const mapped = this.rows.map((row, index) => ({ row, index }));
       if (this.statusFilter === 'valid') {
-        return mapped.filter(({ row }) => row.status === 'ok');
+        return mapped.filter(({ row }) => ['ok', 'new'].includes(row.status));
       }
       if (this.statusFilter === 'registered') {
-        return mapped.filter(({ row }) => row.status === 'error' && row.stok_awal_exists);
+        return mapped.filter(({ row }) => row.status === 'registered' || row.stok_awal_exists);
       }
       if (this.statusFilter === 'fix') {
         return mapped.filter(({ row }) => row.status === 'error' && !row.stok_awal_exists);
@@ -615,7 +628,7 @@ export function createStoreStockPasteGrid(config = {}) {
       }
 
       const notReadyRows = this.rows.filter(
-        (row) => this.hasContent(row) && row.status !== 'ok',
+        (row) => this.hasContent(row) && !['ok', 'new'].includes(row.status),
       );
       if (notReadyRows.length > 0) {
         this.errorMessage = `Masih ada ${notReadyRows.length} baris yang belum siap disimpan (Sudah Ada atau Perlu Diperbaiki). Perbaiki atau hapus baris tersebut terlebih dahulu.`;
