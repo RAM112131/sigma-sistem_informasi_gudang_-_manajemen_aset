@@ -148,7 +148,7 @@
                         <select id="store-initial-lokasi" name="lokasi_id" x-model="initialStockForm.lokasi_id">
                             <option value="">Belum Ditentukan</option>
                             @foreach ($lokasiList as $loc)
-                                <option value="{{ $loc->id }}">{{ $loc->kode }} — {{ $loc->nama }}
+                                <option value="{{ $loc->id }}">{{ $loc->nama }}
                                 </option>
                             @endforeach
                         </select>
@@ -221,7 +221,7 @@
                         <select id="store-assign-lokasi" name="lokasi_id" x-model="lokasiAssignForm.lokasi_id">
                             <option value="">Belum Ditentukan</option>
                             @foreach ($lokasiList as $loc)
-                                <option value="{{ $loc->id }}">{{ $loc->kode }} — {{ $loc->nama }}
+                                <option value="{{ $loc->id }}">{{ $loc->nama }}
                                 </option>
                             @endforeach
                         </select>
@@ -274,12 +274,7 @@
                     <input type="hidden" name="_method" value="PUT">
                 </template>
                 <div class="store-stock-form-grid">
-                    <div class="store-stock-field">
-                        <label for="rack-kode">Kode Rak <span class="stock-paste-required">*</span></label>
-                        <input id="rack-kode" type="text" name="kode" maxlength="30" x-model="rackForm.kode"
-                            placeholder="Contoh: RAK-A" required>
-                    </div>
-                    <div class="store-stock-field">
+                    <div class="store-stock-field is-full">
                         <label for="rack-nama">Nama Lokasi / Rak <span class="stock-paste-required">*</span></label>
                         <input id="rack-nama" type="text" name="nama" maxlength="100" x-model="rackForm.nama"
                             placeholder="Contoh: Rak A" required>

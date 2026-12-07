@@ -74,7 +74,7 @@
             @foreach ($lokasiList as $loc)
                 <option value="{{ $loc->id }}"
                     {{ (string) ($lokasiId ?? '') === (string) $loc->id ? 'selected' : '' }}>
-                    {{ $loc->kode }} — {{ $loc->nama }}
+                    {{ $loc->nama }}
                 </option>
             @endforeach
         </select>
@@ -176,8 +176,7 @@
                                 <td>
                                     @if ($lokasi)
                                         <span class="store-rack-pill" title="{{ $lokasi->nama }}">
-                                            <strong>{{ $lokasi->kode }}</strong>
-                                            <span>{{ $lokasi->nama }}</span>
+                                            <strong>{{ $lokasi->nama }}</strong>
                                         </span>
                                     @else
                                         <span class="store-rack-empty">Belum ditentukan</span>
@@ -269,7 +268,7 @@
                             <div class="store-stock-mobile-stat">
                                 <span>Lokasi / Rak</span>
                                 @if ($lokasi)
-                                    <strong>{{ $lokasi->kode }} · {{ $lokasi->nama }}</strong>
+                                    <strong>{{ $lokasi->nama }}</strong>
                                 @else
                                     <strong class="is-muted">Belum ditentukan</strong>
                                 @endif

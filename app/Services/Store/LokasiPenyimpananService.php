@@ -10,6 +10,7 @@ use App\Models\UnitBisnis;
 use App\Services\SemanticSearchService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final readonly class LokasiPenyimpananService
@@ -42,12 +43,12 @@ final readonly class LokasiPenyimpananService
     }
 
     /**
-     * @param  array{kode: string, nama: string, keterangan?: ?string, is_aktif?: bool}  $attributes
+     * @param  array{kode?: ?string, nama: string, keterangan?: ?string, is_aktif?: bool}  $attributes
      */
     public function create(UnitBisnis $unit, array $attributes): LokasiPenyimpanan
     {
-        $kode = strtoupper(trim($attributes['kode']));
         $nama = trim($attributes['nama']);
+        $kode = $this->resolveCreateCode($unit, $nama, $attributes['kode'] ?? null);
         $keterangan = $this->normalizeKeterangan($attributes['keterangan'] ?? null);
         $isAktif = (bool) ($attributes['is_aktif'] ?? true);
 
@@ -86,13 +87,14 @@ final readonly class LokasiPenyimpananService
     }
 
     /**
-     * @param  array{kode: string, nama: string, keterangan?: ?string, is_aktif?: bool}  $attributes
+     * @param  array{kode?: ?string, nama: string, keterangan?: ?string, is_aktif?: bool}  $attributes
      */
     public function update(LokasiPenyimpanan $lokasi, UnitBisnis $unit, array $attributes): LokasiPenyimpanan
     {
         $this->assertBelongsToUnit($lokasi, $unit);
 
-        $kode = strtoupper(trim($attributes['kode']));
+        $rawKode = trim((string) ($attributes['kode'] ?? ''));
+        $kode = $rawKode !== '' ? strtoupper($rawKode) : (string) $lokasi->kode;
         $nama = trim($attributes['nama']);
         $keterangan = $this->normalizeKeterangan($attributes['keterangan'] ?? null);
         $isAktif = (bool) ($attributes['is_aktif'] ?? $lokasi->is_aktif);
@@ -170,5 +172,30 @@ final readonly class LokasiPenyimpananService
         $trimmed = trim((string) $keterangan);
 
         return $trimmed !== '' ? $trimmed : null;
+    }
+
+    private function resolveCreateCode(UnitBisnis $unit, string $nama, ?string $rawKode): string
+    {
+        $explicit = strtoupper(trim((string) $rawKode));
+        if ($explicit !== '') {
+            return $explicit;
+        }
+
+        $base = strtoupper(Str::slug($nama));
+        $base = $base !== '' ? substr($base, 0, 24) : 'RAK';
+        $candidate = $base;
+        $suffix = 2;
+
+        while (
+            LokasiPenyimpanan::withTrashed()
+                ->where('unit_bisnis_id', $unit->id)
+                ->whereRaw('UPPER(TRIM(kode)) = ?', [$candidate])
+                ->exists()
+        ) {
+            $candidate = substr($base, 0, 20).'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
     }
 }

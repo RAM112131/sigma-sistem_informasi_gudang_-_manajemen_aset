@@ -16,7 +16,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Kode Rak</th>
+                        <th style="width:52px;text-align:center;">No.</th>
                         <th>Nama Lokasi / Rak</th>
                         <th>Keterangan</th>
                         <th>Jumlah Barang</th>
@@ -29,7 +29,7 @@
                 <tbody>
                     @forelse ($lokasiAllList as $loc)
                         <tr>
-                            <td><span class="store-stock-code">{{ $loc->kode }}</span></td>
+                            <td style="text-align:center;color:var(--text-muted);">{{ $loop->iteration }}</td>
                             <td><strong>{{ $loc->nama }}</strong></td>
                             <td>{{ $loc->keterangan ?: '—' }}</td>
                             <td>
@@ -62,7 +62,7 @@
                                         </form>
                                         @if ((int) ($loc->stok_items_count ?? 0) === 0)
                                             <form method="POST" action="{{ route('store.lokasi.destroy', $loc->id) }}"
-                                                onsubmit="return confirm('Hapus lokasi rak {{ $loc->kode }}?')">
+                                                onsubmit="return confirm('Hapus lokasi rak {{ $loc->nama }}?')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
@@ -92,7 +92,7 @@
                 <article class="store-stock-mobile-card">
                     <div class="store-stock-mobile-head">
                         <div>
-                            <span class="store-stock-code">{{ $loc->kode }}</span>
+                            <span class="store-stock-code">No. {{ $loop->iteration }}</span>
                             <h3>{{ $loc->nama }}</h3>
                             <span class="store-stock-unit">{{ $loc->keterangan ?: 'Tanpa keterangan tambahan' }}</span>
                         </div>
@@ -124,7 +124,7 @@
                             </form>
                             @if ((int) ($loc->stok_items_count ?? 0) === 0)
                                 <form method="POST" action="{{ route('store.lokasi.destroy', $loc->id) }}"
-                                    onsubmit="return confirm('Hapus lokasi rak {{ $loc->kode }}?')">
+                                    onsubmit="return confirm('Hapus lokasi rak {{ $loc->nama }}?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"

@@ -20,7 +20,7 @@ final class SaveLokasiPenyimpananRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kode' => ['required', 'string', 'max:30'],
+            'kode' => ['nullable', 'string', 'max:30'],
             'nama' => ['required', 'string', 'max:120'],
             'keterangan' => ['nullable', 'string', 'max:255'],
             'is_aktif' => ['nullable', 'boolean'],
