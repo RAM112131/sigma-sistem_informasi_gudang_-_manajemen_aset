@@ -172,23 +172,45 @@ final class StokService
         $unit = $this->resolveUnit($scope, $unitBisnisId);
 
         DB::transaction(function () use ($barang, $attributes, $unit): void {
-            $barang->update($attributes);
+            $barangAttributes = array_intersect_key(
+                $attributes,
+                array_flip(['kode', 'nama', 'kategori_id', 'satuan_id', 'deskripsi']),
+            );
+
+            if ($barangAttributes !== []) {
+                $barang->update($barangAttributes);
+            }
 
             if ($unit instanceof UnitBisnis) {
-                $stokUpdate = [];
-                if (array_key_exists('minimum_stok', $attributes)) {
-                    $stokUpdate['minimum_stok'] = (float) $attributes['minimum_stok'];
-                }
-                if (array_key_exists('harga_satuan', $attributes)) {
-                    $stokUpdate['hpp_terakhir'] = (float) $attributes['harga_satuan'];
-                }
+                $stokAttributes = [
+                    'minimum_stok' => array_key_exists('minimum_stok', $attributes)
+                        ? (float) $attributes['minimum_stok']
+                        : (float) ($barang->minimum_stok ?? 0),
+                    'hpp_terakhir' => array_key_exists('harga_satuan', $attributes)
+                        ? (float) ($attributes['harga_satuan'] ?? 0)
+                        : (float) ($barang->harga_satuan ?? 0),
+                    'is_aktif' => true,
+                ];
 
-                if ($stokUpdate !== []) {
-                    Stok::query()
-                        ->where('unit_bisnis_id', $unit->id)
-                        ->where('barang_id', $barang->id)
-                        ->update($stokUpdate);
+                $existingStok = Stok::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('barang_id', $barang->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingStok instanceof Stok) {
+                    $existingStok->update($stokAttributes);
+                } else {
+                    Stok::query()->create([
+                        'unit_bisnis_id' => $unit->id,
+                        'barang_id' => $barang->id,
+                        'lokasi_id' => null,
+                        'qty' => 0,
+                        ...$stokAttributes,
+                    ]);
                 }
+            } else {
+                $barang->update($attributes);
             }
         });
 
@@ -1108,7 +1130,7 @@ final class StokService
                 ])
             )
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'harga_satuan', 'scope']);
+            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan', 'scope']);
     }
 
     /**

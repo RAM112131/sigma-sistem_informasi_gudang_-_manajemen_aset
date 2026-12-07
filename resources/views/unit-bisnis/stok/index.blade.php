@@ -23,10 +23,11 @@
         stockCardLoading: false,
         stockCardError: '',
         stockCard: null,
-        unitInitialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal']) && old('_method') !== 'PUT' ? 'true' : 'false' }},
+        unitInitialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal', 'minimum_stok']) && old('_method') !== 'PUT' ? 'true' : 'false' }},
         unitInitialStockForm: {
             barang_id: '{{ old('barang_id', '') }}',
             qty: '{{ old('qty', '') }}',
+            minimum_stok: '{{ old('minimum_stok', '') }}',
             harga_awal: '{{ old('harga_awal', '') }}',
             tanggal_acuan: '{{ old('tanggal_acuan', now()->format('Y-m-d')) }}',
             catatan: '{{ old('catatan', '') }}'
@@ -41,6 +42,9 @@
             const select = document.getElementById('unit-initial-barang');
             const opt = select?.selectedOptions?.[0];
             if (!opt) return;
+            if (this.unitInitialStockForm.minimum_stok === '' && opt.dataset.minimum !== undefined) {
+                this.unitInitialStockForm.minimum_stok = opt.dataset.minimum;
+            }
             if (!this.unitInitialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
                 this.unitInitialStockForm.harga_awal = opt.dataset.harga;
             }
@@ -58,11 +62,11 @@
             action: '',
             kode: '',
             nama: '',
-            kategori_id: '',
-            satuan_id: '',
+            kategori: '',
+            satuan: '',
+            saldo: '0',
             minimum_stok: '',
-            harga_satuan: '',
-            deskripsi: ''
+            harga_satuan: ''
         },
         openStockEdit(source) {
             const data = source.dataset;
@@ -71,15 +75,15 @@
                 action: data.action || '',
                 kode: data.kode || '',
                 nama: data.nama || '',
-                kategori_id: data.kategoriId || '',
-                satuan_id: data.satuanId || '',
+                kategori: data.kategori || 'Umum',
+                satuan: data.satuan || '—',
+                saldo: data.saldo || '0',
                 minimum_stok: data.minimumStok || '',
-                harga_satuan: data.hargaSatuan || '',
-                deskripsi: data.deskripsi || ''
+                harga_satuan: data.hargaSatuan || ''
             };
             this.stockEditTrigger = source.matches('.physical-stock-action') ? source : null;
             this.stockEditOpen = true;
-            this.$nextTick(() => this.$refs.stockEditCode?.focus());
+            this.$nextTick(() => this.$refs.stockEditMinimum?.focus());
         },
         closeStockEdit() {
             const trigger = this.stockEditTrigger;

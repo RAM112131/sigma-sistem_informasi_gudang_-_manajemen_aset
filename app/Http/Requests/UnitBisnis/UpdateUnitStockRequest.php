@@ -18,10 +18,16 @@ final class UpdateUnitStockRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'kode' => strtoupper(trim((string) $this->input('kode'))),
-            'nama' => trim((string) $this->input('nama')),
-        ]);
+        $merged = [];
+        if ($this->has('kode')) {
+            $merged['kode'] = strtoupper(trim((string) $this->input('kode')));
+        }
+        if ($this->has('nama')) {
+            $merged['nama'] = trim((string) $this->input('nama'));
+        }
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
     }
 
     /**
@@ -34,6 +40,7 @@ final class UpdateUnitStockRequest extends FormRequest
 
         return [
             'kode' => [
+                'sometimes',
                 'required',
                 'string',
                 'max:50',
@@ -41,7 +48,7 @@ final class UpdateUnitStockRequest extends FormRequest
                     ->where(fn ($query) => $query->where('scope', 'unit_bisnis'))
                     ->ignore($barangId),
             ],
-            'nama' => ['required', 'string', 'max:255'],
+            'nama' => ['sometimes', 'required', 'string', 'max:255'],
             'kategori_id' => [
                 'nullable',
                 'integer',

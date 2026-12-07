@@ -123,11 +123,12 @@ final class StokStoreController extends Controller
             lokasiId: isset($validated['lokasi_id']) ? (int) $validated['lokasi_id'] : null,
             minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
             userId: (int) $user->id,
+            hppTerakhir: isset($validated['hpp_terakhir']) ? (float) $validated['hpp_terakhir'] : null,
         );
 
         return redirect()
             ->route('store.stok.index', ['tab' => 'stok_saat_ini'])
-            ->with('success', "Lokasi rak untuk '{$barang->nama}' berhasil diperbarui.");
+            ->with('success', "Parameter stok dan rak untuk '{$barang->nama}' berhasil diperbarui.");
     }
 
     /**

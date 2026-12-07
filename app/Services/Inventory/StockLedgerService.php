@@ -139,8 +139,9 @@ final readonly class StockLedgerService
         ?int $lokasiId,
         ?float $minimumStok,
         int $userId,
+        ?float $hppTerakhir = null,
     ): Stok {
-        $stok = DB::transaction(function () use ($unit, $barang, $lokasiId, $minimumStok, $userId): Stok {
+        $stok = DB::transaction(function () use ($unit, $barang, $lokasiId, $minimumStok, $userId, $hppTerakhir): Stok {
             $lokasi = $this->resolveActiveLokasi($unit, $lokasiId, 'Lokasi penyimpanan tidak ditemukan pada gudang Store.');
 
             $stok = Stok::query()
@@ -160,13 +161,14 @@ final readonly class StockLedgerService
                     'lokasi_id' => $lokasiId,
                     'qty' => 0,
                     'minimum_stok' => $minimumStok ?? (float) ($barang->minimum_stok ?? 0),
-                    'hpp_terakhir' => (float) ($barang->harga_satuan ?? 0),
+                    'hpp_terakhir' => $hppTerakhir ?? (float) ($barang->harga_satuan ?? 0),
                     'is_aktif' => true,
                 ]);
             } else {
                 $stok->update([
                     'lokasi_id' => $lokasiId,
                     'minimum_stok' => $minimumStok ?? $stok->minimum_stok,
+                    'hpp_terakhir' => $hppTerakhir ?? $stok->hpp_terakhir,
                 ]);
             }
 

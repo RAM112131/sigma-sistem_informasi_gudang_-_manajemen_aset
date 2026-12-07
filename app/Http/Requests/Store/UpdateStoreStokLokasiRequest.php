@@ -21,7 +21,8 @@ final class UpdateStoreStokLokasiRequest extends FormRequest
     {
         return [
             'lokasi_id' => ['nullable', 'integer', 'exists:lokasi_penyimpanan,id'],
-            'minimum_stok' => ['nullable', 'numeric', 'min:0'],
+            'minimum_stok' => ['required', 'numeric', 'min:0'],
+            'hpp_terakhir' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 }

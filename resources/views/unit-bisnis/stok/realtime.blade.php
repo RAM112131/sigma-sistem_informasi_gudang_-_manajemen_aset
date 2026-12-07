@@ -194,12 +194,12 @@
                                             data-id="{{ $brg->id }}"
                                             data-action="{{ route('unit-bisnis.stok.update', ['barang' => $brg->id]) }}"
                                             data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
-                                            data-kategori-id="{{ $brg->kategori_id ?? '' }}"
-                                            data-satuan-id="{{ $brg->satuan_id ?? '' }}"
+                                            data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
+                                            data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
+                                            data-saldo="{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}"
                                             data-minimum-stok="{{ $minimumStok }}"
                                             data-harga-satuan="{{ $hppTerakhir }}"
-                                            data-deskripsi="{{ $brg->deskripsi }}"
-                                            aria-label="Edit data {{ $brg->nama }}" title="Edit data barang"
+                                            aria-label="Edit parameter stok {{ $brg->nama }}" title="Edit parameter stok unit"
                                             @click="openStockEdit($event.currentTarget)">
                                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
                                                 stroke="currentColor" stroke-width="1.8">
@@ -315,10 +315,11 @@
                             <button class="btn btn-sm btn-outline" type="button" data-id="{{ $brg->id }}"
                                 data-action="{{ route('unit-bisnis.stok.update', ['barang' => $brg->id]) }}"
                                 data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
-                                data-kategori-id="{{ $brg->kategori_id ?? '' }}"
-                                data-satuan-id="{{ $brg->satuan_id ?? '' }}"
+                                data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
+                                data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
+                                data-saldo="{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}"
                                 data-minimum-stok="{{ $minimumStok }}"
-                                data-harga-satuan="{{ $hppTerakhir }}" data-deskripsi="{{ $brg->deskripsi }}"
+                                data-harga-satuan="{{ $hppTerakhir }}"
                                 @click="openStockEdit($event.currentTarget)">
                                 Edit
                             </button>
@@ -482,16 +483,75 @@
 @php
     $stockEditHasErrors =
         old('_method') === 'PUT' &&
-        ($errors->has('kode') ||
-            $errors->has('nama') ||
-            $errors->has('kategori_id') ||
-            $errors->has('satuan_id') ||
-            $errors->has('minimum_stok') ||
-            $errors->has('harga_satuan') ||
-            $errors->has('deskripsi'));
+        ($errors->has('minimum_stok') || $errors->has('harga_satuan'));
     $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
 @endphp
 
+<div x-show="stockEditOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
+    @click.self="closeStockEdit()" @keydown.escape.window="closeStockEdit()"
+    @if ($stockEditOldId) data-id="{{ $stockEditOldId }}"
+    data-action="{{ route('unit-bisnis.stok.update', ['barang' => $stockEditOldId]) }}"
+    data-kode="{{ old('kode') }}"
+    data-nama="{{ old('nama') }}"
+    data-minimum-stok="{{ old('minimum_stok') }}"
+    data-harga-satuan="{{ old('harga_satuan') }}"
+    x-init="openStockEdit($el)" @endif>
+    <section class="stock-card-modal stock-edit-modal" role="dialog" aria-modal="true"
+        aria-labelledby="stock-edit-title" tabindex="-1">
+        <header class="stock-card-modal-header">
+            <div>
+                <h2 id="stock-edit-title" x-text="stockEditForm.nama || 'Edit Parameter Stok Unit'"></h2>
+                <div class="stock-card-modal-subtitle">
+                    <span x-text="stockEditForm.kode"></span>
+                    <span aria-hidden="true"> · </span>
+                    <span x-text="stockEditForm.kategori"></span>
+                    <span aria-hidden="true"> · </span>
+                    Saldo: <strong x-text="`${stockEditForm.saldo} ${stockEditForm.satuan}`"></strong>
+                </div>
+            </div>
+            <button x-ref="stockEditClose" class="stock-edit-close" type="button" aria-label="Tutup form edit"
+                @click="closeStockEdit()">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m18 6-12 12M6 6l12 12" />
+                </svg>
+            </button>
+        </header>
+        <div class="stock-card-modal-body">
+            <div class="stock-edit-notice" role="note">
+                Pengaturan berlaku khusus untuk {{ $activeUnit?->nama ?? 'Unit Bisnis' }}. Saldo fisik diubah lewat transaksi/stok opname dan identitas master barang dikelola di Master Data.
+            </div>
+            <form :action="stockEditForm.action" method="POST">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="barang_id" x-model="stockEditForm.id">
+
+                <div class="stock-edit-grid">
+                    <div class="stock-edit-field">
+                        <label for="stock-edit-minimum">Stok Minimum (Alert Menipis)</label>
+                        <input id="stock-edit-minimum" x-ref="stockEditMinimum" type="number" name="minimum_stok"
+                            min="0" step="1" x-model="stockEditForm.minimum_stok" required>
+                        @error('minimum_stok')
+                            <p class="form-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="stock-edit-field">
+                        <label for="stock-edit-price">HPP Berlaku (Rp)</label>
+                        <input id="stock-edit-price" type="number" name="harga_satuan" min="0"
+                            step="0.01" x-model="stockEditForm.harga_satuan" placeholder="0">
+                        @error('harga_satuan')
+                            <p class="form-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="stock-edit-actions">
+                    <button class="stock-edit-button" type="button" @click="closeStockEdit()">Batal</button>
+                    <button class="stock-edit-button is-primary" type="submit">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
 @if ($canImportStok)
     <div x-show="unitInitialStockModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop"
         role="presentation" @click.self="closeUnitInitialStockModal()"
@@ -527,6 +587,7 @@
                                         $existingUnitStok = $brgOption->stoks->first();
                                     @endphp
                                     <option value="{{ $brgOption->id }}"
+                                        data-minimum="{{ (float) ($existingUnitStok?->minimum_stok ?? ($brgOption->minimum_stok ?? 0)) }}"
                                         data-harga="{{ (float) ($existingUnitStok?->hpp_terakhir ?? ($brgOption->harga_satuan ?? 0)) }}">
                                         {{ $brgOption->kode }} — {{ $brgOption->nama }}
                                         ({{ $brgOption->satuan?->nama ?? '-' }}){{ $existingUnitStok ? ' · Stok: ' . number_format((float) $existingUnitStok->qty, 0, ',', '.') : '' }}
@@ -553,6 +614,12 @@
                                 step="0.01" x-model="unitInitialStockForm.harga_awal" placeholder="0">
                         </div>
 
+                        <div class="stock-edit-field">
+                            <label for="unit-initial-min">Minimum Stok (Alert Menipis)</label>
+                            <input id="unit-initial-min" type="number" name="minimum_stok" min="0"
+                                step="1" x-model="unitInitialStockForm.minimum_stok" placeholder="0">
+                        </div>
+
                         <div class="stock-edit-field is-full">
                             <label for="unit-initial-catatan">Catatan</label>
                             <input id="unit-initial-catatan" type="text" name="catatan" maxlength="255"
@@ -570,112 +637,3 @@
         </section>
     </div>
 @endif
-<div x-show="stockEditOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
-    @click.self="closeStockEdit()" @keydown.escape.window="closeStockEdit()"
-    @if ($stockEditOldId) data-id="{{ $stockEditOldId }}"
-    data-action="{{ route('unit-bisnis.stok.update', ['barang' => $stockEditOldId]) }}"
-    data-kode="{{ old('kode') }}"
-    data-nama="{{ old('nama') }}"
-    data-kategori-id="{{ old('kategori_id') }}"
-    data-satuan-id="{{ old('satuan_id') }}"
-    data-minimum-stok="{{ old('minimum_stok') }}"
-    data-harga-satuan="{{ old('harga_satuan') }}"
-    data-deskripsi="{{ old('deskripsi') }}"
-    x-init="openStockEdit($el)" @endif>
-    <section class="stock-card-modal stock-edit-modal" role="dialog" aria-modal="true"
-        aria-labelledby="stock-edit-title" tabindex="-1">
-        <header class="stock-card-modal-header">
-            <div>
-                <h2 id="stock-edit-title">Edit Data Barang</h2>
-                <div class="stock-card-modal-subtitle">Perbarui informasi barang tanpa mengubah saldo fisik.</div>
-            </div>
-            <button x-ref="stockEditClose" class="stock-edit-close" type="button" aria-label="Tutup form edit"
-                @click="closeStockEdit()">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="m18 6-12 12M6 6l12 12" />
-                </svg>
-            </button>
-        </header>
-        <div class="stock-card-modal-body">
-            <div class="stock-edit-notice" role="note">
-                Saldo fisik tidak diedit langsung. Gunakan fitur stok opname untuk menyesuaikan saldo.
-            </div>
-            <form :action="stockEditForm.action" method="POST">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="barang_id" x-model="stockEditForm.id">
-
-                <div class="stock-edit-grid">
-                    <div class="stock-edit-field">
-                        <label for="stock-edit-code">Kode Barang</label>
-                        <input id="stock-edit-code" x-ref="stockEditCode" name="kode"
-                            x-model="stockEditForm.kode" maxlength="50" required>
-                        @error('kode')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="stock-edit-field">
-                        <label for="stock-edit-name">Nama Barang</label>
-                        <input id="stock-edit-name" name="nama" x-model="stockEditForm.nama" maxlength="255"
-                            required>
-                        @error('nama')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="stock-edit-field">
-                        <label for="stock-edit-category">Kategori</label>
-                        <select id="stock-edit-category" name="kategori_id" x-model="stockEditForm.kategori_id">
-                            <option value="">Tanpa Kategori</option>
-                            @foreach ($kategoriList as $kategori)
-                                <option value="{{ $kategori->id }}">{{ $kategori->nama }}</option>
-                            @endforeach
-                        </select>
-                        @error('kategori_id')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="stock-edit-field">
-                        <label for="stock-edit-unit">Satuan</label>
-                        <select id="stock-edit-unit" name="satuan_id" x-model="stockEditForm.satuan_id">
-                            <option value="">Tanpa Satuan</option>
-                            @foreach ($stockEditSatuanList as $satuan)
-                                <option value="{{ $satuan->id }}">{{ $satuan->nama }}</option>
-                            @endforeach
-                        </select>
-                        @error('satuan_id')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="stock-edit-field">
-                        <label for="stock-edit-minimum">Stok Minimum</label>
-                        <input id="stock-edit-minimum" type="number" name="minimum_stok" min="0"
-                            step="1" x-model="stockEditForm.minimum_stok" required>
-                        @error('minimum_stok')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="stock-edit-field">
-                        <label for="stock-edit-price">HPP Berlaku (Rp)</label>
-                        <input id="stock-edit-price" type="number" name="harga_satuan" min="0"
-                            step="0.01" x-model="stockEditForm.harga_satuan">
-                        @error('harga_satuan')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                    <div class="stock-edit-field is-full">
-                        <label for="stock-edit-description">Deskripsi</label>
-                        <textarea id="stock-edit-description" name="deskripsi" x-model="stockEditForm.deskripsi"></textarea>
-                        @error('deskripsi')
-                            <p class="form-error" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </div>
-
-                <div class="stock-edit-actions">
-                    <button class="stock-edit-button" type="button" @click="closeStockEdit()">Batal</button>
-                    <button class="stock-edit-button is-primary" type="submit">Simpan Perubahan</button>
-                </div>
-            </form>
-        </div>
-    </section>
-</div>

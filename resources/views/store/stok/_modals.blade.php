@@ -119,6 +119,7 @@
                                 @endphp
                                 <option value="{{ $brgOption->id }}"
                                     data-lokasi="{{ $existingStok?->lokasi_id ?? '' }}"
+                                    data-minimum="{{ (float) ($existingStok?->minimum_stok ?? ($brgOption->minimum_stok ?? 0)) }}"
                                     data-harga="{{ (float) ($existingStok?->hpp_terakhir ?? ($brgOption->harga_satuan ?? 0)) }}"
                                     data-current="{{ (float) ($existingStok?->qty ?? 0) }}">
                                     {{ $brgOption->kode }} — {{ $brgOption->nama }}
@@ -159,6 +160,12 @@
                             step="0.01" x-model="initialStockForm.harga_awal" placeholder="0">
                     </div>
 
+                    <div class="store-stock-field">
+                        <label for="store-initial-min">Minimum Stok (Alert Menipis)</label>
+                        <input id="store-initial-min" type="number" name="minimum_stok" min="0"
+                            step="1" x-model="initialStockForm.minimum_stok" placeholder="0">
+                    </div>
+
                     <div class="store-stock-field is-full">
                         <label for="store-initial-catatan">Catatan</label>
                         <input id="store-initial-catatan" type="text" name="catatan" maxlength="255"
@@ -180,7 +187,7 @@
         </section>
     </div>
 
-    {{-- ═══════════════════════════════════════════ MODAL 3: ATUR RAK & MINIMUM ═══ --}}
+    {{-- ═══════════════════════════════════════════ MODAL 3: EDIT STOK & RAK STORE ═══ --}}
     <div x-cloak x-show="lokasiAssignModalOpen" x-transition.opacity class="store-stock-modal-backdrop"
         role="presentation" @click.self="closeLokasiAssignModal()"
         @keydown.escape.window="if (lokasiAssignModalOpen) closeLokasiAssignModal()">
@@ -188,12 +195,18 @@
             role="dialog" aria-modal="true" aria-labelledby="store-assign-rack-title">
             <header class="store-stock-modal-header">
                 <div>
-                    <p class="store-stock-eyebrow">PENEMPATAN RAK GUDANG STORE</p>
-                    <h2 id="store-assign-rack-title" x-text="lokasiAssignForm.barang_nama || 'Atur Rak Penyimpanan'">
+                    <p class="store-stock-eyebrow">EDIT PARAMETER STOK STORE</p>
+                    <h2 id="store-assign-rack-title" x-text="lokasiAssignForm.barang_nama || 'Edit Stok Barang'">
                     </h2>
-                    <p class="store-stock-description" x-text="lokasiAssignForm.barang_kode"></p>
+                    <p class="store-stock-description">
+                        <span x-text="lokasiAssignForm.barang_kode"></span>
+                        <span aria-hidden="true">·</span>
+                        <span x-text="lokasiAssignForm.kategori"></span>
+                        <span aria-hidden="true">·</span>
+                        Saldo: <strong x-text="`${lokasiAssignForm.saldo} ${lokasiAssignForm.satuan}`"></strong>
+                    </p>
                 </div>
-                <button type="button" class="btn btn-outline store-stock-modal-close" aria-label="Tutup atur rak"
+                <button type="button" class="btn btn-outline store-stock-modal-close" aria-label="Tutup form edit stok"
                     @click="closeLokasiAssignModal()">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -213,19 +226,25 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="store-stock-field is-full">
-                        <label for="store-assign-min">Minimum Stok (Alert Menipis)</label>
+                    <div class="store-stock-field">
+                        <label for="store-assign-min">Minimum Stok (Alert Menipis) <span
+                                class="stock-paste-required">*</span></label>
                         <input id="store-assign-min" type="number" name="minimum_stok" min="0"
                             step="1" x-model="lokasiAssignForm.minimum_stok" required>
+                    </div>
+                    <div class="store-stock-field">
+                        <label for="store-assign-hpp">HPP / Harga Satuan (Rp)</label>
+                        <input id="store-assign-hpp" type="number" name="hpp_terakhir" min="0"
+                            step="0.01" x-model="lokasiAssignForm.hpp_terakhir" placeholder="0">
                     </div>
                 </div>
 
                 <footer class="store-stock-modal-footer">
-                    <span>Perubahan lokasi rak tercatat sebagai mutasi pindah lokasi di Kartu Stok.</span>
+                    <span>Saldo fisik hanya diubah melalui transaksi/opname, sedangkan identitas barang dikelola di Master Data. Perubahan rak tercatat otomatis di Kartu Stok.</span>
                     <div class="store-stock-actions">
                         <button type="button" class="btn btn-outline"
                             @click="closeLokasiAssignModal()">Batal</button>
-                        <button type="submit" class="btn btn-primary">Simpan Lokasi</button>
+                        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                     </div>
                 </footer>
             </form>

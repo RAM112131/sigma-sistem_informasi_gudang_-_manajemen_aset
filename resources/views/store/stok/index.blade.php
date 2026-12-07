@@ -39,11 +39,12 @@
         stockHistoryUrl: '',
         stockHistoryController: null,
         stockHistoryReturnFocus: null,
-        initialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal']) ? 'true' : 'false' }},
+        initialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal', 'minimum_stok']) ? 'true' : 'false' }},
         initialStockForm: {
             barang_id: '{{ old('barang_id', '') }}',
             qty: '{{ old('qty', '') }}',
             lokasi_id: '{{ old('lokasi_id', '') }}',
+            minimum_stok: '{{ old('minimum_stok', '') }}',
             harga_awal: '{{ old('harga_awal', '') }}',
             tanggal_acuan: '{{ old('tanggal_acuan', now()->format('Y-m-d')) }}',
             catatan: '{{ old('catatan', '') }}'
@@ -53,8 +54,12 @@
             action: '',
             barang_kode: '',
             barang_nama: '',
+            kategori: '',
+            satuan: '',
+            saldo: '0',
             lokasi_id: '',
-            minimum_stok: '0'
+            minimum_stok: '0',
+            hpp_terakhir: '0'
         },
         rackModalOpen: false,
         rackForm: {
@@ -78,6 +83,9 @@
             if (!this.initialStockForm.lokasi_id && opt.dataset.lokasi) {
                 this.initialStockForm.lokasi_id = opt.dataset.lokasi;
             }
+            if (this.initialStockForm.minimum_stok === '' && opt.dataset.minimum !== undefined) {
+                this.initialStockForm.minimum_stok = opt.dataset.minimum;
+            }
             if (!this.initialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
                 this.initialStockForm.harga_awal = opt.dataset.harga;
             }
@@ -88,8 +96,12 @@
                 action: d.action || '',
                 barang_kode: d.kode || '',
                 barang_nama: d.nama || '',
+                kategori: d.kategori || 'Umum',
+                satuan: d.satuan || '—',
+                saldo: d.saldo || '0',
                 lokasi_id: d.lokasiId || '',
-                minimum_stok: d.minimumStok || '0'
+                minimum_stok: d.minimumStok || '0',
+                hpp_terakhir: d.hppTerakhir || '0'
             };
             this.lokasiAssignModalOpen = true;
         },

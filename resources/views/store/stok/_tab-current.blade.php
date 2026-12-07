@@ -7,7 +7,7 @@
                 <span class="store-stock-metric-title">Total Barang Terdaftar</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['total_barang'] ?? 0, 0, ',', '.') }}
-                    <small>Barang</small>
+                    <small>SKU</small>
                 </div>
                 <span class="store-stock-metric-note">Aktif di {{ $activeUnit?->nama ?? 'Gudang Store' }}</span>
             </div>
@@ -23,7 +23,7 @@
                 <span class="store-stock-metric-title">Stok Menipis</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['stok_menipis'] ?? 0, 0, ',', '.') }}
-                    <small>Barang</small>
+                    <small>SKU</small>
                 </div>
                 <span class="store-stock-metric-note is-warning">Menyentuh / di bawah batas minimum</span>
             </div>
@@ -39,7 +39,7 @@
                 <span class="store-stock-metric-title">Stok Kosong (Habis)</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['stok_habis'] ?? 0, 0, ',', '.') }}
-                    <small>Barang</small>
+                    <small>SKU</small>
                 </div>
                 <span class="store-stock-metric-note is-critical">Perlu pengadaan atau stok awal</span>
             </div>
@@ -151,6 +151,7 @@
                                 $lokasi = $item['lokasi'] ?? null;
                                 $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                                 $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
+                                $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
                                 $badge = $item['badge'];
                                 $statusText = $item['status_text'];
                                 $totalMasuk = (float) ($item['total_masuk'] ?? 0);
@@ -204,10 +205,14 @@
                                             <button type="button" class="btn btn-sm btn-outline"
                                                 data-action="{{ route('store.stok.lokasi.update', $brg->id) }}"
                                                 data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
+                                                data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
+                                                data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
+                                                data-saldo="{{ $qtyFmt }}"
                                                 data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                                 data-minimum-stok="{{ $minimumStok }}"
+                                                data-hpp-terakhir="{{ $hppTerakhir }}"
                                                 @click="openLokasiAssignModal($event.currentTarget)">
-                                                Atur Rak
+                                                Edit
                                             </button>
                                         @endif
                                         <button type="button" class="btn btn-sm btn-outline"
@@ -235,6 +240,7 @@
                         $lokasi = $item['lokasi'] ?? null;
                         $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                         $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
+                        $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
                         $badge = $item['badge'];
                         $statusText = $item['status_text'];
                         $totalMasuk = (float) ($item['total_masuk'] ?? 0);
@@ -285,10 +291,14 @@
                                 <button type="button" class="btn btn-sm btn-outline"
                                     data-action="{{ route('store.stok.lokasi.update', $brg->id) }}"
                                     data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
+                                    data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
+                                    data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
+                                    data-saldo="{{ $qtyFmt }}"
                                     data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                     data-minimum-stok="{{ $minimumStok }}"
+                                    data-hpp-terakhir="{{ $hppTerakhir }}"
                                     @click="openLokasiAssignModal($event.currentTarget)">
-                                    Atur Rak
+                                    Edit
                                 </button>
                             @endif
                             <button type="button" class="btn btn-sm btn-primary"
