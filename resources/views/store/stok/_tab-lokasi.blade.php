@@ -19,7 +19,7 @@
                         <th>Kode Rak</th>
                         <th>Nama Lokasi / Rak</th>
                         <th>Keterangan</th>
-                        <th>Jumlah SKU</th>
+                        <th>Jumlah Barang</th>
                         <th>Status</th>
                         @if ($canCreateStoreStok)
                             <th class="text-right">Aksi</th>
@@ -103,7 +103,7 @@
                     <div class="store-stock-mobile-grid">
                         <div class="store-stock-mobile-stat">
                             <span>Barang Ditempatkan</span>
-                            <strong>{{ number_format((int) ($loc->stok_items_count ?? 0), 0, ',', '.') }} SKU</strong>
+                            <strong>{{ number_format((int) ($loc->stok_items_count ?? 0), 0, ',', '.') }} Barang</strong>
                         </div>
                     </div>
                     @if ($canCreateStoreStok)

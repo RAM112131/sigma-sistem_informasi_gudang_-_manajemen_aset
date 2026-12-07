@@ -7,7 +7,7 @@
                 <span class="store-stock-metric-title">Total Barang Terdaftar</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['total_barang'] ?? 0, 0, ',', '.') }}
-                    <small>SKU</small>
+                    <small>Barang</small>
                 </div>
                 <span class="store-stock-metric-note">Aktif di {{ $activeUnit?->nama ?? 'Gudang Store' }}</span>
             </div>
@@ -23,7 +23,7 @@
                 <span class="store-stock-metric-title">Stok Menipis</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['stok_menipis'] ?? 0, 0, ',', '.') }}
-                    <small>SKU</small>
+                    <small>Barang</small>
                 </div>
                 <span class="store-stock-metric-note is-warning">Menyentuh / di bawah batas minimum</span>
             </div>
@@ -39,7 +39,7 @@
                 <span class="store-stock-metric-title">Stok Kosong (Habis)</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['stok_habis'] ?? 0, 0, ',', '.') }}
-                    <small>SKU</small>
+                    <small>Barang</small>
                 </div>
                 <span class="store-stock-metric-note is-critical">Perlu pengadaan atau stok awal</span>
             </div>
