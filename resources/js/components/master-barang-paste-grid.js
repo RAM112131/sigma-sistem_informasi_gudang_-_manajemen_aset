@@ -182,8 +182,20 @@ export function createMasterBarangPasteGrid(config = {}) {
       return result;
     },
 
-    statusCount(status) {
-      return this.rows.filter((row) => row.status === status).length;
+    filterCount(group) {
+      if (group === 'all') {
+        return this.rows.length;
+      }
+      if (group === 'valid') {
+        return this.rows.filter((row) => row.status === 'new' || row.status === 'reused').length;
+      }
+      if (group === 'registered') {
+        return this.rows.filter((row) => row.status === 'registered').length;
+      }
+      if (group === 'fix') {
+        return this.rows.filter((row) => ['duplicate', 'conflict', 'invalid'].includes(row.status)).length;
+      }
+      return 0;
     },
 
     setStatusFilter(filter) {
@@ -197,7 +209,16 @@ export function createMasterBarangPasteGrid(config = {}) {
       if (this.statusFilter === 'all') {
         return mapped;
       }
-      return mapped.filter(({ row }) => row.status === this.statusFilter);
+      if (this.statusFilter === 'valid') {
+        return mapped.filter(({ row }) => row.status === 'new' || row.status === 'reused');
+      }
+      if (this.statusFilter === 'registered') {
+        return mapped.filter(({ row }) => row.status === 'registered');
+      }
+      if (this.statusFilter === 'fix') {
+        return mapped.filter(({ row }) => ['duplicate', 'conflict', 'invalid'].includes(row.status));
+      }
+      return mapped;
     },
 
     totalPages() {

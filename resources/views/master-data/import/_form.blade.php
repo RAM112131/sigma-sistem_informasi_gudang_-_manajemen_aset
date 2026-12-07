@@ -144,22 +144,13 @@
     <section class="mbi-card" aria-labelledby="paste-heading">
         <div class="mbi-filter-chips" role="tablist" aria-label="Filter status baris">
             <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
-                @click="setStatusFilter('all')" x-text="`Semua (${rows.length})`"></button>
-            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'new' }"
-                @click="setStatusFilter('new')" x-text="`Siap (Baru) (${statusCount('new')})`"></button>
-            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'reused' }"
-                @click="setStatusFilter('reused')" x-text="`Siap (Master ada) (${statusCount('reused')})`"></button>
+                @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
+            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
+                @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
             <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'registered' }"
-                @click="setStatusFilter('registered')"
-                x-text="`Barang sudah ada (${statusCount('registered')})`"></button>
-            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'duplicate' }"
-                @click="setStatusFilter('duplicate')"
-                x-text="`Barang duplikat (${statusCount('duplicate')})`"></button>
-            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'conflict' }"
-                @click="setStatusFilter('conflict')"
-                x-text="`Bentrok / duplikat (${statusCount('conflict')})`"></button>
-            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'invalid' }"
-                @click="setStatusFilter('invalid')" x-text="`Belum lengkap (${statusCount('invalid')})`"></button>
+                @click="setStatusFilter('registered')" x-text="`Sudah Ada (${filterCount('registered')})`"></button>
+            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'fix' }"
+                @click="setStatusFilter('fix')" x-text="`Perlu Diperbaiki (${filterCount('fix')})`"></button>
         </div>
 
         <div class="mbi-grid-wrap" style="margin-top: 0;">
@@ -235,6 +226,11 @@
                             </td>
                         </tr>
                     </template>
+                    <tr x-show="visibleRows().length === 0" x-cloak>
+                        <td colspan="7" style="text-align: center; padding: 20px; color: #5b6b79;">
+                            Tidak ada baris dengan status ini.
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>

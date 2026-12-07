@@ -694,6 +694,7 @@ final class MasterBarangImportService
                 ->keyBy(static fn (Barang $barang): string => strtoupper(trim((string) $barang->kode)));
 
         $seenCodes = [];
+        $seenNames = [];
         $results = [];
         $summary = [
             'total' => count($normalizedRows),
@@ -708,6 +709,7 @@ final class MasterBarangImportService
 
         foreach ($normalizedRows as $row) {
             $code = $row['kode_barang'];
+            $normalizedRowName = $this->normalizeName($row['nama_barang']);
             $issues = $this->validateIdentityRow($row);
             $identityBlocked = false;
             $master = null;
@@ -723,9 +725,13 @@ final class MasterBarangImportService
             } elseif (isset($seenCodes[$code])) {
                 $status = 'duplicate';
                 $issues[] = "Kode barang ini sudah muncul di baris {$seenCodes[$code]}.";
+                if (isset($seenNames[$normalizedRowName])) {
+                    $issues[] = "Nama barang juga sama dengan baris {$seenNames[$normalizedRowName]}.";
+                }
                 $identityBlocked = true;
             } else {
                 $seenCodes[$code] = $row['line'];
+                $seenNames[$normalizedRowName] ??= $row['line'];
                 $master = $masters->get($code);
                 $localCode = $localCodes->get($code);
 
@@ -845,6 +851,7 @@ final class MasterBarangImportService
                             $preparationNotes[] = 'Barang sudah ada di katalog & unit bisnis. Hapus baris ini terlebih dahulu sebelum menyimpan.';
                         } else {
                             $status = 'reused';
+                            $preparationNotes[] = 'Menghubungkan ke Master Barang pusat yang sudah ada.';
                         }
                     }
                 }
@@ -1059,12 +1066,9 @@ final class MasterBarangImportService
     private function statusLabel(string $status): string
     {
         return match ($status) {
-            'new' => 'Siap (Baru)',
-            'reused' => 'Siap (Master ada)',
-            'registered' => 'Barang sudah ada',
-            'duplicate' => 'Barang duplikat',
-            'conflict' => 'Bentrok / duplikat',
-            'invalid' => 'Belum lengkap',
+            'new', 'reused' => 'Valid',
+            'registered' => 'Sudah ada',
+            'duplicate', 'conflict', 'invalid' => 'Perlu diperbaiki',
             'ignored' => 'Baris kosong',
             default => 'Status tidak diketahui',
         };
