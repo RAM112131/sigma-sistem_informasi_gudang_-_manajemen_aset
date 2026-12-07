@@ -76,7 +76,7 @@ final class StokService
                 ->map(static fn (Satuan $item): array => $item->getAttributes())
                 ->all(),
         );
-        $lokasiList = $unit instanceof UnitBisnis && $scope === 'store'
+        $lokasiList = $unit instanceof UnitBisnis
             ? LokasiPenyimpanan::query()
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('is_aktif', true)
@@ -1100,6 +1100,14 @@ final class StokService
     public function readStoreImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->readStoreExcelRows($file);
+    }
+
+    /**
+     * @return list<array<string, string>>
+     */
+    public function readUnitImportExcelRows(UploadedFile $file): array
+    {
+        return $this->importService()->readUnitExcelRows($file);
     }
 
     /**

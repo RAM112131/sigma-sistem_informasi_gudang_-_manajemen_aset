@@ -6,6 +6,7 @@ namespace App\Services\Inventory;
 
 use App\Imports\ColumnMappedRowsImport;
 use App\Imports\StoreStockRowsImport;
+use App\Imports\UnitStockRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\LokasiPenyimpanan;
@@ -1149,7 +1150,34 @@ final readonly class StockImportService
      */
     public function readStoreExcelRows(UploadedFile $file): array
     {
-        $sheetName = $this->resolveStoreImportSheetName($file);
+        return $this->readRowsViaSheetImport(
+            $file,
+            StoreStockRowsImport::SHEET_NAME,
+            static fn ($stream, string $sheetName): StoreStockRowsImport => new StoreStockRowsImport($stream, $sheetName),
+        );
+    }
+
+    /**
+     * Read Unit Bisnis initial stock rows from an uploaded Excel/CSV file using Laravel Excel.
+     *
+     * @return list<array<string, string>>
+     */
+    public function readUnitExcelRows(UploadedFile $file): array
+    {
+        return $this->readRowsViaSheetImport(
+            $file,
+            UnitStockRowsImport::SHEET_NAME,
+            static fn ($stream, string $sheetName): UnitStockRowsImport => new UnitStockRowsImport($stream, $sheetName),
+        );
+    }
+
+    /**
+     * @param  callable(resource, string): object  $importFactory
+     * @return list<array<string, string>>
+     */
+    private function readRowsViaSheetImport(UploadedFile $file, string $expectedSheetName, callable $importFactory): array
+    {
+        $sheetName = $this->resolveImportSheetName($file, $expectedSheetName);
         $stream = tmpfile();
 
         if (! is_resource($stream)) {
@@ -1157,7 +1185,7 @@ final readonly class StockImportService
         }
 
         try {
-            $import = new StoreStockRowsImport($stream, $sheetName);
+            $import = $importFactory($stream, $sheetName);
             Excel::import($import, $file);
 
             if ($import->rowCount() === 0) {
@@ -1181,14 +1209,14 @@ final readonly class StockImportService
         }
     }
 
-    private function resolveStoreImportSheetName(UploadedFile $file): string
+    private function resolveImportSheetName(UploadedFile $file, string $expectedSheetName): string
     {
         $path = $file->getPathname();
         $reader = IOFactory::createReaderForFile($path);
         $sheetNames = $reader->listWorksheetNames($path);
 
         foreach ($sheetNames as $name) {
-            if (Str::lower(Str::squish((string) $name)) === Str::lower(StoreStockRowsImport::SHEET_NAME)) {
+            if (Str::lower(Str::squish((string) $name)) === Str::lower($expectedSheetName)) {
                 return (string) $name;
             }
         }
@@ -1199,8 +1227,8 @@ final readonly class StockImportService
 
         throw ValidationException::withMessages([
             'file' => sprintf(
-                'Sheet "%s" tidak ditemukan. Gunakan template import stok awal Store yang tersedia.',
-                StoreStockRowsImport::SHEET_NAME,
+                'Sheet "%s" tidak ditemukan. Gunakan template import stok awal yang tersedia.',
+                $expectedSheetName,
             ),
         ]);
     }

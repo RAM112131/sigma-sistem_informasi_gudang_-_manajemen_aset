@@ -11,17 +11,15 @@
         'defaultDate' => now()->toDateString(),
         'initialRows' => [],
     ];
-    $storeImportKategoriList = ($kategoris ?? collect())->pluck('nama')->filter()->unique()->values();
-    $storeImportSatuanList = ($satuans ?? collect())
-        ->map(static fn($satuan): string => (string) ($satuan->kode ?: $satuan->nama))
-        ->filter()
-        ->unique()
+    $storeImportKategoriList = ($kategoriList ?? collect())->pluck('nama')->filter()->unique()->values();
+    $storeImportSatuanList = ($satuanList ?? collect())
+        ->filter(static fn($satuan): bool => filled($satuan->kode ?? $satuan->nama))
+        ->unique(static fn($satuan): string => (string) ($satuan->kode ?: $satuan->nama))
         ->values();
-    $storeImportLokasiList = ($lokasis ?? collect())
+    $storeImportLokasiList = ($lokasiList ?? collect())
         ->where('is_aktif', true)
-        ->map(static fn($lokasi): string => (string) ($lokasi->kode ?: $lokasi->nama))
-        ->filter()
-        ->unique()
+        ->filter(static fn($lokasi): bool => filled($lokasi->kode ?? $lokasi->nama))
+        ->unique(static fn($lokasi): string => (string) ($lokasi->kode ?: $lokasi->nama))
         ->values();
 @endphp
 
@@ -42,12 +40,16 @@
         </datalist>
         <datalist id="ssi-unit-suggestions">
             @foreach ($storeImportSatuanList as $satuanOption)
-                <option value="{{ $satuanOption }}"></option>
+                <option value="{{ $satuanOption->kode ?: $satuanOption->nama }}">
+                    {{ $satuanOption->kode ? "{$satuanOption->kode} — {$satuanOption->nama}" : $satuanOption->nama }}
+                </option>
             @endforeach
         </datalist>
         <datalist id="ssi-lokasi-suggestions">
             @foreach ($storeImportLokasiList as $lokasiOption)
-                <option value="{{ $lokasiOption }}"></option>
+                <option value="{{ $lokasiOption->kode ?: $lokasiOption->nama }}">
+                    {{ $lokasiOption->kode ? "{$lokasiOption->kode} — {$lokasiOption->nama}" : $lokasiOption->nama }}
+                </option>
             @endforeach
         </datalist>
 

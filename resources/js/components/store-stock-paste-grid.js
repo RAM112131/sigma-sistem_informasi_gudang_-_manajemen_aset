@@ -1,9 +1,20 @@
-const GRID_FIELDS = [
+const STORE_GRID_FIELDS = [
   'kode_barang',
   'nama_barang',
   'kategori',
   'satuan',
   'qty',
+  'minimum_stok',
+  'lokasi',
+  'catatan',
+];
+const UNIT_GRID_FIELDS = [
+  'kode_barang',
+  'nama_barang',
+  'kategori',
+  'satuan',
+  'qty',
+  'harga_satuan',
   'minimum_stok',
   'lokasi',
   'catatan',
@@ -19,6 +30,7 @@ function createBlankRow(rowNumber = 1) {
     kategori: '',
     satuan: '',
     qty: '',
+    harga_satuan: '',
     minimum_stok: '',
     lokasi: '',
     catatan: '',
@@ -54,6 +66,10 @@ function normalizeIncomingRow(row, index) {
     kategori: String(row?.kategori ?? ''),
     satuan: String(row?.satuan ?? ''),
     qty: row?.qty === null || row?.qty === undefined ? '' : String(row.qty),
+    harga_satuan:
+      row?.harga_satuan === null || row?.harga_satuan === undefined || Number(row.harga_satuan) === 0
+        ? (row?.harga_satuan === 0 || row?.harga_satuan === '0' ? '0' : '')
+        : String(row.harga_satuan),
     minimum_stok:
       row?.minimum_stok === null || row?.minimum_stok === undefined
         ? ''
@@ -80,8 +96,17 @@ function isHeaderPasteRow(cells) {
   );
 }
 
+export function createUnitStockPasteGrid(config = {}) {
+  return createStoreStockPasteGrid({ ...config, includeHarga: true });
+}
+
 export function createStoreStockPasteGrid(config = {}) {
+  const includeHarga = Boolean(config.includeHarga);
+  const gridFields = includeHarga ? UNIT_GRID_FIELDS : STORE_GRID_FIELDS;
+
   return {
+    includeHarga,
+    gridFields,
     excelUrl: config.excelUrl || '',
     analyzeUrl: config.analyzeUrl || '',
     processUrl: config.processUrl || '',
@@ -127,7 +152,7 @@ export function createStoreStockPasteGrid(config = {}) {
     },
 
     hasContent(row) {
-      return GRID_FIELDS.some((field) => String(row?.[field] ?? '').trim() !== '');
+      return this.gridFields.some((field) => String(row?.[field] ?? '').trim() !== '');
     },
 
     rowNotes(row) {
@@ -223,7 +248,7 @@ export function createStoreStockPasteGrid(config = {}) {
         if (!this.hasContent(row)) {
           return;
         }
-        result.push({
+        const item = {
           row: index + 1,
           kode_barang: String(row.kode_barang || '').trim(),
           nama_barang: String(row.nama_barang || '').trim(),
@@ -233,7 +258,11 @@ export function createStoreStockPasteGrid(config = {}) {
           minimum_stok: String(row.minimum_stok ?? '').trim(),
           lokasi: String(row.lokasi || '').trim(),
           catatan: String(row.catatan || '').trim(),
-        });
+        };
+        if (this.includeHarga) {
+          item.harga_satuan = String(row.harga_satuan ?? '').trim();
+        }
+        result.push(item);
       });
       return result;
     },
@@ -387,7 +416,7 @@ export function createStoreStockPasteGrid(config = {}) {
 
         const targetRow = this.rows[targetIndex];
         cells.forEach((cellValue, cellOffset) => {
-          const field = GRID_FIELDS[colIndex + cellOffset];
+          const field = this.gridFields[colIndex + cellOffset];
           if (field) {
             targetRow[field] = String(cellValue || '').trim();
           }
@@ -430,7 +459,7 @@ export function createStoreStockPasteGrid(config = {}) {
           return;
         }
         rowIndexes.push(index);
-        payload.push({
+        const rowItem = {
           row: index + 1,
           kode_barang: String(row.kode_barang || '').trim(),
           nama_barang: String(row.nama_barang || '').trim(),
@@ -440,7 +469,11 @@ export function createStoreStockPasteGrid(config = {}) {
           minimum_stok: String(row.minimum_stok ?? '').trim(),
           lokasi: String(row.lokasi || '').trim(),
           catatan: String(row.catatan || '').trim(),
-        });
+        };
+        if (this.includeHarga) {
+          rowItem.harga_satuan = String(row.harga_satuan ?? '').trim();
+        }
+        payload.push(rowItem);
       });
 
       if (payload.length === 0) {
@@ -635,17 +668,23 @@ export function createStoreStockPasteGrid(config = {}) {
         return;
       }
 
-      const normalizedRows = filled.map((row) => ({
-        row: row.row,
-        kode_barang: row.kode_barang,
-        nama_barang: row.nama_barang,
-        kategori: row.kategori,
-        satuan: row.satuan,
-        qty: Number(row.qty),
-        minimum_stok: row.minimum_stok === '' ? null : Number(row.minimum_stok),
-        lokasi: row.lokasi === '' ? null : row.lokasi,
-        catatan: row.catatan === '' ? null : row.catatan,
-      }));
+      const normalizedRows = filled.map((row) => {
+        const mapped = {
+          row: row.row,
+          kode_barang: row.kode_barang,
+          nama_barang: row.nama_barang,
+          kategori: row.kategori,
+          satuan: row.satuan,
+          qty: Number(row.qty),
+          minimum_stok: row.minimum_stok === '' ? null : Number(row.minimum_stok),
+          lokasi: row.lokasi === '' ? null : row.lokasi,
+          catatan: row.catatan === '' ? null : row.catatan,
+        };
+        if (this.includeHarga) {
+          mapped.harga_satuan = row.harga_satuan === '' ? 0 : Number(row.harga_satuan);
+        }
+        return mapped;
+      });
 
       this.submitting = true;
       try {

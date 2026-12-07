@@ -216,14 +216,20 @@ final class StokController extends Controller
     }
 
     /**
-     * Parse uploaded Excel/CSV file into grid rows for Import Data Awal.
+     * Parse uploaded Excel/CSV file into analyzed grid rows for Import Data Awal.
      */
     public function parseImportExcel(ParseUnitStockExcelRequest $request): JsonResponse
     {
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Pilih file Excel atau CSV yang valid.');
 
-        return response()->json($this->stokService->parseImportExcelRows($file));
+        $rows = $this->stokService->readUnitImportExcelRows($file);
+        $analysis = $this->stokService->analyzeImportRows($rows, 'unit_bisnis');
+
+        return response()->json([
+            ...$analysis,
+            'file_name' => $file->getClientOriginalName(),
+        ]);
     }
 
     /**
@@ -265,6 +271,18 @@ final class StokController extends Controller
     public function processImport(ProcessUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $analysis = $this->stokService->analyzeImportRows($validated['rows'], 'unit_bisnis');
+        $hasBlockedRows = collect($analysis['rows'])->contains(
+            static fn (array $row): bool => ! in_array($row['status'] ?? 'error', ['ok', 'new'], true)
+        );
+
+        if ($hasBlockedRows) {
+            return response()->json([
+                'message' => 'Masih ada baris dengan status Sudah ada atau Perlu diperbaiki. Perbaiki atau hapus baris tersebut sebelum menyimpan.',
+                ...$analysis,
+            ], 422);
+        }
+
         $user = $request->user();
         $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
 

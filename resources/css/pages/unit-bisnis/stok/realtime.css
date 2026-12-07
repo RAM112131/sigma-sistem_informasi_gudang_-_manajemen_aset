@@ -303,20 +303,21 @@
         }
 
         .physical-stock-table th {
-            padding: 10px 12px;
+            padding: 10px 8px;
             font-size: .7rem;
             font-weight: 800;
-            letter-spacing: .045em;
+            letter-spacing: .04em;
             text-transform: uppercase;
             white-space: nowrap;
         }
 
         .physical-stock-table td {
-            padding: 11px 12px;
+            padding: 10px 8px;
             border-top: 1px solid var(--surface-border);
             color: var(--text-primary);
             font-size: .8rem;
             vertical-align: middle;
+            white-space: nowrap;
         }
 
         .physical-stock-table tbody tr {
@@ -334,13 +335,24 @@
             font-weight: 550;
         }
 
+        .physical-stock-name-cell {
+            max-width: 240px;
+        }
+
         .physical-stock-item-name {
             display: block;
-            margin-top: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             color: var(--text-primary);
             font-size: .84rem;
             font-weight: 650;
             line-height: 1.35;
+        }
+
+        .physical-stock-muted-inline {
+            color: var(--text-muted);
+            font-size: .75rem;
         }
 
         .physical-stock-category-chip {

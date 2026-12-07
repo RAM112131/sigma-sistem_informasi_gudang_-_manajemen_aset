@@ -106,10 +106,12 @@
             <table class="physical-stock-table">
                 <thead>
                     <tr>
-                        <th scope="col" style="width:46px;text-align:center;">No.</th>
-                        <th scope="col">Kode &amp; Nama Barang</th>
-                        <th scope="col">Kategori &amp; Satuan</th>
-                        <th scope="col" style="text-align:right;">Stok Saat Ini</th>
+                        <th scope="col" style="width:42px;text-align:center;">No.</th>
+                        <th scope="col">Kode Barang</th>
+                        <th scope="col">Nama Barang</th>
+                        <th scope="col">Kategori</th>
+                        <th scope="col" style="text-align:right;">Stok</th>
+                        <th scope="col" style="text-align:right;">Min. Stok</th>
                         <th scope="col" style="text-align:right;">HPP Rata-Rata</th>
                         <th scope="col" style="text-align:right;">Nilai Persediaan</th>
                         <th scope="col" style="text-align:center;">Status</th>
@@ -123,7 +125,7 @@
                             $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                             $minimumStok = (float) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                             $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
-                            $nilaiPersediaan = (float) ($item['nilai_persediaan'] ?? ($stokAktual * $hppTerakhir));
+                            $nilaiPersediaan = (float) ($item['nilai_persediaan'] ?? $stokAktual * $hppTerakhir);
                             $statusCode =
                                 $stokAktual <= 0 ? 'habis' : ($stokAktual <= $minimumStok ? 'menipis' : 'aman');
                             $statusLabel =
@@ -142,28 +144,30 @@
                             data-status="{{ $statusCode }}">
                             <td class="physical-stock-number" style="text-align:center;color:var(--text-muted);">
                                 {{ $barangs->firstItem() + $loop->index }}</td>
-                            <td>
+                            <td style="white-space:nowrap;">
                                 <span class="physical-stock-item-code">{{ $brg->kode }}</span>
-                                <span class="physical-stock-item-name">{{ $brg->nama }}</span>
                             </td>
-                            <td>
+                            <td class="physical-stock-name-cell">
+                                <span class="physical-stock-item-name"
+                                    title="{{ $brg->nama }}">{{ $brg->nama }}</span>
+                            </td>
+                            <td style="white-space:nowrap;">
                                 <span
                                     class="physical-stock-category-chip">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
-                                <span aria-hidden="true" style="padding:0 3px;color:var(--text-muted);">•</span>
-                                <span class="physical-stock-unit">{{ $brg->satuan?->nama ?? '—' }}</span>
                             </td>
                             <td class="physical-stock-number" style="text-align:right;">
                                 <span
                                     class="physical-stock-current">{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}</span>
-                                <span class="physical-stock-minimum">Min:
-                                    {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</span>
+                            </td>
+                            <td class="physical-stock-number" style="text-align:right;color:var(--text-muted);">
+                                {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}
                             </td>
                             <td class="physical-stock-number" style="text-align:right;">
                                 @if ($hppTerakhir > 0)
                                     <span class="physical-stock-price">Rp
                                         {{ number_format($hppTerakhir, 0, ',', '.') }}</span>
                                 @else
-                                    <span class="physical-stock-minimum">Belum diatur</span>
+                                    <span class="physical-stock-muted-inline">—</span>
                                 @endif
                             </td>
                             <td class="physical-stock-number" style="text-align:right;">
@@ -171,7 +175,7 @@
                                     <span class="physical-stock-price">Rp
                                         {{ number_format($nilaiPersediaan, 0, ',', '.') }}</span>
                                 @else
-                                    <span class="physical-stock-minimum">Rp 0</span>
+                                    <span class="physical-stock-muted-inline">Rp 0</span>
                                 @endif
                             </td>
                             <td style="text-align:center;">
@@ -199,7 +203,8 @@
                                             data-saldo="{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}"
                                             data-minimum-stok="{{ $minimumStok }}"
                                             data-harga-satuan="{{ $hppTerakhir }}"
-                                            aria-label="Edit parameter stok {{ $brg->nama }}" title="Edit parameter stok unit"
+                                            aria-label="Edit parameter stok {{ $brg->nama }}"
+                                            title="Edit parameter stok unit"
                                             @click="openStockEdit($event.currentTarget)">
                                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
                                                 stroke="currentColor" stroke-width="1.8">
@@ -244,7 +249,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="physical-stock-empty">
+                            <td colspan="10" class="physical-stock-empty">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.6">
                                     <circle cx="12" cy="12" r="9" />
@@ -266,7 +271,7 @@
                     $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                     $minimumStok = (float) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                     $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
-                    $nilaiPersediaan = (float) ($item['nilai_persediaan'] ?? ($stokAktual * $hppTerakhir));
+                    $nilaiPersediaan = (float) ($item['nilai_persediaan'] ?? $stokAktual * $hppTerakhir);
                     $statusCode = $stokAktual <= 0 ? 'habis' : ($stokAktual <= $minimumStok ? 'menipis' : 'aman');
                     $statusLabel = $statusCode === 'habis' ? 'Habis' : ($statusCode === 'menipis' ? 'Menipis' : 'Aman');
                     $statusClass =
@@ -282,7 +287,6 @@
                             <div class="physical-stock-mobile-meta">
                                 <span
                                     class="physical-stock-category-chip">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
-                                <span class="physical-stock-unit">· {{ $brg->satuan?->nama ?? '—' }}</span>
                             </div>
                         </div>
                         <span class="physical-stock-status {{ $statusClass }}">{{ $statusLabel }}</span>
@@ -291,8 +295,7 @@
                     <div class="physical-stock-mobile-stats">
                         <div>
                             <span>Stok Saat Ini</span>
-                            <strong>{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}
-                                {{ $brg->satuan?->nama ?? '' }}</strong>
+                            <strong>{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}</strong>
                             <small>Min: {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</small>
                         </div>
                         <div>
@@ -318,8 +321,7 @@
                                 data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
                                 data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
                                 data-saldo="{{ number_format($stokAktual, $quantityDecimals, ',', '.') }}"
-                                data-minimum-stok="{{ $minimumStok }}"
-                                data-harga-satuan="{{ $hppTerakhir }}"
+                                data-minimum-stok="{{ $minimumStok }}" data-harga-satuan="{{ $hppTerakhir }}"
                                 @click="openStockEdit($event.currentTarget)">
                                 Edit
                             </button>
@@ -481,9 +483,7 @@
 </div>
 
 @php
-    $stockEditHasErrors =
-        old('_method') === 'PUT' &&
-        ($errors->has('minimum_stok') || $errors->has('harga_satuan'));
+    $stockEditHasErrors = old('_method') === 'PUT' && ($errors->has('minimum_stok') || $errors->has('harga_satuan'));
     $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
 @endphp
 
@@ -518,7 +518,8 @@
         </header>
         <div class="stock-card-modal-body">
             <div class="stock-edit-notice" role="note">
-                Pengaturan berlaku khusus untuk {{ $activeUnit?->nama ?? 'Unit Bisnis' }}. Saldo fisik diubah lewat transaksi/stok opname dan identitas master barang dikelola di Master Data.
+                Pengaturan berlaku khusus untuk {{ $activeUnit?->nama ?? 'Unit Bisnis' }}. Saldo fisik diubah lewat
+                transaksi/stok opname dan identitas master barang dikelola di Master Data.
             </div>
             <form :action="stockEditForm.action" method="POST">
                 @csrf
@@ -590,7 +591,8 @@
                                         data-minimum="{{ (float) ($existingUnitStok?->minimum_stok ?? ($brgOption->minimum_stok ?? 0)) }}"
                                         data-harga="{{ (float) ($existingUnitStok?->hpp_terakhir ?? ($brgOption->harga_satuan ?? 0)) }}">
                                         {{ $brgOption->kode }} — {{ $brgOption->nama }}
-                                        ({{ $brgOption->satuan?->nama ?? '-' }}){{ $existingUnitStok ? ' · Stok: ' . number_format((float) $existingUnitStok->qty, 0, ',', '.') : '' }}
+                                        ({{ $brgOption->satuan?->nama ?? '-' }})
+                                        {{ $existingUnitStok ? ' · Stok: ' . number_format((float) $existingUnitStok->qty, 0, ',', '.') : '' }}
                                     </option>
                                 @endforeach
                             </select>
