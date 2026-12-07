@@ -187,7 +187,7 @@
                 <tbody>
                     <template x-for="item in visibleRows()" :key="item.index">
                         <tr>
-                            <td x-text="item.displayNumber"></td>
+                            <td x-text="item.index + 1"></td>
                             <td>
                                 <input type="text" x-model="item.row.kode_barang"
                                     @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
@@ -235,12 +235,6 @@
                             </td>
                         </tr>
                     </template>
-                    <tr x-show="visibleRows().length === 0" x-cloak>
-                        <td colspan="7"
-                            style="padding: 18px; text-align: center; color: #5b6b79; background: #fff;">
-                            Tidak ada baris dengan status ini.
-                        </td>
-                    </tr>
                 </tbody>
             </table>
         </div>
