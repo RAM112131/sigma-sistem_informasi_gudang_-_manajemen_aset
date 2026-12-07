@@ -148,23 +148,23 @@
         }
 
         .mbi-grid col.col-nama {
-            width: 220px;
-        }
-
-        .mbi-grid col.col-kat {
-            width: 130px;
-        }
-
-        .mbi-grid col.col-sat {
-            width: 90px;
-        }
-
-        .mbi-grid col.col-status {
             width: auto;
         }
 
+        .mbi-grid col.col-kat {
+            width: 150px;
+        }
+
+        .mbi-grid col.col-sat {
+            width: 105px;
+        }
+
+        .mbi-grid col.col-status {
+            width: 195px;
+        }
+
         .mbi-grid col.col-aksi {
-            width: 76px;
+            width: 72px;
         }
 
         .mbi-grid td:first-child {
@@ -208,20 +208,122 @@
         }
 
         .mbi-grid .mbi-result-cell {
-            padding: 6px;
-            vertical-align: top;
+            padding: 6px 8px;
+            vertical-align: middle;
             min-height: 40px;
+        }
+
+        .mbi-status-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 100%;
         }
 
         .mbi-grid .mbi-status {
             display: inline-block;
-            padding: 2px 6px;
+            padding: 3px 7px;
             border-radius: 4px;
             background: #eef1f4;
             color: #46525e;
             font-size: 11px;
             line-height: 1.25;
             font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .mbi-note-trigger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: transform .12s ease, background-color .12s ease;
+        }
+
+        .mbi-note-trigger:hover,
+        .mbi-note-trigger:focus-visible {
+            transform: scale(1.06);
+            outline: 2px solid #145c54;
+            outline-offset: 1px;
+        }
+
+        .mbi-note-trigger.is-error {
+            border-color: #e5a8a4;
+            background: #fff2f1;
+            color: #b8322a;
+        }
+
+        .mbi-note-trigger.is-warn {
+            border-color: #e6c98f;
+            background: #fff8ea;
+            color: #9c6514;
+        }
+
+        .mbi-note-trigger.is-info {
+            border-color: #a9cbb2;
+            background: #eef8f1;
+            color: #145c54;
+        }
+
+        .mbi-note-popover {
+            position: fixed;
+            z-index: 60;
+            padding: 10px 12px;
+            border: 1px solid #d5dedb;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #1f2523;
+            box-shadow: 0 10px 28px rgb(16 32 27 / 16%);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .mbi-note-popover.is-error {
+            border-color: #e5a8a4;
+            background: #fff9f9;
+        }
+
+        .mbi-note-popover.is-warn {
+            border-color: #e6c98f;
+            background: #fffdf7;
+        }
+
+        .mbi-note-popover.is-info {
+            border-color: #b7d7c2;
+            background: #f7fcfa;
+        }
+
+        .mbi-note-popover-title {
+            margin: 0 0 4px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .mbi-note-popover.is-error .mbi-note-popover-title {
+            color: #9f2922;
+        }
+
+        .mbi-note-popover.is-warn .mbi-note-popover-title {
+            color: #8a560f;
+        }
+
+        .mbi-note-popover.is-info .mbi-note-popover-title {
+            color: #145c54;
+        }
+
+        .mbi-note-popover-list {
+            margin: 0;
+            padding-left: 16px;
+        }
+
+        .mbi-note-popover-list li + li {
+            margin-top: 3px;
         }
 
         .mbi-grid .mbi-status-new,

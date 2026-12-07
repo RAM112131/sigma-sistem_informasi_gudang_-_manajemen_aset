@@ -28,7 +28,8 @@
     ];
 @endphp
 
-<div class="mbi-page" id="master-barang-import" x-data="masterBarangPasteGrid(@js($gridConfig))">
+<div class="mbi-page" id="master-barang-import" x-data="masterBarangPasteGrid(@js($gridConfig))" @keydown.escape.window="hideNote(true)"
+    @scroll.window="hideNote()">
     <div class="mbi-alert" x-show="errorMessage !== ''" x-cloak role="alert" aria-live="polite" x-text="errorMessage">
     </div>
 
@@ -124,7 +125,7 @@
                         <th scope="col">Nama barang <span class="mbi-required">*</span></th>
                         <th scope="col">Kategori <span class="mbi-required">*</span></th>
                         <th scope="col">Satuan <span class="mbi-required">*</span></th>
-                        <th scope="col">Status / catatan pemeriksaan</th>
+                        <th scope="col">Status</th>
                         <th scope="col" class="mbi-col-center">Aksi</th>
                     </tr>
                 </thead>
@@ -153,14 +154,25 @@
                                     aria-label="Satuan" maxlength="200">
                             </td>
                             <td class="mbi-result-cell">
-                                <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
-                                    x-text="item.row.status_label"></span>
-                                <template x-for="(issue, iIdx) in item.row.issues" :key="iIdx">
-                                    <p class="mbi-result-note" x-text="issue"></p>
-                                </template>
-                                <template x-for="(note, nIdx) in item.row.preparation_notes" :key="nIdx">
-                                    <p class="mbi-result-note mbi-preparation-note" x-text="note"></p>
-                                </template>
+                                <div class="mbi-status-wrap">
+                                    <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
+                                        x-text="item.row.status_label"></span>
+                                    <button type="button" class="mbi-note-trigger" x-show="hasRowNotes(item.row)"
+                                        x-cloak :class="noteTone(item.row)"
+                                        :aria-label="`Lihat catatan pemeriksaan baris ${item.index + 1}`"
+                                        :aria-expanded="activeNote && activeNote.rowIndex === item.index ? 'true' : 'false'"
+                                        @mouseenter="showNote($event, item.row, item.index)"
+                                        @focus="showNote($event, item.row, item.index)" @mouseleave="hideNote()"
+                                        @blur="hideNote()" @click.stop="toggleNote($event, item.row, item.index)">
+                                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="2.2"
+                                            stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <line x1="12" y1="8" x2="12" y2="12" />
+                                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                                        </svg>
+                                    </button>
+                                </div>
                             </td>
                             <td>
                                 <button type="button" class="btn btn-outline btn-sm"
@@ -192,7 +204,7 @@
                 <strong x-text="summary ? (summary.reused ?? 0) : 0"></strong>
             </div>
             <div class="mbi-stat">
-                <span>Sudah Terdaftar</span>
+                <span>Barang Sudah Ada</span>
                 <strong x-text="summary ? (summary.registered ?? 0) : 0"></strong>
             </div>
             <div class="mbi-stat">
@@ -210,6 +222,22 @@
                 :disabled="page >= totalPages()">Berikutnya</button>
         </nav>
     </section>
+
+    <div class="mbi-note-popover" x-show="activeNote !== null" x-cloak :class="activeNote ? activeNote.tone : ''"
+        :style="activeNote ? {
+            left: `${activeNote.left}px`,
+            top: `${activeNote.top}px`,
+            width: `${activeNote.width}px`,
+            transform: activeNote.openAbove ? 'translateY(-100%)' : 'none',
+        } : {}"
+        role="tooltip" @click.outside="hideNote(true)">
+        <div class="mbi-note-popover-title" x-text="activeNote ? activeNote.label : ''"></div>
+        <ul class="mbi-note-popover-list">
+            <template x-for="(noteText, nIndex) in (activeNote ? activeNote.notes : [])" :key="nIndex">
+                <li x-text="noteText"></li>
+            </template>
+        </ul>
+    </div>
 
     <form method="POST" action="{{ route('master.barang.import.confirm') }}" data-turbo="false"
         @submit="submitConfirm($event)">

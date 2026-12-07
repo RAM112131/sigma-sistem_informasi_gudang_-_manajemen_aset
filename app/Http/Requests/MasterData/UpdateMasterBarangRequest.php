@@ -8,6 +8,7 @@ use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
 use App\Models\MasterBarang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -71,13 +72,29 @@ final class UpdateMasterBarangRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                $masterBarang = $this->route('masterBarang');
+                $currentId = $masterBarang instanceof MasterBarang ? $masterBarang->getKey() : $masterBarang;
+                $normalizedCode = strtoupper(trim((string) $this->input('kode')));
+
+                if (! $validator->errors()->has('kode') && $normalizedCode !== '') {
+                    $sameCodeExists = MasterBarang::query()
+                        ->where('id', '!=', $currentId)
+                        ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
+                        ->exists();
+
+                    if ($sameCodeExists) {
+                        $validator->errors()->add(
+                            'kode',
+                            'Kode barang sudah digunakan oleh barang lain (huruf besar/kecil dianggap sama).',
+                        );
+                    }
+                }
+
                 if ($validator->errors()->has('nama')) {
                     return;
                 }
 
-                $masterBarang = $this->route('masterBarang');
-                $currentId = $masterBarang instanceof MasterBarang ? $masterBarang->getKey() : $masterBarang;
-                $normalizedName = mb_strtolower(trim((string) $this->input('nama')));
+                $normalizedName = Str::lower(Str::squish((string) $this->input('nama')));
 
                 $sameNameExists = MasterBarang::query()
                     ->where('id', '!=', $currentId)
@@ -87,7 +104,7 @@ final class UpdateMasterBarangRequest extends FormRequest
                 if ($sameNameExists) {
                     $validator->errors()->add(
                         'nama',
-                        'Nama barang sudah digunakan oleh Master Barang lain.',
+                        'Nama barang sudah digunakan oleh Master Barang lain (huruf besar/kecil dianggap sama).',
                     );
                 }
             },

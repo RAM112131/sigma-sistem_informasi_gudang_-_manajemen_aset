@@ -13,7 +13,7 @@ function createBlankRow(line = 1) {
     status: 'pending',
     status_label: 'Belum diperiksa',
     issues: [],
-    preparation_notes: ['Menunggu data untuk diperiksa.'],
+    preparation_notes: [],
   };
 }
 
@@ -57,6 +57,7 @@ export function createMasterBarangPasteGrid(config = {}) {
     pageSize: PAGE_SIZE,
     analyzing: false,
     errorMessage: '',
+    activeNote: null,
     debounceTimer: null,
     abortController: null,
 
@@ -92,6 +93,72 @@ export function createMasterBarangPasteGrid(config = {}) {
       );
     },
 
+    rowNotes(row) {
+      if (!row) {
+        return [];
+      }
+      return [
+        ...(Array.isArray(row.issues) ? row.issues : []),
+        ...(Array.isArray(row.preparation_notes) ? row.preparation_notes : []),
+      ];
+    },
+
+    hasRowNotes(row) {
+      return this.rowNotes(row).length > 0;
+    },
+
+    noteTone(row) {
+      if (Array.isArray(row?.issues) && row.issues.length > 0) {
+        return 'is-error';
+      }
+      if (row?.status === 'registered') {
+        return 'is-warn';
+      }
+      return 'is-info';
+    },
+
+    showNote(event, row, rowIndex, pinned = false) {
+      const notes = this.rowNotes(row);
+      if (notes.length === 0) {
+        return;
+      }
+      const trigger = event.currentTarget;
+      const rect = trigger.getBoundingClientRect();
+      const viewportWidth = window.innerWidth;
+      const popoverWidth = Math.min(300, viewportWidth - 24);
+      const left = Math.max(12, Math.min(rect.right - popoverWidth, viewportWidth - popoverWidth - 12));
+      const openAbove = rect.bottom + 150 > window.innerHeight && rect.top > 150;
+
+      this.activeNote = {
+        rowIndex,
+        pinned: Boolean(pinned),
+        left,
+        top: openAbove ? rect.top - 8 : rect.bottom + 8,
+        openAbove,
+        width: popoverWidth,
+        label: row.status_label || 'Catatan',
+        tone: this.noteTone(row),
+        notes,
+      };
+    },
+
+    toggleNote(event, row, rowIndex) {
+      if (this.activeNote?.pinned && this.activeNote?.rowIndex === rowIndex) {
+        this.activeNote = null;
+        return;
+      }
+      this.showNote(event, row, rowIndex, true);
+    },
+
+    hideNote(force = false) {
+      if (!this.activeNote) {
+        return;
+      }
+      if (force || !this.activeNote.pinned) {
+        this.activeNote = null;
+      }
+    },
+
     nonBlankRows() {
       const result = [];
       this.rows.forEach((row, index) => {
@@ -123,12 +190,14 @@ export function createMasterBarangPasteGrid(config = {}) {
     },
 
     prevPage() {
+      this.hideNote(true);
       if (this.page > 1) {
         this.page -= 1;
       }
     },
 
     nextPage() {
+      this.hideNote(true);
       if (this.page < this.totalPages()) {
         this.page += 1;
       }
@@ -142,6 +211,7 @@ export function createMasterBarangPasteGrid(config = {}) {
     },
 
     removeRow(globalIndex) {
+      this.hideNote(true);
       this.rows.splice(globalIndex, 1);
       if (this.rows.length === 0) {
         this.rows.push(createBlankRow(1));
@@ -159,6 +229,7 @@ export function createMasterBarangPasteGrid(config = {}) {
     },
 
     clearGrid() {
+      this.hideNote(true);
       this.rows = Array.from({ length: DEFAULT_BLANK_ROWS }, (_, index) =>
         createBlankRow(index + 1),
       );
@@ -173,12 +244,11 @@ export function createMasterBarangPasteGrid(config = {}) {
       if (!row) {
         return;
       }
+      this.hideNote(true);
       row.status = 'pending';
-      row.status_label = this.hasContent(row) ? 'Menunggu diperiksa' : 'Belum diperiksa';
+      row.status_label = this.hasContent(row) ? 'Belum diperiksa' : 'Belum diperiksa';
       row.issues = [];
-      row.preparation_notes = this.hasContent(row)
-        ? []
-        : ['Menunggu data untuk diperiksa.'];
+      row.preparation_notes = [];
       this.errorMessage = '';
       this.scheduleAnalyze(650);
     },
@@ -217,7 +287,7 @@ export function createMasterBarangPasteGrid(config = {}) {
           }
         });
         targetRow.status = 'pending';
-        targetRow.status_label = 'Menunggu diperiksa';
+        targetRow.status_label = 'Belum diperiksa';
         targetRow.issues = [];
         targetRow.preparation_notes = [];
       });
@@ -245,7 +315,7 @@ export function createMasterBarangPasteGrid(config = {}) {
           row.status = 'pending';
           row.status_label = 'Belum diperiksa';
           row.issues = [];
-          row.preparation_notes = ['Menunggu data untuk diperiksa.'];
+          row.preparation_notes = [];
           return;
         }
         rowIndexes.push(index);

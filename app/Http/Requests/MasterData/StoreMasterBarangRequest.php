@@ -8,6 +8,7 @@ use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
 use App\Models\MasterBarang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -63,11 +64,26 @@ final class StoreMasterBarangRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                $normalizedCode = strtoupper(trim((string) $this->input('kode')));
+
+                if (! $validator->errors()->has('kode') && $normalizedCode !== '') {
+                    $sameCodeExists = MasterBarang::query()
+                        ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
+                        ->exists();
+
+                    if ($sameCodeExists) {
+                        $validator->errors()->add(
+                            'kode',
+                            'Kode barang sudah digunakan (huruf besar/kecil dianggap sama). Gunakan kode barang yang berbeda.',
+                        );
+                    }
+                }
+
                 if ($validator->errors()->has('nama')) {
                     return;
                 }
 
-                $normalizedName = mb_strtolower(trim((string) $this->input('nama')));
+                $normalizedName = Str::lower(Str::squish((string) $this->input('nama')));
                 $sameNameExists = MasterBarang::query()
                     ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedName])
                     ->exists();
@@ -75,7 +91,7 @@ final class StoreMasterBarangRequest extends FormRequest
                 if ($sameNameExists) {
                     $validator->errors()->add(
                         'nama',
-                        'Nama barang sudah digunakan oleh Master Barang. Periksa data barang sebelum menggunakan kode berbeda.',
+                        'Nama barang sudah ada di Master Barang (huruf besar/kecil dianggap sama).',
                     );
                 }
             },
