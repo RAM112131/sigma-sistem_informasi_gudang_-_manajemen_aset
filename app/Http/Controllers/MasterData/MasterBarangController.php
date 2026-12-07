@@ -51,12 +51,12 @@ final class MasterBarangController extends Controller
         return Excel::download(new MasterBarangTemplateExport, 'template_master_barang.xlsx');
     }
 
-    public function parseImportExcel(ImportMasterBarangExcelRequest $request): RedirectResponse|StreamedResponse
+    public function parseImportExcel(ImportMasterBarangExcelRequest $request): JsonResponse|RedirectResponse|StreamedResponse
     {
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Pilih file template Excel yang sudah diisi.');
 
-        if (! $request->expectsJson()) {
+        if ($request->header('X-Import-Preview') === '1' || ! $request->expectsJson()) {
             $user = $request->user();
             abort_unless($user instanceof User, 403);
 
@@ -65,6 +65,10 @@ final class MasterBarangController extends Controller
                 (int) $user->getKey(),
                 $request->validated('unit_bisnis_ids', []) ?? [],
             );
+
+            if ($request->header('X-Import-Preview') === '1') {
+                return response()->json($preview);
+            }
 
             return redirect()
                 ->route('master.barang.index', [

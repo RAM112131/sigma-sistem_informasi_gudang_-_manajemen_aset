@@ -45,6 +45,7 @@ function isHeaderPasteRow(cells) {
 
 export function createMasterBarangPasteGrid(config = {}) {
   return {
+    excelUrl: config.excelUrl || '',
     analyzeUrl: config.analyzeUrl || '',
     isSuperAdmin: Boolean(config.isSuperAdmin),
     previewToken: config.previewToken || '',
@@ -241,6 +242,10 @@ export function createMasterBarangPasteGrid(config = {}) {
       this.page = 1;
       this.errorMessage = '';
 
+      if (this.$refs.excelInput) {
+        this.$refs.excelInput.value = '';
+      }
+
       const url = new URL(window.location.href);
       if (url.searchParams.has('import_token')) {
         url.searchParams.delete('import_token');
@@ -397,7 +402,7 @@ export function createMasterBarangPasteGrid(config = {}) {
       }
     },
 
-    autoSubmitExcel(event) {
+    async autoSubmitExcel(event) {
       const input = event.target;
       if (!input || !input.files || input.files.length === 0) {
         return;
@@ -410,9 +415,63 @@ export function createMasterBarangPasteGrid(config = {}) {
         return;
       }
 
+      if (!this.excelUrl) {
+        input.form?.submit();
+        return;
+      }
+
       this.errorMessage = '';
       this.uploadingExcel = true;
-      input.form?.submit();
+
+      try {
+        const csrfToken =
+          document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const formData = new FormData();
+        formData.append('file', file);
+        this.selectedUnitIds.forEach((id) => {
+          formData.append('unit_bisnis_ids[]', id);
+        });
+
+        const response = await fetch(this.excelUrl, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+            'X-Import-Preview': '1',
+          },
+          body: formData,
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const firstFieldError = data?.errors
+            ? Object.values(data.errors).flat()[0]
+            : null;
+          this.errorMessage =
+            firstFieldError ||
+            data?.message ||
+            'File Excel tidak sesuai template atau gagal dibaca.';
+          input.value = '';
+          return;
+        }
+
+        const incomingRows = Array.isArray(data.rows) ? data.rows : [];
+        this.rows =
+          incomingRows.length > 0
+            ? incomingRows.map((row, index) => normalizeIncomingRow(row, index))
+            : Array.from({ length: DEFAULT_BLANK_ROWS }, (_, index) =>
+                createBlankRow(index + 1),
+              );
+        this.summary = data.summary || null;
+        this.previewToken = data.token || '';
+        this.loadedFileName = data.file_name || file.name;
+        this.page = 1;
+      } catch {
+        this.errorMessage = 'Gagal terhubung ke server saat membaca file Excel.';
+        input.value = '';
+      } finally {
+        this.uploadingExcel = false;
+      }
     },
 
     submitConfirm(event) {

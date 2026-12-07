@@ -19,6 +19,7 @@
     }
 
     $gridConfig = [
+        'excelUrl' => route('master.barang.import.excel'),
         'analyzeUrl' => route('master.barang.import.analyze'),
         'isSuperAdmin' => $isSuperAdmin,
         'previewToken' => (string) ($importPreview['token'] ?? old('preview_token', '')),
@@ -73,16 +74,12 @@
                 <input type="hidden" name="unit_bisnis_ids[]" :value="ubId">
             </template>
             <div class="mbi-actions">
-                <input class="mbi-file" id="master-barang-excel" name="file" type="file" required
+                <input class="mbi-file" id="master-barang-excel" name="file" type="file" x-ref="excelInput"
                     aria-label="Pilih file .xlsx"
                     accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     @change="autoSubmitExcel($event)">
                 <span class="mbi-muted" x-show="uploadingExcel" x-cloak style="margin: 0;">Membaca file Excel…</span>
             </div>
-            <p class="mbi-muted" x-show="loadedFileName !== ''" x-cloak>
-                Menampilkan hasil dari file: <strong x-text="loadedFileName"></strong> (input file otomatis
-                direset browser setelah unggah).
-            </p>
         </form>
     </section>
 
