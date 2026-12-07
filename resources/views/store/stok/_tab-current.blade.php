@@ -134,13 +134,12 @@
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>Kode</th>
-                            <th>Nama Barang</th>
-                            <th>Kategori</th>
+                            <th style="width:46px;text-align:center;">No.</th>
+                            <th>Kode &amp; Nama Barang</th>
+                            <th>Kategori &amp; Satuan</th>
                             <th>Lokasi / Rak</th>
-                            <th>Total Masuk</th>
-                            <th>Total Keluar</th>
                             <th>Stok Saat Ini</th>
+                            <th>Min. Stok</th>
                             <th>Kondisi</th>
                             <th class="text-right">Aksi</th>
                         </tr>
@@ -162,13 +161,17 @@
                                         : number_format($stokAktual, 0, ',', '.');
                             @endphp
                             <tr>
-                                <td><span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span></td>
-                                <td>
-                                    <strong>{!! $highlightStockSearch($brg->nama) !!}</strong>
-                                    <div class="store-stock-subline">Min:
-                                        {{ number_format($minimumStok, 0, ',', '.') }} {{ $brg->satuan?->nama }}</div>
+                                <td style="text-align:center;color:var(--text-muted);">
+                                    {{ $barangs->firstItem() + $loop->index }}
                                 </td>
-                                <td>{{ $brg->kategori?->nama ?? 'Umum' }}</td>
+                                <td>
+                                    <div class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</div>
+                                    <strong>{!! $highlightStockSearch($brg->nama) !!}</strong>
+                                </td>
+                                <td>
+                                    <div>{{ $brg->kategori?->nama ?? 'Umum' }}</div>
+                                    <span class="store-stock-unit">{{ $brg->satuan?->nama ?? '—' }}</span>
+                                </td>
                                 <td>
                                     @if ($lokasi)
                                         <span class="store-rack-pill" title="{{ $lokasi->nama }}">
@@ -180,17 +183,18 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span
-                                        class="store-stock-amount is-in">+{{ number_format($totalMasuk, 0, ',', '.') }}</span>
-                                    <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
+                                    <div>
+                                        <span class="store-stock-current">{{ $qtyFmt }}</span>
+                                        <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
+                                    </div>
+                                    <div class="store-stock-subline">
+                                        <span class="store-stock-amount is-in">+{{ number_format($totalMasuk, 0, ',', '.') }}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span class="store-stock-amount is-out">-{{ number_format($totalKeluar, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
                                 <td>
-                                    <span
-                                        class="store-stock-amount is-out">-{{ number_format($totalKeluar, 0, ',', '.') }}</span>
-                                    <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
-                                </td>
-                                <td>
-                                    <span class="store-stock-current">{{ $qtyFmt }}</span>
+                                    <span class="store-stock-amount">{{ number_format($minimumStok, 0, ',', '.') }}</span>
                                     <span class="store-stock-unit">{{ $brg->satuan?->nama }}</span>
                                 </td>
                                 <td><span class="badge {{ $badge }}">{{ $statusText }}</span></td>
@@ -216,7 +220,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="store-stock-empty-cell">Tidak ada data stok ditemukan.</td>
+                                <td colspan="8" class="store-stock-empty-cell">Tidak ada data stok ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -139,8 +139,10 @@ final class StokController extends Controller
         );
 
         $validated = $request->validated();
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
 
-        $this->stokService->updateUnitBarang($barang, $validated);
+        $this->stokService->updateUnitBarang($barang, $validated, $unit?->id);
 
         return redirect()
             ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])

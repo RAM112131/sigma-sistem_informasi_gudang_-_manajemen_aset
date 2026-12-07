@@ -110,7 +110,8 @@
                         <th scope="col">Kode &amp; Nama Barang</th>
                         <th scope="col">Kategori &amp; Satuan</th>
                         <th scope="col" style="text-align:right;">Stok Saat Ini</th>
-                        <th scope="col" style="text-align:right;">HPP Berlaku</th>
+                        <th scope="col" style="text-align:right;">HPP Rata-Rata</th>
+                        <th scope="col" style="text-align:right;">Nilai Persediaan</th>
                         <th scope="col" style="text-align:center;">Status</th>
                         <th scope="col" style="text-align:right;">Aksi</th>
                     </tr>
@@ -122,6 +123,7 @@
                             $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                             $minimumStok = (float) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                             $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
+                            $nilaiPersediaan = (float) ($item['nilai_persediaan'] ?? ($stokAktual * $hppTerakhir));
                             $statusCode =
                                 $stokAktual <= 0 ? 'habis' : ($stokAktual <= $minimumStok ? 'menipis' : 'aman');
                             $statusLabel =
@@ -164,6 +166,14 @@
                                     <span class="physical-stock-minimum">Belum diatur</span>
                                 @endif
                             </td>
+                            <td class="physical-stock-number" style="text-align:right;">
+                                @if ($nilaiPersediaan > 0)
+                                    <span class="physical-stock-price">Rp
+                                        {{ number_format($nilaiPersediaan, 0, ',', '.') }}</span>
+                                @else
+                                    <span class="physical-stock-minimum">Rp 0</span>
+                                @endif
+                            </td>
                             <td style="text-align:center;">
                                 <span class="physical-stock-status {{ $statusClass }}">{{ $statusLabel }}</span>
                             </td>
@@ -186,8 +196,8 @@
                                             data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                             data-kategori-id="{{ $brg->kategori_id ?? '' }}"
                                             data-satuan-id="{{ $brg->satuan_id ?? '' }}"
-                                            data-minimum-stok="{{ $brg->minimum_stok }}"
-                                            data-harga-satuan="{{ $brg->harga_satuan }}"
+                                            data-minimum-stok="{{ $minimumStok }}"
+                                            data-harga-satuan="{{ $hppTerakhir }}"
                                             data-deskripsi="{{ $brg->deskripsi }}"
                                             aria-label="Edit data {{ $brg->nama }}" title="Edit data barang"
                                             @click="openStockEdit($event.currentTarget)">
@@ -234,7 +244,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="physical-stock-empty">
+                            <td colspan="8" class="physical-stock-empty">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.6">
                                     <circle cx="12" cy="12" r="9" />
@@ -256,6 +266,7 @@
                     $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                     $minimumStok = (float) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                     $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
+                    $nilaiPersediaan = (float) ($item['nilai_persediaan'] ?? ($stokAktual * $hppTerakhir));
                     $statusCode = $stokAktual <= 0 ? 'habis' : ($stokAktual <= $minimumStok ? 'menipis' : 'aman');
                     $statusLabel = $statusCode === 'habis' ? 'Habis' : ($statusCode === 'menipis' ? 'Menipis' : 'Aman');
                     $statusClass =
@@ -285,12 +296,13 @@
                             <small>Min: {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</small>
                         </div>
                         <div>
-                            <span>HPP Berlaku</span>
+                            <span>HPP Rata-Rata</span>
                             @if ($hppTerakhir > 0)
                                 <strong>Rp {{ number_format($hppTerakhir, 0, ',', '.') }}</strong>
                             @else
                                 <strong class="is-muted">Belum diatur</strong>
                             @endif
+                            <small>Nilai: Rp {{ number_format($nilaiPersediaan, 0, ',', '.') }}</small>
                         </div>
                     </div>
 
@@ -305,8 +317,8 @@
                                 data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                 data-kategori-id="{{ $brg->kategori_id ?? '' }}"
                                 data-satuan-id="{{ $brg->satuan_id ?? '' }}"
-                                data-minimum-stok="{{ $brg->minimum_stok }}"
-                                data-harga-satuan="{{ $brg->harga_satuan }}" data-deskripsi="{{ $brg->deskripsi }}"
+                                data-minimum-stok="{{ $minimumStok }}"
+                                data-harga-satuan="{{ $hppTerakhir }}" data-deskripsi="{{ $brg->deskripsi }}"
                                 @click="openStockEdit($event.currentTarget)">
                                 Edit
                             </button>

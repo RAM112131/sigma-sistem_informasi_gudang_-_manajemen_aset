@@ -106,12 +106,15 @@ final class StokService
                 $row = DB::table('barangs')
                     ->leftJoin('stoks', function ($join) use ($unit): void {
                         $join->on('stoks.barang_id', '=', 'barangs.id')
-                            ->where('stoks.unit_bisnis_id', '=', $unit->id)
-                            ->where('stoks.is_aktif', '=', true);
+                            ->where('stoks.unit_bisnis_id', '=', $unit->id);
                     })
                     ->whereNull('barangs.deleted_at')
                     ->where('barangs.scope', $scope)
                     ->where('barangs.is_aktif', true)
+                    ->where(static function ($q): void {
+                        $q->whereNull('stoks.id')
+                            ->orWhere('stoks.is_aktif', true);
+                    })
                     ->selectRaw('COUNT(*) AS total_barang')
                     ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
                     ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) > 0 AND COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok) THEN 1 ELSE 0 END), 0) AS stok_menipis')
@@ -163,13 +166,33 @@ final class StokService
     /**
      * @param  array<string, mixed>  $attributes
      */
-    public function updateUnitBarang(Barang $barang, array $attributes): void
+    public function updateUnitBarang(Barang $barang, array $attributes, ?int $unitBisnisId = null): void
     {
-        DB::transaction(function () use ($barang, $attributes): void {
+        $scope = (string) ($barang->scope ?: 'unit_bisnis');
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+
+        DB::transaction(function () use ($barang, $attributes, $unit): void {
             $barang->update($attributes);
+
+            if ($unit instanceof UnitBisnis) {
+                $stokUpdate = [];
+                if (array_key_exists('minimum_stok', $attributes)) {
+                    $stokUpdate['minimum_stok'] = (float) $attributes['minimum_stok'];
+                }
+                if (array_key_exists('harga_satuan', $attributes)) {
+                    $stokUpdate['hpp_terakhir'] = (float) $attributes['harga_satuan'];
+                }
+
+                if ($stokUpdate !== []) {
+                    Stok::query()
+                        ->where('unit_bisnis_id', $unit->id)
+                        ->where('barang_id', $barang->id)
+                        ->update($stokUpdate);
+                }
+            }
         });
 
-        self::clearWarehouseCache((string) ($barang->scope ?: 'unit_bisnis'));
+        self::clearWarehouseCache($scope, $unit?->id);
     }
 
     public function deleteUnitBarang(Barang $barang, string $scope = 'unit_bisnis'): void
@@ -819,8 +842,11 @@ final class StokService
             ->where('barangs.is_aktif', true)
             ->leftJoin('stoks', function ($join) use ($unit): void {
                 $join->on('stoks.barang_id', '=', 'barangs.id')
-                    ->where('stoks.unit_bisnis_id', '=', $unit->id)
-                    ->where('stoks.is_aktif', '=', true);
+                    ->where('stoks.unit_bisnis_id', '=', $unit->id);
+            })
+            ->where(static function (Builder $q): void {
+                $q->whereNull('stoks.id')
+                    ->orWhere('stoks.is_aktif', true);
             })
             ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stoks.lokasi_id')
             ->select([
@@ -928,6 +954,8 @@ final class StokService
                 default => ['Aman', 'badge-success'],
             };
 
+            $hppTerakhir = $hppRow > 0 ? $hppRow : (float) ($barang->harga_satuan ?? 0);
+
             return [
                 'model' => $barang,
                 'stok' => null,
@@ -936,7 +964,8 @@ final class StokService
                 'total_masuk' => $totalMasuk,
                 'total_keluar' => $totalKeluar,
                 'total_stok_awal' => $totalStokAwal,
-                'hpp_terakhir' => $hppRow > 0 ? $hppRow : (float) ($barang->harga_satuan ?? 0),
+                'hpp_terakhir' => $hppTerakhir,
+                'nilai_persediaan' => round($stokAktual * $hppTerakhir, 2),
                 'minimum_stok' => (int) $minimumStok,
                 'status_text' => $statusText,
                 'badge' => $badge,
