@@ -404,6 +404,15 @@ export function createMasterBarangPasteGrid(config = {}) {
         return;
       }
 
+      const notReadyRows = this.rows.filter(
+        (row) => this.hasContent(row) && !['new', 'reused', 'pending'].includes(row.status),
+      );
+      if (notReadyRows.length > 0) {
+        event.preventDefault();
+        this.errorMessage = `Masih ada ${notReadyRows.length} baris yang belum siap disimpan (duplikat, barang sudah ada, bentrok, atau belum lengkap). Perbaiki atau hapus baris tersebut terlebih dahulu.`;
+        return;
+      }
+
       if (this.isSuperAdmin && this.selectedUnitIds.length === 0) {
         event.preventDefault();
         this.errorMessage = 'Super Admin wajib memilih minimal satu Unit Bisnis sebelum menyimpan.';

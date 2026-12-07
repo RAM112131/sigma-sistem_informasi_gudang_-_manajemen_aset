@@ -280,15 +280,15 @@ final class MasterBarangImportService
             ]);
         }
 
-        $hasProblems = collect($nonBlankRows)->contains(
-            static fn (array $row): bool => in_array($row['status'] ?? '', ['duplicate', 'conflict', 'invalid'], true),
+        $hasNotReadyRows = collect($nonBlankRows)->contains(
+            static fn (array $row): bool => ! in_array($row['status'] ?? '', ['new', 'reused'], true),
         );
         $validRows = array_values(array_filter(
             $nonBlankRows,
             static fn (array $row): bool => in_array($row['status'] ?? '', ['new', 'reused'], true),
         ));
 
-        if ($hasProblems || $validRows === []) {
+        if ($hasNotReadyRows || $validRows === []) {
             $stored = $this->storeAnalyzedPreview(
                 ['rows' => $nonBlankRows, 'summary' => $analysis['summary']],
                 $userId,
@@ -300,9 +300,7 @@ final class MasterBarangImportService
             return [
                 'blocked' => true,
                 'preview_token' => $stored['token'],
-                'message' => $hasProblems
-                    ? 'Masih ada baris bermasalah (duplikat, konflik, atau data belum lengkap). Perbaiki atau klik Hapus pada baris tersebut sebelum menyimpan.'
-                    : 'Semua baris pada tabel sudah terdaftar di Master Barang / Unit Bisnis.',
+                'message' => 'Masih ada baris yang belum siap disimpan (duplikat, barang sudah ada, bentrok, atau belum lengkap). Perbaiki atau klik Hapus pada baris tersebut terlebih dahulu.',
             ];
         }
 
@@ -844,7 +842,7 @@ final class MasterBarangImportService
                         $registered = $registeredBarangs->get($master->id);
                         if ($registered instanceof Barang && ! $registered->trashed()) {
                             $status = 'registered';
-                            $preparationNotes[] = 'Barang sudah terdaftar di katalog & unit bisnis; akan dilewati saat simpan.';
+                            $preparationNotes[] = 'Barang sudah ada di katalog & unit bisnis. Hapus baris ini terlebih dahulu sebelum menyimpan.';
                         } else {
                             $status = 'reused';
                         }
