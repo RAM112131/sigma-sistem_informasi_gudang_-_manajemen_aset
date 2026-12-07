@@ -392,7 +392,158 @@
             display: flex;
             align-items: center;
             flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mbi-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .mbi-dropzone,
+        .mbi-paste-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            border-radius: 10px;
+        }
+
+        .mbi-dropzone {
+            border: 1.5px dashed #8eb8ae;
+            background: #f4faf8;
+            transition: border-color .15s ease, background-color .15s ease;
+        }
+
+        .mbi-dropzone.is-dragging {
+            border-color: #145c54;
+            background: #e6f3ef;
+        }
+
+        .mbi-paste-box {
+            border: 1px solid #dce4e1;
+            background: #ffffff;
+        }
+
+        .mbi-method-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            color: #145c54;
+        }
+
+        .mbi-method-body {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .mbi-method-title {
+            margin: 0 !important;
+            font-size: 14px !important;
+            font-weight: 700;
+            color: #1f2523;
+        }
+
+        .mbi-method-desc {
+            margin: 4px 0 0 !important;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #4f5e59 !important;
+        }
+
+        .mbi-method-meta {
+            margin: 4px 0 0 !important;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #63736d !important;
+        }
+
+        .mbi-method-file {
+            margin: 6px 0 0 !important;
+            font-size: 12px;
+            color: #145c54 !important;
+        }
+
+        .mbi-template-link {
+            color: #145c54;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .mbi-upload-action {
+            flex: 0 0 auto;
+        }
+
+        .mbi-pick-btn {
+            min-height: 38px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .mbi-kbd {
+            display: inline-block;
+            padding: 1px 6px;
+            border: 1px solid #cfd8d5;
+            border-radius: 5px;
+            background: #f8faf9;
+            color: #2c3a35;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .mbi-unit-bar {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid #e6ece9;
+        }
+
+        .mbi-filter-chips {
+            display: flex;
+            flex-wrap: wrap;
             gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .mbi-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border: 1px solid #ced8d4;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #364540;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+        }
+
+        .mbi-chip:hover {
+            border-color: #8eb8ae;
+            background: #f6fbf9;
+        }
+
+        .mbi-chip.is-active {
+            border-color: #145c54;
+            background: #eef6f4;
+            color: #145c54;
+        }
+
+        @media (max-width: 900px) {
+            .mbi-methods-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .mbi-dropzone {
+                flex-wrap: wrap;
+            }
         }
 
         .mbi-unit-inline-label {

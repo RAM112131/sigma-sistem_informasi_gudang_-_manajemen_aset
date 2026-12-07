@@ -52,65 +52,120 @@
         @endforeach
     </datalist>
 
-    {{-- OPSI 1: Unggah File Excel (Laravel Excel) --}}
-    <section class="mbi-card" aria-labelledby="excel-heading">
-        <div class="mbi-section-heading">
-            <div>
-                <h2 id="excel-heading">Unggah file Excel</h2>
-                <p class="mbi-muted">
-                    Opsi 1: Pilih file <code>.xlsx</code> sesuai template resmi — data otomatis dibaca via Laravel Excel
-                    dan masuk ke tabel di bawah.
-                </p>
+    {{-- KARTU GABUNGAN: Opsi 1 (Unggah File Excel) + Opsi 2 (Tempel dari Excel) + Akses Unit Bisnis --}}
+    <section class="mbi-card" aria-label="Pilih cara input Master Barang">
+        <div class="mbi-methods-grid">
+            <div class="mbi-dropzone" :class="{ 'is-dragging': draggingFile }" @dragover.prevent="draggingFile = true"
+                @dragleave.prevent="draggingFile = false" @drop.prevent="handleDrop($event)">
+                <div class="mbi-method-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                </div>
+                <div class="mbi-method-body">
+                    <h2 id="excel-heading" class="mbi-method-title">Unggah file Excel</h2>
+                    <p class="mbi-method-desc">
+                        Seret &amp; lepas file di sini, data langsung masuk ke tabel
+                    </p>
+                    <p class="mbi-method-meta">
+                        .xlsx &middot; maks. 50 MB &middot;
+                        <a class="mbi-template-link" href="{{ route('master.barang.import.template') }}"
+                            data-turbo="false">Unduh template .xlsx</a>
+                    </p>
+                    <p class="mbi-method-file" x-show="loadedFileName !== '' || uploadingExcel" x-cloak>
+                        <span x-show="uploadingExcel">Membaca file Excel…</span>
+                        <span x-show="!uploadingExcel && loadedFileName !== ''">
+                            File: <strong x-text="loadedFileName"></strong>
+                        </span>
+                    </p>
+                </div>
+                <form class="mbi-upload-action" method="POST" action="{{ route('master.barang.import.excel') }}"
+                    enctype="multipart/form-data" data-turbo="false">
+                    @csrf
+                    <template x-for="ubId in selectedUnitIds" :key="'upload-ub-' + ubId">
+                        <input type="hidden" name="unit_bisnis_ids[]" :value="ubId">
+                    </template>
+                    <input class="sr-only" id="master-barang-excel" name="file" type="file" x-ref="excelInput"
+                        aria-label="Pilih file .xlsx"
+                        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        @change="autoSubmitExcel($event)">
+                    <button class="btn btn-primary mbi-pick-btn" type="button" :disabled="uploadingExcel"
+                        @click="$refs.excelInput.click()">Pilih file</button>
+                </form>
             </div>
-            <a class="btn btn-outline" href="{{ route('master.barang.import.template') }}" data-turbo="false">
-                Unduh template .xlsx
-            </a>
+
+            <div class="mbi-paste-box">
+                <div class="mbi-method-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="8" y="2" width="8" height="4" rx="1" />
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        <line x1="9" y1="12" x2="15" y2="12" />
+                        <line x1="9" y1="16" x2="13" y2="16" />
+                    </svg>
+                </div>
+                <div class="mbi-method-body">
+                    <h2 id="paste-heading" class="mbi-method-title">Tempel dari Excel</h2>
+                    <p class="mbi-method-desc">
+                        Salin (<kbd class="mbi-kbd">Ctrl</kbd>+<kbd class="mbi-kbd">C</kbd>) &rarr; klik sel pertama
+                        tabel &rarr; tempel (<kbd class="mbi-kbd">Ctrl</kbd>+<kbd class="mbi-kbd">V</kbd>)
+                    </p>
+                    <p class="mbi-method-meta">Urutan kolom: Kode, Nama, Kategori, Satuan.</p>
+                </div>
+            </div>
         </div>
 
-        <form method="POST" action="{{ route('master.barang.import.excel') }}" enctype="multipart/form-data"
-            data-turbo="false">
-            @csrf
-            <template x-for="ubId in selectedUnitIds" :key="'upload-ub-' + ubId">
-                <input type="hidden" name="unit_bisnis_ids[]" :value="ubId">
-            </template>
-            <div class="mbi-actions">
-                <input class="mbi-file" id="master-barang-excel" name="file" type="file" x-ref="excelInput"
-                    aria-label="Pilih file .xlsx"
-                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                    @change="autoSubmitExcel($event)">
-                <span class="mbi-muted" x-show="uploadingExcel" x-cloak style="margin: 0;">Membaca file Excel…</span>
+        @if (($isSuperAdmin && $unitBisnisList->isNotEmpty()) || (!$isSuperAdmin && $assignedNames !== []))
+            <div class="mbi-unit-bar">
+                @if ($isSuperAdmin && $unitBisnisList->isNotEmpty())
+                    <div class="mbi-unit-inline" aria-label="Akses Unit Bisnis">
+                        <span class="mbi-unit-inline-label">Akses unit bisnis <span
+                                class="mbi-required">*</span></span>
+                        @foreach ($unitBisnisList as $ub)
+                            <label class="mbi-unit-inline-option">
+                                <input type="checkbox" value="{{ $ub->id }}" x-model="selectedUnitIds">
+                                <span>{{ $ub->nama }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @elseif (!$isSuperAdmin && $assignedNames !== [])
+                    <p class="mbi-muted" style="margin: 0;">
+                        Unit Bisnis otomatis: <strong>{{ implode(', ', $assignedNames) }}</strong>
+                    </p>
+                @endif
             </div>
-        </form>
+        @endif
     </section>
 
-    {{-- OPSI 2: Tempel dari Excel / Edit Langsung di Tabel --}}
+    {{-- TABEL DATA --}}
     <section class="mbi-card" aria-labelledby="paste-heading">
-        <div class="mbi-section-heading mbi-section-heading-wrap">
-            <div>
-                <h2 id="paste-heading">Tempel dari Excel</h2>
-                <p class="mbi-muted">
-                    Opsi 2: Tempel langsung baris dari Excel (Ctrl+V) ke sel tabel atau ketik manual, lalu klik Simpan.
-                </p>
-            </div>
-
-            @if ($isSuperAdmin && $unitBisnisList->isNotEmpty())
-                <div class="mbi-unit-inline" aria-label="Akses Unit Bisnis">
-                    <span class="mbi-unit-inline-label">Akses Unit Bisnis <span class="mbi-required">*</span>:</span>
-                    @foreach ($unitBisnisList as $ub)
-                        <label class="mbi-unit-inline-option">
-                            <input type="checkbox" value="{{ $ub->id }}" x-model="selectedUnitIds">
-                            <span>{{ $ub->nama }}</span>
-                        </label>
-                    @endforeach
-                </div>
-            @elseif (!$isSuperAdmin && $assignedNames !== [])
-                <p class="mbi-muted">
-                    Unit Bisnis otomatis: <strong>{{ implode(', ', $assignedNames) }}</strong>
-                </p>
-            @endif
+        <div class="mbi-filter-chips" role="tablist" aria-label="Filter status baris">
+            <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
+                @click="setStatusFilter('all')" x-text="`Semua (${rows.length})`"></button>
+            <button type="button" class="mbi-chip" x-show="statusCount('new') > 0" x-cloak
+                :class="{ 'is-active': statusFilter === 'new' }" @click="setStatusFilter('new')"
+                x-text="`Siap (Baru) (${statusCount('new')})`"></button>
+            <button type="button" class="mbi-chip" x-show="statusCount('reused') > 0" x-cloak
+                :class="{ 'is-active': statusFilter === 'reused' }" @click="setStatusFilter('reused')"
+                x-text="`Siap (Master ada) (${statusCount('reused')})`"></button>
+            <button type="button" class="mbi-chip" x-show="statusCount('registered') > 0" x-cloak
+                :class="{ 'is-active': statusFilter === 'registered' }" @click="setStatusFilter('registered')"
+                x-text="`Barang sudah ada (${statusCount('registered')})`"></button>
+            <button type="button" class="mbi-chip" x-show="statusCount('duplicate') > 0" x-cloak
+                :class="{ 'is-active': statusFilter === 'duplicate' }" @click="setStatusFilter('duplicate')"
+                x-text="`Barang duplikat (${statusCount('duplicate')})`"></button>
+            <button type="button" class="mbi-chip" x-show="statusCount('conflict') > 0" x-cloak
+                :class="{ 'is-active': statusFilter === 'conflict' }" @click="setStatusFilter('conflict')"
+                x-text="`Bentrok / duplikat (${statusCount('conflict')})`"></button>
+            <button type="button" class="mbi-chip" x-show="statusCount('invalid') > 0" x-cloak
+                :class="{ 'is-active': statusFilter === 'invalid' }" @click="setStatusFilter('invalid')"
+                x-text="`Belum lengkap (${statusCount('invalid')})`"></button>
         </div>
 
-        <div class="mbi-grid-wrap mbi-grid-wrap-spaced">
+        <div class="mbi-grid-wrap" style="margin-top: 0;">
             <table class="mbi-grid" aria-label="Grid tempel Master Barang">
                 <colgroup>
                     <col class="col-row">
@@ -137,14 +192,14 @@
                         <tr>
                             <td x-text="item.index + 1"></td>
                             <td>
-                                <input type="text" x-model="item.row.kode_barang" @input="markRowDirty(item.index)"
-                                    @paste="handlePaste($event, item.index, 0)" aria-label="Kode barang"
-                                    maxlength="100">
+                                <input type="text" x-model="item.row.kode_barang"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
+                                    aria-label="Kode barang" maxlength="100">
                             </td>
                             <td>
-                                <input type="text" x-model="item.row.nama_barang" @input="markRowDirty(item.index)"
-                                    @paste="handlePaste($event, item.index, 1)" aria-label="Nama barang"
-                                    maxlength="500">
+                                <input type="text" x-model="item.row.nama_barang"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 1)"
+                                    aria-label="Nama barang" maxlength="500">
                             </td>
                             <td>
                                 <input type="text" list="mbi-category-suggestions" x-model="item.row.kategori"

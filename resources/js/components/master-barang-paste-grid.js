@@ -55,10 +55,12 @@ export function createMasterBarangPasteGrid(config = {}) {
       : [],
     rows: [],
     summary: config.initialSummary || null,
+    statusFilter: 'all',
     page: 1,
     pageSize: PAGE_SIZE,
     analyzing: false,
     uploadingExcel: false,
+    draggingFile: false,
     errorMessage: '',
     activeNote: null,
     debounceTimer: null,
@@ -180,16 +182,31 @@ export function createMasterBarangPasteGrid(config = {}) {
       return result;
     },
 
+    statusCount(status) {
+      return this.rows.filter((row) => row.status === status).length;
+    },
+
+    setStatusFilter(filter) {
+      this.statusFilter = filter;
+      this.page = 1;
+      this.hideNote(true);
+    },
+
+    filteredEntries() {
+      const mapped = this.rows.map((row, index) => ({ row, index }));
+      if (this.statusFilter === 'all') {
+        return mapped;
+      }
+      return mapped.filter(({ row }) => row.status === this.statusFilter);
+    },
+
     totalPages() {
-      return Math.max(1, Math.ceil(this.rows.length / this.pageSize));
+      return Math.max(1, Math.ceil(this.filteredEntries().length / this.pageSize));
     },
 
     visibleRows() {
       const start = (this.page - 1) * this.pageSize;
-      return this.rows.slice(start, start + this.pageSize).map((row, offset) => ({
-        row,
-        index: start + offset,
-      }));
+      return this.filteredEntries().slice(start, start + this.pageSize);
     },
 
     prevPage() {
@@ -223,6 +240,9 @@ export function createMasterBarangPasteGrid(config = {}) {
         row.line = idx + 1;
       });
       this.page = Math.min(this.page, this.totalPages());
+      if (this.statusFilter !== 'all' && this.filteredEntries().length === 0) {
+        this.statusFilter = 'all';
+      }
       if (this.nonBlankRows().length === 0) {
         this.summary = null;
         this.errorMessage = '';
@@ -237,6 +257,7 @@ export function createMasterBarangPasteGrid(config = {}) {
         createBlankRow(index + 1),
       );
       this.summary = null;
+      this.statusFilter = 'all';
       this.previewToken = '';
       this.loadedFileName = '';
       this.page = 1;
@@ -402,21 +423,46 @@ export function createMasterBarangPasteGrid(config = {}) {
       }
     },
 
+    handleDrop(event) {
+      this.draggingFile = false;
+      const files = event.dataTransfer?.files;
+      if (!files || files.length === 0) {
+        return;
+      }
+
+      if (this.$refs.excelInput && typeof DataTransfer !== 'undefined') {
+        const dt = new DataTransfer();
+        dt.items.add(files[0]);
+        this.$refs.excelInput.files = dt.files;
+      }
+
+      this.processExcelFile(files[0], this.$refs.excelInput || null);
+    },
+
     async autoSubmitExcel(event) {
       const input = event.target;
       if (!input || !input.files || input.files.length === 0) {
         return;
       }
 
-      const file = input.files[0];
+      await this.processExcelFile(input.files[0], input);
+    },
+
+    async processExcelFile(file, input = null) {
+      if (!file) {
+        return;
+      }
+
       if (!String(file.name || '').toLowerCase().endsWith('.xlsx')) {
         this.errorMessage = 'File harus berformat Excel .xlsx sesuai template resmi.';
-        input.value = '';
+        if (input) {
+          input.value = '';
+        }
         return;
       }
 
       if (!this.excelUrl) {
-        input.form?.submit();
+        input?.form?.submit();
         return;
       }
 
@@ -451,7 +497,9 @@ export function createMasterBarangPasteGrid(config = {}) {
             firstFieldError ||
             data?.message ||
             'File Excel tidak sesuai template atau gagal dibaca.';
-          input.value = '';
+          if (input) {
+            input.value = '';
+          }
           return;
         }
 
@@ -468,7 +516,9 @@ export function createMasterBarangPasteGrid(config = {}) {
         this.page = 1;
       } catch {
         this.errorMessage = 'Gagal terhubung ke server saat membaca file Excel.';
-        input.value = '';
+        if (input) {
+          input.value = '';
+        }
       } finally {
         this.uploadingExcel = false;
       }
