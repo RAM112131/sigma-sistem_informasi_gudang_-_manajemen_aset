@@ -57,8 +57,8 @@
             <div>
                 <h2 id="excel-heading">Unggah file Excel</h2>
                 <p class="mbi-muted">
-                    Opsi 1: Unggah file <code>.xlsx</code> (dibaca via Laravel Excel) lalu datanya masuk otomatis ke
-                    tabel di bawah.
+                    Opsi 1: Pilih file <code>.xlsx</code> sesuai template resmi — data otomatis dibaca via Laravel Excel
+                    dan masuk ke tabel di bawah.
                 </p>
             </div>
             <a class="btn btn-outline" href="{{ route('master.barang.import.template') }}" data-turbo="false">
@@ -75,8 +75,9 @@
             <div class="mbi-actions">
                 <input class="mbi-file" id="master-barang-excel" name="file" type="file" required
                     aria-label="Pilih file .xlsx"
-                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-                <button class="btn btn-primary" type="submit">Periksa file</button>
+                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    @change="autoSubmitExcel($event)">
+                <span class="mbi-muted" x-show="uploadingExcel" x-cloak style="margin: 0;">Membaca file Excel…</span>
             </div>
             <p class="mbi-muted" x-show="loadedFileName !== ''" x-cloak>
                 Menampilkan hasil dari file: <strong x-text="loadedFileName"></strong> (input file otomatis

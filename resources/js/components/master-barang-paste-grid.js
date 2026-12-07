@@ -57,6 +57,7 @@ export function createMasterBarangPasteGrid(config = {}) {
     page: 1,
     pageSize: PAGE_SIZE,
     analyzing: false,
+    uploadingExcel: false,
     errorMessage: '',
     activeNote: null,
     debounceTimer: null,
@@ -394,6 +395,24 @@ export function createMasterBarangPasteGrid(config = {}) {
       } finally {
         this.analyzing = false;
       }
+    },
+
+    autoSubmitExcel(event) {
+      const input = event.target;
+      if (!input || !input.files || input.files.length === 0) {
+        return;
+      }
+
+      const file = input.files[0];
+      if (!String(file.name || '').toLowerCase().endsWith('.xlsx')) {
+        this.errorMessage = 'File harus berformat Excel .xlsx sesuai template resmi.';
+        input.value = '';
+        return;
+      }
+
+      this.errorMessage = '';
+      this.uploadingExcel = true;
+      input.form?.submit();
     },
 
     submitConfirm(event) {
