@@ -5,6 +5,7 @@
   import { createRecordingGuReceipt } from './recording-gu-receipt.js';
   import { createStocktakeRow } from './stok-opname.js';
   import { createLiveFilter } from './components/live-filter.js';
+  import { createMasterBarangPasteGrid } from './components/master-barang-paste-grid.js';
 
   window.Alpine = Alpine;
   Alpine.data('quickAddModal', createQuickAddModal);
@@ -12,6 +13,7 @@
   Alpine.data('recordingGuIssue', createRecordingGuIssue);
   Alpine.data('stocktakeRow', createStocktakeRow);
   Alpine.data('liveFilter', createLiveFilter);
+  Alpine.data('masterBarangPasteGrid', createMasterBarangPasteGrid);
   Alpine.start();
 
   document.addEventListener('turbo:before-cache', () => {

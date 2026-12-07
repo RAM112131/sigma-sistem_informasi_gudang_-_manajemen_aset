@@ -10,7 +10,6 @@ use App\Http\Requests\MasterData\AnalyzeMasterBarangImportRequest;
 use App\Http\Requests\MasterData\ConfirmMasterBarangImportRequest;
 use App\Http\Requests\MasterData\ImportMasterBarangExcelRequest;
 use App\Http\Requests\MasterData\IndexMasterBarangRequest;
-use App\Http\Requests\MasterData\RemoveImportPreviewRowRequest;
 use App\Http\Requests\MasterData\StoreMasterBarangRequest;
 use App\Http\Requests\MasterData\UpdateMasterBarangRequest;
 use App\Models\MasterBarang;
@@ -73,7 +72,7 @@ final class MasterBarangController extends Controller
                     'barang_view' => 'import',
                     'import_token' => $preview['token'],
                 ])
-                ->with('success', 'File Excel berhasil dibaca menggunakan Laravel Excel. Periksa hasil validasi di bawah sebelum menyimpan.');
+                ->with('success', 'File Excel berhasil dibaca menggunakan Laravel Excel dan dimasukkan ke tabel di bawah.');
         }
 
         $parsed = $this->masterBarangService->readExcel($file);
@@ -107,68 +106,50 @@ final class MasterBarangController extends Controller
         return response()->json($analysis);
     }
 
-    public function removeImportRow(RemoveImportPreviewRowRequest $request): RedirectResponse
+    public function confirmImport(ConfirmMasterBarangImportRequest $request): RedirectResponse|JsonResponse
     {
+        if ($request->expectsJson()) {
+            $result = $this->masterBarangService->confirmRows(
+                $request->validated('rows'),
+                $request->validated('unit_bisnis_ids', []) ?? [],
+            );
+
+            return response()->json($result);
+        }
+
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        $preview = $this->masterBarangService->removeImportPreviewRow(
-            (string) $request->validated('preview_token'),
+        $outcome = $this->masterBarangService->submitImportGridRows(
+            $request->validated('rows'),
             (int) $user->getKey(),
-            (int) $request->validated('row_index'),
+            $request->validated('unit_bisnis_ids', []) ?? [],
+            $request->validated('preview_token'),
         );
 
-        if (($preview['rows'] ?? []) === []) {
+        if ($outcome['blocked']) {
             return redirect()
                 ->route('master.barang.index', [
                     'tab' => 'barang',
                     'barang_view' => 'import',
+                    'import_token' => $outcome['preview_token'],
                 ])
-                ->with('success', 'Baris terakhir dihapus dari pratinjau. Unggah file Excel baru jika ingin melanjutkan.');
+                ->withErrors(['rows' => $outcome['message'] ?? 'Periksa ulang data barang pada tabel.'])
+                ->withInput($request->only(['unit_bisnis_ids']));
+        }
+
+        $result = $outcome['result'];
+        $message = "{$result['success_count']} master barang berhasil diimpor.";
+        if ($result['registered_warehouse_count'] > 0) {
+            $message .= " Terhubung ke {$result['registered_warehouse_count']} akses unit bisnis.";
+        }
+        if ($result['skipped_registered_count'] > 0) {
+            $message .= " {$result['skipped_registered_count']} baris yang sudah terdaftar dilewati.";
         }
 
         return redirect()
-            ->route('master.barang.index', [
-                'tab' => 'barang',
-                'barang_view' => 'import',
-                'import_token' => $preview['token'],
-            ])
-            ->with('success', 'Baris berhasil dihapus dari pratinjau impor.');
-    }
-
-    public function confirmImport(ConfirmMasterBarangImportRequest $request): RedirectResponse|JsonResponse
-    {
-        $previewToken = $request->validated('preview_token');
-
-        if (is_string($previewToken) && $previewToken !== '') {
-            $user = $request->user();
-            abort_unless($user instanceof User, 403);
-
-            $result = $this->masterBarangService->confirmImportPreview(
-                $previewToken,
-                (int) $user->getKey(),
-                $request->validated('unit_bisnis_ids', []) ?? [],
-            );
-
-            $message = "{$result['success_count']} master barang berhasil diimpor.";
-            if ($result['registered_warehouse_count'] > 0) {
-                $message .= " Terhubung ke {$result['registered_warehouse_count']} akses unit bisnis.";
-            }
-            if ($result['skipped_problem_count'] > 0) {
-                $message .= " {$result['skipped_problem_count']} baris bermasalah/sudah ada dilewati.";
-            }
-
-            return redirect()
-                ->route('master.barang.index', ['tab' => 'barang'])
-                ->with('success', $message);
-        }
-
-        $result = $this->masterBarangService->confirmRows(
-            $request->validated('rows'),
-            $request->validated('unit_bisnis_ids', []) ?? [],
-        );
-
-        return response()->json($result);
+            ->route('master.barang.index', ['tab' => 'barang'])
+            ->with('success', $message);
     }
 
     public function store(StoreMasterBarangRequest $request): RedirectResponse

@@ -205,6 +205,8 @@ final class MasterBarangImportService
     }
 
     /**
+     * @param  list<int|string>  $unitBisnisIds
+     * @param  array{rows: list<array<string, mixed>>, summary: array<string, int>}  $analysis
      * @return array{
      *     token: string,
      *     file_name: string,
@@ -213,70 +215,110 @@ final class MasterBarangImportService
      *     summary: array<string, int>
      * }
      */
-    public function removePreviewRow(string $token, int $userId, int $rowIndex): array
-    {
-        $preview = $this->getPreview($token, $userId);
+    public function storeAnalyzedPreview(
+        array $analysis,
+        int $userId,
+        array $unitBisnisIds = [],
+        string $fileName = 'Data Tabel',
+        ?string $existingToken = null,
+    ): array {
+        $token = is_string($existingToken) && Str::isUuid($existingToken)
+            ? $existingToken
+            : (string) Str::uuid();
+        $resolvedUnitIds = array_values(array_unique(array_filter(array_map('intval', $unitBisnisIds), static fn (int $id): bool => $id > 0)));
 
-        if ($preview === null) {
-            throw ValidationException::withMessages([
-                'preview_token' => 'Sesi pratinjau impor sudah berakhir. Silakan unggah ulang file Excel Anda.',
-            ]);
-        }
-
-        $rows = array_values($preview['rows'] ?? []);
-
-        if (! array_key_exists($rowIndex, $rows)) {
-            throw ValidationException::withMessages([
-                'row_index' => 'Baris pratinjau yang dipilih tidak ditemukan.',
-            ]);
-        }
-
-        unset($rows[$rowIndex]);
-        $remainingRawRows = array_values(array_map(
-            static fn (array $row): array => [
-                'line' => (int) ($row['line'] ?? 1),
-                'kode_barang' => (string) ($row['kode_barang'] ?? ''),
-                'nama_barang' => (string) ($row['nama_barang'] ?? ''),
-                'kategori' => (string) ($row['kategori'] ?? ''),
-                'satuan' => (string) ($row['satuan'] ?? ''),
-                'deskripsi' => (string) ($row['deskripsi'] ?? ''),
-            ],
-            $rows,
-        ));
-
-        if ($remainingRawRows === []) {
-            $this->previewCacheStore()->forget($this->previewCacheKey($userId, $token));
-
-            return [
-                ...$preview,
-                'rows' => [],
-                'summary' => [
-                    'total' => 0,
-                    'new' => 0,
-                    'reused' => 0,
-                    'registered' => 0,
-                    'duplicate' => 0,
-                    'conflict' => 0,
-                    'invalid' => 0,
-                    'ignored' => 0,
-                ],
-            ];
-        }
-
-        $analysis = $this->analyzeRows($remainingRawRows);
-        $updated = [
-            ...$preview,
+        $payload = [
+            'token' => $token,
+            'file_name' => $fileName,
+            'unit_bisnis_ids' => $resolvedUnitIds,
             'rows' => $analysis['rows'],
             'summary' => $analysis['summary'],
         ];
 
         $this->previewCacheStore()->put(
             $this->previewCacheKey($userId, $token),
-            $updated,
+            $payload,
             now()->addMinutes(30),
         );
 
-        return $updated;
+        return $payload;
+    }
+
+    public function forgetPreview(string $token, int $userId): void
+    {
+        $this->previewCacheStore()->forget($this->previewCacheKey($userId, $token));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<int|string>  $unitBisnisIds
+     * @return array{
+     *     blocked: bool,
+     *     message?: string,
+     *     preview_token?: string,
+     *     result?: array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, skipped_registered_count: int, registered_warehouse_count: int}
+     * }
+     */
+    public function confirmGridRows(
+        array $rows,
+        int $userId,
+        array $unitBisnisIds,
+        ?string $previewToken = null,
+        ?MasterBarangService $masterBarangService = null,
+    ): array {
+        $analysis = $this->analyzeRows($rows);
+        $analyzedRows = $analysis['rows'];
+
+        $nonBlankRows = array_values(array_filter(
+            $analyzedRows,
+            static fn (array $row): bool => ($row['status'] ?? '') !== 'ignored',
+        ));
+
+        if ($nonBlankRows === []) {
+            throw ValidationException::withMessages([
+                'rows' => 'Isi setidaknya satu baris barang pada tabel sebelum menyimpan.',
+            ]);
+        }
+
+        $hasProblems = collect($nonBlankRows)->contains(
+            static fn (array $row): bool => in_array($row['status'] ?? '', ['duplicate', 'conflict', 'invalid'], true),
+        );
+        $validRows = array_values(array_filter(
+            $nonBlankRows,
+            static fn (array $row): bool => in_array($row['status'] ?? '', ['new', 'reused'], true),
+        ));
+
+        if ($hasProblems || $validRows === []) {
+            $stored = $this->storeAnalyzedPreview(
+                ['rows' => $nonBlankRows, 'summary' => $analysis['summary']],
+                $userId,
+                $unitBisnisIds,
+                'Tempel / Impor Excel',
+                $previewToken,
+            );
+
+            return [
+                'blocked' => true,
+                'preview_token' => $stored['token'],
+                'message' => $hasProblems
+                    ? 'Masih ada baris bermasalah (duplikat, konflik, atau data belum lengkap). Perbaiki atau klik Hapus pada baris tersebut sebelum menyimpan.'
+                    : 'Semua baris pada tabel sudah terdaftar di Master Barang / Unit Bisnis.',
+            ];
+        }
+
+        $result = $this->confirmRows($validRows, $unitBisnisIds, $masterBarangService);
+
+        if ($result['success_count'] > 0 && is_string($previewToken) && $previewToken !== '') {
+            $this->forgetPreview($previewToken, $userId);
+        }
+
+        return [
+            'blocked' => false,
+            'result' => [
+                ...$result,
+                'skipped_registered_count' => count($nonBlankRows) - count($validRows),
+            ],
+        ];
     }
 
     /**

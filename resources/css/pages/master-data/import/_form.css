@@ -286,8 +286,35 @@
             color: #2f4b6e;
         }
 
-        .mbi-confirm-form {
-            margin-top: 16px;
+        .mbi-unit-inline {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mbi-unit-inline-label {
+            color: #5b6b79;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .mbi-unit-inline-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border: 1px solid #d7ddd9;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #fff;
+            font-size: 0.875rem;
+        }
+
+        .mbi-unit-inline-option input {
+            width: 16px;
+            height: 16px;
+            accent-color: #145c54;
         }
 
         .mbi-grid td:last-child {
@@ -371,7 +398,7 @@
         }
 
         .mbi-alert {
-            display: none;
+            display: block;
             margin: 0 0 16px;
             padding: 12px 14px;
             border: 1px solid #e5a8a4;
@@ -379,10 +406,6 @@
             border-radius: 6px;
             background: #fff5f4;
             color: #7e2520;
-        }
-
-        .mbi-alert[aria-hidden="false"] {
-            display: block;
         }
 
         .mbi-success {

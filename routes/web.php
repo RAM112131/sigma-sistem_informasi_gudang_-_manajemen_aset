@@ -420,7 +420,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/template', [MasterBarangController::class, 'downloadImportTemplate'])->name('template');
             Route::post('/excel', [MasterBarangController::class, 'parseImportExcel'])->name('excel');
             Route::post('/analyze', [MasterBarangController::class, 'analyzeImport'])->name('analyze');
-            Route::post('/remove-row', [MasterBarangController::class, 'removeImportRow'])->name('remove-row');
             Route::post('/confirm', [MasterBarangController::class, 'confirmImport'])->name('confirm');
         });
 

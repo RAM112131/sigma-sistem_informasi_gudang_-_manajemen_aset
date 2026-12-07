@@ -19,19 +19,26 @@ final class ConfirmMasterBarangImportRequest extends MasterBarangImportRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $merged = [
             'unit_bisnis_ids' => $this->resolvedUnitBisnisIdsInput(),
-        ]);
+        ];
+
+        if ($this->filled('rows_json') && ! $this->has('rows')) {
+            $decoded = json_decode((string) $this->input('rows_json'), true);
+            $merged['rows'] = is_array($decoded) ? $decoded : [];
+        }
+
+        $this->merge($merged);
     }
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'preview_token' => ['required_without:rows', 'nullable', 'uuid'],
+            'preview_token' => ['nullable', 'uuid'],
             'unit_bisnis_ids' => ['required', 'array', 'min:1'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
-            'rows' => ['required_without:preview_token', 'array', 'min:1'],
+            'rows' => ['required', 'array', 'min:1'],
             'rows.*' => ['required', 'array'],
             'rows.*.line' => ['required', 'integer', 'min:1'],
             'rows.*.kode_barang' => ['nullable', 'string', 'max:100'],

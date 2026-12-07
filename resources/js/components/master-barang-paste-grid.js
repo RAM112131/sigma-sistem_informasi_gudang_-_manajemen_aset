@@ -1,0 +1,340 @@
+const GRID_FIELDS = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'deskripsi'];
+const DEFAULT_BLANK_ROWS = 5;
+const PAGE_SIZE = 50;
+
+function createBlankRow(line = 1) {
+  return {
+    line,
+    kode_barang: '',
+    nama_barang: '',
+    kategori: '',
+    satuan: '',
+    deskripsi: '',
+    status: 'pending',
+    status_label: 'Belum diperiksa',
+    issues: [],
+    preparation_notes: ['Menunggu data untuk diperiksa.'],
+  };
+}
+
+function normalizeIncomingRow(row, index) {
+  return {
+    line: Number(row?.line) || index + 1,
+    kode_barang: String(row?.kode_barang ?? ''),
+    nama_barang: String(row?.nama_barang ?? ''),
+    kategori: String(row?.kategori ?? ''),
+    satuan: String(row?.satuan ?? ''),
+    deskripsi: String(row?.deskripsi ?? ''),
+    status: String(row?.status || 'pending'),
+    status_label: String(row?.status_label || 'Belum diperiksa'),
+    issues: Array.isArray(row?.issues) ? row.issues : [],
+    preparation_notes: Array.isArray(row?.preparation_notes)
+      ? row.preparation_notes
+      : [],
+  };
+}
+
+function isHeaderPasteRow(cells) {
+  const joined = cells.map((cell) => String(cell || '').trim().toLowerCase()).join('|');
+  return (
+    joined.includes('kode') &&
+    joined.includes('nama') &&
+    (joined.includes('kategori') || joined.includes('satuan'))
+  );
+}
+
+export function createMasterBarangPasteGrid(config = {}) {
+  return {
+    analyzeUrl: config.analyzeUrl || '',
+    isSuperAdmin: Boolean(config.isSuperAdmin),
+    previewToken: config.previewToken || '',
+    selectedUnitIds: Array.isArray(config.initialUnitIds)
+      ? config.initialUnitIds.map((id) => String(id))
+      : [],
+    rows: [],
+    summary: config.initialSummary || null,
+    page: 1,
+    pageSize: PAGE_SIZE,
+    analyzing: false,
+    errorMessage: '',
+    debounceTimer: null,
+    abortController: null,
+
+    init() {
+      const incoming = Array.isArray(config.initialRows) ? config.initialRows : [];
+      if (incoming.length > 0) {
+        this.rows = incoming.map((row, index) => normalizeIncomingRow(row, index));
+      } else {
+        this.rows = Array.from({ length: DEFAULT_BLANK_ROWS }, (_, index) =>
+          createBlankRow(index + 1),
+        );
+      }
+    },
+
+    destroy() {
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = null;
+      }
+      if (this.abortController) {
+        this.abortController.abort();
+        this.abortController = null;
+      }
+    },
+
+    hasContent(row) {
+      return (
+        String(row.kode_barang || '').trim() !== '' ||
+        String(row.nama_barang || '').trim() !== '' ||
+        String(row.kategori || '').trim() !== '' ||
+        String(row.satuan || '').trim() !== '' ||
+        String(row.deskripsi || '').trim() !== ''
+      );
+    },
+
+    nonBlankRows() {
+      const result = [];
+      this.rows.forEach((row, index) => {
+        if (!this.hasContent(row)) {
+          return;
+        }
+        result.push({
+          line: index + 1,
+          kode_barang: String(row.kode_barang || '').trim(),
+          nama_barang: String(row.nama_barang || '').trim(),
+          kategori: String(row.kategori || '').trim(),
+          satuan: String(row.satuan || '').trim(),
+          deskripsi: String(row.deskripsi || '').trim(),
+        });
+      });
+      return result;
+    },
+
+    totalPages() {
+      return Math.max(1, Math.ceil(this.rows.length / this.pageSize));
+    },
+
+    visibleRows() {
+      const start = (this.page - 1) * this.pageSize;
+      return this.rows.slice(start, start + this.pageSize).map((row, offset) => ({
+        row,
+        index: start + offset,
+      }));
+    },
+
+    prevPage() {
+      if (this.page > 1) {
+        this.page -= 1;
+      }
+    },
+
+    nextPage() {
+      if (this.page < this.totalPages()) {
+        this.page += 1;
+      }
+    },
+
+    addRows(count = 1) {
+      for (let i = 0; i < count; i += 1) {
+        this.rows.push(createBlankRow(this.rows.length + 1));
+      }
+      this.page = this.totalPages();
+    },
+
+    removeRow(globalIndex) {
+      this.rows.splice(globalIndex, 1);
+      if (this.rows.length === 0) {
+        this.rows.push(createBlankRow(1));
+      }
+      this.rows.forEach((row, idx) => {
+        row.line = idx + 1;
+      });
+      this.page = Math.min(this.page, this.totalPages());
+      if (this.nonBlankRows().length === 0) {
+        this.summary = null;
+        this.errorMessage = '';
+      } else {
+        this.scheduleAnalyze(150);
+      }
+    },
+
+    clearGrid() {
+      this.rows = Array.from({ length: DEFAULT_BLANK_ROWS }, (_, index) =>
+        createBlankRow(index + 1),
+      );
+      this.summary = null;
+      this.previewToken = '';
+      this.page = 1;
+      this.errorMessage = '';
+    },
+
+    markRowDirty(index) {
+      const row = this.rows[index];
+      if (!row) {
+        return;
+      }
+      row.status = 'pending';
+      row.status_label = this.hasContent(row) ? 'Menunggu diperiksa' : 'Belum diperiksa';
+      row.issues = [];
+      row.preparation_notes = this.hasContent(row)
+        ? []
+        : ['Menunggu data untuk diperiksa.'];
+      this.errorMessage = '';
+      this.scheduleAnalyze(650);
+    },
+
+    handlePaste(event, rowIndex, colIndex) {
+      const rawText = event.clipboardData?.getData('text/plain') || '';
+      if (!rawText.includes('\t') && !rawText.includes('\n') && !rawText.includes('\r')) {
+        return;
+      }
+
+      event.preventDefault();
+      let pastedLines = rawText.split(/\r\n|\n|\r/);
+      while (pastedLines.length > 0 && pastedLines[pastedLines.length - 1] === '') {
+        pastedLines.pop();
+      }
+      if (pastedLines.length === 0) {
+        return;
+      }
+
+      let matrix = pastedLines.map((line) => line.split('\t'));
+      if (matrix.length > 1 && isHeaderPasteRow(matrix[0])) {
+        matrix = matrix.slice(1);
+      }
+
+      matrix.forEach((cells, offset) => {
+        const targetIndex = rowIndex + offset;
+        while (this.rows.length <= targetIndex) {
+          this.rows.push(createBlankRow(this.rows.length + 1));
+        }
+
+        const targetRow = this.rows[targetIndex];
+        cells.forEach((cellValue, cellOffset) => {
+          const field = GRID_FIELDS[colIndex + cellOffset];
+          if (field) {
+            targetRow[field] = String(cellValue || '').trim();
+          }
+        });
+        targetRow.status = 'pending';
+        targetRow.status_label = 'Menunggu diperiksa';
+        targetRow.issues = [];
+        targetRow.preparation_notes = [];
+      });
+
+      this.page = Math.floor(rowIndex / this.pageSize) + 1;
+      this.errorMessage = '';
+      this.analyze();
+    },
+
+    scheduleAnalyze(delayMs = 500) {
+      if (this.debounceTimer) {
+        clearTimeout(this.debounceTimer);
+      }
+      this.debounceTimer = setTimeout(() => {
+        this.analyze();
+      }, delayMs);
+    },
+
+    async analyze() {
+      const payload = [];
+      const rowIndexes = [];
+
+      this.rows.forEach((row, index) => {
+        if (!this.hasContent(row)) {
+          row.status = 'pending';
+          row.status_label = 'Belum diperiksa';
+          row.issues = [];
+          row.preparation_notes = ['Menunggu data untuk diperiksa.'];
+          return;
+        }
+        rowIndexes.push(index);
+        payload.push({
+          line: index + 1,
+          kode_barang: String(row.kode_barang || '').trim(),
+          nama_barang: String(row.nama_barang || '').trim(),
+          kategori: String(row.kategori || '').trim(),
+          satuan: String(row.satuan || '').trim(),
+          deskripsi: String(row.deskripsi || '').trim(),
+        });
+      });
+
+      if (payload.length === 0) {
+        this.summary = null;
+        return;
+      }
+
+      if (!this.analyzeUrl) {
+        return;
+      }
+
+      if (this.abortController) {
+        this.abortController.abort();
+      }
+      this.abortController = new AbortController();
+      this.analyzing = true;
+
+      try {
+        const csrfToken =
+          document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const response = await fetch(this.analyzeUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrfToken,
+          },
+          body: JSON.stringify({ rows: payload }),
+          signal: this.abortController.signal,
+        });
+
+        if (!response.ok) {
+          this.errorMessage = 'Gagal memeriksa data. Periksa kembali isian atau coba lagi.';
+          return;
+        }
+
+        const data = await response.json();
+        const analyzedRows = Array.isArray(data.rows) ? data.rows : [];
+        rowIndexes.forEach((gridIndex, resultOffset) => {
+          const result = analyzedRows[resultOffset];
+          const targetRow = this.rows[gridIndex];
+          if (result && targetRow) {
+            targetRow.status = String(result.status || 'pending');
+            targetRow.status_label = String(result.status_label || 'Belum diperiksa');
+            targetRow.issues = Array.isArray(result.issues) ? result.issues : [];
+            targetRow.preparation_notes = Array.isArray(result.preparation_notes)
+              ? result.preparation_notes
+              : [];
+          }
+        });
+
+        this.summary = data.summary || null;
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          this.errorMessage = 'Gagal terhubung ke server saat memeriksa data.';
+        }
+      } finally {
+        this.analyzing = false;
+      }
+    },
+
+    submitConfirm(event) {
+      const filled = this.nonBlankRows();
+      if (filled.length === 0) {
+        event.preventDefault();
+        this.errorMessage = 'Isi atau tempel minimal satu baris barang pada tabel sebelum menyimpan.';
+        return;
+      }
+
+      if (this.isSuperAdmin && this.selectedUnitIds.length === 0) {
+        event.preventDefault();
+        this.errorMessage = 'Super Admin wajib memilih minimal satu Unit Bisnis sebelum menyimpan.';
+        return;
+      }
+
+      if (this.$refs.rowsJsonInput) {
+        this.$refs.rowsJsonInput.value = JSON.stringify(filled);
+      }
+    },
+  };
+}

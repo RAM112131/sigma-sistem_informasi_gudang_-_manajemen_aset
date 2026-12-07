@@ -29,7 +29,7 @@ final class ImportMasterBarangExcelRequest extends MasterBarangImportRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx', 'extensions:xlsx', 'max:51200'],
-            'unit_bisnis_ids' => ['required', 'array', 'min:1'],
+            'unit_bisnis_ids' => ['nullable', 'array'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
         ];
     }

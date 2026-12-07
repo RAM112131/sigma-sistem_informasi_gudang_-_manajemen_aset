@@ -683,17 +683,22 @@ final class MasterBarangService
     }
 
     /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<int|string>  $unitBisnisIds
      * @return array{
-     *     token: string,
-     *     file_name: string,
-     *     unit_bisnis_ids: list<int>,
-     *     rows: list<array<string, mixed>>,
-     *     summary: array<string, int>
+     *     blocked: bool,
+     *     message?: string,
+     *     preview_token?: string,
+     *     result?: array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, skipped_registered_count: int, registered_warehouse_count: int}
      * }
      */
-    public function removeImportPreviewRow(string $token, int $userId, int $rowIndex): array
-    {
-        return $this->importService()->removePreviewRow($token, $userId, $rowIndex);
+    public function submitImportGridRows(
+        array $rows,
+        int $userId,
+        array $unitBisnisIds,
+        ?string $previewToken = null,
+    ): array {
+        return $this->importService()->confirmGridRows($rows, $userId, $unitBisnisIds, $previewToken, $this);
     }
 
     private function importService(): MasterBarangImportService

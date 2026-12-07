@@ -6,31 +6,57 @@
     $isSuperAdmin = (bool) ($isSuperAdminMasterActor ?? false);
     $assignedNames = is_array($assignedUnitBisnisNames ?? null) ? $assignedUnitBisnisNames : [];
     $selectedUnitIds = old('unit_bisnis_ids', $importPreview['unit_bisnis_ids'] ?? []);
-    $selectedUnitIds = array_map('intval', is_array($selectedUnitIds) ? $selectedUnitIds : []);
-    $previewRows = is_array($importPreview['rows'] ?? null) ? $importPreview['rows'] : [];
-    $previewSummary = is_array($importPreview['summary'] ?? null) ? $importPreview['summary'] : [];
-    $readyCount = (int) ($previewSummary['new'] ?? 0) + (int) ($previewSummary['reused'] ?? 0);
-    $problemCount =
-        (int) ($previewSummary['duplicate'] ?? 0) +
-        (int) ($previewSummary['conflict'] ?? 0) +
-        (int) ($previewSummary['invalid'] ?? 0);
-    $displayRows = array_slice($previewRows, 0, 200);
+    $selectedUnitIds = array_values(array_map('intval', is_array($selectedUnitIds) ? $selectedUnitIds : []));
+
+    $initialRows = [];
+    if (is_string(old('rows_json')) && old('rows_json') !== '') {
+        $decodedOld = json_decode((string) old('rows_json'), true);
+        if (is_array($decodedOld)) {
+            $initialRows = $decodedOld;
+        }
+    } elseif (is_array($importPreview['rows'] ?? null)) {
+        $initialRows = $importPreview['rows'];
+    }
+
+    $gridConfig = [
+        'analyzeUrl' => route('master.barang.import.analyze'),
+        'isSuperAdmin' => $isSuperAdmin,
+        'previewToken' => (string) ($importPreview['token'] ?? old('preview_token', '')),
+        'initialUnitIds' => $selectedUnitIds,
+        'initialRows' => array_values($initialRows),
+        'initialSummary' => $importPreview['summary'] ?? null,
+    ];
 @endphp
 
-<div class="mbi-page" id="master-barang-import">
+<div class="mbi-page" id="master-barang-import" x-data="masterBarangPasteGrid(@js($gridConfig))">
+    <div class="mbi-alert" x-show="errorMessage !== ''" x-cloak role="alert" aria-live="polite" x-text="errorMessage">
+    </div>
+
     @if (request()->filled('import_token') && $importPreview === null)
         <div class="mbi-alert" aria-hidden="false" role="alert">
-            Sesi pratinjau impor sudah berakhir atau tidak ditemukan. Silakan unggah ulang file Excel Anda.
+            Sesi pratinjau file Excel sudah berakhir atau tidak ditemukan. Silakan unggah ulang file Excel Anda.
         </div>
     @endif
 
+    <datalist id="mbi-category-suggestions">
+        @foreach ($categorySuggestions as $categorySuggestion)
+            <option value="{{ $categorySuggestion }}"></option>
+        @endforeach
+    </datalist>
+    <datalist id="mbi-unit-suggestions">
+        @foreach ($unitSuggestions as $unitSuggestion)
+            <option value="{{ $unitSuggestion }}"></option>
+        @endforeach
+    </datalist>
+
+    {{-- OPSI 1: Unggah File Excel (Laravel Excel) --}}
     <section class="mbi-card" aria-labelledby="excel-heading">
         <div class="mbi-section-heading">
             <div>
-                <h2 id="excel-heading">Unggah File Excel (.xlsx)</h2>
+                <h2 id="excel-heading">Unggah file Excel</h2>
                 <p class="mbi-muted">
-                    Gunakan template resmi dengan sheet <strong>Master Barang</strong>, lalu klik
-                    <strong>Periksa File Excel</strong> untuk memvalidasi isi sebelum disimpan.
+                    Opsi 1: Unggah file <code>.xlsx</code> (dibaca via Laravel Excel) lalu datanya masuk otomatis ke
+                    tabel di bawah.
                 </p>
             </div>
             <a class="btn btn-outline" href="{{ route('master.barang.import.template') }}" data-turbo="false">
@@ -41,187 +67,161 @@
         <form method="POST" action="{{ route('master.barang.import.excel') }}" enctype="multipart/form-data"
             data-turbo="false">
             @csrf
+            <template x-for="ubId in selectedUnitIds" :key="'upload-ub-' + ubId">
+                <input type="hidden" name="unit_bisnis_ids[]" :value="ubId">
+            </template>
             <div class="mbi-actions">
                 <input class="mbi-file" id="master-barang-excel" name="file" type="file" required
                     aria-label="Pilih file .xlsx"
                     accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-                <button class="btn btn-primary" type="submit">Periksa File Excel</button>
+                <button class="btn btn-primary" type="submit">Periksa file</button>
             </div>
-
-            @if ($isSuperAdmin && $unitBisnisList->isNotEmpty())
-                <fieldset class="mbi-targets mbi-targets-spaced">
-                    <legend>Akses Unit Bisnis <span class="mbi-required">*</span></legend>
-                    <div class="mbi-target-options" aria-label="Akses Unit Bisnis">
-                        @foreach ($unitBisnisList as $ub)
-                            <label class="mbi-target-option">
-                                <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
-                                    @checked(in_array((int) $ub->id, $selectedUnitIds, true))>
-                                <span>{{ $ub->nama }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                    <p class="mbi-muted">Super Admin wajib memilih minimal satu Unit Bisnis.</p>
-                </fieldset>
-            @elseif (!$isSuperAdmin && $assignedNames !== [])
-                <p class="mbi-muted">
-                    Unit Bisnis otomatis mengikuti unit aktif Anda:
-                    <strong>{{ implode(', ', $assignedNames) }}</strong>.
-                </p>
-            @endif
         </form>
     </section>
 
-    @if ($importPreview !== null)
-        <section class="mbi-card" aria-labelledby="preview-heading">
-            <div class="mbi-section-heading mbi-section-heading-wrap">
-                <div>
-                    <h2 id="preview-heading">Hasil Pemeriksaan: {{ $importPreview['file_name'] ?? 'template.xlsx' }}
-                    </h2>
-                    <p class="mbi-muted">
-                        @if ($problemCount > 0)
-                            Baris berstatus bermasalah atau sudah terdaftar akan otomatis dilewati saat penyimpanan,
-                            atau
-                            dapat dihapus dari tabel pratinjau.
-                        @else
-                            Seluruh baris valid siap disimpan ke Master Barang.
-                        @endif
-                    </p>
-                </div>
-                <a class="btn btn-outline"
-                    href="{{ route('master.barang.index', ['tab' => 'barang', 'barang_view' => 'import']) }}">
-                    Bersihkan Pratinjau
-                </a>
-            </div>
-
-            <div class="mbi-summary" aria-live="polite">
-                <div class="mbi-stat">
-                    <span>Total Baris</span>
-                    <strong>{{ (int) ($previewSummary['total'] ?? count($previewRows)) }}</strong>
-                </div>
-                <div class="mbi-stat">
-                    <span>Master Baru</span>
-                    <strong>{{ (int) ($previewSummary['new'] ?? 0) }}</strong>
-                </div>
-                <div class="mbi-stat">
-                    <span>Pakai Ulang Master</span>
-                    <strong>{{ (int) ($previewSummary['reused'] ?? 0) }}</strong>
-                </div>
-                <div class="mbi-stat">
-                    <span>Sudah Terdaftar</span>
-                    <strong>{{ (int) ($previewSummary['registered'] ?? 0) }}</strong>
-                </div>
-                <div class="mbi-stat">
-                    <span>Bermasalah</span>
-                    <strong>{{ $problemCount }}</strong>
-                </div>
-                <div class="mbi-stat">
-                    <span>Baris Kosong</span>
-                    <strong>{{ (int) ($previewSummary['ignored'] ?? 0) }}</strong>
-                </div>
-            </div>
-
-            @if (count($previewRows) > count($displayRows))
+    {{-- OPSI 2: Tempel dari Excel / Edit Langsung di Tabel --}}
+    <section class="mbi-card" aria-labelledby="paste-heading">
+        <div class="mbi-section-heading mbi-section-heading-wrap">
+            <div>
+                <h2 id="paste-heading">Tempel dari Excel</h2>
                 <p class="mbi-muted">
-                    Menampilkan {{ count($displayRows) }} dari {{ count($previewRows) }} baris pertama pada tabel.
-                    Seluruh {{ $readyCount }} baris valid tetap akan diproses saat tombol simpan diklik.
+                    Opsi 2: Tempel langsung baris dari Excel (Ctrl+V) ke sel tabel atau ketik manual, lalu klik Simpan.
+                </p>
+            </div>
+
+            @if ($isSuperAdmin && $unitBisnisList->isNotEmpty())
+                <div class="mbi-unit-inline" aria-label="Akses Unit Bisnis">
+                    <span class="mbi-unit-inline-label">Akses Unit Bisnis <span class="mbi-required">*</span>:</span>
+                    @foreach ($unitBisnisList as $ub)
+                        <label class="mbi-unit-inline-option">
+                            <input type="checkbox" value="{{ $ub->id }}" x-model="selectedUnitIds">
+                            <span>{{ $ub->nama }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            @elseif (!$isSuperAdmin && $assignedNames !== [])
+                <p class="mbi-muted">
+                    Unit Bisnis otomatis: <strong>{{ implode(', ', $assignedNames) }}</strong>
                 </p>
             @endif
+        </div>
 
-            <div class="mbi-grid-wrap mbi-grid-wrap-spaced">
-                <table class="mbi-grid mbi-preview-table" aria-label="Pratinjau Hasil Pemeriksaan Master Barang">
-                    <colgroup>
-                        <col class="col-row">
-                        <col class="col-kode">
-                        <col class="col-nama">
-                        <col class="col-kat">
-                        <col class="col-sat">
-                        <col class="col-status">
-                        <col class="col-aksi">
-                    </colgroup>
-                    <thead>
+        <div class="mbi-grid-wrap mbi-grid-wrap-spaced">
+            <table class="mbi-grid" aria-label="Grid tempel Master Barang">
+                <colgroup>
+                    <col class="col-row">
+                    <col class="col-kode">
+                    <col class="col-nama">
+                    <col class="col-kat">
+                    <col class="col-sat">
+                    <col class="col-status">
+                    <col class="col-aksi">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th scope="col" class="mbi-col-center">Baris</th>
+                        <th scope="col">Kode barang <span class="mbi-required">*</span></th>
+                        <th scope="col">Nama barang <span class="mbi-required">*</span></th>
+                        <th scope="col">Kategori <span class="mbi-required">*</span></th>
+                        <th scope="col">Satuan <span class="mbi-required">*</span></th>
+                        <th scope="col">Status / catatan pemeriksaan</th>
+                        <th scope="col" class="mbi-col-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="item in visibleRows()" :key="item.index">
                         <tr>
-                            <th scope="col" class="mbi-col-center">Baris</th>
-                            <th scope="col">Kode barang</th>
-                            <th scope="col">Nama barang</th>
-                            <th scope="col">Kategori</th>
-                            <th scope="col">Satuan</th>
-                            <th scope="col">Status / catatan pemeriksaan</th>
-                            <th scope="col" class="mbi-col-center">Aksi</th>
+                            <td x-text="item.index + 1"></td>
+                            <td>
+                                <input type="text" x-model="item.row.kode_barang" @input="markRowDirty(item.index)"
+                                    @paste="handlePaste($event, item.index, 0)" aria-label="Kode barang"
+                                    maxlength="100">
+                            </td>
+                            <td>
+                                <input type="text" x-model="item.row.nama_barang" @input="markRowDirty(item.index)"
+                                    @paste="handlePaste($event, item.index, 1)" aria-label="Nama barang"
+                                    maxlength="500">
+                            </td>
+                            <td>
+                                <input type="text" list="mbi-category-suggestions" x-model="item.row.kategori"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 2)"
+                                    aria-label="Kategori" maxlength="200">
+                            </td>
+                            <td>
+                                <input type="text" list="mbi-unit-suggestions" x-model="item.row.satuan"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 3)"
+                                    aria-label="Satuan" maxlength="200">
+                            </td>
+                            <td class="mbi-result-cell">
+                                <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
+                                    x-text="item.row.status_label"></span>
+                                <template x-for="(issue, iIdx) in item.row.issues" :key="iIdx">
+                                    <p class="mbi-result-note" x-text="issue"></p>
+                                </template>
+                                <template x-for="(note, nIdx) in item.row.preparation_notes" :key="nIdx">
+                                    <p class="mbi-result-note mbi-preparation-note" x-text="note"></p>
+                                </template>
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-outline btn-sm"
+                                    @click="removeRow(item.index)">Hapus</button>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($displayRows as $rowIndex => $row)
-                            <tr>
-                                <td>{{ $row['line'] ?? '-' }}</td>
-                                <td class="mbi-preview-cell">
-                                    {{ ($row['kode_barang'] ?? '') !== '' ? $row['kode_barang'] : '-' }}</td>
-                                <td class="mbi-preview-cell">
-                                    {{ ($row['nama_barang'] ?? '') !== '' ? $row['nama_barang'] : '-' }}</td>
-                                <td class="mbi-preview-cell">
-                                    {{ ($row['kategori'] ?? '') !== '' ? $row['kategori'] : '-' }}</td>
-                                <td class="mbi-preview-cell">{{ ($row['satuan'] ?? '') !== '' ? $row['satuan'] : '-' }}
-                                </td>
-                                <td class="mbi-result-cell">
-                                    <span class="mbi-status mbi-status-{{ $row['status'] ?? 'invalid' }}">
-                                        {{ $row['status_label'] ?? 'Status tidak diketahui' }}
-                                    </span>
-                                    @foreach ($row['issues'] ?? [] as $issue)
-                                        <p class="mbi-result-note">{{ $issue }}</p>
-                                    @endforeach
-                                    @foreach ($row['preparation_notes'] ?? [] as $note)
-                                        <p class="mbi-result-note mbi-preparation-note">{{ $note }}</p>
-                                    @endforeach
-                                </td>
-                                <td>
-                                    <form method="POST" action="{{ route('master.barang.import.remove-row') }}"
-                                        data-turbo="false">
-                                        @csrf
-                                        <input type="hidden" name="preview_token"
-                                            value="{{ $importPreview['token'] }}">
-                                        <input type="hidden" name="row_index" value="{{ $rowIndex }}">
-                                        <button type="submit" class="btn btn-outline btn-sm"
-                                            style="color: var(--status-critical, #e53e3e);">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mbi-actions">
+            <button class="btn btn-outline btn-sm" type="button" @click="addRows(1)">+ Tambah baris</button>
+            <button class="btn btn-outline btn-sm" type="button" @click="analyze()" :disabled="analyzing"
+                x-text="analyzing ? 'Memeriksa data...' : 'Periksa data'"></button>
+        </div>
+
+        <div class="mbi-summary" x-show="summary !== null" x-cloak aria-live="polite">
+            <div class="mbi-stat">
+                <span>Total Baris</span>
+                <strong x-text="summary ? (summary.total ?? 0) : 0"></strong>
             </div>
+            <div class="mbi-stat">
+                <span>Master Baru</span>
+                <strong x-text="summary ? (summary.new ?? 0) : 0"></strong>
+            </div>
+            <div class="mbi-stat">
+                <span>Pakai Ulang</span>
+                <strong x-text="summary ? (summary.reused ?? 0) : 0"></strong>
+            </div>
+            <div class="mbi-stat">
+                <span>Sudah Terdaftar</span>
+                <strong x-text="summary ? (summary.registered ?? 0) : 0"></strong>
+            </div>
+            <div class="mbi-stat">
+                <span>Bermasalah</span>
+                <strong
+                    x-text="summary ? ((summary.duplicate ?? 0) + (summary.conflict ?? 0) + (summary.invalid ?? 0)) : 0"></strong>
+            </div>
+        </div>
 
-            <form method="POST" action="{{ route('master.barang.import.confirm') }}" data-turbo="false"
-                class="mbi-confirm-form">
-                @csrf
-                <input type="hidden" name="preview_token" value="{{ $importPreview['token'] }}">
+        <nav class="mbi-pagination" x-show="totalPages() > 1" x-cloak aria-label="Halaman data tabel">
+            <button class="btn btn-outline btn-sm" type="button" @click="prevPage()"
+                :disabled="page <= 1">Sebelumnya</button>
+            <span aria-live="polite" x-text="`Halaman ${page} dari ${totalPages()} (${rows.length} baris)`"></span>
+            <button class="btn btn-outline btn-sm" type="button" @click="nextPage()"
+                :disabled="page >= totalPages()">Berikutnya</button>
+        </nav>
+    </section>
 
-                @if ($isSuperAdmin && $unitBisnisList->isNotEmpty())
-                    <fieldset class="mbi-targets mbi-targets-spaced">
-                        <legend>Konfirmasi Akses Unit Bisnis Saat Simpan <span class="mbi-required">*</span></legend>
-                        <div class="mbi-target-options" aria-label="Konfirmasi Akses Unit Bisnis">
-                            @foreach ($unitBisnisList as $ub)
-                                <label class="mbi-target-option">
-                                    <input type="checkbox" name="unit_bisnis_ids[]" value="{{ $ub->id }}"
-                                        @checked(in_array((int) $ub->id, $selectedUnitIds, true))>
-                                    <span>{{ $ub->nama }}</span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </fieldset>
-                @endif
-
-                <div class="mbi-confirm">
-                    <p class="mbi-muted">
-                        @if ($readyCount > 0)
-                            Siap menyimpan <strong>{{ $readyCount }}</strong> barang valid ke Master Barang.
-                        @else
-                            Tidak ada baris valid yang dapat disimpan. Perbaiki file Excel lalu unggah kembali.
-                        @endif
-                    </p>
-                    <button class="btn btn-primary" type="submit" @disabled($readyCount === 0)>
-                        Simpan {{ $readyCount }} Barang Valid
-                    </button>
-                </div>
-            </form>
-        </section>
-    @endif
+    <form method="POST" action="{{ route('master.barang.import.confirm') }}" data-turbo="false"
+        @submit="submitConfirm($event)">
+        @csrf
+        <input type="hidden" name="preview_token" :value="previewToken">
+        <input type="hidden" name="rows_json" x-ref="rowsJsonInput">
+        <template x-for="ubId in selectedUnitIds" :key="'confirm-ub-' + ubId">
+            <input type="hidden" name="unit_bisnis_ids[]" :value="ubId">
+        </template>
+        <footer class="mbi-action-footer" aria-label="Aksi impor Master Barang">
+            <button class="btn btn-outline" type="button" @click="clearGrid()">Kosongkan grid</button>
+            <button class="btn btn-primary" type="submit">Simpan</button>
+        </footer>
+    </form>
 </div>
