@@ -803,21 +803,6 @@ final class StokService
         ];
     }
 
-    public function getUnassignedRackCount(int $unitBisnisId): int
-    {
-        return (int) DB::table('barangs')
-            ->leftJoin('stoks', function ($join) use ($unitBisnisId): void {
-                $join->on('stoks.barang_id', '=', 'barangs.id')
-                    ->where('stoks.unit_bisnis_id', '=', $unitBisnisId)
-                    ->where('stoks.is_aktif', '=', true);
-            })
-            ->whereNull('barangs.deleted_at')
-            ->where('barangs.scope', 'store')
-            ->where('barangs.is_aktif', true)
-            ->whereNull('stoks.lokasi_id')
-            ->count();
-    }
-
     /**
      * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
      */

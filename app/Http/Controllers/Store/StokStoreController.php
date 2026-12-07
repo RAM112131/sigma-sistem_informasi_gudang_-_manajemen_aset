@@ -61,9 +61,6 @@ final class StokStoreController extends Controller
         $lokasiAllList = $storeUnit instanceof UnitBisnis
             ? $this->lokasiService->listForUnit($storeUnit->id)
             : collect();
-        $unassignedRackCount = $storeUnit instanceof UnitBisnis
-            ? $this->stokService->getUnassignedRackCount($storeUnit->id)
-            : 0;
 
         return view('store.stok.index', [
             ...$listingData,
@@ -73,7 +70,6 @@ final class StokStoreController extends Controller
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
             'lokasiAllList' => $lokasiAllList,
-            'unassignedRackCount' => $unassignedRackCount,
             'stockSummary' => $this->stokService->getStockSummary('store', $storeUnit?->id),
             'initialStockBarangs' => $this->stokService->getAvailableBarangsForInitialStock('store', $storeUnit?->id),
         ]);

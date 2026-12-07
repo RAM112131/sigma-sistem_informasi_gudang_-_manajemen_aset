@@ -99,37 +99,6 @@
     @enderror
 
     @php
-        $rackFilterQuery = array_filter([
-            'tab' => 'stok_saat_ini',
-            'search' => $search !== '' ? $search : null,
-            'kategori_id' => $kategoriId ?: null,
-            'status' => $statusFilter ?: null,
-        ]);
-        $activeRackFilter = (string) ($lokasiId ?? '');
-    @endphp
-    <nav class="store-rack-strip" aria-label="Filter cepat rak gudang store">
-        <a href="{{ route('store.stok.index', $rackFilterQuery) }}"
-            class="store-rack-chip {{ $activeRackFilter === '' ? 'is-active' : '' }}">
-            <span>Semua Rak</span>
-            <span class="store-rack-chip-count">{{ number_format($stockSummary['total_barang'] ?? 0, 0, ',', '.') }}</span>
-        </a>
-        @foreach ($lokasiAllList->where('is_aktif', true) as $rackItem)
-            <a href="{{ route('store.stok.index', [...$rackFilterQuery, 'lokasi_id' => $rackItem->id]) }}"
-                class="store-rack-chip {{ $activeRackFilter === (string) $rackItem->id ? 'is-active' : '' }}"
-                title="{{ $rackItem->keterangan ?? $rackItem->nama }}">
-                <strong>{{ $rackItem->kode }}</strong>
-                <span>{{ $rackItem->nama }}</span>
-                <span class="store-rack-chip-count">{{ number_format((int) ($rackItem->stok_items_count ?? 0), 0, ',', '.') }}</span>
-            </a>
-        @endforeach
-        <a href="{{ route('store.stok.index', [...$rackFilterQuery, 'lokasi_id' => 'none']) }}"
-            class="store-rack-chip {{ $activeRackFilter === 'none' ? 'is-active' : '' }}">
-            <span>Belum Masuk Rak</span>
-            <span class="store-rack-chip-count">{{ number_format($unassignedRackCount ?? 0, 0, ',', '.') }}</span>
-        </a>
-    </nav>
-
-    @php
         $highlightStockSearch = static function (string $value) use ($search): \Illuminate\Support\HtmlString {
             if (mb_strlen($search) < 3) {
                 return new \Illuminate\Support\HtmlString(e($value));
