@@ -5,14 +5,10 @@
         <header class="store-stock-panel-header">
             <div>
                 <h2 id="store-rack-title">Lokasi Penyimpanan (Rak) — {{ $activeUnit?->nama ?? 'Gudang Store' }}</h2>
-                <p>Kelola kode rak fisik seperti Rak A, Rak B, atau Area Transit agar petugas Store mudah menemukan
+                <p>Kelola kode rak fisik seperti Rak A, Rak B, atau Rak C agar petugas Store mudah menemukan
                     barang.</p>
             </div>
-            @if ($canCreateStoreStok)
-                <button type="button" class="btn btn-primary btn-sm" @click="openCreateRackModal()">
-                    + Tambah Rak
-                </button>
-            @endif
+            <span class="store-stock-result-count">{{ number_format($lokasiAllList->count(), 0, ',', '.') }} rak</span>
         </header>
 
         {{-- Desktop Rack Table --}}

@@ -1061,3 +1061,55 @@
                 justify-content: center;
             }
         }
+
+        .physical-stock-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 2px solid var(--surface-border);
+            margin-bottom: 20px;
+        }
+
+        .physical-stock-tabs .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
+            flex: 0 0 auto;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .physical-stock-create-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: -8px;
+            margin-bottom: 16px;
+        }
+
+        .physical-stock-create-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        @media (max-width: 720px) {
+            .physical-stock-create-toolbar {
+                justify-content: stretch;
+            }
+
+            .physical-stock-create-toolbar > div,
+            .physical-stock-create-actions {
+                width: 100%;
+                display: flex;
+                gap: 8px;
+            }
+
+            .physical-stock-create-toolbar .btn {
+                flex: 1 1 auto;
+                justify-content: center;
+            }
+        }

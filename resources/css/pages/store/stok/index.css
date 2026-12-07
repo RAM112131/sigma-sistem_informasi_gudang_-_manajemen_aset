@@ -55,30 +55,38 @@
             min-height: 40px;
         }
 
-        .store-stock-top-bar {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 12px;
-            border-bottom: 1px solid var(--surface-border);
-            margin-bottom: 16px;
-        }
-
-        .store-stock-top-bar .store-stock-actions {
-            padding-bottom: 6px;
-        }
-
         .store-stock-tabs {
-            gap: 4px;
-            overflow-x: auto;
-            margin-bottom: -1px;
-            scrollbar-width: thin;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 2px solid var(--surface-border);
+            margin-bottom: 20px;
         }
 
         .store-stock-tabs .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 40px;
             flex: 0 0 auto;
             border-bottom-left-radius: 0;
             border-bottom-right-radius: 0;
+        }
+
+        .store-stock-create-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: -8px;
+            margin-bottom: 16px;
+        }
+
+        .store-stock-create-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
         }
 
         .store-stock-toolbar {
@@ -409,20 +417,20 @@
         }
 
         @media (max-width: 720px) {
-            .store-stock-top-bar {
-                flex-direction: column;
-                align-items: stretch;
-                border-bottom: 0;
-                gap: 10px;
+            .store-stock-create-toolbar {
+                justify-content: stretch;
             }
 
-            .store-stock-tabs {
-                border-bottom: 1px solid var(--surface-border);
-                margin-bottom: 0;
+            .store-stock-create-toolbar > div,
+            .store-stock-create-actions {
+                width: 100%;
+                display: flex;
+                gap: 8px;
             }
 
-            .store-stock-top-bar .store-stock-actions {
-                padding-bottom: 0;
+            .store-stock-create-toolbar .btn {
+                flex: 1 1 auto;
+                justify-content: center;
             }
 
             .store-stock-actions {

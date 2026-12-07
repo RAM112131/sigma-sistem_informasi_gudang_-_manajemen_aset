@@ -201,58 +201,74 @@
             </div>
         @endif
 
-        {{-- Tab Navigation + Primary Action --}}
-        <div class="store-stock-top-bar">
-            <div class="store-stock-tabs" role="tablist" aria-label="Bagian stok gudang">
-                @if ($canReadStoreStok)
-                    <button id="store-stock-tab-current" type="button" class="btn" role="tab"
-                        aria-controls="store-stock-panel-current" :aria-selected="currentTab === 'stok_saat_ini'"
-                        :class="currentTab === 'stok_saat_ini' ? 'btn-primary' : 'btn-outline'"
-                        @click="currentTab='stok_saat_ini'">
-                        <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" class="icon-inline">
-                            <ellipse cx="12" cy="5" rx="9" ry="3" />
-                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-                        </svg>
-                        Stok Real-Time
-                    </button>
-                    <button id="store-stock-tab-lokasi" type="button" class="btn" role="tab"
-                        aria-controls="store-stock-panel-lokasi" :aria-selected="currentTab === 'lokasi_penyimpanan'"
-                        :class="currentTab === 'lokasi_penyimpanan' ? 'btn-primary' : 'btn-outline'"
-                        @click="currentTab='lokasi_penyimpanan'">
-                        <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" class="icon-inline">
-                            <rect x="3" y="4" width="18" height="16" rx="2" />
-                            <line x1="3" y1="10" x2="21" y2="10" />
-                            <line x1="3" y1="15" x2="21" y2="15" />
-                        </svg>
-                        Lokasi / Rak ({{ $lokasiAllList->count() }})
-                    </button>
-                @endif
-                @if ($canImportStoreStok)
-                    <button id="store-stock-tab-import" type="button" class="btn" role="tab"
-                        aria-controls="store-stock-panel-import" :aria-selected="currentTab === 'import_data_awal'"
-                        :class="currentTab === 'import_data_awal' ? 'btn-primary' : 'btn-outline'"
-                        @click="currentTab='import_data_awal'">
-                        <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" class="icon-inline">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="17 8 12 3 7 8" />
-                            <line x1="12" y1="3" x2="12" y2="15" />
-                        </svg>
-                        Import Data Awal
-                    </button>
-                @endif
-            </div>
-            @if ($canCreateStoreStok)
-                <div class="store-stock-actions">
-                    <button type="button" class="btn btn-primary" @click="openInitialStockModal()">
-                        + Tambah Stok Awal
-                    </button>
-                </div>
+        {{-- Tab Navigation --}}
+        <nav class="store-stock-tabs" role="tablist" aria-label="Bagian stok gudang">
+            @if ($canReadStoreStok)
+                <button id="store-stock-tab-current" type="button" class="btn" role="tab"
+                    aria-controls="store-stock-panel-current"
+                    :aria-selected="currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal'"
+                    :class="(currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal') ? 'btn-primary' : 'btn-outline'"
+                    @click="currentTab='stok_saat_ini'">
+                    Stok Real-Time
+                </button>
+                <button id="store-stock-tab-lokasi" type="button" class="btn" role="tab"
+                    aria-controls="store-stock-panel-lokasi" :aria-selected="currentTab === 'lokasi_penyimpanan'"
+                    :class="currentTab === 'lokasi_penyimpanan' ? 'btn-primary' : 'btn-outline'"
+                    @click="currentTab='lokasi_penyimpanan'">
+                    Lokasi / Rak ({{ $lokasiAllList->count() }})
+                </button>
             @endif
-        </div>
+        </nav>
+
+        {{-- Action Toolbar (di bawah menu tab sebelah kanan, sesuai Master Data) --}}
+        @if ($canCreateStoreStok || $canImportStoreStok)
+            <div class="store-stock-create-toolbar">
+                <template x-if="currentTab === 'import_data_awal'">
+                    <div>
+                        @if ($canReadStoreStok)
+                            <button type="button" class="btn btn-outline" @click="currentTab = 'stok_saat_ini'">
+                                Kembali ke Stok Real-Time
+                            </button>
+                        @endif
+                    </div>
+                </template>
+
+                <template x-if="currentTab === 'stok_saat_ini'">
+                    <div class="store-stock-create-actions">
+                        @if ($canCreateStoreStok)
+                            <button type="button" class="btn btn-primary" @click="openInitialStockModal()">
+                                <svg aria-hidden="true" class="icon-inline" width="16" height="16"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                                Tambah Stok Awal
+                            </button>
+                        @endif
+                        @if ($canImportStoreStok)
+                            <button type="button" class="btn btn-outline" @click="currentTab = 'import_data_awal'">
+                                Impor Stok Awal
+                            </button>
+                        @endif
+                    </div>
+                </template>
+
+                <template x-if="currentTab === 'lokasi_penyimpanan'">
+                    <div>
+                        @if ($canCreateStoreStok)
+                            <button type="button" class="btn btn-primary" @click="openCreateRackModal()">
+                                <svg aria-hidden="true" class="icon-inline" width="16" height="16"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                                Tambah Rak
+                            </button>
+                        @endif
+                    </div>
+                </template>
+            </div>
+        @endif
 
         @if ($canReadStoreStok)
             @include('store.stok._tab-current')

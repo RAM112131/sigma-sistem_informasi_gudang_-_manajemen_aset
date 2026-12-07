@@ -48,38 +48,40 @@ final readonly class LokasiPenyimpananService
     {
         $kode = strtoupper(trim($attributes['kode']));
         $nama = trim($attributes['nama']);
+        $keterangan = $this->normalizeKeterangan($attributes['keterangan'] ?? null);
+        $isAktif = (bool) ($attributes['is_aktif'] ?? true);
 
         $duplicate = LokasiPenyimpanan::withTrashed()
             ->where('unit_bisnis_id', $unit->id)
             ->whereRaw('UPPER(TRIM(kode)) = ?', [$kode])
             ->first();
 
-        if ($duplicate instanceof LokasiPenyimpanan && $duplicate->trashed()) {
-            return DB::transaction(static function () use ($duplicate, $kode, $nama, $attributes): LokasiPenyimpanan {
+        if ($duplicate instanceof LokasiPenyimpanan) {
+            if (! $duplicate->trashed()) {
+                throw ValidationException::withMessages([
+                    'kode' => "Kode rak '{$kode}' sudah digunakan di {$unit->nama}.",
+                ]);
+            }
+
+            return DB::transaction(static function () use ($duplicate, $kode, $nama, $keterangan, $isAktif): LokasiPenyimpanan {
                 $duplicate->restore();
                 $duplicate->update([
                     'kode' => $kode,
                     'nama' => $nama,
-                    'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) ?: null : null,
-                    'is_aktif' => (bool) ($attributes['is_aktif'] ?? true),
+                    'keterangan' => $keterangan,
+                    'is_aktif' => $isAktif,
                 ]);
 
                 return $duplicate;
             });
         }
 
-        if ($duplicate instanceof LokasiPenyimpanan) {
-            throw ValidationException::withMessages([
-                'kode' => "Kode rak '{$kode}' sudah digunakan di {$unit->nama}.",
-            ]);
-        }
-
         return DB::transaction(static fn (): LokasiPenyimpanan => LokasiPenyimpanan::query()->create([
             'unit_bisnis_id' => $unit->id,
             'kode' => $kode,
             'nama' => $nama,
-            'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) ?: null : null,
-            'is_aktif' => (bool) ($attributes['is_aktif'] ?? true),
+            'keterangan' => $keterangan,
+            'is_aktif' => $isAktif,
         ]));
     }
 
@@ -88,31 +90,21 @@ final readonly class LokasiPenyimpananService
      */
     public function update(LokasiPenyimpanan $lokasi, UnitBisnis $unit, array $attributes): LokasiPenyimpanan
     {
-        if ((int) $lokasi->unit_bisnis_id !== (int) $unit->id) {
-            abort(403, 'Lokasi penyimpanan tidak sesuai dengan unit bisnis aktif.');
-        }
+        $this->assertBelongsToUnit($lokasi, $unit);
 
         $kode = strtoupper(trim($attributes['kode']));
         $nama = trim($attributes['nama']);
+        $keterangan = $this->normalizeKeterangan($attributes['keterangan'] ?? null);
+        $isAktif = (bool) ($attributes['is_aktif'] ?? $lokasi->is_aktif);
 
-        $duplicate = LokasiPenyimpanan::withTrashed()
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('id', '!=', $lokasi->id)
-            ->whereRaw('UPPER(TRIM(kode)) = ?', [$kode])
-            ->exists();
+        $this->assertUniqueCode($unit, $kode, $lokasi->id);
 
-        if ($duplicate) {
-            throw ValidationException::withMessages([
-                'kode' => "Kode rak '{$kode}' sudah digunakan di {$unit->nama}.",
-            ]);
-        }
-
-        return DB::transaction(static function () use ($lokasi, $kode, $nama, $attributes): LokasiPenyimpanan {
+        return DB::transaction(static function () use ($lokasi, $kode, $nama, $keterangan, $isAktif): LokasiPenyimpanan {
             $lokasi->update([
                 'kode' => $kode,
                 'nama' => $nama,
-                'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) ?: null : null,
-                'is_aktif' => (bool) ($attributes['is_aktif'] ?? $lokasi->is_aktif),
+                'keterangan' => $keterangan,
+                'is_aktif' => $isAktif,
             ]);
 
             return $lokasi;
@@ -121,9 +113,7 @@ final readonly class LokasiPenyimpananService
 
     public function toggle(LokasiPenyimpanan $lokasi, UnitBisnis $unit): LokasiPenyimpanan
     {
-        if ((int) $lokasi->unit_bisnis_id !== (int) $unit->id) {
-            abort(403, 'Lokasi penyimpanan tidak sesuai dengan unit bisnis aktif.');
-        }
+        $this->assertBelongsToUnit($lokasi, $unit);
 
         return DB::transaction(static function () use ($lokasi): LokasiPenyimpanan {
             $lokasi->update(['is_aktif' => ! $lokasi->is_aktif]);
@@ -134,9 +124,7 @@ final readonly class LokasiPenyimpananService
 
     public function delete(LokasiPenyimpanan $lokasi, UnitBisnis $unit): void
     {
-        if ((int) $lokasi->unit_bisnis_id !== (int) $unit->id) {
-            abort(403, 'Lokasi penyimpanan tidak sesuai dengan unit bisnis aktif.');
-        }
+        $this->assertBelongsToUnit($lokasi, $unit);
 
         $inUse = Stok::query()
             ->where('lokasi_id', $lokasi->id)
@@ -153,5 +141,34 @@ final readonly class LokasiPenyimpananService
             Stok::query()->where('lokasi_id', $lokasi->id)->update(['lokasi_id' => null]);
             $lokasi->delete();
         });
+    }
+
+    private function assertBelongsToUnit(LokasiPenyimpanan $lokasi, UnitBisnis $unit): void
+    {
+        if ((int) $lokasi->unit_bisnis_id !== (int) $unit->id) {
+            abort(403, 'Lokasi penyimpanan tidak sesuai dengan unit bisnis aktif.');
+        }
+    }
+
+    private function assertUniqueCode(UnitBisnis $unit, string $kode, int $ignoreId): void
+    {
+        $duplicateExists = LokasiPenyimpanan::withTrashed()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('id', '!=', $ignoreId)
+            ->whereRaw('UPPER(TRIM(kode)) = ?', [$kode])
+            ->exists();
+
+        if ($duplicateExists) {
+            throw ValidationException::withMessages([
+                'kode' => "Kode rak '{$kode}' sudah digunakan di {$unit->nama}.",
+            ]);
+        }
+    }
+
+    private function normalizeKeterangan(?string $keterangan): ?string
+    {
+        $trimmed = trim((string) $keterangan);
+
+        return $trimmed !== '' ? $trimmed : null;
     }
 }

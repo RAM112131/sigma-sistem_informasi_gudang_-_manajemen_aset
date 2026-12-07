@@ -221,10 +221,8 @@ final readonly class StockLedgerService
 
         $saldoSebelum = $stok instanceof Stok ? (float) $stok->qty : 0.0;
         $saldoSesudah = max(0.0, round($saldoSebelum + $deltaQty, 3));
-        $effectiveMinStok = $minimumStok ?? ($stok instanceof Stok ? (float) $stok->minimum_stok : (float) ($barang->minimum_stok ?? 0));
-        $effectiveHarga = $hargaSatuan ?? ($stok instanceof Stok && (float) $stok->hpp_terakhir > 0
-            ? (float) $stok->hpp_terakhir
-            : (float) ($barang->harga_satuan ?? 0));
+        $effectiveMinStok = $this->resolveEffectiveMinimumStok($minimumStok, $stok, $barang);
+        $effectiveHarga = $this->resolveEffectiveHarga($hargaSatuan, $stok, $barang);
 
         if ($stok instanceof Stok) {
             $stok->update([
@@ -284,5 +282,31 @@ final readonly class StockLedgerService
         }
 
         return $lokasi;
+    }
+
+    private function resolveEffectiveMinimumStok(?float $minimumStok, ?Stok $stok, Barang $barang): float
+    {
+        if ($minimumStok !== null) {
+            return $minimumStok;
+        }
+
+        if ($stok instanceof Stok) {
+            return (float) $stok->minimum_stok;
+        }
+
+        return (float) ($barang->minimum_stok ?? 0);
+    }
+
+    private function resolveEffectiveHarga(?float $hargaSatuan, ?Stok $stok, Barang $barang): float
+    {
+        if ($hargaSatuan !== null) {
+            return $hargaSatuan;
+        }
+
+        if ($stok instanceof Stok && (float) $stok->hpp_terakhir > 0) {
+            return (float) $stok->hpp_terakhir;
+        }
+
+        return (float) ($barang->harga_satuan ?? 0);
     }
 }

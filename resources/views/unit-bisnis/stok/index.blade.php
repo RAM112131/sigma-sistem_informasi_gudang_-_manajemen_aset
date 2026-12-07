@@ -155,11 +155,6 @@
                 <p>Kelola stok fisik, HPP berlaku, dan stok awal pada {{ $activeUnit?->nama ?? 'Gudang Unit' }}.</p>
             </div>
             <div class="physical-stock-header-actions">
-                @if ($canImportStok)
-                    <button type="button" class="btn btn-primary" @click="openUnitInitialStockModal()">
-                        + Tambah Stok Awal
-                    </button>
-                @endif
                 @if ($canExportStok)
                     <a href="{{ route('unit-bisnis.stok.export', request()->only(['search', 'q', 'kategori_id', 'status'])) }}"
                         class="physical-stock-export" data-turbo="false">
@@ -188,35 +183,46 @@
         @endif
 
         {{-- Tab Navigation --}}
-        <div style="display:flex;gap:8px;border-bottom:2px solid var(--surface-border);margin-bottom:20px;">
+        <nav class="physical-stock-tabs" role="tablist" aria-label="Bagian stok gudang unit">
             @if ($canReadStok)
-                <button type="button" class="btn"
-                    :class="currentTab === 'stok_saat_ini' ? 'btn-primary' : 'btn-outline'"
-                    @click="currentTab='stok_saat_ini'" style="border-bottom-left-radius:0;border-bottom-right-radius:0;">
-                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" class="icon-inline">
-                        <ellipse cx="12" cy="5" rx="9" ry="3" />
-                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
-                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-                    </svg>
+                <button type="button" class="btn" role="tab"
+                    :aria-selected="currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal'"
+                    :class="(currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal') ? 'btn-primary' : 'btn-outline'"
+                    @click="currentTab='stok_saat_ini'">
                     Stok Real-Time
                 </button>
             @endif
-            @if ($canImportStok)
-                <button type="button" class="btn"
-                    :class="currentTab === 'import_data_awal' ? 'btn-primary' : 'btn-outline'"
-                    @click="currentTab='import_data_awal'"
-                    style="border-bottom-left-radius:0;border-bottom-right-radius:0;">
-                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" class="icon-inline">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="17 8 12 3 7 8" />
-                        <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                    Import Data Awal
-                </button>
-            @endif
-        </div>
+        </nav>
+
+        {{-- Action Toolbar (di bawah menu tab sebelah kanan, sesuai Master Data) --}}
+        @if ($canImportStok)
+            <div class="physical-stock-create-toolbar">
+                <template x-if="currentTab === 'import_data_awal'">
+                    <div>
+                        @if ($canReadStok)
+                            <button type="button" class="btn btn-outline" @click="currentTab = 'stok_saat_ini'">
+                                Kembali ke Stok Real-Time
+                            </button>
+                        @endif
+                    </div>
+                </template>
+                <template x-if="currentTab === 'stok_saat_ini'">
+                    <div class="physical-stock-create-actions">
+                        <button type="button" class="btn btn-primary" @click="openUnitInitialStockModal()">
+                            <svg aria-hidden="true" class="icon-inline" width="16" height="16"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <line x1="12" y1="5" x2="12" y2="19" />
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                            Tambah Stok Awal
+                        </button>
+                        <button type="button" class="btn btn-outline" @click="currentTab = 'import_data_awal'">
+                            Impor Stok Awal
+                        </button>
+                    </div>
+                </template>
+            </div>
+        @endif
 
         {{-- Tab Stok Real-Time --}}
         @include('unit-bisnis.stok.realtime')
