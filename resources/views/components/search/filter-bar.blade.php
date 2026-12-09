@@ -124,8 +124,10 @@
                 <div class="sf-sort-popover" x-cloak x-show="mobileSortOpen" role="menu" aria-label="Urutkan">
                     @foreach ($sortOptions as $optValue => $optLabel)
                         <button type="button" class="sf-sort-option"
-                            :class="{ 'is-active': ($refs.form?.querySelector('[data-sort-control]')?.value ||
-                                    '') === '{{ $optValue }}' }"
+                            :class="{
+                                'is-active': ($refs.form?.querySelector('[data-sort-control]')?.value ||
+                                    '') === '{{ $optValue }}'
+                            }"
                             @click="onSortSelect('{{ $optValue }}')">
                             <span>{{ $optLabel }}</span>
                         </button>

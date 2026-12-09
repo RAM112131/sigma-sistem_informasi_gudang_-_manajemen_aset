@@ -1,0 +1,258 @@
+export function createWarehouseStockPage(config = {}) {
+  const defaultDate = config.defaultDate || '';
+  const initialForm = config.initialForm || {};
+  const rackCreateAction = config.rackCreateAction || '';
+
+  return {
+    currentTab: config.currentTab || 'stok_saat_ini',
+
+    // Stock card / mutation history modal
+    stockHistoryOpen: false,
+    stockHistoryLoading: false,
+    stockHistoryError: '',
+    stockHistoryBarang: null,
+    stockHistoryMutations: [],
+    stockHistoryGudang: '',
+    stockHistoryUrl: '',
+    stockHistoryController: null,
+    stockHistoryReturnFocus: null,
+
+    // Initial stock modal
+    initialStockModalOpen: Boolean(config.initialStockModalOpen),
+    initialStockForm: {
+      barang_id: String(initialForm.barang_id ?? ''),
+      qty: String(initialForm.qty ?? ''),
+      lokasi_id: String(initialForm.lokasi_id ?? ''),
+      minimum_stok: String(initialForm.minimum_stok ?? ''),
+      harga_awal: String(initialForm.harga_awal ?? ''),
+      tanggal_acuan: String(initialForm.tanggal_acuan ?? defaultDate),
+      catatan: String(initialForm.catatan ?? ''),
+    },
+
+    // Edit parameter / lokasi modal
+    stockEditOpen: false,
+    stockEditTrigger: null,
+    stockEditForm: {
+      id: '',
+      action: '',
+      kode: '',
+      nama: '',
+      kategori: '',
+      satuan: '',
+      saldo: '0',
+      lokasi_id: '',
+      minimum_stok: '',
+      harga_satuan: '',
+    },
+
+    // Delete modal (Unit Bisnis)
+    stockDeleteOpen: false,
+    stockDeleteTrigger: null,
+    stockDeleteForm: {
+      action: '',
+      name: '',
+    },
+
+    // Rack / Lokasi CRUD modal
+    rackModalOpen: false,
+    rackForm: {
+      mode: 'create',
+      action: rackCreateAction,
+      kode: '',
+      nama: '',
+      keterangan: '',
+      is_aktif: true,
+    },
+
+    destroy() {
+      this.stockHistoryController?.abort();
+      this.stockHistoryController = null;
+    },
+
+    openInitialStockModal() {
+      this.initialStockModalOpen = true;
+    },
+
+    closeInitialStockModal() {
+      this.initialStockModalOpen = false;
+    },
+
+    onInitialBarangChange(selectId = 'warehouse-initial-barang') {
+      const select = document.getElementById(selectId);
+      const opt = select?.selectedOptions?.[0];
+      if (!opt) return;
+
+      if (!this.initialStockForm.lokasi_id && opt.dataset.lokasi) {
+        this.initialStockForm.lokasi_id = opt.dataset.lokasi;
+      }
+      if (this.initialStockForm.minimum_stok === '' && opt.dataset.minimum !== undefined) {
+        this.initialStockForm.minimum_stok = opt.dataset.minimum;
+      }
+      if (!this.initialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
+        this.initialStockForm.harga_awal = opt.dataset.harga;
+      }
+    },
+
+    openStockEdit(source) {
+      const data = source?.dataset || {};
+      this.stockEditForm = {
+        id: data.id || '',
+        action: data.action || '',
+        kode: data.kode || '',
+        nama: data.nama || '',
+        kategori: data.kategori || 'Umum',
+        satuan: data.satuan || '—',
+        saldo: data.saldo || '0',
+        lokasi_id: data.lokasiId || '',
+        minimum_stok: data.minimumStok || '',
+        harga_satuan: data.hargaSatuan || '',
+      };
+      this.stockEditTrigger = source || null;
+      this.stockEditOpen = true;
+      this.$nextTick(() => this.$refs.stockEditMinimum?.focus());
+    },
+
+    closeStockEdit() {
+      const trigger = this.stockEditTrigger;
+      this.stockEditOpen = false;
+      this.stockEditTrigger = null;
+      this.$nextTick(() => trigger?.focus());
+    },
+
+    openStockDelete(source) {
+      const data = source?.dataset || {};
+      this.stockDeleteForm = {
+        action: data.action || '',
+        name: data.name || 'barang',
+      };
+      this.stockDeleteTrigger = source || null;
+      this.stockDeleteOpen = true;
+      this.$nextTick(() => this.$refs.stockDeleteCancel?.focus());
+    },
+
+    closeStockDelete() {
+      const trigger = this.stockDeleteTrigger;
+      this.stockDeleteOpen = false;
+      this.stockDeleteTrigger = null;
+      this.$nextTick(() => trigger?.focus());
+    },
+
+    openCreateRackModal() {
+      this.rackForm = {
+        mode: 'create',
+        action: rackCreateAction,
+        kode: '',
+        nama: '',
+        keterangan: '',
+        is_aktif: true,
+      };
+      this.rackModalOpen = true;
+    },
+
+    openEditRackModal(button) {
+      const data = button?.dataset || {};
+      this.rackForm = {
+        mode: 'edit',
+        action: data.action || '',
+        kode: data.kode || '',
+        nama: data.nama || '',
+        keterangan: data.keterangan || '',
+        is_aktif: data.aktif === '1',
+      };
+      this.rackModalOpen = true;
+    },
+
+    closeRackModal() {
+      this.rackModalOpen = false;
+    },
+
+    async openStockHistory(url, returnFocus = null) {
+      this.stockHistoryController?.abort();
+      const controller = new AbortController();
+      this.stockHistoryController = controller;
+      if (returnFocus) {
+        this.stockHistoryReturnFocus = returnFocus;
+      }
+
+      this.stockHistoryOpen = true;
+      this.stockHistoryUrl = url;
+      this.stockHistoryLoading = true;
+      this.stockHistoryError = '';
+      this.stockHistoryBarang = null;
+      this.stockHistoryMutations = [];
+      this.stockHistoryGudang = '';
+
+      await this.$nextTick();
+      this.$refs.stockHistoryClose?.focus();
+
+      try {
+        const response = await fetch(url, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`Kartu stok gagal dimuat (HTTP ${response.status}).`);
+        }
+
+        const payload = await response.json();
+        if (!payload?.barang || !Array.isArray(payload?.mutasi)) {
+          throw new Error('Data kartu stok tidak lengkap.');
+        }
+
+        this.stockHistoryBarang = payload.barang;
+        this.stockHistoryMutations = payload.mutasi;
+        this.stockHistoryGudang = payload.gudang || '';
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          this.stockHistoryError = error.message || 'Kartu stok gagal dimuat. Silakan coba lagi.';
+        }
+      } finally {
+        if (this.stockHistoryController === controller) {
+          this.stockHistoryLoading = false;
+          this.stockHistoryController = null;
+        }
+      }
+    },
+
+    closeStockHistory() {
+      this.stockHistoryController?.abort();
+      this.stockHistoryController = null;
+      this.stockHistoryOpen = false;
+      this.stockHistoryLoading = false;
+      this.stockHistoryError = '';
+      this.stockHistoryBarang = null;
+      this.stockHistoryMutations = [];
+      this.stockHistoryGudang = '';
+      this.stockHistoryUrl = '';
+      this.$nextTick(() => this.stockHistoryReturnFocus?.focus());
+    },
+
+    trapStockHistoryFocus(event) {
+      const focusable = this.$refs.stockHistoryDialog?.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+
+    formatStockDate(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+
+      return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    },
+
+    formatStockQuantity(value) {
+      return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(value) || 0);
+    },
+  };
+}

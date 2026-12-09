@@ -152,20 +152,36 @@
             font-weight: 500;
         }
 
+        .physical-stock-metric > div {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 4px;
+        }
+
         .physical-stock-metric-note {
             display: inline-flex;
+            width: fit-content;
+            max-width: 100%;
             align-items: center;
             gap: 5px;
-            margin-top: 7px;
+            margin-top: 2px;
+            padding: 3px 6px;
+            border-radius: var(--radius);
+            background: rgba(91, 107, 121, .1);
             color: var(--text-muted);
-            font-size: .75rem;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.3;
         }
 
         .physical-stock-metric-note.is-warning {
-            color: var(--status-warning);
+            background: rgba(245, 158, 11, .12);
+            color: #b45309;
         }
 
         .physical-stock-metric-note.is-critical {
+            background: rgba(239, 68, 68, .12);
             color: var(--status-critical);
         }
 
@@ -283,6 +299,82 @@
             border: 1px solid var(--surface-border);
             border-radius: var(--radius-lg);
             background: var(--surface-card);
+        }
+
+        .physical-stock-panel-header {
+            display: flex;
+            min-height: 68px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .physical-stock-panel-header h2 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .physical-stock-panel-header p,
+        .physical-stock-result-count {
+            margin: 4px 0 0;
+            color: var(--text-muted);
+            font-size: .75rem;
+        }
+
+        .physical-rack-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border: 1px solid rgba(20, 92, 84, .22);
+            border-radius: 999px;
+            background: rgba(20, 92, 84, .08);
+            color: var(--brand-primary);
+            font-size: 12px;
+            max-width: 210px;
+        }
+
+        .physical-rack-pill strong {
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .physical-rack-empty {
+            color: var(--text-muted);
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .physical-rack-delete-btn {
+            color: var(--status-critical);
+            border-color: rgba(239, 68, 68, .35);
+        }
+
+        .sa-search-match {
+            padding: 0 1px;
+            border-radius: 3px;
+            color: inherit;
+            background: rgba(201, 122, 43, .2);
+            font-weight: 800;
+        }
+
+        .physical-checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .physical-checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            min-height: auto;
         }
 
         .physical-stock-table-wrap {
@@ -862,6 +954,10 @@
         }
 
         @media (max-width: 900px) {
+            .physical-stock-metrics {
+                grid-template-columns: 1fr;
+            }
+
             .physical-stock-header {
                 align-items: flex-start;
                 flex-direction: column;

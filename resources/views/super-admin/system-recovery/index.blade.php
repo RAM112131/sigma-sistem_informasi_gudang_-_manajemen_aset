@@ -34,7 +34,8 @@
                 <li>File <code>.sql</code> harus berasal dari <code>pg_dump --clean --if-exists --no-owner --no-acl</code>.
                 </li>
                 <li>Untuk koneksi transaction pooler, server wajib memiliki koneksi langsung melalui
-                    <code>DB_DIRECT_HOST</code>.</li>
+                    <code>DB_DIRECT_HOST</code>.
+                </li>
                 <li>File yang diunggah hanya diproses sementara dan tidak disimpan sebagai backup baru.</li>
             </ul>
 

@@ -164,14 +164,56 @@ final class StokService
     }
 
     /**
+     * @return array{
+     *     barang: Barang,
+     *     stok: ?Stok,
+     *     kategoriList: \Illuminate\Database\Eloquent\Collection,
+     *     satuanList: \Illuminate\Database\Eloquent\Collection,
+     *     lokasiList: \Illuminate\Database\Eloquent\Collection
+     * }
+     */
+    public function getEditPageData(Barang $barang, ?int $unitBisnisId = null): array
+    {
+        $scope = (string) ($barang->scope ?: 'unit_bisnis');
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        $barang->loadMissing(['kategori', 'satuan']);
+        $stok = $unit instanceof UnitBisnis
+            ? Stok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->first()
+            : null;
+
+        return [
+            'barang' => $barang,
+            'stok' => $stok,
+            'kategoriList' => KategoriBarang::query()
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'nama']),
+            'satuanList' => Satuan::query()
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'nama']),
+            'lokasiList' => $unit instanceof UnitBisnis
+                ? LokasiPenyimpanan::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('is_aktif', true)
+                    ->orderBy('kode')
+                    ->get(['id', 'unit_bisnis_id', 'kode', 'nama'])
+                : collect(),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
-    public function updateUnitBarang(Barang $barang, array $attributes, ?int $unitBisnisId = null): void
+    public function updateUnitBarang(Barang $barang, array $attributes, ?int $unitBisnisId = null, ?int $userId = null): void
     {
         $scope = (string) ($barang->scope ?: 'unit_bisnis');
         $unit = $this->resolveUnit($scope, $unitBisnisId);
 
-        DB::transaction(function () use ($barang, $attributes, $unit): void {
+        DB::transaction(function () use ($barang, $attributes, $unit, $userId): void {
             $barangAttributes = array_intersect_key(
                 $attributes,
                 array_flip(['kode', 'nama', 'kategori_id', 'satuan_id', 'deskripsi']),
@@ -182,31 +224,75 @@ final class StokService
             }
 
             if ($unit instanceof UnitBisnis) {
-                $stokAttributes = [
-                    'minimum_stok' => array_key_exists('minimum_stok', $attributes)
-                        ? (float) $attributes['minimum_stok']
-                        : (float) ($barang->minimum_stok ?? 0),
-                    'hpp_terakhir' => array_key_exists('harga_satuan', $attributes)
-                        ? (float) ($attributes['harga_satuan'] ?? 0)
-                        : (float) ($barang->harga_satuan ?? 0),
-                    'is_aktif' => true,
-                ];
-
                 $existingStok = Stok::query()
                     ->where('unit_bisnis_id', $unit->id)
                     ->where('barang_id', $barang->id)
                     ->lockForUpdate()
                     ->first();
 
+                $hasLokasiInput = array_key_exists('lokasi_id', $attributes);
+                $lokasiId = $hasLokasiInput
+                    ? (filled($attributes['lokasi_id']) ? (int) $attributes['lokasi_id'] : null)
+                    : $existingStok?->lokasi_id;
+
+                $lokasi = null;
+                if ($hasLokasiInput && $lokasiId !== null) {
+                    $lokasi = LokasiPenyimpanan::query()
+                        ->whereKey($lokasiId)
+                        ->where('unit_bisnis_id', $unit->id)
+                        ->where('is_aktif', true)
+                        ->first();
+
+                    if (! $lokasi instanceof LokasiPenyimpanan) {
+                        throw ValidationException::withMessages([
+                            'lokasi_id' => 'Lokasi penyimpanan tidak ditemukan pada unit bisnis aktif.',
+                        ]);
+                    }
+                }
+
+                $stokAttributes = [
+                    'lokasi_id' => $lokasiId,
+                    'minimum_stok' => array_key_exists('minimum_stok', $attributes)
+                        ? (float) $attributes['minimum_stok']
+                        : (float) ($existingStok?->minimum_stok ?? $barang->minimum_stok ?? 0),
+                    'hpp_terakhir' => array_key_exists('harga_satuan', $attributes)
+                        ? (float) ($attributes['harga_satuan'] ?? 0)
+                        : (float) ($existingStok?->hpp_terakhir ?? $barang->harga_satuan ?? 0),
+                    'is_aktif' => true,
+                ];
+
+                $previousLokasiId = $existingStok?->lokasi_id;
+                $created = false;
+
                 if ($existingStok instanceof Stok) {
                     $existingStok->update($stokAttributes);
+                    $stok = $existingStok;
                 } else {
-                    Stok::query()->create([
+                    $created = true;
+                    $stok = Stok::query()->create([
                         'unit_bisnis_id' => $unit->id,
                         'barang_id' => $barang->id,
-                        'lokasi_id' => null,
                         'qty' => 0,
                         ...$stokAttributes,
+                    ]);
+                }
+
+                if ($hasLokasiInput && $previousLokasiId !== $lokasiId && (! $created || $lokasiId !== null)) {
+                    $label = $lokasi instanceof LokasiPenyimpanan ? "{$lokasi->kode} ({$lokasi->nama})" : 'Belum diatur rak';
+                    MutasiStok::query()->create([
+                        'unit_bisnis_id' => $unit->id,
+                        'barang_id' => $barang->id,
+                        'lokasi_id' => $lokasiId,
+                        'tanggal' => now()->toDateString(),
+                        'jenis_mutasi' => MutasiStok::JENIS_PINDAH_LOKASI,
+                        'referensi_type' => Stok::class,
+                        'referensi_id' => $stok->id,
+                        'qty_perubahan' => 0,
+                        'saldo_sebelum' => $stok->qty,
+                        'saldo_sesudah' => $stok->qty,
+                        'harga_satuan' => $stok->hpp_terakhir,
+                        'keterangan' => "Penyesuaian rak penyimpanan: {$label}",
+                        'created_by' => $userId,
                     ]);
                 }
             } else {
@@ -217,15 +303,17 @@ final class StokService
         self::clearWarehouseCache($scope, $unit?->id);
     }
 
-    public function deleteUnitBarang(Barang $barang, string $scope = 'unit_bisnis'): void
+    public function deleteUnitBarang(Barang $barang, string $scope = 'unit_bisnis', ?int $unitBisnisId = null): void
     {
-        DB::transaction(function () use ($barang, $scope): void {
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+
+        DB::transaction(function () use ($barang, $scope, $unit): void {
             $barang = Barang::query()
                 ->whereKey($barang->getKey())
                 ->where('scope', $scope)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $saldo = $this->saldo($barang, $scope)['saldo'];
+            $saldo = $this->saldo($barang, $scope, $unit?->id)['saldo'];
             $pendingTransactions = $this->pendingUnitTransactions($barang);
             $blockers = [];
 
@@ -246,10 +334,17 @@ final class StokService
                 ]);
             }
 
+            if ($unit instanceof UnitBisnis) {
+                Stok::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('barang_id', $barang->id)
+                    ->update(['is_aktif' => false]);
+            }
+
             $barang->delete();
         });
 
-        self::clearWarehouseCache($scope);
+        self::clearWarehouseCache($scope, $unit?->id);
     }
 
     /**
@@ -321,11 +416,20 @@ final class StokService
     }
 
     /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string}  $filters
-     * @return Collection<int, array{model: Barang, stok_aktual: float, total_masuk: float, total_keluar: float, total_stok_awal: float, status_text: string, badge: string}>
+     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
+     * @return Collection<int, array<string, mixed>>
      */
-    public function getExportRows(array $filters, string $scope = 'store'): Collection
+    public function getExportRows(array $filters, string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        if ($unit instanceof UnitBisnis) {
+            $collection = $this->buildStokListingQuery($unit, $filters, $scope)
+                ->orderBy('barangs.nama')
+                ->get();
+
+            return $this->presentStokCollection($unit, $collection, $scope);
+        }
+
         $barangs = $this->listingQuery($filters, $scope)
             ->with(['kategori', 'satuan'])
             ->orderBy('nama')
@@ -620,9 +724,35 @@ final class StokService
     /**
      * @return array{awal:float, masuk:float, keluar:float, saldo:float}
      */
-    public function saldo(Barang $barang, ?string $scope = null): array
+    public function saldo(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): array
     {
         $resolvedScope = $scope ?? ($barang->scope ?: 'store');
+        $unit = $this->resolveUnit($resolvedScope, $unitBisnisId);
+
+        if ($unit instanceof UnitBisnis) {
+            $stok = Stok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->first(['id', 'qty']);
+
+            if ($stok instanceof Stok) {
+                $agg = DB::table('mutasi_stoks')
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('barang_id', $barang->id)
+                    ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi = ? THEN qty_perubahan ELSE 0 END), 0) AS awal', [MutasiStok::JENIS_STOK_AWAL])
+                    ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi <> ? AND qty_perubahan > 0 THEN qty_perubahan ELSE 0 END), 0) AS masuk', [MutasiStok::JENIS_STOK_AWAL])
+                    ->selectRaw('COALESCE(SUM(CASE WHEN qty_perubahan < 0 THEN ABS(qty_perubahan) ELSE 0 END), 0) AS keluar')
+                    ->first();
+
+                return [
+                    'awal' => (float) ($agg->awal ?? 0),
+                    'masuk' => (float) ($agg->masuk ?? 0),
+                    'keluar' => (float) ($agg->keluar ?? 0),
+                    'saldo' => max(0.0, (float) $stok->qty),
+                ];
+            }
+        }
+
         $totals = $this->totals([$barang->id], $resolvedScope);
         $awal = (float) ($totals['awal'][$barang->id] ?? 0);
         $masuk = (float) ($totals['masuk'][$barang->id] ?? 0);
@@ -853,6 +983,24 @@ final class StokService
      */
     private function paginateFromStoks(UnitBisnis $unit, array $filters, string $scope, int $perPage): LengthAwarePaginator
     {
+        $paginated = $this->buildStokListingQuery($unit, $filters, $scope)
+            ->orderBy('barangs.nama')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $presentedById = $this->presentStokCollection($unit, $paginated->getCollection(), $scope)
+            ->keyBy(static fn (array $item): int => (int) $item['model']->id);
+
+        return $paginated->through(
+            static fn (Barang $barang): array => $presentedById->get((int) $barang->id)
+        );
+    }
+
+    /**
+     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
+     */
+    private function buildStokListingQuery(UnitBisnis $unit, array $filters, string $scope): Builder
+    {
         $searchKey = $filters['search_key'] ?? 'search';
         $search = trim((string) ($filters[$searchKey] ?? ''));
         $kategoriId = $filters['kategori_id'] ?? null;
@@ -910,8 +1058,15 @@ final class StokService
             default => null,
         };
 
-        $paginated = $query->orderBy('barangs.nama')->paginate($perPage)->withQueryString();
-        $collection = $paginated->getCollection();
+        return $query;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Barang>  $collection
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function presentStokCollection(UnitBisnis $unit, Collection $collection, string $scope): Collection
+    {
         $visibleBarangIds = $collection->pluck('id')->filter()->values();
         $missingStokBarangIds = $collection
             ->filter(static fn (Barang $barang): bool => $barang->getAttribute('stok_row_id') === null)
@@ -944,7 +1099,7 @@ final class StokService
             ? null
             : $this->totals($missingStokBarangIds, $scope);
 
-        return $paginated->through(static function (Barang $barang) use ($movementTotals, $lokasiById, $legacyTotals): array {
+        return $collection->map(static function (Barang $barang) use ($movementTotals, $lokasiById, $legacyTotals): array {
             $hasStokRow = $barang->getAttribute('stok_row_id') !== null;
             $agg = $movementTotals->get($barang->id);
 
@@ -992,7 +1147,7 @@ final class StokService
                 'status_text' => $statusText,
                 'badge' => $badge,
             ];
-        });
+        })->values();
     }
 
     /**

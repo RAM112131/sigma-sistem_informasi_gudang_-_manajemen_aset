@@ -7,6 +7,7 @@
   import { createLiveFilter } from './components/live-filter.js';
   import { createMasterBarangPasteGrid } from './components/master-barang-paste-grid.js';
 import { createStoreStockPasteGrid, createUnitStockPasteGrid } from './components/store-stock-paste-grid.js';
+import { createWarehouseStockPage } from './components/warehouse-stock-page.js';
 
   window.Alpine = Alpine;
   Alpine.data('quickAddModal', createQuickAddModal);
@@ -17,6 +18,7 @@ import { createStoreStockPasteGrid, createUnitStockPasteGrid } from './component
   Alpine.data('masterBarangPasteGrid', createMasterBarangPasteGrid);
 Alpine.data('storeStockPasteGrid', createStoreStockPasteGrid);
 Alpine.data('unitStockPasteGrid', createUnitStockPasteGrid);
+Alpine.data('warehouseStockPage', createWarehouseStockPage);
   Alpine.start();
 
   document.addEventListener('turbo:before-cache', () => {

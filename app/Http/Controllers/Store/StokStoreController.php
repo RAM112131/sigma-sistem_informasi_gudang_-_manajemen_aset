@@ -85,10 +85,7 @@ final class StokStoreController extends Controller
         abort_unless($unit instanceof UnitBisnis, 404, 'Unit bisnis Store tidak ditemukan.');
 
         $validated = $request->validated();
-        $barang = Barang::query()
-            ->whereKey((int) $validated['barang_id'])
-            ->where('scope', 'store')
-            ->firstOrFail();
+        $barang = $this->stockLedgerService->findScopedBarang((int) $validated['barang_id'], 'store');
 
         $this->stockLedgerService->recordInitialStock(
             unit: $unit,

@@ -4,6 +4,7 @@
 
 @push('styles')
     @vite('resources/css/pages/unit-bisnis/stok/index.css')
+    @vite('resources/css/pages/unit-bisnis/stok/realtime.css')
 @endpush
 
 @php
@@ -16,142 +17,33 @@
     $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
     $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');
     $canExportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.export');
+    $canManageLokasi = $canImportStok || $canEditStok;
+
+    $resolvedTab = !$canReadStok && $canImportStok ? 'import_data_awal' : $activeTab ?? 'stok_saat_ini';
+    if ($errors->hasAny(['kode', 'nama', 'keterangan']) && $canReadStok) {
+        $resolvedTab = 'lokasi_penyimpanan';
+    }
+
+    $unitStockPageConfig = [
+        'currentTab' => $resolvedTab,
+        'defaultDate' => now()->format('Y-m-d'),
+        'rackCreateAction' => route('unit-bisnis.lokasi.store'),
+        'initialStockModalOpen' =>
+            $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal', 'minimum_stok']) && old('_method') !== 'PUT',
+        'initialForm' => [
+            'barang_id' => old('barang_id', ''),
+            'qty' => old('qty', ''),
+            'lokasi_id' => old('lokasi_id', ''),
+            'minimum_stok' => old('minimum_stok', ''),
+            'harga_awal' => old('harga_awal', ''),
+            'tanggal_acuan' => old('tanggal_acuan', now()->format('Y-m-d')),
+            'catatan' => old('catatan', ''),
+        ],
+    ];
 @endphp
 
-
-
 @section('content')
-    <div x-data="{
-        currentTab: '{{ !$canReadStok && $canImportStok ? 'import_data_awal' : $activeTab ?? 'stok_saat_ini' }}',
-        stockCardOpen: false,
-        stockCardLoading: false,
-        stockCardError: '',
-        stockCard: null,
-        unitInitialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal', 'minimum_stok']) && old('_method') !== 'PUT' ? 'true' : 'false' }},
-        unitInitialStockForm: {
-            barang_id: '{{ old('barang_id', '') }}',
-            qty: '{{ old('qty', '') }}',
-            minimum_stok: '{{ old('minimum_stok', '') }}',
-            harga_awal: '{{ old('harga_awal', '') }}',
-            tanggal_acuan: '{{ old('tanggal_acuan', now()->format('Y-m-d')) }}',
-            catatan: '{{ old('catatan', '') }}'
-        },
-        openUnitInitialStockModal() {
-            this.unitInitialStockModalOpen = true;
-        },
-        closeUnitInitialStockModal() {
-            this.unitInitialStockModalOpen = false;
-        },
-        onUnitInitialBarangChange() {
-            const select = document.getElementById('unit-initial-barang');
-            const opt = select?.selectedOptions?.[0];
-            if (!opt) return;
-            if (this.unitInitialStockForm.minimum_stok === '' && opt.dataset.minimum !== undefined) {
-                this.unitInitialStockForm.minimum_stok = opt.dataset.minimum;
-            }
-            if (!this.unitInitialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
-                this.unitInitialStockForm.harga_awal = opt.dataset.harga;
-            }
-        },
-        stockEditOpen: false,
-        stockEditTrigger: null,
-        stockDeleteOpen: false,
-        stockDeleteTrigger: null,
-        stockDeleteForm: {
-            action: '',
-            name: ''
-        },
-        stockEditForm: {
-            id: '',
-            action: '',
-            kode: '',
-            nama: '',
-            kategori: '',
-            satuan: '',
-            saldo: '0',
-            minimum_stok: '',
-            harga_satuan: ''
-        },
-        openStockEdit(source) {
-            const data = source.dataset;
-            this.stockEditForm = {
-                id: data.id || '',
-                action: data.action || '',
-                kode: data.kode || '',
-                nama: data.nama || '',
-                kategori: data.kategori || 'Umum',
-                satuan: data.satuan || '—',
-                saldo: data.saldo || '0',
-                minimum_stok: data.minimumStok || '',
-                harga_satuan: data.hargaSatuan || ''
-            };
-            this.stockEditTrigger = source.matches('.physical-stock-action') ? source : null;
-            this.stockEditOpen = true;
-            this.$nextTick(() => this.$refs.stockEditMinimum?.focus());
-        },
-        closeStockEdit() {
-            const trigger = this.stockEditTrigger;
-            this.stockEditOpen = false;
-            this.stockEditTrigger = null;
-            this.$nextTick(() => trigger?.focus());
-        },
-        openStockDelete(source) {
-            this.stockDeleteForm = {
-                action: source.dataset.action || '',
-                name: source.dataset.name || 'barang'
-            };
-            this.stockDeleteTrigger = source;
-            this.stockDeleteOpen = true;
-            this.$nextTick(() => this.$refs.stockDeleteCancel?.focus());
-        },
-        closeStockDelete() {
-            const trigger = this.stockDeleteTrigger;
-            this.stockDeleteOpen = false;
-            this.stockDeleteTrigger = null;
-            this.$nextTick(() => trigger?.focus());
-        },
-        async openStockCard(url) {
-            this.stockCardOpen = true;
-            this.stockCardLoading = true;
-            this.stockCardError = '';
-            this.stockCard = null;
-            await this.$nextTick();
-            this.$refs.stockCardClose?.focus();
-    
-            try {
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                });
-                if (!response.ok) throw new Error(`Kartu stok gagal dimuat (HTTP ${response.status}).`);
-    
-                const payload = await response.json();
-                if (!payload.barang || !Array.isArray(payload.mutasi)) {
-                    throw new Error('Data kartu stok tidak lengkap.');
-                }
-    
-                this.stockCard = payload;
-            } catch (error) {
-                this.stockCardError = error.message || 'Kartu stok gagal dimuat. Silakan coba lagi.';
-            } finally {
-                this.stockCardLoading = false;
-            }
-        },
-        closeStockCard() {
-            this.stockCardOpen = false;
-            this.stockCard = null;
-            this.stockCardError = '';
-        },
-        formatStockCardDate(value) {
-            const date = new Date(value);
-            if (Number.isNaN(date.getTime())) return value;
-    
-            return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-        },
-        formatStockCardQuantity(value) {
-            return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(value) || 0);
-        }
-    }">
-
+    <div class="physical-stock-page" x-data="warehouseStockPage(@js($unitStockPageConfig))">
         <header class="physical-stock-header">
             <div>
                 <div class="physical-stock-breadcrumb">
@@ -160,11 +52,12 @@
                     <strong>{{ $activeUnit?->nama ?? 'Gudang Unit' }}</strong>
                 </div>
                 <h1>Stok Barang Fisik</h1>
-                <p>Kelola stok fisik, HPP berlaku, dan stok awal pada {{ $activeUnit?->nama ?? 'Gudang Unit' }}.</p>
+                <p>Kelola stok fisik, lokasi penyimpanan, HPP berlaku, dan stok awal pada
+                    {{ $activeUnit?->nama ?? 'Gudang Unit' }}.</p>
             </div>
             <div class="physical-stock-header-actions">
                 @if ($canExportStok)
-                    <a href="{{ route('unit-bisnis.stok.export', request()->only(['search', 'q', 'kategori_id', 'status'])) }}"
+                    <a href="{{ route('unit-bisnis.stok.export', request()->only(['search', 'q', 'kategori_id', 'lokasi_id', 'status'])) }}"
                         class="physical-stock-export" data-turbo="false">
                         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2">
@@ -193,18 +86,25 @@
         {{-- Tab Navigation --}}
         <nav class="physical-stock-tabs" role="tablist" aria-label="Bagian stok gudang unit">
             @if ($canReadStok)
-                <button type="button" class="btn" role="tab"
+                <button id="unit-stock-tab-current" type="button" class="btn" role="tab"
+                    aria-controls="unit-stock-panel-current"
                     :aria-selected="currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal'"
                     :class="(currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal') ? 'btn-primary' :
                     'btn-outline'"
                     @click="currentTab='stok_saat_ini'">
                     Stok Real-Time
                 </button>
+                <button id="unit-stock-tab-lokasi" type="button" class="btn" role="tab"
+                    aria-controls="unit-stock-panel-lokasi" :aria-selected="currentTab === 'lokasi_penyimpanan'"
+                    :class="currentTab === 'lokasi_penyimpanan' ? 'btn-primary' : 'btn-outline'"
+                    @click="currentTab='lokasi_penyimpanan'">
+                    Lokasi / Rak ({{ ($lokasiAllList ?? collect())->count() }})
+                </button>
             @endif
         </nav>
 
-        {{-- Action Toolbar (di bawah menu tab sebelah kanan, sesuai Master Data) --}}
-        @if ($canImportStok)
+        {{-- Action Toolbar --}}
+        @if ($canManageLokasi)
             <div class="physical-stock-create-toolbar">
                 <template x-if="currentTab === 'import_data_awal'">
                     <div>
@@ -215,28 +115,47 @@
                         @endif
                     </div>
                 </template>
+
                 <template x-if="currentTab === 'stok_saat_ini'">
                     <div class="physical-stock-create-actions">
-                        <button type="button" class="btn btn-primary" @click="openUnitInitialStockModal()">
+                        @if ($canImportStok)
+                            <button type="button" class="btn btn-primary" @click="openInitialStockModal()">
+                                <svg aria-hidden="true" class="icon-inline" width="16" height="16"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                                Tambah Stok Awal
+                            </button>
+                            <button type="button" class="btn btn-outline" @click="currentTab = 'import_data_awal'">
+                                Impor Stok Awal
+                            </button>
+                        @endif
+                    </div>
+                </template>
+
+                <template x-if="currentTab === 'lokasi_penyimpanan'">
+                    <div>
+                        <button type="button" class="btn btn-primary" @click="openCreateRackModal()">
                             <svg aria-hidden="true" class="icon-inline" width="16" height="16" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor" stroke-width="2.2">
                                 <line x1="12" y1="5" x2="12" y2="19" />
                                 <line x1="5" y1="12" x2="19" y2="12" />
                             </svg>
-                            Tambah Stok Awal
-                        </button>
-                        <button type="button" class="btn btn-outline" @click="currentTab = 'import_data_awal'">
-                            Impor Stok Awal
+                            Tambah Lokasi / Rak
                         </button>
                     </div>
                 </template>
             </div>
         @endif
 
-        {{-- Tab Stok Real-Time --}}
-        @include('unit-bisnis.stok.realtime')
+        @if ($canReadStok)
+            @include('unit-bisnis.stok._tab-current')
+            @include('unit-bisnis.stok._tab-lokasi')
+        @endif
 
-        {{-- ═══════════════════════════════════════════ TAB 2: IMPORT STOK AWAL ═══ --}}
+        @include('unit-bisnis.stok._modals')
+
         @if ($canImportStok)
             @include('unit-bisnis.stok._tab-import')
         @endif

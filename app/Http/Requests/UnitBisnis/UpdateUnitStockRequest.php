@@ -63,7 +63,8 @@ final class UpdateUnitStockRequest extends FormRequest
                     fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at')
                 ),
             ],
-            'minimum_stok' => ['required', 'integer', 'min:0'],
+            'lokasi_id' => ['nullable', 'integer', 'exists:lokasi_penyimpanan,id'],
+            'minimum_stok' => ['required', 'numeric', 'min:0'],
             'harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'deskripsi' => ['nullable', 'string'],
         ];

@@ -773,7 +773,7 @@ final readonly class StockImportService
                         }
 
                         if ($barang && isset($existingStokAwalIds[(int) $barang->id])) {
-                            throw new RuntimeException('Stok awal untuk barang ini sudah pernah tercatat di gudang Store.');
+                            throw new RuntimeException("Stok awal untuk barang ini sudah pernah tercatat di {$unit->nama}.");
                         }
 
                         if ($barang && strtoupper(trim($barang->satuan?->kode ?? '')) !== $satuanKode) {

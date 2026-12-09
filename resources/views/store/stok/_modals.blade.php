@@ -55,7 +55,7 @@
                     <tbody>
                         <template x-for="(mutation, index) in stockHistoryMutations" :key="`${mutation.ref}-${index}`">
                             <tr>
-                                <td class="tabular" x-text="formatStockHistoryDate(mutation.tanggal)"></td>
+                                <td class="tabular" x-text="formatStockDate(mutation.tanggal)"></td>
                                 <td><span class="badge" :class="mutation.badge" x-text="mutation.jenis"></span></td>
                                 <td><strong class="store-stock-ref" x-text="mutation.ref"></strong></td>
                                 <td x-text="mutation.pihak"></td>
@@ -111,7 +111,7 @@
                         <label for="store-initial-barang">Pilih Barang Katalog <span
                                 class="stock-paste-required">*</span></label>
                         <select id="store-initial-barang" name="barang_id" x-model="initialStockForm.barang_id"
-                            @change="onInitialBarangChange()" required>
+                            @change="onInitialBarangChange('store-initial-barang')" required>
                             <option value="">— Pilih Barang —</option>
                             @foreach ($initialStockBarangs as $brgOption)
                                 @php
@@ -183,37 +183,36 @@
     </div>
 
     {{-- ═══════════════════════════════════════════ MODAL 3: EDIT STOK & RAK STORE ═══ --}}
-    <div x-cloak x-show="lokasiAssignModalOpen" x-transition.opacity class="store-stock-modal-backdrop"
-        role="presentation" @click.self="closeLokasiAssignModal()"
-        @keydown.escape.window="if (lokasiAssignModalOpen) closeLokasiAssignModal()">
-        <section x-show="lokasiAssignModalOpen" x-transition class="store-stock-modal store-stock-modal-sm"
-            role="dialog" aria-modal="true" aria-labelledby="store-assign-rack-title">
+    <div x-cloak x-show="stockEditOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
+        @click.self="closeStockEdit()" @keydown.escape.window="if (stockEditOpen) closeStockEdit()">
+        <section x-show="stockEditOpen" x-transition class="store-stock-modal store-stock-modal-sm" role="dialog"
+            aria-modal="true" aria-labelledby="store-assign-rack-title">
             <header class="store-stock-modal-header">
                 <div>
                     <p class="store-stock-eyebrow">EDIT PARAMETER STOK STORE</p>
-                    <h2 id="store-assign-rack-title" x-text="lokasiAssignForm.barang_nama || 'Edit Stok Barang'">
+                    <h2 id="store-assign-rack-title" x-text="stockEditForm.nama || 'Edit Stok Barang'">
                     </h2>
                     <p class="store-stock-description">
-                        <span x-text="lokasiAssignForm.barang_kode"></span>
+                        <span x-text="stockEditForm.kode"></span>
                         <span aria-hidden="true">·</span>
-                        <span x-text="lokasiAssignForm.kategori"></span>
+                        <span x-text="stockEditForm.kategori"></span>
                         <span aria-hidden="true">·</span>
-                        Saldo: <strong x-text="`${lokasiAssignForm.saldo} ${lokasiAssignForm.satuan}`"></strong>
+                        Saldo: <strong x-text="`${stockEditForm.saldo} ${stockEditForm.satuan}`"></strong>
                     </p>
                 </div>
                 <button type="button" class="btn btn-outline store-stock-modal-close"
-                    aria-label="Tutup form edit stok" @click="closeLokasiAssignModal()">
+                    aria-label="Tutup form edit stok" @click="closeStockEdit()">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </header>
 
-            <form method="POST" :action="lokasiAssignForm.action" class="store-stock-form">
+            <form method="POST" :action="stockEditForm.action" class="store-stock-form">
                 @csrf
                 @method('PATCH')
                 <div class="store-stock-form-grid">
                     <div class="store-stock-field">
                         <label for="store-assign-lokasi">Lokasi / Rak Penyimpanan</label>
-                        <select id="store-assign-lokasi" name="lokasi_id" x-model="lokasiAssignForm.lokasi_id">
+                        <select id="store-assign-lokasi" name="lokasi_id" x-model="stockEditForm.lokasi_id">
                             <option value="">Belum Ditentukan</option>
                             @foreach ($lokasiList as $loc)
                                 <option value="{{ $loc->id }}">{{ $loc->nama }}
@@ -224,8 +223,8 @@
                     <div class="store-stock-field">
                         <label for="store-assign-min">Minimum Stok (Alert Menipis) <span
                                 class="stock-paste-required">*</span></label>
-                        <input id="store-assign-min" type="number" name="minimum_stok" min="0"
-                            step="1" x-model="lokasiAssignForm.minimum_stok" required>
+                        <input id="store-assign-min" x-ref="stockEditMinimum" type="number" name="minimum_stok"
+                            min="0" step="1" x-model="stockEditForm.minimum_stok" required>
                     </div>
                 </div>
 
@@ -233,8 +232,7 @@
                     <span>Saldo fisik hanya diubah melalui transaksi/opname, sedangkan identitas barang dikelola di
                         Master Data. Perubahan rak tercatat otomatis di Kartu Stok.</span>
                     <div class="store-stock-actions">
-                        <button type="button" class="btn btn-outline"
-                            @click="closeLokasiAssignModal()">Batal</button>
+                        <button type="button" class="btn btn-outline" @click="closeStockEdit()">Batal</button>
                         <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                     </div>
                 </footer>

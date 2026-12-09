@@ -73,9 +73,23 @@
                         @enderror
                     </div>
                     <div class="physical-stock-edit-field">
+                        <label for="stock-item-lokasi">Lokasi / Rak Penyimpanan</label>
+                        <select id="stock-item-lokasi" name="lokasi_id">
+                            <option value="">Belum Ditentukan</option>
+                            @foreach ($lokasiList ?? collect() as $loc)
+                                <option value="{{ $loc->id }}" @selected((string) old('lokasi_id', $stok?->lokasi_id) === (string) $loc->id)>{{ $loc->nama }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('lokasi_id')
+                            <p class="form-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="physical-stock-edit-field">
                         <label for="stock-item-minimum">Stok Minimum</label>
                         <input id="stock-item-minimum" type="number" name="minimum_stok" min="0" step="1"
-                            value="{{ old('minimum_stok', $barang->minimum_stok) }}" required>
+                            value="{{ old('minimum_stok', (int) ($stok?->minimum_stok ?? $barang->minimum_stok)) }}"
+                            required>
                         @error('minimum_stok')
                             <p class="form-error" role="alert">{{ $message }}</p>
                         @enderror
@@ -83,7 +97,7 @@
                     <div class="physical-stock-edit-field">
                         <label for="stock-item-price">HPP Berlaku (Rp)</label>
                         <input id="stock-item-price" type="number" name="harga_satuan" min="0" step="0.01"
-                            value="{{ old('harga_satuan', $barang->harga_satuan) }}">
+                            value="{{ old('harga_satuan', (float) ($stok?->hpp_terakhir > 0 ? $stok->hpp_terakhir : $barang->harga_satuan)) }}">
                         @error('harga_satuan')
                             <p class="form-error" role="alert">{{ $message }}</p>
                         @enderror

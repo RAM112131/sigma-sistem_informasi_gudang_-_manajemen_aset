@@ -16,6 +16,14 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class StockLedgerService
 {
+    public function findScopedBarang(int $barangId, string $scope): Barang
+    {
+        return Barang::query()
+            ->whereKey($barangId)
+            ->where('scope', $scope)
+            ->firstOrFail();
+    }
+
     public function recordInitialStock(
         UnitBisnis $unit,
         Barang $barang,
@@ -141,8 +149,28 @@ final readonly class StockLedgerService
         int $userId,
         ?float $hppTerakhir = null,
     ): Stok {
+        return $this->updateWarehouseParameters(
+            unit: $unit,
+            barang: $barang,
+            lokasiId: $lokasiId,
+            minimumStok: $minimumStok,
+            userId: $userId,
+            hppTerakhir: $hppTerakhir,
+            scope: 'store',
+        );
+    }
+
+    public function updateWarehouseParameters(
+        UnitBisnis $unit,
+        Barang $barang,
+        ?int $lokasiId,
+        ?float $minimumStok,
+        int $userId,
+        ?float $hppTerakhir = null,
+        string $scope = 'store',
+    ): Stok {
         $stok = DB::transaction(function () use ($unit, $barang, $lokasiId, $minimumStok, $userId, $hppTerakhir): Stok {
-            $lokasi = $this->resolveActiveLokasi($unit, $lokasiId, 'Lokasi penyimpanan tidak ditemukan pada gudang Store.');
+            $lokasi = $this->resolveActiveLokasi($unit, $lokasiId, 'Lokasi penyimpanan tidak ditemukan pada unit bisnis aktif.');
 
             $stok = Stok::query()
                 ->where('unit_bisnis_id', $unit->id)
@@ -194,7 +222,7 @@ final readonly class StockLedgerService
             return $stok;
         });
 
-        StokService::clearWarehouseCache('store', $unit->id);
+        StokService::clearWarehouseCache($scope, $unit->id);
 
         return $stok;
     }

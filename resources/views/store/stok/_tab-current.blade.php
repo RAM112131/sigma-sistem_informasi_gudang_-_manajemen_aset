@@ -7,7 +7,7 @@
                 <span class="store-stock-metric-title">Total Barang Terdaftar</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['total_barang'] ?? 0, 0, ',', '.') }}
-                    <small>SKU</small>
+                    <small>Barang</small>
                 </div>
                 <span class="store-stock-metric-note">Aktif di {{ $activeUnit?->nama ?? 'Gudang Store' }}</span>
             </div>
@@ -23,7 +23,7 @@
                 <span class="store-stock-metric-title">Stok Menipis</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['stok_menipis'] ?? 0, 0, ',', '.') }}
-                    <small>SKU</small>
+                    <small>Barang</small>
                 </div>
                 <span class="store-stock-metric-note is-warning">Menyentuh / di bawah batas minimum</span>
             </div>
@@ -39,7 +39,7 @@
                 <span class="store-stock-metric-title">Stok Kosong (Habis)</span>
                 <div class="store-stock-metric-value">
                     {{ number_format($stockSummary['stok_habis'] ?? 0, 0, ',', '.') }}
-                    <small>SKU</small>
+                    <small>Barang</small>
                 </div>
                 <span class="store-stock-metric-note is-critical">Perlu pengadaan atau stok awal</span>
             </div>
@@ -100,22 +100,7 @@
     @enderror
 
     @php
-        $highlightStockSearch = static function (string $value) use ($search): \Illuminate\Support\HtmlString {
-            if (mb_strlen($search) < 3) {
-                return new \Illuminate\Support\HtmlString(e($value));
-            }
-
-            $parts = preg_split('/(' . preg_quote($search, '/') . ')/iu', $value, -1, PREG_SPLIT_DELIM_CAPTURE);
-            $html = '';
-
-            foreach ($parts ?: [$value] as $index => $part) {
-                $escapedPart = e($part);
-                $html .=
-                    $index % 2 === 1 ? '<mark class="store-stock-match">' . $escapedPart . '</mark>' : $escapedPart;
-            }
-
-            return new \Illuminate\Support\HtmlString($html);
-        };
+        $highlightQuery = mb_strlen($search) >= 3 ? $search : '';
     @endphp
 
     <div id="store-stock-results">
@@ -165,10 +150,11 @@
                                     {{ $barangs->firstItem() + $loop->index }}
                                 </td>
                                 <td>
-                                    <span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span>
+                                    <span class="store-stock-code"><x-search-highlight :value="$brg->kode"
+                                            :query="$highlightQuery" /></span>
                                 </td>
                                 <td class="store-stock-name-cell">
-                                    <strong>{!! $highlightStockSearch($brg->nama) !!}</strong>
+                                    <strong><x-search-highlight :value="$brg->nama" :query="$highlightQuery" /></strong>
                                 </td>
                                 <td>{{ $brg->kategori?->nama ?? 'Umum' }}</td>
                                 <td>
@@ -199,13 +185,13 @@
                                                 data-saldo="{{ $qtyFmt }}"
                                                 data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                                 data-minimum-stok="{{ $minimumStok }}"
-                                                @click="openLokasiAssignModal($event.currentTarget)">
+                                                @click="openStockEdit($event.currentTarget)">
                                                 Edit
                                             </button>
                                         @endif
                                         <button type="button" class="btn btn-sm btn-outline"
                                             data-history-url="{{ route('store.stok.kartu', $brg->id) }}"
-                                            @click="stockHistoryReturnFocus=$event.currentTarget; openStockHistory($event.currentTarget.dataset.historyUrl)">
+                                            @click="openStockHistory($event.currentTarget.dataset.historyUrl, $event.currentTarget)">
                                             Kartu Stok
                                         </button>
                                     </div>
@@ -238,8 +224,9 @@
                     <article class="store-stock-mobile-card">
                         <div class="store-stock-mobile-head">
                             <div>
-                                <span class="store-stock-code">{!! $highlightStockSearch($brg->kode) !!}</span>
-                                <h3>{!! $highlightStockSearch($brg->nama) !!}</h3>
+                                <span class="store-stock-code"><x-search-highlight :value="$brg->kode"
+                                        :query="$highlightQuery" /></span>
+                                <h3><x-search-highlight :value="$brg->nama" :query="$highlightQuery" /></h3>
                                 <span class="store-stock-unit">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
                             </div>
                             <span class="badge {{ $badge }}">{{ $statusText }}</span>
@@ -273,13 +260,13 @@
                                     data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
                                     data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                     data-minimum-stok="{{ $minimumStok }}"
-                                    @click="openLokasiAssignModal($event.currentTarget)">
+                                    @click="openStockEdit($event.currentTarget)">
                                     Edit
                                 </button>
                             @endif
                             <button type="button" class="btn btn-sm btn-primary"
                                 data-history-url="{{ route('store.stok.kartu', $brg->id) }}"
-                                @click="stockHistoryReturnFocus=$event.currentTarget; openStockHistory($event.currentTarget.dataset.historyUrl)">
+                                @click="openStockHistory($event.currentTarget.dataset.historyUrl, $event.currentTarget)">
                                 Kartu Stok
                             </button>
                         </div>

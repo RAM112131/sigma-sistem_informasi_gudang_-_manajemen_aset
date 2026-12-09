@@ -21,174 +21,24 @@
     if ($errors->hasAny(['kode', 'nama', 'keterangan']) && $canReadStoreStok) {
         $resolvedTab = 'lokasi_penyimpanan';
     }
+    $storeStockPageConfig = [
+        'currentTab' => $resolvedTab,
+        'defaultDate' => now()->format('Y-m-d'),
+        'rackCreateAction' => route('store.lokasi.store'),
+        'initialStockModalOpen' => $errors->hasAny(['qty', 'tanggal_acuan', 'minimum_stok']),
+        'initialForm' => [
+            'barang_id' => old('barang_id', ''),
+            'qty' => old('qty', ''),
+            'lokasi_id' => old('lokasi_id', ''),
+            'minimum_stok' => old('minimum_stok', ''),
+            'tanggal_acuan' => old('tanggal_acuan', now()->format('Y-m-d')),
+            'catatan' => old('catatan', ''),
+        ],
+    ];
 @endphp
 
 @section('content')
-    <div class="store-stock-page" x-data="{
-        currentTab: '{{ $resolvedTab }}',
-        stockHistoryOpen: false,
-        stockHistoryLoading: false,
-        stockHistoryError: '',
-        stockHistoryBarang: null,
-        stockHistoryMutations: [],
-        stockHistoryUrl: '',
-        stockHistoryController: null,
-        stockHistoryReturnFocus: null,
-        initialStockModalOpen: {{ $errors->hasAny(['qty', 'tanggal_acuan', 'minimum_stok']) ? 'true' : 'false' }},
-        initialStockForm: {
-            barang_id: '{{ old('barang_id', '') }}',
-            qty: '{{ old('qty', '') }}',
-            lokasi_id: '{{ old('lokasi_id', '') }}',
-            minimum_stok: '{{ old('minimum_stok', '') }}',
-            tanggal_acuan: '{{ old('tanggal_acuan', now()->format('Y-m-d')) }}',
-            catatan: '{{ old('catatan', '') }}'
-        },
-        lokasiAssignModalOpen: false,
-        lokasiAssignForm: {
-            action: '',
-            barang_kode: '',
-            barang_nama: '',
-            kategori: '',
-            satuan: '',
-            saldo: '0',
-            lokasi_id: '',
-            minimum_stok: '0'
-        },
-        rackModalOpen: false,
-        rackForm: {
-            mode: 'create',
-            action: '{{ route('store.lokasi.store') }}',
-            kode: '',
-            nama: '',
-            keterangan: '',
-            is_aktif: true
-        },
-        openInitialStockModal() {
-            this.initialStockModalOpen = true;
-        },
-        closeInitialStockModal() {
-            this.initialStockModalOpen = false;
-        },
-        onInitialBarangChange() {
-            const select = document.getElementById('store-initial-barang');
-            const opt = select?.selectedOptions?.[0];
-            if (!opt) return;
-            if (!this.initialStockForm.lokasi_id && opt.dataset.lokasi) {
-                this.initialStockForm.lokasi_id = opt.dataset.lokasi;
-            }
-            if (this.initialStockForm.minimum_stok === '' && opt.dataset.minimum !== undefined) {
-                this.initialStockForm.minimum_stok = opt.dataset.minimum;
-            }
-        },
-        openLokasiAssignModal(button) {
-            const d = button.dataset;
-            this.lokasiAssignForm = {
-                action: d.action || '',
-                barang_kode: d.kode || '',
-                barang_nama: d.nama || '',
-                kategori: d.kategori || 'Umum',
-                satuan: d.satuan || '—',
-                saldo: d.saldo || '0',
-                lokasi_id: d.lokasiId || '',
-                minimum_stok: d.minimumStok || '0'
-            };
-            this.lokasiAssignModalOpen = true;
-        },
-        closeLokasiAssignModal() {
-            this.lokasiAssignModalOpen = false;
-        },
-        openCreateRackModal() {
-            this.rackForm = {
-                mode: 'create',
-                action: '{{ route('store.lokasi.store') }}',
-                kode: '',
-                nama: '',
-                keterangan: '',
-                is_aktif: true
-            };
-            this.rackModalOpen = true;
-        },
-        openEditRackModal(button) {
-            const d = button.dataset;
-            this.rackForm = {
-                mode: 'edit',
-                action: d.action || '',
-                kode: d.kode || '',
-                nama: d.nama || '',
-                keterangan: d.keterangan || '',
-                is_aktif: d.aktif === '1'
-            };
-            this.rackModalOpen = true;
-        },
-        closeRackModal() {
-            this.rackModalOpen = false;
-        },
-        async openStockHistory(url) {
-            this.stockHistoryController?.abort();
-            const controller = new AbortController();
-            this.stockHistoryController = controller;
-            this.stockHistoryOpen = true;
-            this.stockHistoryUrl = url;
-            this.stockHistoryLoading = true;
-            this.stockHistoryError = '';
-            this.stockHistoryBarang = null;
-            this.stockHistoryMutations = [];
-            this.stockHistoryUrl = '';
-    
-            try {
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: controller.signal,
-                });
-                if (!response.ok) throw new Error('Riwayat kartu stok gagal dimuat.');
-                const result = await response.json();
-                this.stockHistoryBarang = result.barang;
-                this.stockHistoryMutations = result.mutasi;
-                this.$nextTick(() => this.$refs.stockHistoryClose?.focus());
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    this.stockHistoryError = error.message || 'Terjadi kesalahan saat memuat kartu stok.';
-                }
-            } finally {
-                if (this.stockHistoryController === controller) {
-                    this.stockHistoryLoading = false;
-                    this.stockHistoryController = null;
-                }
-            }
-        },
-        closeStockHistory() {
-            this.stockHistoryController?.abort();
-            this.stockHistoryController = null;
-            this.stockHistoryOpen = false;
-            this.stockHistoryLoading = false;
-            this.stockHistoryError = '';
-            this.stockHistoryBarang = null;
-            this.stockHistoryMutations = [];
-            this.$nextTick(() => this.stockHistoryReturnFocus?.focus());
-        },
-        trapStockHistoryFocus(event) {
-            const focusable = this.$refs.stockHistoryDialog?.querySelectorAll(
-                'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=&quot;-1&quot;])'
-            );
-            if (!focusable?.length) return;
-    
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        },
-        formatStockHistoryDate(value) {
-            const date = new Date(value);
-            return Number.isNaN(date.getTime()) ?
-                value :
-                new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-        }
-    }">
+    <div class="store-stock-page" x-data="warehouseStockPage(@js($storeStockPageConfig))">
 
         @if (session('success'))
             <div class="store-stock-alert is-success" role="status">{{ session('success') }}</div>

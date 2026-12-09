@@ -29,6 +29,7 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekonsiliasiPenerimaanContro
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekonsiliasiPengeluaranController as AdminGURekonsiliasiPengeluaranController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
+use App\Http\Controllers\UnitBisnis\LokasiPenyimpananController as UnitBisnisLokasiPenyimpananController;
 use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\DashboardController as RecordingGUDashboardController;
 use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\PenerimaanController as RecordingGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\PengeluaranController as RecordingGUPengeluaranController;
@@ -379,6 +380,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/stok/{barang}/edit', [UnitBisnisStokController::class, 'edit'])->middleware('permission:admin_gu.stok.update')->name('stok.edit');
             Route::put('/stok/{barang}', [UnitBisnisStokController::class, 'update'])->middleware('permission:admin_gu.stok.update')->name('stok.update');
             Route::delete('/stok/{barang}', [UnitBisnisStokController::class, 'destroy'])->middleware('permission:admin_gu.stok.delete')->name('stok.destroy');
+        });
+        Route::middleware('permission:admin_gu.stok.import|admin_gu.stok.update')->group(function () {
+            Route::post('/lokasi', [UnitBisnisLokasiPenyimpananController::class, 'store'])->name('lokasi.store');
+            Route::put('/lokasi/{lokasi}', [UnitBisnisLokasiPenyimpananController::class, 'update'])->name('lokasi.update');
+            Route::patch('/lokasi/{lokasi}/toggle', [UnitBisnisLokasiPenyimpananController::class, 'toggle'])->name('lokasi.toggle');
+            Route::delete('/lokasi/{lokasi}', [UnitBisnisLokasiPenyimpananController::class, 'destroy'])->name('lokasi.destroy');
         });
         Route::middleware('permission:admin_gu.stok.import')->group(function () {
             Route::post('/stok/awal', [UnitBisnisStokController::class, 'storeInitialStock'])->name('stok.awal.store');
