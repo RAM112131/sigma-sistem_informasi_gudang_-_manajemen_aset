@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('stok_opnames', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('gudang_id')->constrained('gudangs')->restrictOnDelete();
             $table->date('periode');
             $table->date('tanggal_efektif');
             $table->string('status', 20)->default('draft');
@@ -18,8 +19,8 @@ return new class extends Migration
             $table->timestamp('diterapkan_at')->nullable();
             $table->timestamps();
 
-            $table->unique('periode', 'stok_opnames_periode_unique');
-            $table->index(['status', 'tanggal_efektif'], 'stok_opnames_status_tanggal_efektif_index');
+            $table->unique(['gudang_id', 'periode'], 'stok_opnames_gudang_id_periode_unique');
+            $table->index(['gudang_id', 'status', 'tanggal_efektif'], 'stok_opnames_gudang_id_status_tanggal_efektif_index');
         });
     }
 

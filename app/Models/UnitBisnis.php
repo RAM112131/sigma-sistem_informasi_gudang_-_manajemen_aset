@@ -23,9 +23,7 @@ class UnitBisnis extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'kode',
         'nama',
-        'jenis',
         'alamat',
         'keterangan',
         'is_aktif',
@@ -65,16 +63,6 @@ class UnitBisnis extends Model
     public function mutasiStoks(): HasMany
     {
         return $this->hasMany(MutasiStok::class, 'unit_bisnis_id');
-    }
-
-    public function hppHistories(): HasMany
-    {
-        return $this->hasMany(HppHistory::class, 'unit_bisnis_id');
-    }
-
-    public function periodeStok(): HasMany
-    {
-        return $this->hasMany(PeriodeStok::class, 'unit_bisnis_id');
     }
 
     public function scopeAktif(Builder $query): Builder

@@ -53,20 +53,4 @@ class LokasiPenyimpanan extends Model
     {
         return $query->where('is_aktif', true);
     }
-
-    /**
-     * Resolve (and create when missing) the fallback bin of a business unit.
-     * Every stock row must reference a bin so the unique balance key is sound.
-     */
-    public static function defaultForUnit(int $unitBisnisId): self
-    {
-        return self::query()->firstOrCreate(
-            ['unit_bisnis_id' => $unitBisnisId, 'kode' => 'UNASSIGNED'],
-            [
-                'nama' => 'Belum Ditentukan',
-                'keterangan' => 'Lokasi default untuk saldo yang belum dipetakan ke rak.',
-                'is_aktif' => true,
-            ],
-        );
-    }
 }

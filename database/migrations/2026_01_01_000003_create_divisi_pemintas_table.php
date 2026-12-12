@@ -10,12 +10,13 @@ return new class extends Migration
     {
         Schema::create('divisi_pemintas', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('gudang_id')->constrained('gudangs')->cascadeOnDelete();
             $table->string('kode', 30)->nullable();
             $table->string('nama', 255);
             $table->boolean('is_aktif')->default(true);
             $table->timestamps();
 
-            $table->unique('nama');
+            $table->unique(['gudang_id', 'nama']);
         });
     }
 

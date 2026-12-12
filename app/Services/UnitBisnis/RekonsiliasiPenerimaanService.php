@@ -8,7 +8,6 @@ use App\Models\PenerimaanPemindahanUnit;
 use App\Models\PenerimaanUnit;
 use App\Models\PenerimaanUnitDetail;
 use App\Models\User;
-use App\Services\Inventory\GuStockPostingService;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,7 +25,6 @@ final class RekonsiliasiPenerimaanService
 {
     public function __construct(
         private readonly ?SemanticSearchService $semanticSearch = null,
-        private readonly ?GuStockPostingService $stockPosting = null,
     ) {}
 
     /**
@@ -182,9 +180,6 @@ final class RekonsiliasiPenerimaanService
                 'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
             ]);
 
-            ($this->stockPosting ?? app(GuStockPostingService::class))
-                ->postSupplierReceipt($receipt->fresh(['details']), $user);
-
             return $hasDiscrepancy;
         }, attempts: 3);
     }
@@ -267,12 +262,6 @@ final class RekonsiliasiPenerimaanService
                     'diverifikasi_at' => $verifiedAt,
                     'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
                 ]);
-            }
-
-            $stockPosting = $this->stockPosting ?? app(GuStockPostingService::class);
-
-            foreach ($rowsToUpdate as $entry) {
-                $stockPosting->postTransferReceipt($entry['receipt']->fresh(['transfer']), $user);
             }
 
             return $hasDiscrepancy;

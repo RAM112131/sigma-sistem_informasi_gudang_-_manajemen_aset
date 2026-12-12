@@ -6,7 +6,6 @@ namespace App\Services\MasterData;
 
 use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\LokasiPenyimpanan;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\Stok;
@@ -435,7 +434,7 @@ final class MasterBarangService
                 Stok::query()->create([
                     'unit_bisnis_id' => $unitBisnisId,
                     'barang_id' => $barang->getKey(),
-                    'lokasi_id' => LokasiPenyimpanan::defaultForUnit($unitBisnisId)->id,
+                    'lokasi_id' => null,
                     'qty' => 0,
                     'minimum_stok' => 0,
                     'hpp_terakhir' => 0,

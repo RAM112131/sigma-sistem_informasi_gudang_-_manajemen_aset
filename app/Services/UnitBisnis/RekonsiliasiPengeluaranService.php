@@ -7,7 +7,6 @@ namespace App\Services\UnitBisnis;
 use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\User;
-use App\Services\Inventory\GuStockPostingService;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +19,6 @@ final class RekonsiliasiPengeluaranService
 {
     public function __construct(
         private readonly ?SemanticSearchService $semanticSearch = null,
-        private readonly ?GuStockPostingService $stockPosting = null,
     ) {}
 
     /**
@@ -162,9 +160,6 @@ final class RekonsiliasiPengeluaranService
                 'diverifikasi_at' => now(),
                 'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
             ]);
-
-            ($this->stockPosting ?? app(GuStockPostingService::class))
-                ->postIssue($issue->fresh(['details']), $user);
         }, attempts: 3);
     }
 

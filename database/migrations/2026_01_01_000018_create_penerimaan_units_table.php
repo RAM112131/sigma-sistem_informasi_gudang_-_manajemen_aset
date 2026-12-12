@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('penerimaan_units', function (Blueprint $table) {
             $table->id();
             $table->string('nomor_rcv')->unique();
+            $table->foreignId('gudang_id')->constrained('gudangs')->restrictOnDelete();
             $table->string('nama_supplier');
             $table->date('tanggal_terima');
             $table->time('waktu_terima');
@@ -27,7 +28,7 @@ return new class extends Migration
             $table->text('catatan_verifikasi')->nullable();
             $table->timestamps();
 
-            $table->index('tanggal_terima');
+            $table->index(['gudang_id', 'tanggal_terima']);
         });
     }
 

@@ -9,16 +9,11 @@ use App\Models\PengeluaranUnit;
 use App\Models\PengeluaranUnitDetail;
 use App\Models\PengembalianUnit;
 use App\Models\User;
-use App\Services\Inventory\GuStockPostingService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RecordingPengembalianService
 {
-    public function __construct(
-        private readonly ?GuStockPostingService $stockPosting = null,
-    ) {}
-
     /**
      * @return array<int, array{name: string, label: string, sortOrder: int}>
      */
@@ -239,7 +234,7 @@ final class RecordingPengembalianService
                             'subtotal_nilai' => $newSubtotal,
                         ]);
 
-                        $pengembalian = PengembalianUnit::create([
+                        PengembalianUnit::create([
                             'pengeluaran_unit_id' => $tx->getKey(),
                             'pengeluaran_unit_detail_id' => $detail->getKey(),
                             'barang_id' => $detail->barang_id,
@@ -251,9 +246,6 @@ final class RecordingPengembalianService
                             'catatan' => $item['catatan'] ?? "Sisa pengembalian {$department} (BPB: {$tx->nomor_bpb})",
                             'dicatat_oleh' => $user->getKey(),
                         ]);
-
-                        ($this->stockPosting ?? app(GuStockPostingService::class))
-                            ->postReturn($pengembalian, $user);
 
                         $remainingToReturn = round($remainingToReturn - $allocated, 3);
                     }

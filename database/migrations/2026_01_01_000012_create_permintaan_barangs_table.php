@@ -11,6 +11,8 @@ return new class extends Migration
         Schema::create('permintaan_barangs', function (Blueprint $table) {
             $table->id();
             $table->string('nomor_pr')->unique();
+            $table->foreignId('gudang_peminta_id')->constrained('gudangs')->cascadeOnDelete();
+            $table->foreignId('gudang_tujuan_id')->constrained('gudangs')->cascadeOnDelete();
             $table->string('status')->default('baru');
             $table->text('catatan')->nullable();
             $table->text('alasan_penolakan')->nullable();
@@ -18,6 +20,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index('status', 'idx_permintaan_status');
+            $table->index('gudang_peminta_id', 'idx_permintaan_gudang_peminta');
+            $table->index(['gudang_tujuan_id', 'status', 'created_at'], 'idx_permintaan_store_status_created');
         });
     }
 

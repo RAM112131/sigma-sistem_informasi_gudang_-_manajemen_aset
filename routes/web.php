@@ -9,7 +9,6 @@ use App\Http\Controllers\MasterData\MasterBarangController;
 use App\Http\Controllers\MasterData\SatuanController;
 use App\Http\Controllers\MasterData\SupplierController;
 use App\Http\Controllers\Portal\WelcomeController;
-use App\Http\Controllers\Shared\GudangContextController;
 use App\Http\Controllers\Store\DashboardStoreController;
 use App\Http\Controllers\Store\LaporanExportController;
 use App\Http\Controllers\Store\LaporanStoreController;
@@ -45,19 +44,11 @@ Route::get('/', WelcomeController::class)->name('welcome');
 require __DIR__.'/auth.php';
 
 // Authenticated Main Routes
-Route::middleware(['auth', 'active.unit'])->group(function () {
+Route::middleware('auth')->group(function () {
     // Halaman Informasi Akses Resmi (Pending Config / Unconfigured Access)
     Route::get('/pending-access', function () {
         return view('errors.pending-access');
     })->name('pending-access');
-
-    // Unified Gudang module entrypoints (Phase 4: one module, active unit in session/route).
-    Route::prefix('gudang')->name('gudang.')->group(function (): void {
-        Route::get('/unit/{unitBisnis}/aktif', [GudangContextController::class, 'switchUnit'])
-            ->whereNumber('unitBisnis')
-            ->name('unit.switch');
-        Route::get('/stok', [GudangContextController::class, 'stok'])->name('stok.index');
-    });
 
     Route::prefix('admin')
         ->name('admin.')
@@ -431,9 +422,7 @@ Route::middleware(['auth', 'active.unit'])->group(function () {
             ->name('pengeluaran.store');
     });
 
-    $masterDataAccess = 'permission:barang.read|barang.create|barang.update|barang.delete|barang.import|kategori.read|kategori.create|kategori.update|kategori.delete|satuan.read|satuan.create|satuan.update|satuan.delete|area.read|area.create|area.update|area.delete|supplier.read|supplier.create|supplier.update|supplier.delete';
-
-    Route::prefix('master')->name('master.')->group(function () use ($masterDataAccess) {
+    Route::prefix('master')->name('master.')->group(function () {
         Route::middleware('permission:barang.import')->prefix('barang/import')->name('barang.import.')->group(function () {
             Route::get('/', [MasterBarangController::class, 'importIndex'])->name('index');
             Route::get('/template', [MasterBarangController::class, 'downloadImportTemplate'])->name('template');
@@ -443,20 +432,8 @@ Route::middleware(['auth', 'active.unit'])->group(function () {
         });
 
         Route::get('/barang', [MasterBarangController::class, 'index'])
-            ->middleware($masterDataAccess)
+            ->middleware('permission:barang.read|barang.create|barang.update|barang.delete|barang.import|kategori.read|kategori.create|kategori.update|kategori.delete|satuan.read|satuan.create|satuan.update|satuan.delete|area.read|area.create|area.update|area.delete|supplier.read|supplier.create|supplier.update|supplier.delete')
             ->name('barang.index');
-        Route::get('/kategori', [MasterBarangController::class, 'kategori'])
-            ->middleware($masterDataAccess)
-            ->name('kategori.index');
-        Route::get('/satuan', [MasterBarangController::class, 'satuan'])
-            ->middleware($masterDataAccess)
-            ->name('satuan.index');
-        Route::get('/supplier', [MasterBarangController::class, 'supplier'])
-            ->middleware($masterDataAccess)
-            ->name('supplier.index');
-        Route::get('/area', [MasterBarangController::class, 'area'])
-            ->middleware($masterDataAccess)
-            ->name('area.index');
         Route::post('/barang', [MasterBarangController::class, 'store'])
             ->middleware('permission:barang.create')
             ->name('barang.store');
@@ -470,6 +447,9 @@ Route::middleware(['auth', 'active.unit'])->group(function () {
             ->middleware('permission:barang.delete')
             ->name('barang.destroy');
 
+        Route::get('/kategori', [KategoriController::class, 'index'])
+            ->middleware('permission:kategori.read|kategori.create|kategori.update|kategori.delete')
+            ->name('kategori.index');
         Route::post('/kategori', [KategoriController::class, 'store'])
             ->middleware('permission:kategori.create')
             ->name('kategori.store');
@@ -483,6 +463,9 @@ Route::middleware(['auth', 'active.unit'])->group(function () {
             ->middleware('permission:kategori.delete')
             ->name('kategori.destroy');
 
+        Route::get('/satuan', [SatuanController::class, 'index'])
+            ->middleware('permission:satuan.read|satuan.create|satuan.update|satuan.delete')
+            ->name('satuan.index');
         Route::post('/satuan', [SatuanController::class, 'store'])
             ->middleware('permission:satuan.create')
             ->name('satuan.store');

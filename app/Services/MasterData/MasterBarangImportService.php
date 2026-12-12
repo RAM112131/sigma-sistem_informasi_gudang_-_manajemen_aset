@@ -7,7 +7,6 @@ namespace App\Services\MasterData;
 use App\Imports\MasterBarangRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\LokasiPenyimpanan;
 use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\Stok;
@@ -594,7 +593,6 @@ final class MasterBarangImportService
                     $stokUpserts[] = [
                         'unit_bisnis_id' => $unitBisnisId,
                         'barang_id' => $registeredBarang->getKey(),
-                        'lokasi_id' => LokasiPenyimpanan::defaultForUnit((int) $unitBisnisId)->id,
                         'qty' => 0,
                         'minimum_stok' => 0,
                         'hpp_terakhir' => 0,
@@ -615,7 +613,7 @@ final class MasterBarangImportService
             if ($stokUpserts !== []) {
                 Stok::query()->upsert(
                     $stokUpserts,
-                    ['unit_bisnis_id', 'barang_id', 'lokasi_id'],
+                    ['unit_bisnis_id', 'barang_id'],
                     ['is_aktif', 'updated_at'],
                 );
             }

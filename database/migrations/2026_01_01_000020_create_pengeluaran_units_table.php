@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('pengeluaran_units', function (Blueprint $table) {
             $table->id();
             $table->string('nomor_bpb')->unique();
+            $table->foreignId('gudang_id')->constrained('gudangs')->restrictOnDelete();
             $table->foreignId('divisi_peminta_id')->nullable()->constrained('divisi_pemintas')->nullOnDelete();
             $table->date('tanggal');
             $table->time('waktu_keluar');
@@ -24,8 +25,8 @@ return new class extends Migration
             $table->text('catatan_verifikasi')->nullable();
             $table->timestamps();
 
-            $table->index(['status_verifikasi', 'tanggal']);
-            $table->index('tanggal');
+            $table->index(['gudang_id', 'status_verifikasi', 'tanggal']);
+            $table->index(['gudang_id', 'tanggal']);
         });
     }
 

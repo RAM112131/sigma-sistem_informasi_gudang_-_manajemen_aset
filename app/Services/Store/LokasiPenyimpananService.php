@@ -140,9 +140,7 @@ final readonly class LokasiPenyimpananService
         }
 
         DB::transaction(static function () use ($lokasi): void {
-            // Only inactive/empty rows can remain here because rows with stock
-            // are blocked above; drop them instead of violating the balance key.
-            Stok::query()->where('lokasi_id', $lokasi->id)->delete();
+            Stok::query()->where('lokasi_id', $lokasi->id)->update(['lokasi_id' => null]);
             $lokasi->delete();
         });
     }

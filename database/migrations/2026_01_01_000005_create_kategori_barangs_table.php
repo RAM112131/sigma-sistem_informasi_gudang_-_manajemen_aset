@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('kategori_barangs', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('gudang_id')->nullable()->constrained('gudangs')->cascadeOnDelete();
             $table->string('nama', 100);
             $table->string('deskripsi', 200)->nullable();
             $table->boolean('is_aktif')->default(true);

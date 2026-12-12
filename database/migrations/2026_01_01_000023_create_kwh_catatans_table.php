@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('kwh_catatans', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('gudang_id')->constrained('gudangs')->cascadeOnDelete();
             $table->date('tanggal');
             $table->decimal('lwbp_meter', 12, 2)->default(0);
             $table->decimal('wbp_meter', 12, 2)->default(0);
@@ -25,7 +26,7 @@ return new class extends Migration
             $table->foreignId('pencatat_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
-            $table->unique('tanggal');
+            $table->unique(['gudang_id', 'tanggal']);
         });
     }
 

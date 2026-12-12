@@ -103,22 +103,21 @@ final class StokService
 
         return Cache::remember($cacheKey, 30, function () use ($scope, $unit): array {
             if ($unit instanceof UnitBisnis) {
-                $stokAgg = DB::table('stoks')
-                    ->select('barang_id')
-                    ->selectRaw('SUM(qty) AS qty')
-                    ->selectRaw('MAX(minimum_stok) AS minimum_stok')
-                    ->where('unit_bisnis_id', $unit->id)
-                    ->where('is_aktif', true)
-                    ->groupBy('barang_id');
-
                 $row = DB::table('barangs')
-                    ->leftJoinSub($stokAgg, 'stok_agg', 'stok_agg.barang_id', '=', 'barangs.id')
+                    ->leftJoin('stoks', function ($join) use ($unit): void {
+                        $join->on('stoks.barang_id', '=', 'barangs.id')
+                            ->where('stoks.unit_bisnis_id', '=', $unit->id);
+                    })
                     ->whereNull('barangs.deleted_at')
                     ->where('barangs.scope', $scope)
                     ->where('barangs.is_aktif', true)
+                    ->where(static function ($q): void {
+                        $q->whereNull('stoks.id')
+                            ->orWhere('stoks.is_aktif', true);
+                    })
                     ->selectRaw('COUNT(*) AS total_barang')
-                    ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stok_agg.qty, 0) <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
-                    ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stok_agg.qty, 0) > 0 AND COALESCE(stok_agg.qty, 0) <= COALESCE(stok_agg.minimum_stok, barangs.minimum_stok) THEN 1 ELSE 0 END), 0) AS stok_menipis')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) > 0 AND COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok) THEN 1 ELSE 0 END), 0) AS stok_menipis')
                     ->first();
 
                 return [
@@ -233,10 +232,8 @@ final class StokService
 
                 $hasLokasiInput = array_key_exists('lokasi_id', $attributes);
                 $lokasiId = $hasLokasiInput
-                    ? (filled($attributes['lokasi_id'])
-                        ? (int) $attributes['lokasi_id']
-                        : LokasiPenyimpanan::defaultForUnit($unit->id)->id)
-                    : ($existingStok?->lokasi_id ?? LokasiPenyimpanan::defaultForUnit($unit->id)->id);
+                    ? (filled($attributes['lokasi_id']) ? (int) $attributes['lokasi_id'] : null)
+                    : $existingStok?->lokasi_id;
 
                 $lokasi = null;
                 if ($hasLokasiInput && $lokasiId !== null) {
@@ -586,36 +583,140 @@ final class StokService
             return ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
         }
 
-        $unit = $this->resolveUnit($scope);
+        $sources = [
+            DB::table('mutasi_stoks')
+                ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
+                ->whereIn('barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('tanggal', '<=', $cutoffAt->toDateString()))
+                ->select('barang_id')
+                ->selectRaw('SUM(qty_perubahan) AS awal, CAST(NULL AS NUMERIC) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
+                ->groupBy('barang_id'),
+        ];
 
-        if (! $unit instanceof UnitBisnis) {
-            return ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
+        if ($scope === 'store') {
+            $sources[] = DB::table('penerimaan_barang_store_details AS details')
+                ->join('penerimaan_barang_stores AS headers', 'headers.id', '=', 'details.penerimaan_barang_store_id')
+                ->whereIn('details.barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_diterima', '<=', $cutoffAt))
+                ->select('details.barang_id')
+                ->selectRaw(
+                    'CAST(NULL AS NUMERIC) AS awal, SUM(CASE WHEN details.qty_diterima > COALESCE(details.qty_rusak, 0) '.
+                    'THEN details.qty_diterima - COALESCE(details.qty_rusak, 0) ELSE 0 END) AS masuk, CAST(NULL AS NUMERIC) AS keluar',
+                )
+                ->groupBy('details.barang_id');
+            $sources[] = DB::table('penerimaan_barang_stores AS headers')
+                ->whereNotNull('headers.barang_id')
+                ->whereIn('headers.barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_diterima', '<=', $cutoffAt))
+                ->whereNotExists(static function (QueryBuilder $query): void {
+                    $query->selectRaw('1')
+                        ->from('penerimaan_barang_store_details AS details')
+                        ->whereColumn('details.penerimaan_barang_store_id', 'headers.id');
+                })
+                ->select('headers.barang_id')
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(headers.qty_diterima) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
+                ->groupBy('headers.barang_id');
+            $sources[] = DB::table('transfer_barangs')
+                ->whereIn('barang_id', $ids)
+                ->whereIn('status', ['dikirim', 'diterima'])
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
+                    'COALESCE(dikirim_at, created_at) <= ?',
+                    [$cutoffAt],
+                ))
+                ->select('barang_id')
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(qty_dikirim) AS keluar')
+                ->groupBy('barang_id');
+        } else {
+            $sources[] = DB::table('transfer_barangs')
+                ->leftJoin(
+                    'penerimaan_pemindahan_units AS receipts',
+                    'receipts.transfer_barang_id',
+                    '=',
+                    'transfer_barangs.id',
+                )
+                ->whereIn('transfer_barangs.barang_id', $ids)
+                ->where('transfer_barangs.status', 'diterima')
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
+                    'COALESCE(transfer_barangs.diterima_at, transfer_barangs.updated_at, transfer_barangs.created_at) <= ?',
+                    [$cutoffAt],
+                ))
+                ->select('transfer_barangs.barang_id')
+                ->selectRaw(
+                    'CAST(NULL AS NUMERIC) AS awal, SUM(CASE WHEN receipts.status_verifikasi IN (?, ?, ?) AND receipts.qty_diperiksa IS NOT NULL '.
+                    'THEN CASE WHEN receipts.qty_diperiksa > COALESCE(receipts.qty_rusak_diperiksa, receipts.qty_rusak, 0) '.
+                    'THEN receipts.qty_diperiksa - COALESCE(receipts.qty_rusak_diperiksa, receipts.qty_rusak, 0) ELSE 0 END '.
+                    'ELSE CASE WHEN COALESCE(receipts.qty_diterima, transfer_barangs.qty_diterima) > COALESCE(receipts.qty_rusak, 0) '.
+                    'THEN COALESCE(receipts.qty_diterima, transfer_barangs.qty_diterima) - COALESCE(receipts.qty_rusak, 0) ELSE 0 END END) AS masuk, '.
+                    'CAST(NULL AS NUMERIC) AS keluar',
+                    ['terverifikasi', 'perlu_tindak_lanjut', 'sesuai'],
+                )
+                ->groupBy('transfer_barangs.barang_id');
+            $sources[] = DB::table('penerimaan_unit_details AS details')
+                ->join('penerimaan_units AS headers', 'headers.id', '=', 'details.penerimaan_unit_id')
+                ->whereIn('details.barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_terima', '<=', $cutoffAt->toDateString()))
+                ->select('details.barang_id')
+                ->selectRaw(
+                    'CAST(NULL AS NUMERIC) AS awal, SUM(CASE WHEN headers.status_verifikasi IN (?, ?, ?) AND details.qty_diperiksa IS NOT NULL '.
+                    'THEN CASE WHEN details.qty_diperiksa > COALESCE(details.qty_rusak_diperiksa, details.qty_rusak, 0) '.
+                    'THEN details.qty_diperiksa - COALESCE(details.qty_rusak_diperiksa, details.qty_rusak, 0) ELSE 0 END '.
+                    'ELSE CASE WHEN details.qty_diterima > COALESCE(details.qty_rusak, 0) '.
+                    'THEN details.qty_diterima - COALESCE(details.qty_rusak, 0) ELSE 0 END END) AS masuk, CAST(NULL AS NUMERIC) AS keluar',
+                    ['terverifikasi', 'perlu_tindak_lanjut', 'sesuai'],
+                )
+                ->groupBy('details.barang_id');
+            $sources[] = DB::table('pengeluaran_unit_details AS details')
+                ->join('pengeluaran_units AS headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
+                ->whereIn('details.barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal', '<=', $cutoffAt->toDateString()))
+                ->select('details.barang_id')
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(COALESCE(details.qty_kembali, 0)) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
+                ->groupBy('details.barang_id');
+            $sources[] = DB::table('pengeluaran_unit_details AS details')
+                ->join('pengeluaran_units AS headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
+                ->whereIn('details.barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal', '<=', $cutoffAt->toDateString()))
+                ->select('details.barang_id')
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(details.qty) AS keluar')
+                ->groupBy('details.barang_id');
+            $sources[] = DB::table('stok_opname_details AS details')
+                ->join('stok_opnames AS headers', 'headers.id', '=', 'details.stok_opname_id')
+                ->where('headers.status', 'diterapkan')
+                ->whereIn('details.barang_id', $ids)
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
+                    'COALESCE(DATE(details.qty_sistem_at), headers.tanggal_efektif) <= ?',
+                    [$cutoffAt->toDateString()],
+                ))
+                ->select('details.barang_id')
+                ->selectRaw(
+                    'CAST(NULL AS NUMERIC) AS awal, '.
+                    'SUM(CASE WHEN details.qty_fisik > details.qty_sistem THEN details.qty_fisik - details.qty_sistem ELSE 0 END) AS masuk, '.
+                    'SUM(CASE WHEN details.qty_fisik < details.qty_sistem THEN details.qty_sistem - details.qty_fisik ELSE 0 END) AS keluar',
+                )
+                ->groupBy('details.barang_id');
         }
 
-        $rows = DB::table('mutasi_stoks')
-            ->where('unit_bisnis_id', $unit->id)
-            ->whereIn('barang_id', $ids)
-            ->where('status', MutasiStok::STATUS_POSTED)
-            ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('tanggal', '<=', $cutoffAt->toDateString()))
+        $sourceQuery = $sources[0];
+        foreach (array_slice($sources, 1) as $source) {
+            $sourceQuery->unionAll($source);
+        }
+
+        $rows = DB::query()
+            ->fromSub($sourceQuery, 'stock_sources')
             ->select('barang_id')
-            ->selectRaw(
-                'SUM(CASE WHEN jenis_mutasi = ? THEN qty_perubahan ELSE 0 END) AS awal',
-                [MutasiStok::JENIS_STOK_AWAL],
-            )
-            ->selectRaw(
-                'SUM(CASE WHEN jenis_mutasi <> ? AND jenis_mutasi <> ? AND qty_perubahan > 0 THEN qty_perubahan ELSE 0 END) AS masuk',
-                [MutasiStok::JENIS_STOK_AWAL, MutasiStok::JENIS_PINDAH_LOKASI],
-            )
-            ->selectRaw(
-                'SUM(CASE WHEN jenis_mutasi <> ? AND qty_perubahan < 0 THEN -qty_perubahan ELSE 0 END) AS keluar',
-                [MutasiStok::JENIS_PINDAH_LOKASI],
-            )
+            ->selectRaw('SUM(awal) AS awal, SUM(masuk) AS masuk, SUM(keluar) AS keluar')
             ->groupBy('barang_id')
             ->get();
 
-        $awal = $rows->mapWithKeys(static fn (stdClass $row): array => [(int) $row->barang_id => (float) $row->awal]);
-        $masuk = $rows->mapWithKeys(static fn (stdClass $row): array => [(int) $row->barang_id => (float) $row->masuk]);
-        $keluar = $rows->mapWithKeys(static fn (stdClass $row): array => [(int) $row->barang_id => (float) $row->keluar]);
+        $awal = $rows
+            ->filter(static fn (stdClass $row): bool => $row->awal !== null)
+            ->mapWithKeys(static fn (stdClass $row): array => [(int) $row->barang_id => (float) $row->awal]);
+        $masuk = $rows
+            ->filter(static fn (stdClass $row): bool => $row->masuk !== null)
+            ->mapWithKeys(static fn (stdClass $row): array => [(int) $row->barang_id => (float) $row->masuk]);
+        $keluar = $rows
+            ->filter(static fn (stdClass $row): bool => $row->keluar !== null)
+            ->mapWithKeys(static fn (stdClass $row): array => [(int) $row->barang_id => (float) $row->keluar]);
 
         return compact('awal', 'masuk', 'keluar');
     }
@@ -632,19 +733,15 @@ final class StokService
             $stok = Stok::query()
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('barang_id', $barang->id)
-                ->where('is_aktif', true)
-                ->selectRaw('SUM(qty) AS qty')
-                ->selectRaw('MAX(hpp_berjalan) AS hpp_berjalan')
-                ->first();
+                ->first(['id', 'qty']);
 
             if ($stok instanceof Stok) {
                 $agg = DB::table('mutasi_stoks')
                     ->where('unit_bisnis_id', $unit->id)
                     ->where('barang_id', $barang->id)
-                    ->where('status', MutasiStok::STATUS_POSTED)
                     ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi = ? THEN qty_perubahan ELSE 0 END), 0) AS awal', [MutasiStok::JENIS_STOK_AWAL])
-                    ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi <> ? AND jenis_mutasi <> ? AND qty_perubahan > 0 THEN qty_perubahan ELSE 0 END), 0) AS masuk', [MutasiStok::JENIS_STOK_AWAL, MutasiStok::JENIS_PINDAH_LOKASI])
-                    ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi <> ? AND qty_perubahan < 0 THEN -qty_perubahan ELSE 0 END), 0) AS keluar', [MutasiStok::JENIS_PINDAH_LOKASI])
+                    ->selectRaw('COALESCE(SUM(CASE WHEN jenis_mutasi <> ? AND qty_perubahan > 0 THEN qty_perubahan ELSE 0 END), 0) AS masuk', [MutasiStok::JENIS_STOK_AWAL])
+                    ->selectRaw('COALESCE(SUM(CASE WHEN qty_perubahan < 0 THEN ABS(qty_perubahan) ELSE 0 END), 0) AS keluar')
                     ->first();
 
                 return [
@@ -858,7 +955,6 @@ final class StokService
                 ->with('lokasi:id,kode,nama')
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('barang_id', $barang->id)
-                ->orderByDesc('qty')
                 ->first()
             : null;
 
@@ -911,33 +1007,25 @@ final class StokService
         $lokasiId = $filters['lokasi_id'] ?? null;
         $statusFilter = $filters['status'] ?? null;
 
-        $stokAgg = DB::table('stoks')
-            ->select('barang_id')
-            ->selectRaw('SUM(qty) AS qty')
-            ->selectRaw('SUM(nilai_persediaan) AS nilai_persediaan')
-            ->selectRaw('MAX(hpp_berjalan) AS hpp_berjalan')
-            ->selectRaw('MAX(hpp_terakhir) AS hpp_terakhir')
-            ->selectRaw('MAX(minimum_stok) AS minimum_stok')
-            ->selectRaw('MIN(lokasi_id) AS lokasi_id')
-            ->selectRaw('COUNT(DISTINCT lokasi_id) AS lokasi_count')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('is_aktif', true)
-            ->groupBy('barang_id');
-
         $query = Barang::query()
             ->forScope($scope)
             ->where('barangs.is_aktif', true)
-            ->leftJoinSub($stokAgg, 'stok_agg', 'stok_agg.barang_id', '=', 'barangs.id')
-            ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stok_agg.lokasi_id')
+            ->leftJoin('stoks', function ($join) use ($unit): void {
+                $join->on('stoks.barang_id', '=', 'barangs.id')
+                    ->where('stoks.unit_bisnis_id', '=', $unit->id);
+            })
+            ->where(static function (Builder $q): void {
+                $q->whereNull('stoks.id')
+                    ->orWhere('stoks.is_aktif', true);
+            })
+            ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stoks.lokasi_id')
             ->select([
                 'barangs.*',
-                'stok_agg.barang_id as stok_row_barang_id',
-                'stok_agg.qty as stok_row_qty',
-                'stok_agg.minimum_stok as stok_row_min',
-                'stok_agg.hpp_terakhir as stok_row_hpp',
-                'stok_agg.nilai_persediaan as stok_row_nilai',
-                'stok_agg.lokasi_id as stok_row_lokasi_id',
-                'stok_agg.lokasi_count as stok_row_lokasi_count',
+                'stoks.id as stok_row_id',
+                'stoks.qty as stok_row_qty',
+                'stoks.minimum_stok as stok_row_min',
+                'stoks.hpp_terakhir as stok_row_hpp',
+                'stoks.lokasi_id as stok_row_lokasi_id',
             ])
             ->with([
                 'kategori:id,nama',
@@ -957,16 +1045,16 @@ final class StokService
         }
 
         if ($lokasiId === 'none') {
-            $query->whereNull('stok_agg.lokasi_id');
+            $query->whereNull('stoks.lokasi_id');
         } elseif (! empty($lokasiId)) {
-            $query->where('stok_agg.lokasi_id', (int) $lokasiId);
+            $query->where('stoks.lokasi_id', (int) $lokasiId);
         }
 
         match ($statusFilter) {
-            'kritis' => $query->whereRaw('COALESCE(stok_agg.qty, 0) <= 0'),
-            'warning' => $query->whereRaw('COALESCE(stok_agg.qty, 0) > 0 AND COALESCE(stok_agg.qty, 0) <= COALESCE(stok_agg.minimum_stok, barangs.minimum_stok)'),
-            'aman' => $query->whereRaw('COALESCE(stok_agg.qty, 0) > COALESCE(stok_agg.minimum_stok, barangs.minimum_stok)'),
-            'critical' => $query->whereRaw('COALESCE(stok_agg.qty, 0) <= COALESCE(stok_agg.minimum_stok, barangs.minimum_stok)'),
+            'kritis' => $query->whereRaw('COALESCE(stoks.qty, 0) <= 0'),
+            'warning' => $query->whereRaw('COALESCE(stoks.qty, 0) > 0 AND COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok)'),
+            'aman' => $query->whereRaw('COALESCE(stoks.qty, 0) > COALESCE(stoks.minimum_stok, barangs.minimum_stok)'),
+            'critical' => $query->whereRaw('COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok)'),
             default => null,
         };
 
@@ -981,7 +1069,7 @@ final class StokService
     {
         $visibleBarangIds = $collection->pluck('id')->filter()->values();
         $missingStokBarangIds = $collection
-            ->filter(static fn (Barang $barang): bool => $barang->getAttribute('stok_row_barang_id') === null)
+            ->filter(static fn (Barang $barang): bool => $barang->getAttribute('stok_row_id') === null)
             ->pluck('id')
             ->filter()
             ->values();
@@ -1012,15 +1100,13 @@ final class StokService
             : $this->totals($missingStokBarangIds, $scope);
 
         return $collection->map(static function (Barang $barang) use ($movementTotals, $lokasiById, $legacyTotals): array {
-            $hasStokRow = $barang->getAttribute('stok_row_barang_id') !== null;
+            $hasStokRow = $barang->getAttribute('stok_row_id') !== null;
             $agg = $movementTotals->get($barang->id);
-            $nilaiRow = 0.0;
 
             if ($hasStokRow) {
                 $stokAktual = max(0.0, (float) $barang->getAttribute('stok_row_qty'));
                 $minimumStok = (float) ($barang->getAttribute('stok_row_min') ?? $barang->minimum_stok ?? 0);
                 $hppRow = (float) ($barang->getAttribute('stok_row_hpp') ?? 0);
-                $nilaiRow = (float) ($barang->getAttribute('stok_row_nilai') ?? 0);
                 $totalMasuk = (float) ($agg->masuk ?? $stokAktual);
                 $totalKeluar = (float) ($agg->keluar ?? 0);
                 $totalStokAwal = (float) ($agg->awal ?? 0);
@@ -1056,9 +1142,7 @@ final class StokService
                 'total_keluar' => $totalKeluar,
                 'total_stok_awal' => $totalStokAwal,
                 'hpp_terakhir' => $hppTerakhir,
-                'nilai_persediaan' => $hasStokRow && $nilaiRow > 0
-                    ? round($nilaiRow, 2)
-                    : round($stokAktual * $hppTerakhir, 2),
+                'nilai_persediaan' => round($stokAktual * $hppTerakhir, 2),
                 'minimum_stok' => (int) $minimumStok,
                 'status_text' => $statusText,
                 'badge' => $badge,

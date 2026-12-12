@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('satuans', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('gudang_id')->nullable()->constrained('gudangs')->nullOnDelete();
             $table->string('kode', 20)->unique();
             $table->string('nama', 100);
             $table->boolean('is_aktif')->default(true);

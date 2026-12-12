@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminGu\ReportFilterRequest;
 use App\Models\User;
 use App\Services\AdminGu\Reports\AdminGuReportService;
-use App\Services\Shared\UnitBisnisContextResolver;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -18,27 +17,22 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class ReportController extends Controller
 {
-    public function __construct(
-        private readonly AdminGuReportService $reportService,
-        private readonly UnitBisnisContextResolver $unitResolver,
-    ) {}
+    public function __construct(private readonly AdminGuReportService $reportService) {}
 
     public function index(ReportFilterRequest $request): View
     {
-        $user = $this->user($request);
+        $this->user($request);
 
         return view('unit-bisnis.admin-gudang-umum.reports.index', $this->reportService->pageData(
             $request->validated(),
-            $this->unitResolver->resolve($user, 'unit_bisnis')?->id,
         ));
     }
 
     public function exportExcel(ReportFilterRequest $request): BinaryFileResponse
     {
-        $user = $this->user($request);
+        $this->user($request);
         $data = $this->reportService->exportData(
             $request->validated(),
-            $this->unitResolver->resolve($user, 'unit_bisnis')?->id,
         );
 
         return Excel::download(
@@ -49,10 +43,9 @@ final class ReportController extends Controller
 
     public function exportPdf(ReportFilterRequest $request): Response
     {
-        $user = $this->user($request);
+        $this->user($request);
         $data = $this->reportService->exportData(
             $request->validated(),
-            $this->unitResolver->resolve($user, 'unit_bisnis')?->id,
         );
 
         return Pdf::loadView('unit-bisnis.admin-gudang-umum.reports.pdf.monthly-report', $data)

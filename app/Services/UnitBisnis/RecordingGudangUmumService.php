@@ -13,7 +13,6 @@ use App\Models\PengeluaranUnitDetail;
 use App\Models\PermintaanBarang;
 use App\Models\TransferBarang;
 use App\Models\User;
-use App\Services\Inventory\GuStockPostingService;
 use App\Services\MasterData\DivisiPemintaService;
 use App\Services\Store\StokService;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,7 +25,6 @@ final class RecordingGudangUmumService
         private readonly StokService $stokService,
         private readonly DivisiPemintaService $divisiPemintaService,
         private readonly ?RecordingPengembalianService $pengembalianService = null,
-        private readonly ?GuStockPostingService $stockPosting = null,
     ) {}
 
     /**
@@ -264,8 +262,6 @@ final class RecordingGudangUmumService
                 }
 
                 $existing = $existingReceipts->get($transfer->getKey());
-                $receipt = $existing;
-
                 if ($existing instanceof PenerimaanPemindahanUnit) {
                     $existing->update([
                         'barang_id' => $transfer->barang_id,
@@ -277,7 +273,7 @@ final class RecordingGudangUmumService
                         'diterima_at' => $receivedAt,
                     ]);
                 } else {
-                    $receipt = PenerimaanPemindahanUnit::create([
+                    PenerimaanPemindahanUnit::create([
                         'transfer_barang_id' => $transfer->getKey(),
                         'barang_id' => $transfer->barang_id,
                         'qty_dikirim' => $transfer->qty_dikirim,
@@ -295,11 +291,6 @@ final class RecordingGudangUmumService
                     'diterima_oleh' => $user->getKey(),
                     'diterima_at' => $receivedAt,
                 ]);
-
-                if ($receipt instanceof PenerimaanPemindahanUnit) {
-                    ($this->stockPosting ?? app(GuStockPostingService::class))
-                        ->postTransferReceipt($receipt->fresh(['transfer']), $user);
-                }
 
                 $confirmedCount++;
 
@@ -756,12 +747,7 @@ final class RecordingGudangUmumService
                 $detailsByItemAndUnit[$detailKey] = $detail;
             }
 
-            $transaction->load(['details', 'pencatat']);
-
-            ($this->stockPosting ?? app(GuStockPostingService::class))
-                ->postIssue($transaction->fresh(['details']), $user);
-
-            return $transaction;
+            return $transaction->load(['details', 'pencatat']);
         }, attempts: 3);
 
         return $this->mapIssueRecord($transaction);
