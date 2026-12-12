@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::create('penerimaan_barang_stores', function (Blueprint $table) {
             $table->id();
             $table->string('nomor_penerimaan')->unique();
-            $table->foreignId('gudang_id')->constrained('gudangs')->cascadeOnDelete();
             $table->foreignId('barang_id')->nullable()->constrained('barangs')->cascadeOnDelete();
             $table->integer('qty_diterima')->default(0);
             $table->foreignId('satuan_id')->nullable()->constrained('satuans')->nullOnDelete();
@@ -36,7 +35,6 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index('barang_id', 'idx_penerimaan_barang_id');
-            $table->index('gudang_id', 'idx_penerimaan_gudang_id');
             $table->index('tanggal_diterima', 'idx_penerimaan_tanggal');
         });
     }

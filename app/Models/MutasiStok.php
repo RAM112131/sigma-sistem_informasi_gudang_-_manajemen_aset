@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
+/**
+ * Immutable stock movement ledger (PRD §8.3).
+ *
+ * Posted rows are never deleted; cancellation is recorded as a reversal row.
+ */
 class MutasiStok extends Model
 {
     use HasFactory, Loggable;
@@ -31,6 +36,18 @@ class MutasiStok extends Model
 
     public const string JENIS_RETUR = 'retur';
 
+    public const string JENIS_REVERSAL = 'reversal';
+
+    public const string ARAH_MASUK = 'masuk';
+
+    public const string ARAH_KELUAR = 'keluar';
+
+    public const string ARAH_PENYESUAIAN = 'penyesuaian';
+
+    public const string STATUS_POSTED = 'posted';
+
+    public const string STATUS_REVERSED = 'reversed';
+
     protected $table = 'mutasi_stoks';
 
     /**
@@ -42,13 +59,19 @@ class MutasiStok extends Model
         'lokasi_id',
         'tanggal',
         'jenis_mutasi',
+        'arah',
         'referensi_type',
         'referensi_id',
+        'sumber_detail_id',
         'qty_perubahan',
+        'nilai_mutasi',
         'saldo_sebelum',
         'saldo_sesudah',
+        'saldo_nilai_setelah',
         'harga_satuan',
         'keterangan',
+        'status',
+        'posted_at',
         'created_by',
     ];
 
@@ -59,10 +82,13 @@ class MutasiStok extends Model
     {
         return [
             'tanggal' => 'date',
-            'qty_perubahan' => 'decimal:3',
-            'saldo_sebelum' => 'decimal:3',
-            'saldo_sesudah' => 'decimal:3',
+            'qty_perubahan' => 'decimal:4',
+            'nilai_mutasi' => 'decimal:4',
+            'saldo_sebelum' => 'decimal:4',
+            'saldo_sesudah' => 'decimal:4',
+            'saldo_nilai_setelah' => 'decimal:4',
             'harga_satuan' => 'decimal:2',
+            'posted_at' => 'datetime',
         ];
     }
 
@@ -94,5 +120,10 @@ class MutasiStok extends Model
     public function scopeForUnitBisnis(Builder $query, int $unitBisnisId): Builder
     {
         return $query->where('unit_bisnis_id', $unitBisnisId);
+    }
+
+    public function scopePosted(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_POSTED);
     }
 }

@@ -27,9 +27,59 @@ final class MasterBarangController extends Controller
 {
     public function __construct(private readonly MasterBarangService $masterBarangService) {}
 
-    public function index(IndexMasterBarangRequest $request): View
+    public function index(IndexMasterBarangRequest $request): View|RedirectResponse
     {
         $filters = $request->validated();
+        $tab = $filters['tab'] ?? null;
+
+        $tabRoute = match ($tab) {
+            'kategori' => 'master.kategori.index',
+            'satuan' => 'master.satuan.index',
+            'area' => 'master.area.index',
+            'supplier' => 'master.supplier.index',
+            default => null,
+        };
+
+        if ($tabRoute !== null) {
+            $params = collect($filters)
+                ->except(['tab', 'barang_view', 'import_token'])
+                ->reject(static fn ($value): bool => $value === null)
+                ->all();
+
+            return redirect()->route($tabRoute, $params);
+        }
+
+        return $this->renderPage($request, $tab);
+    }
+
+    public function kategori(IndexMasterBarangRequest $request): View
+    {
+        return $this->renderPage($request, 'kategori');
+    }
+
+    public function satuan(IndexMasterBarangRequest $request): View
+    {
+        return $this->renderPage($request, 'satuan');
+    }
+
+    public function supplier(IndexMasterBarangRequest $request): View
+    {
+        return $this->renderPage($request, 'supplier');
+    }
+
+    public function area(IndexMasterBarangRequest $request): View
+    {
+        return $this->renderPage($request, 'area');
+    }
+
+    private function renderPage(IndexMasterBarangRequest $request, ?string $tab): View
+    {
+        $filters = $request->validated();
+
+        if ($tab !== null && $tab !== '') {
+            $filters['tab'] = $tab;
+        }
+
         $user = $request->user();
 
         return view('master-data.index', $this->masterBarangService->getPageData(

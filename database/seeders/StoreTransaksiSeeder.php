@@ -27,9 +27,9 @@ class StoreTransaksiSeeder extends Seeder
     {
         // ── 4 core users untuk testing ──
         $adminStore = User::where('username', 'adminstore')->first()
-                        ?? User::first();
+                        ?? User::query()->orderBy('id')->first();
         $adminGU = User::where('username', 'admingu')->first()
-                        ?? User::first();
+                        ?? User::query()->orderBy('id')->first();
         $recordingGU = User::where('username', 'recordinggu')->first()
                         ?? $adminGU;
 
@@ -49,15 +49,15 @@ class StoreTransaksiSeeder extends Seeder
         }
 
         // ── Barang ──
-        $barangBeras = Barang::where('kode', 'STR-004')->first() ?? Barang::first();
-        $barangMinyak = Barang::where('kode', 'STR-005')->first() ?? Barang::first();
-        $barangBumbu = Barang::where('kode', 'STR-006')->first() ?? Barang::first();
-        $barangPlastik = Barang::where('kode', 'PL-012')->first() ?? Barang::first();
-        $barangDeterjen = Barang::where('kode', 'STR-007')->first() ?? Barang::first();
-        $barangSosis = Barang::where('kode', 'STR-003')->first() ?? Barang::first();
-        $barangAir = Barang::where('kode', 'STR-008')->first() ?? Barang::first();
-        $barangEtiket = Barang::where('kode', 'STR-009')->first() ?? Barang::first();
-        $barangNugget = Barang::where('kode', 'STR-002')->first() ?? Barang::first();
+        $barangBeras = Barang::where('kode', 'STR-004')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangMinyak = Barang::where('kode', 'STR-005')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangBumbu = Barang::where('kode', 'STR-006')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangPlastik = Barang::where('kode', 'PL-012')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangDeterjen = Barang::where('kode', 'STR-007')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangSosis = Barang::where('kode', 'STR-003')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangAir = Barang::where('kode', 'STR-008')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangEtiket = Barang::where('kode', 'STR-009')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
+        $barangNugget = Barang::where('kode', 'STR-002')->first() ?? Barang::query()->where('scope', 'store')->orderBy('id')->first();
 
         // ── Satuan ──
         $satuanPcs = Satuan::where('kode', 'PCS')->first() ?? Satuan::first();
@@ -106,13 +106,19 @@ class StoreTransaksiSeeder extends Seeder
             }
 
             $stok = Stok::query()->firstOrCreate(
-                ['unit_bisnis_id' => $storeUnit->id, 'barang_id' => $sItem['barang']->id],
                 [
+                    'unit_bisnis_id' => $storeUnit->id,
+                    'barang_id' => $sItem['barang']->id,
                     'lokasi_id' => $sItem['lokasi']->id,
+                ],
+                [
                     'qty' => $sItem['qty'],
-                    'minimum_stok' => $sItem['barang']->minimum_stok ?? 10,
+                    'nilai_persediaan' => round($sItem['qty'] * (float) ($sItem['barang']->harga_satuan ?? 0), 4),
+                    'hpp_berjalan' => (float) ($sItem['barang']->harga_satuan ?? 0),
                     'hpp_terakhir' => $sItem['barang']->harga_satuan ?? 0,
+                    'minimum_stok' => $sItem['barang']->minimum_stok ?? 10,
                     'is_aktif' => true,
+                    'status' => 'aktif',
                 ]
             );
 
@@ -129,14 +135,19 @@ class StoreTransaksiSeeder extends Seeder
                     'lokasi_id' => $stok->lokasi_id,
                     'tanggal' => $seedDate,
                     'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+                    'arah' => MutasiStok::ARAH_MASUK,
                     'referensi_type' => Stok::class,
                     'referensi_id' => $stok->id,
                     'qty_perubahan' => $sItem['qty'],
+                    'nilai_mutasi' => (float) $stok->nilai_persediaan,
                     'saldo_sebelum' => 0,
                     'saldo_sesudah' => $sItem['qty'],
+                    'saldo_nilai_setelah' => (float) $stok->nilai_persediaan,
                     'harga_satuan' => $stok->hpp_terakhir,
                     'keterangan' => 'Saldo awal gudang Store',
-                    'created_by' => $adminStore->id,
+                    'status' => MutasiStok::STATUS_POSTED,
+                    'posted_at' => now(),
+                    'created_by' => $adminStore?->id,
                 ]);
             }
         }

@@ -19,7 +19,7 @@ final class SupplierController extends Controller
     {
         $supplier = $this->supplierService->create($request->validated());
 
-        return redirect()->route('master.barang.index', ['tab' => 'supplier'])
+        return redirect()->route('master.supplier.index')
             ->with('success', "Supplier '{$supplier->nama}' berhasil ditambahkan.");
     }
 
@@ -27,7 +27,7 @@ final class SupplierController extends Controller
     {
         $updated = $this->supplierService->update($supplier, $request->validated());
 
-        return redirect()->route('master.barang.index', ['tab' => 'supplier'])
+        return redirect()->route('master.supplier.index')
             ->with('success', "Supplier '{$updated->nama}' berhasil diperbarui.");
     }
 
@@ -36,7 +36,7 @@ final class SupplierController extends Controller
         $updated = $this->supplierService->toggle($supplier);
         $status = $updated->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->route('master.barang.index', ['tab' => 'supplier'])
+        return redirect()->route('master.supplier.index')
             ->with('success', "Supplier '{$updated->nama}' berhasil {$status}.");
     }
 
@@ -44,7 +44,7 @@ final class SupplierController extends Controller
     {
         $name = $this->supplierService->delete($supplier);
 
-        return redirect()->route('master.barang.index', ['tab' => 'supplier'])
+        return redirect()->route('master.supplier.index')
             ->with('success', "Supplier '{$name}' berhasil dihapus.");
     }
 }

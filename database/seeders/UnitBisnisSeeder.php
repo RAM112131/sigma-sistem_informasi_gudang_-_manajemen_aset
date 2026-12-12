@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Barang;
 use App\Models\KategoriBarang;
+use App\Models\LokasiPenyimpanan;
 use App\Models\MasterBarang;
 use App\Models\MutasiStok;
 use App\Models\Satuan;
@@ -22,7 +23,7 @@ class UnitBisnisSeeder extends Seeder
     public function run(): void
     {
         $userAdmin = User::where('username', 'admingu')->first()
-            ?? User::first();
+            ?? User::query()->orderBy('id')->first();
 
         // Bersihkan data sampah test jika ada
         Barang::whereIn('kode', ['ADSFWEE', 'TEST BARANG'])->forceDelete();
@@ -149,6 +150,7 @@ class UnitBisnisSeeder extends Seeder
             ['nama' => 'Sukahati'],
             ['alamat' => 'Unit Bisnis Sukahati', 'keterangan' => 'Unit bisnis gudang umum Sukahati.', 'is_aktif' => true]
         );
+        $sukahatiLokasi = LokasiPenyimpanan::defaultForUnit($sukahatiUnit->id);
 
         foreach ($sukahatiItems as $item) {
             $master = MasterBarang::firstOrCreate(
@@ -176,14 +178,23 @@ class UnitBisnisSeeder extends Seeder
                 ]
             );
 
+            $harga = (float) ($barang->harga_satuan ?? 0);
+            $qty = (float) $item['stok_awal'];
+
             $stok = Stok::query()->updateOrCreate(
-                ['unit_bisnis_id' => $sukahatiUnit->id, 'barang_id' => $barang->id],
                 [
-                    'lokasi_id' => null,
-                    'qty' => $item['stok_awal'],
+                    'unit_bisnis_id' => $sukahatiUnit->id,
+                    'barang_id' => $barang->id,
+                    'lokasi_id' => $sukahatiLokasi->id,
+                ],
+                [
+                    'qty' => $qty,
+                    'nilai_persediaan' => round($qty * $harga, 4),
+                    'hpp_berjalan' => $harga,
+                    'hpp_terakhir' => $harga,
                     'minimum_stok' => $item['minimum_stok'],
-                    'hpp_terakhir' => $barang->harga_satuan ?? 0,
                     'is_aktif' => true,
+                    'status' => 'aktif',
                 ]
             );
 
@@ -194,15 +205,21 @@ class UnitBisnisSeeder extends Seeder
                     'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
                 ],
                 [
-                    'lokasi_id' => null,
+                    'lokasi_id' => $sukahatiLokasi->id,
                     'tanggal' => '2026-10-01',
+                    'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+                    'arah' => MutasiStok::ARAH_MASUK,
                     'referensi_type' => Stok::class,
                     'referensi_id' => $stok->id,
-                    'qty_perubahan' => $item['stok_awal'],
+                    'qty_perubahan' => $qty,
+                    'nilai_mutasi' => round($qty * $harga, 4),
                     'saldo_sebelum' => 0,
-                    'saldo_sesudah' => $item['stok_awal'],
-                    'harga_satuan' => $stok->hpp_terakhir,
+                    'saldo_sesudah' => $qty,
+                    'saldo_nilai_setelah' => round($qty * $harga, 4),
+                    'harga_satuan' => $harga,
                     'keterangan' => 'Saldo awal opname fisik gudang unit',
+                    'status' => MutasiStok::STATUS_POSTED,
+                    'posted_at' => now(),
                     'created_by' => $userAdmin?->id,
                 ]
             );
@@ -235,6 +252,12 @@ class UnitBisnisSeeder extends Seeder
             ],
         ];
 
+        $tamansariUnit = UnitBisnis::query()->firstOrCreate(
+            ['nama' => 'Tamansari'],
+            ['alamat' => 'Unit Bisnis Tamansari', 'keterangan' => 'Unit bisnis gudang umum Tamansari.', 'is_aktif' => true]
+        );
+        $tamansariLokasi = LokasiPenyimpanan::defaultForUnit($tamansariUnit->id);
+
         foreach ($tamansariItems as $item) {
             $master = MasterBarang::firstOrCreate(
                 ['kode' => $item['kode']],
@@ -261,33 +284,48 @@ class UnitBisnisSeeder extends Seeder
                 ]
             );
 
+            $harga = (float) ($barang->harga_satuan ?? 0);
+            $qty = (float) $item['stok_awal'];
+
             $stok = Stok::query()->updateOrCreate(
-                ['unit_bisnis_id' => $sukahatiUnit->id, 'barang_id' => $barang->id],
                 [
-                    'lokasi_id' => null,
-                    'qty' => $item['stok_awal'],
+                    'unit_bisnis_id' => $tamansariUnit->id,
+                    'barang_id' => $barang->id,
+                    'lokasi_id' => $tamansariLokasi->id,
+                ],
+                [
+                    'qty' => $qty,
+                    'nilai_persediaan' => round($qty * $harga, 4),
+                    'hpp_berjalan' => $harga,
+                    'hpp_terakhir' => $harga,
                     'minimum_stok' => $item['minimum_stok'],
-                    'hpp_terakhir' => $barang->harga_satuan ?? 0,
                     'is_aktif' => true,
+                    'status' => 'aktif',
                 ]
             );
 
             MutasiStok::query()->firstOrCreate(
                 [
-                    'unit_bisnis_id' => $sukahatiUnit->id,
+                    'unit_bisnis_id' => $tamansariUnit->id,
                     'barang_id' => $barang->id,
                     'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
                 ],
                 [
-                    'lokasi_id' => null,
+                    'lokasi_id' => $tamansariLokasi->id,
                     'tanggal' => '2026-10-01',
+                    'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+                    'arah' => MutasiStok::ARAH_MASUK,
                     'referensi_type' => Stok::class,
                     'referensi_id' => $stok->id,
-                    'qty_perubahan' => $item['stok_awal'],
+                    'qty_perubahan' => $qty,
+                    'nilai_mutasi' => round($qty * $harga, 4),
                     'saldo_sebelum' => 0,
-                    'saldo_sesudah' => $item['stok_awal'],
-                    'harga_satuan' => $stok->hpp_terakhir,
+                    'saldo_sesudah' => $qty,
+                    'saldo_nilai_setelah' => round($qty * $harga, 4),
+                    'harga_satuan' => $harga,
                     'keterangan' => 'Saldo awal opname fisik unit Tamansari',
+                    'status' => MutasiStok::STATUS_POSTED,
+                    'posted_at' => now(),
                     'created_by' => $userAdmin?->id,
                 ]
             );

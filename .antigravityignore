@@ -1,0 +1,48 @@
+# 1. Dependensi Pihak Ketiga (Penguras token terbesar)
+/node_modules/
+/vendor/
+
+# 2. File Lock (Sangat panjang & tidak perlu dibaca AI)
+composer.lock
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lockb
+
+# 3. Hasil Build Frontend & Aset Publik
+/public/build/
+/public/hot
+/public/storage
+*.min.js
+*.min.css
+*.map
+
+# 4. Cache, Session, & Log Laravel
+/storage/*.key
+/storage/app/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/testing/
+/storage/framework/views/
+/storage/logs/
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+
+# 5. File Environment & Rahasia (Keamanan)
+.env
+.env.*
+!.env.example
+auth.json
+
+# 6. Database Lokal & Testing
+/database/*.sqlite
+/database/*.sqlite-journal
+/.phpunit.result.cache
+/coverage/
+
+# 7. File Sistem & IDE
+.git/
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/

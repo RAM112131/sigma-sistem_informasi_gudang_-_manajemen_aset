@@ -20,11 +20,11 @@ class AdminGuReportService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function pageData(array $filters): array
+    public function pageData(array $filters, ?int $unitBisnisId = null): array
     {
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
-        $report = $this->report($normalized, paginate: true);
+        $report = $this->report($normalized, paginate: true, unitBisnisId: $unitBisnisId);
         $categories = KategoriBarang::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
@@ -43,7 +43,7 @@ class AdminGuReportService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function exportData(array $filters): array
+    public function exportData(array $filters, ?int $unitBisnisId = null): array
     {
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
@@ -52,7 +52,7 @@ class AdminGuReportService
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
             'reportStatus' => 'Laporan Berjalan (Belum Tutup Buku)',
-            'report' => $this->report($normalized, paginate: false),
+            'report' => $this->report($normalized, paginate: false, unitBisnisId: $unitBisnisId),
         ];
     }
 
@@ -60,13 +60,13 @@ class AdminGuReportService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    private function report(array $filters, bool $paginate): array
+    private function report(array $filters, bool $paginate, ?int $unitBisnisId = null): array
     {
         return match ($filters['tab']) {
             'matriks' => $this->divisionMatrixReportService->report($filters['period'], $filters, $paginate),
             'pemasukan' => $this->inboundSourceReportService->report($filters['period'], $filters, $paginate),
             'selisih' => $this->opnameDiscrepancyReportService->report($filters['period'], $filters, $paginate),
-            default => $this->stockMutationReportService->report($filters['period'], $filters, $paginate),
+            default => $this->stockMutationReportService->report($filters['period'], $filters, $paginate, $unitBisnisId),
         };
     }
 

@@ -16,19 +16,11 @@ final class SatuanController extends Controller
         private readonly SatuanService $satuanService,
     ) {}
 
-    /**
-     * Redirect the legacy listing route to the combined master data page.
-     */
-    public function index(): RedirectResponse
-    {
-        return redirect()->route('master.barang.index', ['tab' => 'satuan']);
-    }
-
     public function store(StoreSatuanRequest $request): RedirectResponse
     {
         $this->satuanService->create($request->validated());
 
-        return redirect()->route('master.barang.index', ['tab' => 'satuan'])
+        return redirect()->route('master.satuan.index')
             ->with('success', 'Satuan barang berhasil ditambahkan.');
     }
 
@@ -36,7 +28,7 @@ final class SatuanController extends Controller
     {
         $this->satuanService->update($satuan, $request->validated());
 
-        return redirect()->route('master.barang.index', ['tab' => 'satuan'])
+        return redirect()->route('master.satuan.index')
             ->with('success', 'Satuan barang berhasil diperbarui.');
     }
 
@@ -45,7 +37,7 @@ final class SatuanController extends Controller
         $satuan = $this->satuanService->toggle($satuan);
         $status = $satuan->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->route('master.barang.index', ['tab' => 'satuan'])
+        return redirect()->route('master.satuan.index')
             ->with('success', "Satuan '{$satuan->kode}' berhasil {$status}.");
     }
 
@@ -53,7 +45,7 @@ final class SatuanController extends Controller
     {
         $this->satuanService->delete($satuan);
 
-        return redirect()->route('master.barang.index', ['tab' => 'satuan'])
+        return redirect()->route('master.satuan.index')
             ->with('success', 'Satuan barang berhasil dihapus.');
     }
 }

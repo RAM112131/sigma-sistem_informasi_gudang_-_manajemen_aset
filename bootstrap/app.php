@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckAccountStatus;
 use App\Http\Middleware\PermissionMiddleware;
+use App\Http\Middleware\SetActiveUnitBisnis;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
+            'active.unit' => SetActiveUnitBisnis::class,
         ]);
         $middleware->trustProxies(
             at: env('TRUSTED_PROXIES', env('APP_ENV') === 'production' ? null : '*')

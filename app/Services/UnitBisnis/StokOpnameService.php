@@ -8,6 +8,7 @@ use App\Models\Barang;
 use App\Models\StokOpname;
 use App\Models\StokOpnameDetail;
 use App\Models\User;
+use App\Services\Inventory\GuStockPostingService;
 use App\Services\SemanticSearchService;
 use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -27,6 +28,7 @@ final class StokOpnameService
     public function __construct(
         private readonly StokService $stokService,
         private readonly ?SemanticSearchService $semanticSearch = null,
+        private readonly ?GuStockPostingService $stockPosting = null,
     ) {}
 
     public static function defaultPeriod(): string
@@ -269,6 +271,9 @@ final class StokOpnameService
                 'diterapkan_oleh' => $user->getKey(),
                 'diterapkan_at' => now(),
             ]);
+
+            ($this->stockPosting ?? app(GuStockPostingService::class))
+                ->postOpname($opname->fresh(['details']), $user);
 
             return $opname->fresh();
         }, attempts: 3);

@@ -20,6 +20,11 @@ class DivisiPeminta extends Model
         'unit_bisnis_id',
         'kode',
         'nama',
+        'jenis_entitas',
+        'dapat_mengajukan',
+        'dapat_menerima',
+        'nama_penanggung_jawab',
+        'keterangan',
         'is_aktif',
     ];
 
@@ -30,6 +35,8 @@ class DivisiPeminta extends Model
     {
         return [
             'is_aktif' => 'boolean',
+            'dapat_mengajukan' => 'boolean',
+            'dapat_menerima' => 'boolean',
         ];
     }
 

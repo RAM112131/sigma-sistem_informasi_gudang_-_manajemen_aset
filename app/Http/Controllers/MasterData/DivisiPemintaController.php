@@ -27,8 +27,7 @@ final class DivisiPemintaController extends Controller
             $request->validated('unit_bisnis_id') !== null ? (int) $request->validated('unit_bisnis_id') : null,
         );
 
-        return redirect()->route('master.barang.index', [
-            'tab' => 'area',
+        return redirect()->route('master.area.index', [
             'area_periode' => $request->validated('area_periode'),
         ])->with('success', "Area/peminta {$area->nama} berhasil ditambahkan.");
     }
@@ -46,8 +45,7 @@ final class DivisiPemintaController extends Controller
             $request->validated('unit_bisnis_id') !== null ? (int) $request->validated('unit_bisnis_id') : null,
         );
 
-        return redirect()->route('master.barang.index', [
-            'tab' => 'area',
+        return redirect()->route('master.area.index', [
             'area_periode' => $request->validated('area_periode'),
         ])->with('success', 'Nama area/peminta berhasil diperbarui.');
     }
@@ -61,8 +59,7 @@ final class DivisiPemintaController extends Controller
         $area = $this->divisiPemintaService->toggle($area);
         $status = $area->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->route('master.barang.index', [
-            'tab' => 'area',
+        return redirect()->route('master.area.index', [
             'area_periode' => $filters['area_periode'] ?? null,
         ])->with('success', "Area/peminta {$area->nama} berhasil {$status}.");
     }
@@ -75,8 +72,7 @@ final class DivisiPemintaController extends Controller
         $name = $area->nama;
         $this->divisiPemintaService->delete($area);
 
-        return redirect()->route('master.barang.index', [
-            'tab' => 'area',
+        return redirect()->route('master.area.index', [
             'area_periode' => $request->input('area_periode'),
         ])->with('success', "Area/peminta {$name} berhasil dihapus.");
     }

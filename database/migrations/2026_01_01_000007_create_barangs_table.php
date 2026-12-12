@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('barangs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('gudang_id')->nullable()->constrained('gudangs')->nullOnDelete();
+            $table->string('scope', 32)->default('store');
             $table->foreignId('master_barang_id')->nullable()->constrained('master_barangs')->nullOnDelete();
             $table->foreignId('kategori_id')->nullable()->constrained('kategori_barangs')->nullOnDelete();
             $table->foreignId('satuan_id')->nullable()->constrained('satuans')->nullOnDelete();
@@ -25,8 +25,9 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->unique(['gudang_id', 'kode'], 'barangs_gudang_id_kode_unique');
-            $table->unique(['master_barang_id', 'gudang_id'], 'barangs_master_barang_gudang_unique');
+            $table->unique(['scope', 'kode'], 'barangs_scope_kode_unique');
+            $table->unique(['master_barang_id', 'scope'], 'barangs_master_barang_scope_unique');
+            $table->index(['scope', 'is_aktif', 'deleted_at', 'nama'], 'barangs_scope_active_deleted_name_idx');
         });
     }
 

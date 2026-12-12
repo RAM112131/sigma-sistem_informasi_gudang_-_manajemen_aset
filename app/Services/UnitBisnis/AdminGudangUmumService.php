@@ -15,6 +15,7 @@ use App\Models\PermintaanBarang;
 use App\Models\PermintaanBarangDetail;
 use App\Models\TransferBarang;
 use App\Models\User;
+use App\Services\Inventory\GuStockPostingService;
 use App\Services\SemanticSearchService;
 use App\Services\Store\PengeluaranStoreService;
 use App\Services\Store\StokService;
@@ -33,6 +34,7 @@ final class AdminGudangUmumService
         private readonly PengeluaranStoreService $pengeluaranStoreService,
         private readonly StokService $stokService,
         private readonly ?SemanticSearchService $semanticSearch = null,
+        private readonly ?GuStockPostingService $stockPosting = null,
     ) {}
 
     /**
@@ -551,7 +553,7 @@ final class AdminGudangUmumService
         TransferBarang $transfer,
         User $user,
     ): void {
-        $this->confirmTransfer($validated, $transfer, (int) $user->getKey());
+        $this->confirmTransfer($validated, $transfer, $user);
     }
 
     /**
@@ -560,9 +562,10 @@ final class AdminGudangUmumService
     private function confirmTransfer(
         array $validated,
         TransferBarang $transfer,
-        int $userId,
+        User $user,
     ): void {
-        DB::transaction(function () use ($validated, $transfer, $userId): void {
+        DB::transaction(function () use ($validated, $transfer, $user): void {
+            $userId = (int) $user->getKey();
             $lockedTransfer = TransferBarang::query()
                 ->whereKey($transfer->getKey())
                 ->lockForUpdate()
@@ -595,7 +598,7 @@ final class AdminGudangUmumService
             }
 
             $receivedAt = now();
-            PenerimaanPemindahanUnit::create([
+            $receipt = PenerimaanPemindahanUnit::create([
                 'transfer_barang_id' => $lockedTransfer->getKey(),
                 'barang_id' => $lockedTransfer->barang_id,
                 'qty_dikirim' => $lockedTransfer->qty_dikirim,
@@ -613,6 +616,9 @@ final class AdminGudangUmumService
                 'diterima_oleh' => $userId,
                 'diterima_at' => $receivedAt,
             ]);
+
+            ($this->stockPosting ?? app(GuStockPostingService::class))
+                ->postTransferReceipt($receipt->fresh(['transfer']), $user);
 
             if ($lockedTransfer->permintaan_barang_id !== null) {
                 $this->completeRequestWhenFulfilled((int) $lockedTransfer->permintaan_barang_id);

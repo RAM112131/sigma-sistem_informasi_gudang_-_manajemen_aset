@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Exports\Store\StoreStockTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetActiveUnitBisnis;
 use App\Http\Requests\Store\AnalyzeStoreStockImportRequest;
 use App\Http\Requests\Store\FilterStokStoreRequest;
 use App\Http\Requests\Store\ImportStoreStockExcelRequest;
@@ -35,11 +36,23 @@ final class StokStoreController extends Controller
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
+    private function activeUnitId(Request $request): ?int
+    {
+        $unit = $request->attributes->get('activeUnitBisnis');
+        if ($unit instanceof UnitBisnis) {
+            return $unit->id;
+        }
+
+        $session = $request->session()->get(SetActiveUnitBisnis::SESSION_KEY);
+
+        return is_numeric($session) ? (int) $session : null;
+    }
+
     public function index(FilterStokStoreRequest $request): View
     {
         $filters = $request->validated();
         $user = $request->user();
-        $storeUnit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        $storeUnit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store', $this->activeUnitId($request));
 
         $search = trim($filters['search'] ?? '');
         $searchInputKey = 'search';
@@ -81,7 +94,7 @@ final class StokStoreController extends Controller
     public function storeInitialStock(StoreInitialStoreStockRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store', $this->activeUnitId($request));
         abort_unless($unit instanceof UnitBisnis, 404, 'Unit bisnis Store tidak ditemukan.');
 
         $validated = $request->validated();
@@ -112,7 +125,7 @@ final class StokStoreController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
-        $unit = $this->unitResolver->resolve($user, 'store');
+        $unit = $this->unitResolver->resolve($user, 'store', $this->activeUnitId($request));
         abort_unless($unit instanceof UnitBisnis, 404, 'Unit bisnis Store tidak ditemukan.');
 
         $validated = $request->validated();
@@ -190,7 +203,7 @@ final class StokStoreController extends Controller
         }
 
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store', $this->activeUnitId($request));
 
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
@@ -214,7 +227,7 @@ final class StokStoreController extends Controller
     public function kartuStok(Request $request, Barang $barang): JsonResponse
     {
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store', $this->activeUnitId($request));
 
         return response()->json($this->stokService->getStockCardData($barang, 'store', $unit?->id));
     }

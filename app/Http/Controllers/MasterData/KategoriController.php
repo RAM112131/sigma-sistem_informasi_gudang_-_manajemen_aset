@@ -16,19 +16,11 @@ final class KategoriController extends Controller
         private readonly KategoriService $kategoriService,
     ) {}
 
-    /**
-     * Redirect the legacy category route to the combined master data page.
-     */
-    public function index(): RedirectResponse
-    {
-        return redirect()->route('master.barang.index', ['tab' => 'kategori']);
-    }
-
     public function store(StoreKategoriRequest $request): RedirectResponse
     {
         $this->kategoriService->create($request->validated());
 
-        return redirect()->route('master.barang.index', ['tab' => 'kategori'])
+        return redirect()->route('master.kategori.index')
             ->with('success', 'Kategori barang berhasil ditambahkan.');
     }
 
@@ -36,7 +28,7 @@ final class KategoriController extends Controller
     {
         $this->kategoriService->update($kategori, $request->validated());
 
-        return redirect()->route('master.barang.index', ['tab' => 'kategori'])
+        return redirect()->route('master.kategori.index')
             ->with('success', 'Kategori barang berhasil diperbarui.');
     }
 
@@ -45,7 +37,7 @@ final class KategoriController extends Controller
         $kategori = $this->kategoriService->toggle($kategori);
         $status = $kategori->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->route('master.barang.index', ['tab' => 'kategori'])
+        return redirect()->route('master.kategori.index')
             ->with('success', "Kategori {$kategori->nama} berhasil {$status}.");
     }
 
@@ -53,7 +45,7 @@ final class KategoriController extends Controller
     {
         $this->kategoriService->delete($kategori);
 
-        return redirect()->route('master.barang.index', ['tab' => 'kategori'])
+        return redirect()->route('master.kategori.index')
             ->with('success', 'Kategori barang berhasil dihapus.');
     }
 }

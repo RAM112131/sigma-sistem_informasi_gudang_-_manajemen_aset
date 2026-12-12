@@ -105,14 +105,24 @@
 
     @php
         $highlightQuery = mb_strlen($search) >= 3 ? $search : '';
+        $canViewValuation = $canViewValuation ?? \App\Support\Authorization\PermissionAccess::allows($u, [
+            'admin_gu.stok.read',
+            'admin_gu.stok.update',
+            'admin_gu.laporan.read',
+        ]);
     @endphp
 
     <section id="unit-stock-results" class="physical-stock-table-card" aria-label="Daftar stok barang fisik">
         <header class="physical-stock-panel-header">
             <div>
-                <h2 id="unit-stock-results-title">Persediaan, Lokasi &amp; Valuasi Unit</h2>
-                <p>Saldo aktual, lokasi rak, HPP berlaku, dan nilai persediaan pada
-                    {{ $activeUnit?->nama ?? 'Gudang Unit' }}.</p>
+                <h2 id="unit-stock-results-title">
+                    {{ $canViewValuation ? 'Persediaan, Lokasi & Valuasi Unit' : 'Persediaan & Lokasi Unit' }}
+                </h2>
+                <p>
+                    {{ $canViewValuation
+                        ? 'Saldo aktual, lokasi rak, HPP berlaku, dan nilai persediaan pada ' . ($activeUnit?->nama ?? 'Gudang Unit') . '.'
+                        : 'Saldo aktual, lokasi rak, dan kondisi stok pada ' . ($activeUnit?->nama ?? 'Gudang Unit') . '.' }}
+                </p>
             </div>
             <span class="physical-stock-result-count">{{ number_format($barangs->total(), 0, ',', '.') }} barang</span>
         </header>
@@ -128,8 +138,10 @@
                         <th scope="col">Lokasi / Rak</th>
                         <th scope="col" style="text-align:right;">Stok</th>
                         <th scope="col" style="text-align:right;">Min. Stok</th>
-                        <th scope="col" style="text-align:right;">HPP Rata-Rata</th>
-                        <th scope="col" style="text-align:right;">Nilai Persediaan</th>
+                        @if ($canViewValuation)
+                            <th scope="col" style="text-align:right;">HPP Rata-Rata</th>
+                            <th scope="col" style="text-align:right;">Nilai Persediaan</th>
+                        @endif
                         <th scope="col" style="text-align:center;">Kondisi</th>
                         <th scope="col" style="text-align:right;">Aksi</th>
                     </tr>
@@ -192,22 +204,24 @@
                             <td class="physical-stock-number" style="text-align:right;color:var(--text-muted);">
                                 {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}
                             </td>
-                            <td class="physical-stock-number" style="text-align:right;">
-                                @if ($hppTerakhir > 0)
-                                    <span class="physical-stock-price">Rp
-                                        {{ number_format($hppTerakhir, 0, ',', '.') }}</span>
-                                @else
-                                    <span class="physical-stock-muted-inline">—</span>
-                                @endif
-                            </td>
-                            <td class="physical-stock-number" style="text-align:right;">
-                                @if ($nilaiPersediaan > 0)
-                                    <span class="physical-stock-price">Rp
-                                        {{ number_format($nilaiPersediaan, 0, ',', '.') }}</span>
-                                @else
-                                    <span class="physical-stock-muted-inline">Rp 0</span>
-                                @endif
-                            </td>
+                            @if ($canViewValuation)
+                                <td class="physical-stock-number" style="text-align:right;">
+                                    @if ($hppTerakhir > 0)
+                                        <span class="physical-stock-price">Rp
+                                            {{ number_format($hppTerakhir, 0, ',', '.') }}</span>
+                                    @else
+                                        <span class="physical-stock-muted-inline">—</span>
+                                    @endif
+                                </td>
+                                <td class="physical-stock-number" style="text-align:right;">
+                                    @if ($nilaiPersediaan > 0)
+                                        <span class="physical-stock-price">Rp
+                                            {{ number_format($nilaiPersediaan, 0, ',', '.') }}</span>
+                                    @else
+                                        <span class="physical-stock-muted-inline">Rp 0</span>
+                                    @endif
+                                </td>
+                            @endif
                             <td style="text-align:center;">
                                 <span class="physical-stock-status {{ $statusClass }}">{{ $statusLabel }}</span>
                             </td>
@@ -280,7 +294,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="physical-stock-empty">
+                            <td colspan="{{ $canViewValuation ? 11 : 9 }}" class="physical-stock-empty">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.6">
                                     <circle cx="12" cy="12" r="9" />
@@ -338,15 +352,17 @@
                             <strong>{{ $qtyFmt }}</strong>
                             <small>Min: {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</small>
                         </div>
-                        <div>
-                            <span>HPP Rata-Rata</span>
-                            @if ($hppTerakhir > 0)
-                                <strong>Rp {{ number_format($hppTerakhir, 0, ',', '.') }}</strong>
-                            @else
-                                <strong class="is-muted">Belum diatur</strong>
-                            @endif
-                            <small>Nilai: Rp {{ number_format($nilaiPersediaan, 0, ',', '.') }}</small>
-                        </div>
+                        @if ($canViewValuation)
+                            <div>
+                                <span>HPP Rata-Rata</span>
+                                @if ($hppTerakhir > 0)
+                                    <strong>Rp {{ number_format($hppTerakhir, 0, ',', '.') }}</strong>
+                                @else
+                                    <strong class="is-muted">Belum diatur</strong>
+                                @endif
+                                <small>Nilai: Rp {{ number_format($nilaiPersediaan, 0, ',', '.') }}</small>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="physical-stock-mobile-actions">

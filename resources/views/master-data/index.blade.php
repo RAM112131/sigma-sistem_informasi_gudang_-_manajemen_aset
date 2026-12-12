@@ -121,22 +121,22 @@
                     @if ($activeTab === 'barang') aria-current="page" @endif>Master Barang</a>
             @endif
             @if ($canViewKategori)
-                <a id="master-tab-kategori" href="{{ route('master.barang.index', ['tab' => 'kategori']) }}"
+                <a id="master-tab-kategori" href="{{ route('master.kategori.index') }}"
                     class="btn {{ $activeTab === 'kategori' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'kategori') aria-current="page" @endif>Kategori</a>
             @endif
             @if ($canViewSatuan)
-                <a id="master-tab-satuan" href="{{ route('master.barang.index', ['tab' => 'satuan']) }}"
+                <a id="master-tab-satuan" href="{{ route('master.satuan.index') }}"
                     class="btn {{ $activeTab === 'satuan' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'satuan') aria-current="page" @endif>Satuan</a>
             @endif
             @if ($canViewArea)
-                <a id="master-tab-area" href="{{ route('master.barang.index', ['tab' => 'area']) }}"
+                <a id="master-tab-area" href="{{ route('master.area.index') }}"
                     class="btn {{ $activeTab === 'area' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'area') aria-current="page" @endif>User Peminta / Area</a>
             @endif
             @if ($canViewSupplier)
-                <a id="master-tab-supplier" href="{{ route('master.barang.index', ['tab' => 'supplier']) }}"
+                <a id="master-tab-supplier" href="{{ route('master.supplier.index') }}"
                     class="btn {{ $activeTab === 'supplier' ? 'btn-primary' : 'btn-outline' }}"
                     @if ($activeTab === 'supplier') aria-current="page" @endif>Supplier</a>
             @endif

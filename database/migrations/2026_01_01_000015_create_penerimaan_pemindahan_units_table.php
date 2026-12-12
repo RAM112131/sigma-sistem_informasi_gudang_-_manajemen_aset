@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::create('penerimaan_pemindahan_units', function (Blueprint $table) {
             $table->id();
             $table->foreignId('transfer_barang_id')->unique()->constrained('transfer_barangs')->restrictOnDelete();
-            $table->foreignId('gudang_id')->constrained('gudangs')->restrictOnDelete();
             $table->foreignId('barang_id')->constrained('barangs')->restrictOnDelete();
             $table->integer('qty_dikirim');
             $table->integer('qty_diterima');
@@ -27,9 +26,8 @@ return new class extends Migration
             $table->text('catatan_verifikasi')->nullable();
             $table->timestamps();
 
-            $table->index(['gudang_id', 'diterima_at']);
             $table->index(['barang_id', 'diterima_at']);
-            $table->index(['gudang_id', 'status_verifikasi', 'diterima_at'], 'ppu_gudang_status_diterima_idx');
+            $table->index(['status_verifikasi', 'diterima_at'], 'ppu_status_diterima_idx');
         });
     }
 

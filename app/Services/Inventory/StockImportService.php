@@ -646,6 +646,10 @@ final readonly class StockImportService
             $created = 0;
             $errors = [];
 
+            // Every balance row must live in a bin. Rows imported without a
+            // rack explicitly fall back to the unit's unassigned bucket.
+            $defaultLokasiId = LokasiPenyimpanan::defaultForUnit($unit->id)->id;
+
             $lokasiByKey = LokasiPenyimpanan::query()
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('is_aktif', true)
@@ -855,7 +859,9 @@ final readonly class StockImportService
                         $qtyAwal = (float) $row['qty'];
                         $saldoSesudah = round($saldoSebelum + $qtyAwal, 3);
                         $lokasiText = mb_strtolower(trim((string) ($row['lokasi'] ?? '')));
-                        $lokasiId = $lokasiText !== '' ? ($lokasiByKey[$lokasiText] ?? null) : ($existingStok?->lokasi_id);
+                        $lokasiId = $lokasiText !== ''
+                            ? ($lokasiByKey[$lokasiText] ?? $defaultLokasiId)
+                            : ($existingStok?->lokasi_id ?? $defaultLokasiId);
                         $effectiveMinStok = $minimumStok ?? ($existingStok ? (float) $existingStok->minimum_stok : (float) ($barang->minimum_stok ?? 10));
                         $effectiveHarga = $scope === 'store'
                             ? 0.0
@@ -922,8 +928,8 @@ final readonly class StockImportService
                     $upserts = array_values($stokUpsertBatch);
                     Stok::query()->upsert(
                         $upserts,
-                        ['unit_bisnis_id', 'barang_id'],
-                        ['lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif', 'updated_at'],
+                        ['unit_bisnis_id', 'barang_id', 'lokasi_id'],
+                        ['qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif', 'updated_at'],
                     );
 
                     $stokIdsByBarang = Stok::query()

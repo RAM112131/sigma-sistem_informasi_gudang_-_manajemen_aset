@@ -6,6 +6,7 @@ namespace App\Http\Controllers\UnitBisnis;
 
 use App\Exports\UnitBisnis\UnitStockImportTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetActiveUnitBisnis;
 use App\Http\Requests\UnitBisnis\FilterUnitStockRequest;
 use App\Http\Requests\UnitBisnis\RecordingGudangUmum\AnalyzeUnitStockImportRequest;
 use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ParseUnitStockExcelRequest;
@@ -40,11 +41,23 @@ final class StokController extends Controller
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
+    private function activeUnitId(Request $request): ?int
+    {
+        $unit = $request->attributes->get('activeUnitBisnis');
+        if ($unit instanceof UnitBisnis) {
+            return $unit->id;
+        }
+
+        $session = $request->session()->get(SetActiveUnitBisnis::SESSION_KEY);
+
+        return is_numeric($session) ? (int) $session : null;
+    }
+
     public function index(FilterUnitStockRequest $request): View
     {
         $filters = $request->validated();
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
 
         $search = trim($filters['search'] ?? '');
         $searchInputKey = 'search';
@@ -71,6 +84,11 @@ final class StokController extends Controller
             : collect();
 
         $stockEditSatuanList = $listingData['satuanList']->values();
+        $canViewValuation = $user instanceof User && PermissionAccess::allows($user, [
+            'admin_gu.stok.read',
+            'admin_gu.stok.update',
+            'admin_gu.laporan.read',
+        ]);
 
         return view('unit-bisnis.stok.index', [
             ...$listingData,
@@ -80,6 +98,7 @@ final class StokController extends Controller
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
             'lokasiAllList' => $lokasiAllList,
+            'canViewValuation' => $canViewValuation,
             'importCatalogItems' => $this->stokService->getImportCatalogItems('unit_bisnis'),
             'stockSummary' => $this->stokService->getStockSummary('unit_bisnis', $unit?->id),
             'stockEditSatuanList' => $stockEditSatuanList,
@@ -90,7 +109,7 @@ final class StokController extends Controller
     public function storeInitialStock(StoreInitialUnitStockRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
         abort_unless($unit instanceof UnitBisnis, 404, 'Unit bisnis tidak ditemukan.');
 
         $validated = $request->validated();
@@ -123,7 +142,7 @@ final class StokController extends Controller
         );
 
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
 
         return view('unit-bisnis.stok.edit', $this->stokService->getEditPageData($barang, $unit?->id));
     }
@@ -138,7 +157,7 @@ final class StokController extends Controller
 
         $validated = $request->validated();
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
 
         $this->stokService->updateUnitBarang($barang, $validated, $unit?->id, $user?->id);
 
@@ -156,7 +175,7 @@ final class StokController extends Controller
         );
 
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
 
         $this->stokService->deleteUnitBarang($barang, 'unit_bisnis', $unit?->id);
 
@@ -169,21 +188,32 @@ final class StokController extends Controller
     {
         $filters = $request->validated();
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
+        $canViewValuation = $user instanceof User && PermissionAccess::allows($user, [
+            'admin_gu.stok.read',
+            'admin_gu.stok.update',
+            'admin_gu.laporan.read',
+        ]);
         $searchInputKey = trim($filters['search'] ?? '') === '' ? 'q' : 'search';
         $rows = $this->stokService->getExportRows([
             ...$filters,
             'search_key' => $searchInputKey,
         ], 'unit_bisnis', $unit?->id);
 
-        return response()->streamDownload(static function () use ($rows): void {
+        return response()->streamDownload(static function () use ($rows, $canViewValuation): void {
             $handle = fopen('php://output', 'wb');
             if ($handle === false) {
                 throw new \RuntimeException('Tidak dapat membuka output ekspor stok.');
             }
 
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Lokasi / Rak', 'Saldo Fisik', 'Stok Minimum', 'HPP Saat Ini', 'Nilai Persediaan', 'Status']);
+            $headers = ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Lokasi / Rak', 'Saldo Fisik', 'Stok Minimum'];
+            if ($canViewValuation) {
+                $headers[] = 'HPP Saat Ini';
+                $headers[] = 'Nilai Persediaan';
+            }
+            $headers[] = 'Status';
+            fputcsv($handle, $headers);
 
             foreach ($rows as $item) {
                 $barang = $item['model'];
@@ -196,10 +226,12 @@ final class StokController extends Controller
                     $lokasi ? $lokasi->nama : 'Belum ditentukan',
                     $item['stok_aktual'],
                     $item['minimum_stok'] ?? $barang->minimum_stok,
-                    $item['hpp_terakhir'] ?? $barang->harga_satuan,
-                    $item['nilai_persediaan'] ?? 0,
-                    $item['status_text'],
                 ];
+                if ($canViewValuation) {
+                    $values[] = $item['hpp_terakhir'] ?? $barang->harga_satuan;
+                    $values[] = $item['nilai_persediaan'] ?? 0;
+                }
+                $values[] = $item['status_text'];
 
                 fputcsv($handle, array_map(
                     static fn (mixed $value): string|int|float|null => self::escapeCsvCell($value),
@@ -290,7 +322,7 @@ final class StokController extends Controller
         }
 
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
 
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
@@ -314,7 +346,7 @@ final class StokController extends Controller
     public function kartuStok(Request $request, Barang $barang): JsonResponse
     {
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis');
+        $unit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'unit_bisnis', $this->activeUnitId($request));
 
         return response()->json($this->stokService->getStockCardData($barang, 'unit_bisnis', $unit?->id));
     }
