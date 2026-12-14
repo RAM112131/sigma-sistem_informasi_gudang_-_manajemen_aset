@@ -6,13 +6,16 @@ namespace App\Http\Requests\Store;
 
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class FilterPengeluaranStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['store_pengeluaran.read', 'store.distribusi']);
+        return PermissionAccess::allows($this->user(), [
+            'store_pengeluaran.read',
+            'store.distribusi',
+            'store_transfer.read',
+        ]);
     }
 
     /**
@@ -22,8 +25,8 @@ final class FilterPengeluaranStoreRequest extends FormRequest
     {
         return [
             'tab' => ['nullable', 'in:pemindahan,permintaan,langsung,histori'],
-            'permintaan_id' => ['nullable', 'integer'],
-            'status' => ['nullable', Rule::in(['diminta', 'dikirim', 'diterima', 'baru', 'diproses', 'selesai', 'ditolak'])],
+            'po_id' => ['nullable', 'integer'],
+            'status' => ['nullable', 'string', 'max:40'],
             'search' => ['nullable', 'string', 'max:255'],
             'q' => ['nullable', 'string', 'max:255'],
             'tgl_awal' => ['nullable', 'date'],

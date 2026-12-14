@@ -2,104 +2,85 @@
 
 declare(strict_types=1);
 
-/**
- * PengeluaranStoreController
- */
-
 namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Store\BuatPemindahanLangsungRequest;
 use App\Http\Requests\Store\FilterPengeluaranStoreRequest;
-use App\Http\Requests\Store\KonfirmasiKirimStoreRequest;
-use App\Http\Requests\Store\ProsesPermintaanStoreRequest;
 use App\Http\Requests\Store\SearchBarangStoreRequest;
-use App\Http\Requests\Store\TolakPermintaanStoreRequest;
-use App\Models\PermintaanBarang;
-use App\Models\TransferStok;
 use App\Models\User;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\PengeluaranStoreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 final class PengeluaranStoreController extends Controller
 {
     public function __construct(
         private readonly PengeluaranStoreService $pengeluaranService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
-
-    public function permintaanIndex(FilterPengeluaranStoreRequest $request): View
-    {
-        $filters = $request->validated();
-
-        $user = $request->user();
-        abort_unless($user instanceof User, 403);
-        $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
-
-        return $this->renderPermintaanTab($filters, $canCreatePengeluaran);
-    }
 
     public function index(FilterPengeluaranStoreRequest $request): View
     {
-        $filters = $request->validated();
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_unless($user instanceof User && $storeUnit !== null, 403);
 
+        $filters = $request->validated();
         $tab = $filters['tab'] ?? 'permintaan';
         if (! in_array($tab, ['pemindahan', 'permintaan', 'langsung', 'histori'], true)) {
             $tab = 'permintaan';
         }
+
         $status = $filters['status'] ?? '';
         $search = trim($filters['search'] ?? ($filters['q'] ?? ''));
-
-        $user = $request->user();
-        abort_unless($user instanceof User, 403);
         $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
 
         if (in_array($tab, ['pemindahan', 'langsung'], true) && ! $canCreatePengeluaran) {
             $tab = 'permintaan';
         }
 
-        if ($tab === 'permintaan') {
-            return $this->renderPermintaanTab($filters, $canCreatePengeluaran);
-        }
-
         ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters();
 
-        $printDoc = null;
-        if (session('print_sj')) {
-            $printDoc = $this->pengeluaranService->getPrintDocument((string) session('print_sj'));
+        if ($tab === 'permintaan') {
+            return view('store.permintaan.index', [
+                'tab' => 'permintaan',
+                'status' => $status,
+                'search' => $search,
+                'countMenunggu' => $countMenunggu,
+                'countSiapProses' => $countSiapProses,
+                'pos' => $this->pengeluaranService->getPoGuListing(compact('status', 'search')),
+                'canCreatePengeluaran' => $canCreatePengeluaran,
+            ]);
         }
 
         if ($tab === 'histori') {
             $tglAwal = $filters['tgl_awal'] ?? null;
             $tglAkhir = $filters['tgl_akhir'] ?? null;
-
             $historiData = $this->pengeluaranService->getHistoriDocuments(
-                compact('search', 'status', 'tglAwal', 'tglAkhir')
+                $storeUnit,
+                compact('search', 'status', 'tglAwal', 'tglAkhir'),
             );
 
-            $paginatedDocs = $historiData['paginatedDocs'];
-            $allTransfers = $historiData['allTransfers'];
-
-            return view('store.pengeluaran.histori', compact(
-                'tab',
-                'status',
-                'search',
-                'tglAwal',
-                'tglAkhir',
-                'countMenunggu',
-                'countSiapProses',
-                'paginatedDocs',
-                'allTransfers',
-                'printDoc',
-                'canCreatePengeluaran'
-            ));
+            return view('store.pengeluaran.histori', [
+                'tab' => 'histori',
+                'status' => $status,
+                'search' => $search,
+                'tglAwal' => $tglAwal,
+                'tglAkhir' => $tglAkhir,
+                'countMenunggu' => $countMenunggu,
+                'countSiapProses' => $countSiapProses,
+                'transfers' => $historiData['transfers'],
+                'internalIssues' => $historiData['internalIssues'],
+                'canCreatePengeluaran' => $canCreatePengeluaran,
+            ]);
         }
 
-        $formData = $this->pengeluaranService->getPemindahanFormData(
-            isset($filters['permintaan_id']) ? (int) $filters['permintaan_id'] : null
-        );
+        $poId = isset($filters['po_id']) ? (int) $filters['po_id'] : null;
 
         return view('store.pengeluaran.pemindahan', [
             'tab' => $tab,
@@ -107,105 +88,44 @@ final class PengeluaranStoreController extends Controller
             'countMenunggu' => $countMenunggu,
             'countSiapProses' => $countSiapProses,
             'canCreatePengeluaran' => $canCreatePengeluaran,
-            'activePermintaan' => $formData['activePermintaan'],
-            'allocationDetails' => $formData['allocationDetails'],
-            'unitUsers' => $formData['unitUsers'],
-            'approvedPermintaans' => $formData['approvedPermintaans'],
-            'nomorKeluar' => $formData['nomorKeluar'],
-            'nomorReqLangsung' => $formData['nomorReqLangsung'],
-            'transfers' => null,
-            'printDoc' => $printDoc,
+            'storeUnit' => $storeUnit,
+            ...$this->pengeluaranService->getPemindahanFormData($storeUnit, $poId),
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function renderPermintaanTab(array $filters, bool $canCreatePengeluaran): View
+    public function storeInternal(Request $request): RedirectResponse
     {
-        $status = $filters['status'] ?? '';
-        $search = trim($filters['search'] ?? ($filters['q'] ?? ''));
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_unless($user instanceof User && $storeUnit !== null, 403);
 
-        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters();
-
-        $permintaans = $this->pengeluaranService->getPermintaanListing(compact('status', 'search'));
-
-        return view('store.permintaan.index', [
-            'tab' => 'permintaan',
-            'status' => $status,
-            'search' => $search,
-            'countMenunggu' => $countMenunggu,
-            'countSiapProses' => $countSiapProses,
-            'permintaans' => $permintaans,
-            'canCreatePengeluaran' => $canCreatePengeluaran,
+        $validated = $request->validate([
+            'tanggal_pengeluaran' => ['required', 'date'],
+            'penerima_nama' => ['required', 'string', 'min:2', 'max:150'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
+            'items.*.qty' => ['required', 'numeric', 'gt:0'],
+            'items.*.catatan' => ['nullable', 'string', 'max:500'],
         ]);
-    }
 
-    public function prosesPermintaan(ProsesPermintaanStoreRequest $request, PermintaanBarang $permintaan): RedirectResponse
-    {
-        $validated = $request->validated();
+        try {
+            $header = $this->pengeluaranService->recordInternalIssue($storeUnit, $user, $validated);
+        } catch (InvalidArgumentException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
 
-        $nomorKeluar = $this->pengeluaranService->allocateRequest(
-            $permintaan,
-            $validated['qty_dialokasikan'],
-            $validated['nomor_keluar'] ?? null,
-            (int) Auth::id(),
-        );
-
-        return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
-            ->with('success', "Pengiriman barang untuk permintaan {$permintaan->nomor_permintaan} berhasil diproses dan dikirim (No. Dokumen: {$nomorKeluar}).")
-            ->with('print_sj', $nomorKeluar);
+        return redirect()
+            ->route('store.pengeluaran.index', ['tab' => 'histori'])
+            ->with('success', "Pengeluaran internal {$header->nomor_pengeluaran} berhasil dicatat dan stok Store telah dipotong.");
     }
 
     public function cariBarangPemindahan(SearchBarangStoreRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
-        $results = $this->pengeluaranService->searchBarang(trim($validated['q']));
-
-        return response()->json(['data' => $results]);
-    }
-
-    public function buatPemindahanLangsung(BuatPemindahanLangsungRequest $request): RedirectResponse
-    {
-        $validated = $request->validated();
-
-        $nomorKeluar = $this->pengeluaranService->createDirectTransfer($validated, (int) Auth::id());
-
-        return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
-            ->with('success', "Pengiriman barang dokumen {$nomorKeluar} berhasil diproses dan dikirim.")
-            ->with('print_sj', $nomorKeluar);
-    }
-
-    public function tolakPermintaan(TolakPermintaanStoreRequest $request, PermintaanBarang $permintaan): RedirectResponse
-    {
-        $validated = $request->validated();
-
-        $this->pengeluaranService->rejectRequest($permintaan, $validated['alasan_penolakan']);
-
-        return redirect()->route('store.permintaan.index')
-            ->with('success', "Permintaan {$permintaan->nomor_permintaan} ditolak.");
-    }
-
-    public function konfirmasiKirim(KonfirmasiKirimStoreRequest $request, TransferStok $transfer): RedirectResponse
-    {
-        $validated = $request->validated();
-
-        $fotoPath = null;
-        if ($request->hasFile('foto_bukti')) {
-            $fotoPath = $request->file('foto_bukti')->store('transfer_bukti', 'public');
-        }
-
-        $nomorBase = $this->pengeluaranService->confirmShipment(
-            $transfer,
-            (int) $validated['qty_dikirim'],
-            $validated['supir_pengantar'] ?? null,
-            $fotoPath,
-            (int) Auth::id(),
-        );
-
-        return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
-            ->with('success', "Pengiriman {$transfer->nomor_sj} berhasil dikonfirmasi dikirim.")
-            ->with('print_sj', $nomorBase);
+        return response()->json([
+            'data' => $this->pengeluaranService->searchBarang(trim($validated['q'])),
+        ]);
     }
 }

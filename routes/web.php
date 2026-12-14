@@ -28,7 +28,6 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as Admin
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LembarKerjaController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PermintaanBarangController as AdminGUPermintaanBarangController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
 use App\Http\Controllers\UnitBisnis\LokasiPenyimpananController as UnitBisnisLokasiPenyimpananController;
@@ -185,41 +184,36 @@ Route::middleware('auth')->group(function () {
             Route::post('/penerimaan', [PenerimaanStoreController::class, 'store'])->name('penerimaan.store');
         });
 
-        // Permintaan Barang (incoming requests from unit bisnis)
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update')->group(function () {
-            Route::get('/permintaan', [PengeluaranStoreController::class, 'permintaanIndex'])->name('permintaan.index');
+        // PO GU Masuk (menggantikan permintaan masuk legacy)
+        Route::middleware('permission:store_pengeluaran.read|store_transfer.read')->group(function () {
+            Route::get('/permintaan', fn () => redirect()->route('store.pengeluaran.index', ['tab' => 'permintaan']))->name('permintaan.index');
         });
 
-        // Pengeluaran Barang: incoming requests and transfer dispatch are one workflow.
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update')->group(function () {
+        // Pengeluaran & Transfer Store Terpadu (PRD v0.7)
+        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store_transfer.read|store_transfer.create')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
             Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
         });
         Route::middleware('permission:store_pengeluaran.create')->group(function () {
-            Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'buatPemindahanLangsung'])->name('pengeluaran.pemindahan.store');
-            Route::post('/pengeluaran/permintaan/{permintaan}/proses', [PengeluaranStoreController::class, 'prosesPermintaan'])->name('pengeluaran.permintaan.proses');
-        });
-        Route::middleware('permission:store_pengeluaran.update')->group(function () {
-            Route::post('/pengeluaran/permintaan/{permintaan}/tolak', [PengeluaranStoreController::class, 'tolakPermintaan'])->name('pengeluaran.permintaan.tolak');
-            Route::post('/pengeluaran/pemindahan/{transfer}/kirim', [PengeluaranStoreController::class, 'konfirmasiKirim'])->name('pengeluaran.pemindahan.kirim');
+            Route::post('/pengeluaran/internal', [PengeluaranStoreController::class, 'storeInternal'])->name('pengeluaran.internal.store');
         });
 
         // Transfer Stok dari PO GU disetujui SVP (PRD v0.7)
         Route::prefix('transfer')->name('transfer.')->group(function (): void {
-            Route::get('/', [TransferStokController::class, 'index'])
-                ->middleware('permission:store_transfer.read|store_transfer.create')
+            Route::get('/', fn () => redirect()->route('store.pengeluaran.index', ['tab' => 'permintaan']))
+                ->middleware('permission:store_transfer.read|store_transfer.create|store_pengeluaran.read')
                 ->name('index');
             Route::get('/{transferStok}', [TransferStokController::class, 'show'])
-                ->middleware('permission:store_transfer.read|store_transfer.create')
+                ->middleware('permission:store_transfer.read|store_transfer.create|store_pengeluaran.read')
                 ->name('show');
             Route::post('/', [TransferStokController::class, 'store'])
-                ->middleware('permission:store_transfer.create')
+                ->middleware('permission:store_transfer.create|store_pengeluaran.create')
                 ->name('store');
             Route::post('/{transferStok}/prepare', [TransferStokController::class, 'prepare'])
-                ->middleware('permission:store_transfer.create')
+                ->middleware('permission:store_transfer.create|store_pengeluaran.create')
                 ->name('prepare');
             Route::post('/{transferStok}/dispatch', [TransferStokController::class, 'dispatch'])
-                ->middleware('permission:store_transfer.create')
+                ->middleware('permission:store_transfer.create|store_pengeluaran.create')
                 ->name('dispatch');
         });
 
@@ -325,15 +319,10 @@ Route::middleware('auth')->group(function () {
                         ->name('pdf');
                 });
 
-            Route::middleware('permission:admin_gu.permintaan_barang.read|admin_gu.permintaan_barang.create')->group(function () {
-                Route::get('/permintaan', [AdminGUPermintaanBarangController::class, 'index'])
-                    ->name('permintaan.index');
-                Route::get('/permintaan/barang-search', [AdminGUPermintaanBarangController::class, 'cariBarang'])
-                    ->name('permintaan.barang-search');
-                Route::post('/permintaan', [AdminGUPermintaanBarangController::class, 'store'])
-                    ->middleware('permission:admin_gu.permintaan_barang.create')
-                    ->name('permintaan.store');
-            });
+            // Permintaan barang GU sekarang wajib melalui PO GU + Approval SVP
+            Route::get('/permintaan', fn () => redirect()->route('unit-bisnis.po.index'))
+                ->middleware('permission:admin_gu.po.read')
+                ->name('permintaan.index');
 
             // Admin GU memantau & menerima transfer dari Store
             Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])

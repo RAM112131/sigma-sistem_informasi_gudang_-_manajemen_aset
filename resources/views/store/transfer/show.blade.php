@@ -8,7 +8,7 @@
             ' → ' .
             ($transfer->unitTujuan?->nama ?? '-') .
             ' · PO ' .
-            ($transfer->pembelian?->nomor_po ?? '-')" :backHref="route('store.transfer.index')" backLabel="Kembali ke Transfer Stok">
+            ($transfer->pembelian?->nomor_po ?? '-')" :backHref="route('store.pengeluaran.index', ['tab' => 'histori'])" backLabel="Kembali ke Histori & Transfer">
             <x-slot:actions>
                 <x-ui.status-badge :status="$transfer->status" />
             </x-slot:actions>

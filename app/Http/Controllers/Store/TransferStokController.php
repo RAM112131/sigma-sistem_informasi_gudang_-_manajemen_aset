@@ -23,18 +23,6 @@ final class TransferStokController extends Controller
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
-    public function index(Request $request): View
-    {
-        $storeUnit = $this->unitResolver->resolve($request->user(), 'store');
-        abort_if($storeUnit === null, 404, 'Unit Store tidak ditemukan.');
-
-        return view('store.transfer.index', [
-            'storeUnit' => $storeUnit,
-            'approvedPos' => $this->transferStokService->listApprovedInternalStorePos(),
-            'transfers' => $this->transferStokService->listTransfers($storeUnit),
-        ]);
-    }
-
     public function show(TransferStok $transferStok): View
     {
         Gate::authorize('view', $transferStok);
