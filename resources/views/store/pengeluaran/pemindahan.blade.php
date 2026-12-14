@@ -481,16 +481,6 @@
                                                                             <div style="font-size:0.78rem; color:#64748B;">
                                                                                 Kode: <span
                                                                                     x-html="highlight(b.kode, item.query)"></span>
-                                                                                <template x-if="b.kategori">
-                                                                                    <span> · <span style="color:#1D4ED8;"
-                                                                                            x-html="highlight(b.kategori, item.query)"></span></span>
-                                                                                </template>
-                                                                                · Stok: <strong
-                                                                                    :style="b.stok_tersedia < 1 ?
-                                                                                        'color:#DC2626' :
-                                                                                        'color:#166534'"
-                                                                                    x-text="b.stok_tersedia"></strong>
-                                                                                <span x-text="b.satuan || ''"></span>
                                                                             </div>
                                                                         </button>
                                                                     </template>
