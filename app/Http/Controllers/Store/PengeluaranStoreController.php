@@ -156,7 +156,9 @@ final class PengeluaranStoreController extends Controller
     {
         $validated = $request->validate([
             'nomor_keluar' => ['nullable', 'string', 'max:60'],
-            'penerima' => ['required', 'string', 'max:150'],
+            'nomor_req_langsung' => ['nullable', 'string', 'max:60'],
+            'unit_peminta_teks' => ['nullable', 'string', 'max:150'],
+            'pemohon' => ['required', 'string', 'max:150'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
