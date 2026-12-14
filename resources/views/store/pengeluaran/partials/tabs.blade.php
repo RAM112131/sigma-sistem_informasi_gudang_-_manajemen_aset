@@ -9,7 +9,7 @@
     <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}"
         class="btn {{ $activeTab === 'permintaan' ? 'btn-primary' : 'btn-outline' }}" role="tab"
         aria-selected="{{ $activeTab === 'permintaan' ? 'true' : 'false' }}">
-        <span aria-hidden="true">▤</span> PO GU Masuk (SVP)
+        <span aria-hidden="true">▤</span> Permintaan Masuk
         @if ($menungguCount > 0)
             <span class="badge badge-warning"
                 style="font-size:.7rem;padding:2px 6px;margin-left:4px;">{{ $menungguCount }}</span>
@@ -20,7 +20,11 @@
         <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan']) }}"
             class="btn {{ $isCreateTab ? 'btn-primary' : 'btn-outline' }}" role="tab"
             aria-selected="{{ $isCreateTab ? 'true' : 'false' }}">
-            <span aria-hidden="true">➜</span> Pengeluaran Internal Store
+            <span aria-hidden="true">➜</span> Buat Pengeluaran
+            @if ($siapProsesCount > 0)
+                <span class="badge badge-primary"
+                    style="font-size:.7rem;padding:2px 6px;margin-left:4px;">{{ $siapProsesCount }}</span>
+            @endif
         </a>
     @endif
 

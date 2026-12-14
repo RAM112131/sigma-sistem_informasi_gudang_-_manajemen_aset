@@ -196,7 +196,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
         });
         Route::middleware('permission:store_pengeluaran.create')->group(function () {
-            Route::post('/pengeluaran/internal', [PengeluaranStoreController::class, 'storeInternal'])->name('pengeluaran.internal.store');
             Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'buatPemindahanLangsung'])->name('pengeluaran.pemindahan.store');
             Route::post('/pengeluaran/permintaan/{permintaan}/proses', [PengeluaranStoreController::class, 'prosesPermintaan'])->name('pengeluaran.permintaan.proses');
         });
