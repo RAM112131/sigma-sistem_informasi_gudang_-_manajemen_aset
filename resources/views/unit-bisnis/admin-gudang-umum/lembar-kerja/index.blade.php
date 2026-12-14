@@ -41,11 +41,11 @@
             </button>
             <button type="button" @click="tab = 'penerimaan'" class="sigma-tab"
                 :class="tab === 'penerimaan' ? 'is-active' : ''">
-                Penerimaan ({{ $pendingTransfers->count() }} Transfer)
+                Penerimaan ({{ $pendingTransfers->count() }} Transfer · {{ $draftPenerimaans->count() }} Draft)
             </button>
             <button type="button" @click="tab = 'pengeluaran'" class="sigma-tab"
                 :class="tab === 'pengeluaran' ? 'is-active' : ''">
-                Pengeluaran Harian
+                Pengeluaran ({{ $pendingPengeluarans->count() }} Rekonsiliasi)
             </button>
             <button type="button" @click="tab = 'kwh'" class="sigma-tab" :class="tab === 'kwh' ? 'is-active' : ''">
                 Meter KWH Harian
@@ -178,6 +178,36 @@
                 </div>
             @endif
 
+            @if ($draftPenerimaans->isNotEmpty())
+                <x-ui.card title="Draft Penerimaan Menunggu Posting"
+                    subtitle="Periksa kembali sebelum mem-posting ke saldo stok &amp; HPP harian." :flush="true">
+                    <div class="sigma-stack-sm p-4">
+                        @foreach ($draftPenerimaans as $draftRcv)
+                            <div
+                                class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+                                <div>
+                                    <p class="font-bold">{{ $draftRcv->nomor_penerimaan }} ·
+                                        {{ $draftRcv->tanggal_penerimaan?->format('d/m/Y') }}</p>
+                                    <p class="sigma-meta-line mt-1">
+                                        {{ $draftRcv->supplier?->nama ?? $draftRcv->sumber_penerimaan }} ·
+                                        {{ $draftRcv->details->count() }} item
+                                        @if ($draftRcv->pembelian)
+                                            · PO {{ $draftRcv->pembelian->nomor_po }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <form method="POST"
+                                    action="{{ route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.post', $draftRcv) }}">
+                                    @csrf
+                                    <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">Post ke Stok
+                                        &amp; HPP</button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+
             <x-ui.card title="Input Penerimaan Barang Harian"
                 subtitle="Catat barang masuk dari PO supplier atau sumber lainnya">
                 <form method="POST" action="{{ route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.store') }}"
@@ -195,7 +225,8 @@
                                 <option value="">-- Tanpa PO / Langsung --</option>
                                 @foreach ($openPos as $po)
                                     <option value="{{ $po->id }}">{{ $po->nomor_po }}
-                                        ({{ $po->supplier?->nama ?? '-' }})</option>
+                                        ({{ $po->supplier?->nama ?? '-' }})
+                                    </option>
                                 @endforeach
                             </select>
                         </div>
@@ -242,15 +273,33 @@
                                     </select>
                                 </div>
                                 <div class="sigma-col-span-2">
+                                    <label class="sigma-label">Qty Receipt</label>
+                                    <input type="number" step="0.01" min="0"
+                                        :name="`items[${index}][qty_receipt]`" x-model="row.qty_receipt"
+                                        placeholder="Opsional" class="sigma-input tabular-nums">
+                                </div>
+                                <div class="sigma-col-span-2">
                                     <label class="sigma-label">Qty Real</label>
                                     <input type="number" step="0.01" min="0.01"
                                         :name="`items[${index}][qty_real]`" x-model="row.qty_real" required
                                         class="sigma-input tabular-nums">
                                 </div>
                                 <div class="sigma-col-span-2">
+                                    <label class="sigma-label">Qty Return</label>
+                                    <input type="number" step="0.01" min="0"
+                                        :name="`items[${index}][qty_return]`" x-model="row.qty_return" placeholder="0"
+                                        class="sigma-input tabular-nums">
+                                </div>
+                                <div class="sigma-col-span-2">
                                     <label class="sigma-label">Cost / Harga</label>
                                     <input type="number" step="1" min="0" :name="`items[${index}][cost]`"
                                         x-model="row.cost" required class="sigma-input tabular-nums">
+                                </div>
+                                <div class="sigma-col-span-2">
+                                    <label class="sigma-label">Total Netto</label>
+                                    <input type="number" step="1" min="0"
+                                        :name="`items[${index}][total_netto]`" x-model="row.total_netto"
+                                        placeholder="Auto" class="sigma-input tabular-nums">
                                 </div>
                                 <div class="sigma-col-span-2">
                                     <label class="sigma-label">Catatan</label>
@@ -285,9 +334,104 @@
             </x-ui.card>
         </div>
 
-        {{-- TAB 3: PENGELUARAN HARIAN --}}
-        <div x-show="tab === 'pengeluaran'" x-cloak>
-            <x-ui.card title="Input Pengeluaran Barang Harian"
+        {{-- TAB 3: PENGELUARAN HARIAN & REKONSILIASI RECORDING --}}
+        <div x-show="tab === 'pengeluaran'" x-cloak class="sigma-stack">
+            @if ($pendingPengeluarans->isNotEmpty())
+                <x-ui.card title="Meja Rekonsiliasi Pengeluaran Recording &amp; Draft"
+                    subtitle="Cocokkan catatan lapangan dari tiap Recording dengan kertas BPB fisik. Anda bisa mengoreksi qty/divisi sebelum posting atau menolak jika duplikat."
+                    :flush="true">
+                    <div class="sigma-stack p-4">
+                        @foreach ($pendingPengeluarans as $pendingOut)
+                            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <p class="font-bold">{{ $pendingOut->nomor_pengeluaran }} ·
+                                            {{ $pendingOut->tanggal_pengeluaran?->format('d/m/Y') }}</p>
+                                        <p class="sigma-meta-line mt-0.5">
+                                            Dicatat oleh: <strong>{{ $pendingOut->pencatat?->name ?? '-' }}</strong>
+                                            @if ($pendingOut->nomor_bukti_asal)
+                                                · No. BPB: <strong>{{ $pendingOut->nomor_bukti_asal }}</strong>
+                                            @endif
+                                        </p>
+                                    </div>
+                                    <x-ui.status-badge :status="$pendingOut->status" />
+                                </div>
+
+                                <form method="POST"
+                                    action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran.reconcile', $pendingOut) }}"
+                                    class="sigma-stack-sm">
+                                    @csrf
+                                    <div class="sigma-desktop-table">
+                                        <table class="sigma-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Barang</th>
+                                                    <th>Qty</th>
+                                                    <th>Divisi / Area Peminta</th>
+                                                    <th>Klasifikasi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach ($pendingOut->details as $d)
+                                                    <tr>
+                                                        <td class="font-semibold">{{ $d->barang?->kode }} -
+                                                            {{ $d->barang?->nama }}</td>
+                                                        <td>
+                                                            <input type="number" step="0.01" min="0.01"
+                                                                name="items[{{ $d->id }}][qty]"
+                                                                value="{{ (float) $d->qty }}"
+                                                                class="sigma-input tabular-nums">
+                                                        </td>
+                                                        <td>
+                                                            <select name="items[{{ $d->id }}][divisi_peminta_id]"
+                                                                class="sigma-select">
+                                                                <option value="">-- Pilih Penerima --</option>
+                                                                @foreach ($divisis as $div)
+                                                                    <option value="{{ $div->id }}"
+                                                                        @selected((int) $d->divisi_peminta_id === (int) $div->id)>{{ $div->nama }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <select name="items[{{ $d->id }}][kategori_penggunaan]"
+                                                                class="sigma-select">
+                                                                @foreach (['belum_diklasifikasikan' => 'Belum Diklasifikasi', 'produksi' => 'Produksi', 'teknisi' => 'Teknisi', 'operasional' => 'Operasional', 'lainnya' => 'Lainnya'] as $kKey => $kLabel)
+                                                                    <option value="{{ $kKey }}"
+                                                                        @selected($d->kategori_penggunaan === $kKey)>{{ $kLabel }}
+                                                                    </option>
+                                                                @endforeach
+                                                            </select>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <input type="text" name="catatan" value="{{ $pendingOut->catatan }}"
+                                            placeholder="Catatan rekonsiliasi Admin GU..." class="sigma-input flex-1">
+                                        <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">Verifikasi
+                                            &amp; Post</button>
+                                    </div>
+                                </form>
+
+                                <form method="POST"
+                                    action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran.reject', $pendingOut) }}"
+                                    class="mt-2 flex flex-wrap items-center gap-2">
+                                    @csrf
+                                    <input type="text" name="alasan" required
+                                        placeholder="Alasan tolak / duplikat dengan kertas..." class="sigma-input flex-1">
+                                    <button type="submit" class="sigma-btn sigma-btn-ghost-danger sigma-btn-sm">Tolak /
+                                        Batalkan</button>
+                                </form>
+                            </div>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
+
+            <x-ui.card title="Input Pengeluaran Barang Harian (Dari Kertas / Catat Ulang Admin GU)"
                 subtitle="Setiap pengeluaran langsung divalidasi anti-stok-negatif dan dihitung HPP hariannya">
                 <form method="POST" action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran.store') }}"
                     class="sigma-stack">
@@ -448,7 +592,8 @@
                             </div>
                             <div class="flex justify-between text-slate-600">
                                 <span>LWBP: {{ number_format((float) $k->meter_lwbp, 2) }}
-                                    (+{{ number_format((float) $k->selisih_lwbp, 2) }})</span>
+                                    (+{{ number_format((float) $k->selisih_lwbp, 2) }})
+                                </span>
                                 <span>WBP: {{ number_format((float) $k->meter_wbp, 2) }}
                                     (+{{ number_format((float) $k->selisih_wbp, 2) }})</span>
                             </div>
@@ -474,7 +619,8 @@
                                     <td class="tabular-nums">{{ $k->tanggal_catat?->format('d/m/Y') }}</td>
                                     <td class="sigma-text-right tabular-nums text-slate-600">
                                         {{ number_format((float) $k->meter_lwbp, 2) }}
-                                        (+{{ number_format((float) $k->selisih_lwbp, 2) }})</td>
+                                        (+{{ number_format((float) $k->selisih_lwbp, 2) }})
+                                    </td>
                                     <td class="sigma-text-right tabular-nums text-slate-600">
                                         {{ number_format((float) $k->meter_wbp, 2) }}
                                         (+{{ number_format((float) $k->selisih_wbp, 2) }})</td>

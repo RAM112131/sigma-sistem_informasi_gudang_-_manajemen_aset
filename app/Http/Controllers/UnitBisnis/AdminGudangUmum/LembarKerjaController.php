@@ -110,4 +110,79 @@ final class LembarKerjaController extends Controller
             ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => $request->validated('tanggal_catat')])
             ->with('success', 'Catatan KWH harian berhasil disimpan.');
     }
+
+    public function postPenerimaan(Request $request, Penerimaan $penerimaan): RedirectResponse
+    {
+        Gate::authorize('post', $penerimaan);
+
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null, 403);
+
+        try {
+            $posted = $this->lembarKerjaService->postDraftPenerimaan($unit, $user, $penerimaan);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan'])
+            ->with('success', "Draft penerimaan {$posted->nomor_penerimaan} berhasil diposting ke stok & HPP.");
+    }
+
+    public function reconcilePengeluaran(Request $request, Pengeluaran $pengeluaran): RedirectResponse
+    {
+        Gate::authorize('post', $pengeluaran);
+
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null, 403);
+
+        $validated = $request->validate([
+            'catatan' => ['nullable', 'string', 'max:1000'],
+            'items' => ['nullable', 'array'],
+            'items.*.qty' => ['nullable', 'numeric', 'gt:0'],
+            'items.*.divisi_peminta_id' => ['nullable', 'integer'],
+            'items.*.kategori_penggunaan' => ['nullable', 'string'],
+        ]);
+
+        try {
+            $posted = $this->lembarKerjaService->reconcileAndPostPengeluaran(
+                $unit,
+                $user,
+                $pengeluaran,
+                $validated['items'] ?? [],
+                $validated['catatan'] ?? null,
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran'])
+            ->with('success', "Pengeluaran {$posted->nomor_pengeluaran} berhasil direkonsiliasi & diposting.");
+    }
+
+    public function rejectPengeluaran(Request $request, Pengeluaran $pengeluaran): RedirectResponse
+    {
+        Gate::authorize('post', $pengeluaran);
+
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null, 403);
+
+        $validated = $request->validate([
+            'alasan' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        try {
+            $rejected = $this->lembarKerjaService->rejectPengeluaranDraft($unit, $user, $pengeluaran, $validated['alasan']);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran'])
+            ->with('success', "Catatan {$rejected->nomor_pengeluaran} telah ditolak/dibatalkan.");
+    }
 }

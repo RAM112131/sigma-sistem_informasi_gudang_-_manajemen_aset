@@ -83,6 +83,22 @@ final class LembarKerjaHarianService
             ->latest('tanggal')
             ->get();
 
+        $draftPenerimaans = Penerimaan::query()
+            ->with(['supplier:id,nama', 'pembelian:id,nomor_po', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama'])
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'draft')
+            ->latest('tanggal_penerimaan')
+            ->latest('id')
+            ->get();
+
+        $pendingPengeluarans = Pengeluaran::query()
+            ->with(['pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama', 'details.divisiPeminta:id,nama'])
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
+            ->latest('tanggal_pengeluaran')
+            ->latest('id')
+            ->get();
+
         return compact(
             'unit',
             'tanggal',
@@ -94,6 +110,8 @@ final class LembarKerjaHarianService
             'divisis',
             'kwhList',
             'openPos',
+            'draftPenerimaans',
+            'pendingPengeluarans',
         );
     }
 
@@ -394,6 +412,154 @@ final class LembarKerjaHarianService
             }
 
             return $header->fresh(['details.barang', 'details.divisiPeminta']);
+        });
+    }
+
+    public function postDraftPenerimaan(UnitBisnis $unit, User $adminGu, Penerimaan $penerimaan): Penerimaan
+    {
+        $tanggal = Carbon::parse((string) $penerimaan->tanggal_penerimaan)->toDateString();
+        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
+
+        return DB::transaction(function () use ($unit, $adminGu, $penerimaan, $tanggal): Penerimaan {
+            $locked = Penerimaan::query()
+                ->with(['details.barang'])
+                ->whereKey($penerimaan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $locked->unit_bisnis_id !== (int) $unit->id || $locked->status !== 'draft') {
+                throw new InvalidArgumentException('Hanya draft penerimaan milik unit ini yang dapat diposting.');
+            }
+
+            $affectedBarangIds = [];
+
+            foreach ($locked->details as $detail) {
+                if (! ($detail->barang instanceof Barang)) {
+                    continue;
+                }
+
+                $this->stockLedgerService->recordIncomingReceipt(
+                    unit: $unit,
+                    barang: $detail->barang,
+                    qty: (float) $detail->qty_real,
+                    hargaSatuan: (float) $detail->cost,
+                    tanggal: $tanggal,
+                    referensiType: Penerimaan::class,
+                    referensiId: $locked->id,
+                    catatan: "Penerimaan GU ({$locked->nomor_penerimaan})",
+                    userId: $adminGu->id,
+                    referensiDetailId: $detail->id,
+                );
+                $affectedBarangIds[] = $detail->barang->id;
+            }
+
+            $locked->update([
+                'status' => 'posted',
+                'posted_by' => $adminGu->id,
+                'posted_at' => now(),
+            ]);
+
+            if ($locked->pembelian_id !== null) {
+                $this->syncPembelianFulfillment((int) $locked->pembelian_id, $locked->details);
+            }
+
+            foreach (array_unique($affectedBarangIds) as $barangId) {
+                $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
+            }
+
+            return $locked->fresh(['details.barang']);
+        });
+    }
+
+    /**
+     * @param  array<int, array{qty?: float|int|string, divisi_peminta_id?: int|string|null, kategori_penggunaan?: string|null}>  $itemsOverride
+     */
+    public function reconcileAndPostPengeluaran(
+        UnitBisnis $unit,
+        User $adminGu,
+        Pengeluaran $pengeluaran,
+        array $itemsOverride = [],
+        ?string $catatan = null,
+    ): Pengeluaran {
+        $tanggal = Carbon::parse((string) $pengeluaran->tanggal_pengeluaran)->toDateString();
+        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
+
+        return DB::transaction(function () use ($unit, $adminGu, $pengeluaran, $itemsOverride, $catatan, $tanggal): Pengeluaran {
+            $locked = Pengeluaran::query()
+                ->with(['details.barang'])
+                ->whereKey($pengeluaran->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $locked->unit_bisnis_id !== (int) $unit->id
+                || ! in_array((string) $locked->status, ['menunggu_rekonsiliasi', 'draft'], true)) {
+                throw new InvalidArgumentException('Dokumen pengeluaran tidak valid untuk direkonsiliasi/diposting.');
+            }
+
+            $affectedBarangIds = [];
+
+            foreach ($locked->details as $detail) {
+                $override = $itemsOverride[$detail->id] ?? null;
+                if (is_array($override)) {
+                    $detail->update([
+                        'qty' => isset($override['qty']) ? max(0.01, (float) $override['qty']) : $detail->qty,
+                        'divisi_peminta_id' => array_key_exists('divisi_peminta_id', $override)
+                            ? ($override['divisi_peminta_id'] !== '' && $override['divisi_peminta_id'] !== null ? (int) $override['divisi_peminta_id'] : null)
+                            : $detail->divisi_peminta_id,
+                        'kategori_penggunaan' => $override['kategori_penggunaan'] ?? $detail->kategori_penggunaan,
+                    ]);
+                    $detail->refresh();
+                }
+
+                if ($detail->barang instanceof Barang) {
+                    $this->stockLedgerService->recordOutgoingStock(
+                        unit: $unit,
+                        barang: $detail->barang,
+                        qty: (float) $detail->qty,
+                        jenisMutasi: MutasiStok::JENIS_KELUAR,
+                        tanggal: $tanggal,
+                        referensiType: Pengeluaran::class,
+                        referensiId: $locked->id,
+                        catatan: "Pengeluaran GU ({$locked->nomor_pengeluaran})",
+                        userId: $adminGu->id,
+                        referensiDetailId: $detail->id,
+                    );
+                    $affectedBarangIds[] = $detail->barang->id;
+                }
+            }
+
+            $locked->update([
+                'status' => 'posted',
+                'dicatat_oleh' => $adminGu->id,
+                'posted_by' => $adminGu->id,
+                'posted_at' => now(),
+                'catatan' => $catatan !== null && trim($catatan) !== '' ? trim($catatan) : $locked->catatan,
+            ]);
+
+            foreach (array_unique($affectedBarangIds) as $barangId) {
+                $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
+            }
+
+            return $locked->fresh(['details.barang', 'details.divisiPeminta']);
+        });
+    }
+
+    public function rejectPengeluaranDraft(UnitBisnis $unit, User $adminGu, Pengeluaran $pengeluaran, string $alasan): Pengeluaran
+    {
+        return DB::transaction(function () use ($unit, $adminGu, $pengeluaran, $alasan): Pengeluaran {
+            $locked = Pengeluaran::query()->whereKey($pengeluaran->id)->lockForUpdate()->firstOrFail();
+
+            if ((int) $locked->unit_bisnis_id !== (int) $unit->id
+                || ! in_array((string) $locked->status, ['menunggu_rekonsiliasi', 'draft'], true)) {
+                throw new InvalidArgumentException('Hanya catatan menunggu rekonsiliasi/draft yang dapat ditolak.');
+            }
+
+            $locked->update([
+                'status' => 'dibatalkan',
+                'catatan' => trim(($locked->catatan ? $locked->catatan.' | ' : '')."Ditolak {$adminGu->name}: ".trim($alasan)),
+            ]);
+
+            return $locked;
         });
     }
 

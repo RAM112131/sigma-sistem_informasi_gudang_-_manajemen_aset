@@ -8,6 +8,18 @@
         $selectedRoles = old('roles', $user?->roles?->pluck('name')->all() ?? []);
         $selectedRoles = is_array($selectedRoles) ? $selectedRoles : [];
         $selectedUnitId = old('unit_bisnis_id', $user?->unitBisnis?->first()?->id);
+        $recordingScopes = is_array($user?->recording_scopes) ? $user->recording_scopes : [];
+        $selectedKategoriPenggunaan = old(
+            'recording_kategori_penggunaan',
+            $recordingScopes['kategori_penggunaan'] ?? [],
+        );
+        $selectedKategoriPenggunaan = is_array($selectedKategoriPenggunaan) ? $selectedKategoriPenggunaan : [];
+        $selectedDivisiIds = array_map(
+            'intval',
+            is_array(old('recording_divisi_peminta_ids', $recordingScopes['divisi_peminta_ids'] ?? []))
+                ? old('recording_divisi_peminta_ids', $recordingScopes['divisi_peminta_ids'] ?? [])
+                : [],
+        );
     @endphp
 
     <header class="page-header">
@@ -95,6 +107,46 @@
                         <span>{{ $role->name }}</span>
                     </label>
                 @endforeach
+            </div>
+        </fieldset>
+
+        <fieldset class="mb-6 rounded border border-slate-200 p-4">
+            <legend class="px-2 text-base font-bold">Cakupan Recording GU (Opsional — Multi-Recording)</legend>
+            <p class="mb-3 text-sm text-slate-600">
+                Khusus untuk role <strong>Recording Gudang Umum</strong> (misal: Recording Es Tube, Recording Teknisi,
+                Recording Produksi).
+                Kosongkan semua bila akun Recording boleh mencatat seluruh kategori &amp; divisi.
+            </p>
+
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div>
+                    <p class="mb-2 text-sm font-semibold">Kategori Penggunaan yang Diizinkan</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        @foreach (['produksi' => 'Produksi', 'teknisi' => 'Teknisi', 'operasional' => 'Operasional', 'lainnya' => 'Lainnya'] as $katKey => $katLabel)
+                            <label class="flex items-center gap-2 rounded border border-slate-200 p-2 text-sm">
+                                <input type="checkbox" name="recording_kategori_penggunaan[]" value="{{ $katKey }}"
+                                    @checked(in_array($katKey, $selectedKategoriPenggunaan, true))>
+                                <span>{{ $katLabel }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div>
+                    <p class="mb-2 text-sm font-semibold">Divisi / Area Peminta yang Diizinkan</p>
+                    <div class="max-h-44 space-y-1 overflow-y-auto rounded border border-slate-200 p-2">
+                        @forelse ($divisiList as $divisi)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="recording_divisi_peminta_ids[]" value="{{ $divisi->id }}"
+                                    @checked(in_array((int) $divisi->id, $selectedDivisiIds, true))>
+                                <span>{{ $divisi->nama }} <span
+                                        class="text-xs text-slate-500">({{ $divisi->unitBisnis?->nama ?? '-' }})</span></span>
+                            </label>
+                        @empty
+                            <p class="text-xs text-slate-500">Belum ada data divisi/area.</p>
+                        @endforelse
+                    </div>
+                </div>
             </div>
         </fieldset>
 

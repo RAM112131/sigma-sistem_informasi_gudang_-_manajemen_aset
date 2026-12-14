@@ -33,6 +33,7 @@ class User extends Authenticatable
         'no_telepon',
         'password',
         'is_aktif',
+        'recording_scopes',
         'last_login_at',
     ];
 
@@ -56,6 +57,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'is_aktif' => 'boolean',
+            'recording_scopes' => 'array',
             'last_login_at' => 'datetime',
         ];
     }
@@ -128,5 +130,29 @@ class User extends Authenticatable
         }
 
         return $text;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function allowedRecordingKategoriPenggunaan(): array
+    {
+        $scopes = is_array($this->recording_scopes) ? $this->recording_scopes : [];
+
+        return array_values(array_unique(array_filter(
+            array_map('strval', (array) ($scopes['kategori_penggunaan'] ?? []))
+        )));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function allowedRecordingDivisiIds(): array
+    {
+        $scopes = is_array($this->recording_scopes) ? $this->recording_scopes : [];
+
+        return array_values(array_unique(array_filter(
+            array_map('intval', (array) ($scopes['divisi_peminta_ids'] ?? []))
+        )));
     }
 }

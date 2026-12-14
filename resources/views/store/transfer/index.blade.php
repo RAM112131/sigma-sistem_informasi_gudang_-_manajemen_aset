@@ -30,7 +30,7 @@
                                 class="sigma-input">
                         </div>
                         <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-full">
-                            Kirim Transfer Sekarang
+                            Buat Draft Transfer
                         </button>
                     </form>
                 @empty
@@ -66,7 +66,7 @@
                                         <input type="date" name="tanggal" value="{{ now()->toDateString() }}"
                                             class="sigma-input">
                                         <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
-                                            Kirim Transfer
+                                            Buat Draft Transfer
                                         </button>
                                     </form>
                                 </td>

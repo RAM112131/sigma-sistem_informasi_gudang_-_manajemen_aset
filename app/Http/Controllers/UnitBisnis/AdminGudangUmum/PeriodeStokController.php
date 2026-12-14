@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
+
+use App\Http\Controllers\Controller;
+use App\Models\Penerimaan;
+use App\Models\Pengeluaran;
+use App\Models\PeriodeStok;
+use App\Services\Shared\UnitBisnisContextResolver;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+final class PeriodeStokController extends Controller
+{
+    public function __construct(
+        private readonly UnitBisnisContextResolver $unitResolver,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null, 404, 'Unit Bisnis tidak ditemukan.');
+
+        $periodes = PeriodeStok::query()
+            ->with(['pembuka:id,name', 'penutup:id,name'])
+            ->where('unit_bisnis_id', $unit->id)
+            ->latest('tanggal_mulai')
+            ->paginate(15);
+
+        $pendingReceipts = Penerimaan::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'draft')
+            ->count();
+
+        $pendingIssues = Pengeluaran::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('status', ['draft', 'menunggu_rekonsiliasi'])
+            ->count();
+
+        return view('unit-bisnis.admin-gudang-umum.periode.index', [
+            'unit' => $unit,
+            'periodes' => $periodes,
+            'pendingReceipts' => $pendingReceipts,
+            'pendingIssues' => $pendingIssues,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null, 403);
+
+        $validated = $request->validate([
+            'kode_periode' => ['required', 'string', 'max:40'],
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+        ]);
+
+        PeriodeStok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'kode_periode' => trim((string) $validated['kode_periode']),
+            'tanggal_mulai' => $validated['tanggal_mulai'],
+            'tanggal_selesai' => $validated['tanggal_selesai'],
+            'status' => 'terbuka',
+            'dibuka_oleh' => $user->id,
+        ]);
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.periode.index')
+            ->with('success', "Periode {$validated['kode_periode']} berhasil dibuka.");
+    }
+
+    public function close(Request $request, PeriodeStok $periode): RedirectResponse
+    {
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null || (int) $periode->unit_bisnis_id !== (int) $unit->id, 403);
+
+        if ($periode->status === 'ditutup') {
+            return back()->with('error', 'Periode ini sudah ditutup.');
+        }
+
+        $pendingCount = Pengeluaran::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereBetween('tanggal_pengeluaran', [$periode->tanggal_mulai, $periode->tanggal_selesai])
+            ->whereIn('status', ['draft', 'menunggu_rekonsiliasi'])
+            ->count()
+            + Penerimaan::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->whereBetween('tanggal_penerimaan', [$periode->tanggal_mulai, $periode->tanggal_selesai])
+                ->where('status', 'draft')
+                ->count();
+
+        if ($pendingCount > 0) {
+            return back()->with('error', "Masih ada {$pendingCount} transaksi draft/menunggu rekonsiliasi dalam rentang periode ini. Selesaikan sebelum menutup periode.");
+        }
+
+        DB::transaction(function () use ($periode, $user): void {
+            $periode->update([
+                'status' => 'ditutup',
+                'ditutup_oleh' => $user->id,
+                'ditutup_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.periode.index')
+            ->with('success', "Periode {$periode->kode_periode} berhasil ditutup.");
+    }
+
+    public function reopen(Request $request, PeriodeStok $periode): RedirectResponse
+    {
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null || (int) $periode->unit_bisnis_id !== (int) $unit->id, 403);
+
+        $validated = $request->validate([
+            'alasan_buka_kembali' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $periode->update([
+            'status' => 'terbuka',
+            'alasan_buka_kembali' => trim((string) $validated['alasan_buka_kembali']),
+        ]);
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.periode.index')
+            ->with('success', "Periode {$periode->kode_periode} dibuka kembali dengan alasan tercatat.");
+    }
+}

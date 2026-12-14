@@ -112,9 +112,10 @@ class UserSeeder extends Seeder
                 'admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create',
                 'admin_gu.po.read', 'admin_gu.po.create',
                 'admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.export', 'admin_gu.stok.update', 'admin_gu.stok.delete',
-                'admin_gu.permintaan_barang.read', 'admin_gu.permintaan_barang.create',
                 'admin_gu.pemindahan.read',
                 'admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update',
+                'admin_gu.pengembalian.read', 'admin_gu.pengembalian.create',
+                'admin_gu.periode.read', 'admin_gu.periode.close',
                 'admin_gu.laporan.read', 'admin_gu.laporan.export',
                 'barang.read', 'barang.create', 'barang.update',
                 'area.read', 'area.create', 'area.update',
@@ -125,7 +126,8 @@ class UserSeeder extends Seeder
                 'recording_gu.stok.read',
                 'recording_gu.po.read', 'recording_gu.po.create',
                 'recording_gu.penerimaan.read',
-                'recording_gu.pengeluaran.read',
+                'recording_gu.pengeluaran.read', 'recording_gu.pengeluaran.create',
+                'recording_gu.pengembalian.read', 'recording_gu.pengembalian.create',
             ],
         ];
 

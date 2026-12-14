@@ -140,6 +140,9 @@
                 <span class="user-name">{{ Auth::user()->name ?? 'User' }}</span>
                 <span class="user-role">
                     {{ Auth::user()->roles->first()->name ?? 'Pegawai' }}
+                    @if (Auth::user()?->allowedRecordingKategoriPenggunaan() !== [])
+                        · {{ implode(', ', array_map('ucfirst', Auth::user()->allowedRecordingKategoriPenggunaan())) }}
+                    @endif
                 </span>
             </div>
         </div>

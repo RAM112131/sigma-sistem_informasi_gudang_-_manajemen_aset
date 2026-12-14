@@ -4,11 +4,16 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Dashboard Monitoring Recording GU" :subtitle="'Unit: ' . $unit->nama . ' · Monitoring fisik (read-only) & pengajuan PO Internal Store.'" :badge="$unit->nama">
+        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' . $unit->nama . ' · Pencatatan pengeluaran (BPB) sesuai cakupan, pemeriksaan fisik, &amp; pengajuan PO Internal Store.'" :badge="$unit->nama">
             <x-slot:actions>
                 <a href="{{ route('unit-bisnis.stok.index') }}" class="sigma-btn sigma-btn-secondary">
                     Cek Stok Unit
                 </a>
+                @can('recording_gu.pengeluaran.create')
+                    <a href="{{ route('unit-bisnis.recording-gu.pengeluaran.index') }}" class="sigma-btn sigma-btn-secondary">
+                        + Catat Pengeluaran (BPB)
+                    </a>
+                @endcan
                 <a href="{{ route('unit-bisnis.po.create') }}" class="sigma-btn sigma-btn-primary">
                     + Ajukan PO Internal Store
                 </a>

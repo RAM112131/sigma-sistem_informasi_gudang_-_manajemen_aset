@@ -40,9 +40,14 @@ final readonly class PengeluaranPolicy
         return ! $isRecordingGuOnly && PermissionAccess::allows($user, 'admin_gu.lembar_kerja.create');
     }
 
+    public function createDraftByRecording(User $user): bool
+    {
+        return PermissionAccess::allows($user, ['recording_gu.pengeluaran.create', 'admin_gu.lembar_kerja.create']);
+    }
+
     public function post(User $user, Pengeluaran $pengeluaran): bool
     {
-        if ($pengeluaran->status !== 'draft') {
+        if (! in_array($pengeluaran->status, ['draft', 'menunggu_rekonsiliasi'], true)) {
             return false;
         }
 

@@ -66,6 +66,53 @@ final class TransferStokController extends Controller
 
         return redirect()
             ->route('store.transfer.show', $transfer)
-            ->with('success', "Transfer {$transfer->nomor_sj} berhasil dikirim ke {$transfer->unitTujuan?->nama}.");
+            ->with('success', "Draft transfer {$transfer->nomor_sj} berhasil dibuat untuk {$transfer->unitTujuan?->nama}. Lanjutkan siapkan & kirim.");
+    }
+
+    public function prepare(Request $request, TransferStok $transferStok): RedirectResponse
+    {
+        Gate::authorize('view', $transferStok);
+
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_if($user === null || $storeUnit === null, 403);
+
+        try {
+            $transfer = $this->transferStokService->markPrepared($storeUnit, $transferStok);
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('store.transfer.show', $transfer)
+            ->with('success', "Transfer {$transfer->nomor_sj} ditandai DISIAPKAN.");
+    }
+
+    public function dispatch(Request $request, TransferStok $transferStok): RedirectResponse
+    {
+        Gate::authorize('view', $transferStok);
+
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_if($user === null || $storeUnit === null, 403);
+
+        $validated = $request->validate([
+            'supir_pengantar' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        try {
+            $transfer = $this->transferStokService->dispatchTransfer(
+                $storeUnit,
+                $user,
+                $transferStok,
+                $validated['supir_pengantar'] ?? null,
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('store.transfer.show', $transfer)
+            ->with('success', "Transfer {$transfer->nomor_sj} berhasil DIKIRIM dan stok Store telah dipotong.");
     }
 }

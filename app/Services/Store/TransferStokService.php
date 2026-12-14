@@ -91,16 +91,69 @@ final class TransferStokService
                 'unit_asal_id' => $storeUnit->id,
                 'unit_tujuan_id' => $lockedPo->unit_bisnis_id,
                 'tanggal' => $tanggal,
-                'status' => 'DIKIRIM',
+                'status' => 'DRAFT',
                 'supir_pengantar' => $validated['supir_pengantar'] ?? null,
                 'catatan' => $validated['catatan'] ?? null,
                 'dibuat_oleh' => $actor->id,
-                'dikirim_oleh' => $actor->id,
-                'dikirim_at' => now(),
             ]);
 
             foreach ($lockedPo->details as $detail) {
                 $qty = (float) $detail->qty_diminta;
+                $stokAsal = Stok::query()
+                    ->where('unit_bisnis_id', $storeUnit->id)
+                    ->where('barang_id', $detail->barang_id)
+                    ->first();
+
+                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? $detail->estimasi_harga ?? 0);
+
+                DetailTransferStok::query()->create([
+                    'transfer_stok_id' => $transfer->id,
+                    'barang_id' => $detail->barang_id,
+                    'satuan_id' => $detail->satuan_id ?? $detail->barang?->satuan_id,
+                    'qty_dikirim' => $qty,
+                    'qty_diterima' => 0,
+                    'hpp_asal_snapshot' => $hppAsalSnapshot,
+                    'catatan' => $detail->catatan,
+                ]);
+            }
+
+            return $transfer->load(['unitTujuan', 'details.barang']);
+        });
+    }
+
+    public function markPrepared(UnitBisnis $storeUnit, TransferStok $transfer): TransferStok
+    {
+        return DB::transaction(function () use ($storeUnit, $transfer): TransferStok {
+            $locked = TransferStok::query()->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+
+            if ((int) $locked->unit_asal_id !== (int) $storeUnit->id || strtoupper((string) $locked->status) !== 'DRAFT') {
+                throw new InvalidArgumentException('Hanya dokumen transfer berstatus DRAFT yang dapat ditandai siap.');
+            }
+
+            $locked->update(['status' => 'DISIAPKAN']);
+
+            return $locked->fresh(['unitTujuan', 'details.barang']);
+        });
+    }
+
+    public function dispatchTransfer(UnitBisnis $storeUnit, User $actor, TransferStok $transfer, ?string $supir = null): TransferStok
+    {
+        return DB::transaction(function () use ($storeUnit, $actor, $transfer, $supir): TransferStok {
+            $locked = TransferStok::query()
+                ->with(['details.barang', 'pembelian'])
+                ->whereKey($transfer->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $locked->unit_asal_id !== (int) $storeUnit->id
+                || ! in_array(strtoupper((string) $locked->status), ['DRAFT', 'DISIAPKAN'], true)) {
+                throw new InvalidArgumentException('Hanya dokumen transfer berstatus DRAFT atau DISIAPKAN yang dapat dikirim.');
+            }
+
+            $tanggal = $locked->tanggal?->toDateString() ?? now()->toDateString();
+
+            foreach ($locked->details as $detail) {
+                $qty = (float) $detail->qty_dikirim;
                 $stokAsal = Stok::query()
                     ->where('unit_bisnis_id', $storeUnit->id)
                     ->where('barang_id', $detail->barang_id)
@@ -112,17 +165,8 @@ final class TransferStokService
                     throw new InvalidArgumentException("Stok Store tidak mencukupi untuk {$detail->barang?->nama} (sisa {$saldoAsal}, butuh {$qty}).");
                 }
 
-                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? $detail->estimasi_harga ?? 0);
-
-                $transferDetail = DetailTransferStok::query()->create([
-                    'transfer_stok_id' => $transfer->id,
-                    'barang_id' => $detail->barang_id,
-                    'satuan_id' => $detail->satuan_id ?? $detail->barang?->satuan_id,
-                    'qty_dikirim' => $qty,
-                    'qty_diterima' => 0,
-                    'hpp_asal_snapshot' => $hppAsalSnapshot,
-                    'catatan' => $detail->catatan,
-                ]);
+                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? $detail->hpp_asal_snapshot ?? 0);
+                $detail->update(['hpp_asal_snapshot' => $hppAsalSnapshot]);
 
                 if ($detail->barang instanceof Barang) {
                     $this->stockLedgerService->recordOutgoingStock(
@@ -132,17 +176,26 @@ final class TransferStokService
                         jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
                         tanggal: $tanggal,
                         referensiType: TransferStok::class,
-                        referensiId: $transfer->id,
-                        catatan: "Transfer ke unit ({$transfer->nomor_sj})",
+                        referensiId: $locked->id,
+                        catatan: "Transfer ke unit ({$locked->nomor_sj})",
                         userId: $actor->id,
-                        referensiDetailId: (int) $transferDetail->id,
+                        referensiDetailId: (int) $detail->id,
                     );
                 }
             }
 
-            $lockedPo->update(['status' => 'DIPESAN']);
+            $locked->update([
+                'status' => 'DIKIRIM',
+                'supir_pengantar' => $supir !== null && trim($supir) !== '' ? trim($supir) : $locked->supir_pengantar,
+                'dikirim_oleh' => $actor->id,
+                'dikirim_at' => now(),
+            ]);
 
-            return $transfer->load(['unitTujuan', 'details.barang']);
+            if ($locked->pembelian instanceof Pembelian) {
+                $locked->pembelian->update(['status' => 'DIPESAN']);
+            }
+
+            return $locked->fresh(['unitTujuan', 'details.barang']);
         });
     }
 }

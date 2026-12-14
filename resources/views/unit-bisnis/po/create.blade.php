@@ -79,7 +79,8 @@
                                     <option value="">-- Pilih Barang --</option>
                                     @foreach ($barangs as $barang)
                                         <option value="{{ $barang->id }}">{{ $barang->kode }} - {{ $barang->nama }}
-                                            ({{ $barang->satuan?->nama ?? '-' }})</option>
+                                            ({{ $barang->satuan?->nama ?? '-' }})
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>

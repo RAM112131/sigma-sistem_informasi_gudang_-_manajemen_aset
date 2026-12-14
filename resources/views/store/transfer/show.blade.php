@@ -21,6 +21,33 @@
             ['label' => 'Pengirim / Supir', 'value' => $transfer->supir_pengantar ?: $transfer->pengirim?->name ?? '-'],
         ]" />
 
+        @if (in_array(strtoupper((string) $transfer->status), ['DRAFT', 'DISIAPKAN'], true))
+            <x-ui.card title="Proses Persiapan &amp; Pengiriman Transfer (PRD v0.7)"
+                subtitle="Stok Store baru berkurang dan HPP snapshot dikunci saat status berubah menjadi DIKIRIM.">
+                <div class="flex flex-wrap items-center gap-3">
+                    @if (strtoupper((string) $transfer->status) === 'DRAFT')
+                        <form method="POST" action="{{ route('store.transfer.prepare', $transfer) }}">
+                            @csrf
+                            <button type="submit" class="sigma-btn sigma-btn-secondary">
+                                1. Tandai Barang Disiapkan
+                            </button>
+                        </form>
+                    @endif
+
+                    <form method="POST" action="{{ route('store.transfer.dispatch', $transfer) }}"
+                        class="flex flex-wrap items-center gap-2">
+                        @csrf
+                        <input type="text" name="supir_pengantar" value="{{ $transfer->supir_pengantar }}"
+                            placeholder="Nama supir / kurir (opsional)" class="sigma-input">
+                        <button type="submit" class="sigma-btn sigma-btn-primary">
+                            {{ strtoupper((string) $transfer->status) === 'DRAFT' ? '2. ' : '' }}Kirim Transfer &amp; Potong
+                            Stok Store
+                        </button>
+                    </form>
+                </div>
+            </x-ui.card>
+        @endif
+
         <x-ui.card title="Rincian Barang Transfer" :flush="true">
             {{-- Mobile Card List --}}
             <div class="sigma-mobile-list">

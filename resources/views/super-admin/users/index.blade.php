@@ -102,6 +102,12 @@
                                             @foreach ($user->unitBisnis->unique('id') as $unit)
                                                 <span class="sa-users-role">{{ $unit->kode }} — {{ $unit->nama }}</span>
                                             @endforeach
+                                            @foreach ($user->allowedRecordingKategoriPenggunaan() as $katScope)
+                                                <span class="sa-users-role">Cakupan: {{ ucfirst($katScope) }}</span>
+                                            @endforeach
+                                            @if ($user->allowedRecordingDivisiIds() !== [])
+                                                <span class="sa-users-role">{{ count($user->allowedRecordingDivisiIds()) }} Divisi/Area Khusus</span>
+                                            @endif
                                         </div>
                                     </td>
                                     <td>

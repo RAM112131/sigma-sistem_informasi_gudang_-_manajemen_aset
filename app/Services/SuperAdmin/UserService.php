@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SuperAdmin;
 
+use App\Models\DivisiPeminta;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\SemanticSearchService;
@@ -34,7 +35,7 @@ final readonly class UserService
 
         $query = $this->semanticSearch->apply(
             User::query()
-                ->select(['id', 'name', 'username', 'is_aktif', 'created_at'])
+                ->select(['id', 'name', 'username', 'is_aktif', 'recording_scopes', 'created_at'])
                 ->with(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']),
             'users',
             $search,
@@ -51,7 +52,7 @@ final readonly class UserService
     }
 
     /**
-     * @return array{user: ?User, roles: Collection<int, Role>, unitBisnisList: Collection<int, UnitBisnis>}
+     * @return array{user: ?User, roles: Collection<int, Role>, unitBisnisList: Collection<int, UnitBisnis>, divisiList: Collection<int, DivisiPeminta>}
      */
     public function formData(?User $user = null): array
     {
@@ -64,6 +65,11 @@ final readonly class UserService
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'kode', 'nama']),
+            'divisiList' => DivisiPeminta::query()
+                ->with('unitBisnis:id,nama')
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'unit_bisnis_id', 'kode', 'nama']),
         ];
     }
 
@@ -95,6 +101,7 @@ final readonly class UserService
                 'username' => trim($attributes['username']),
                 'password' => $attributes['password'],
                 'is_aktif' => $attributes['is_aktif'],
+                'recording_scopes' => $this->normalizeRecordingScopes($attributes),
             ]);
             $user->syncRoles($attributes['roles']);
             $this->syncRoleUnitBisnis($user, $attributes['unit_bisnis_id'] ?? null);
@@ -150,6 +157,7 @@ final readonly class UserService
             $user->name = trim($attributes['name']);
             $user->username = trim($attributes['username']);
             $user->is_aktif = $attributes['is_aktif'];
+            $user->recording_scopes = $this->normalizeRecordingScopes($attributes);
 
             if (($attributes['password'] ?? '') !== '') {
                 $user->password = $attributes['password'];
@@ -285,5 +293,33 @@ final readonly class UserService
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['id']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return ?array{kategori_penggunaan: list<string>, divisi_peminta_ids: list<int>}
+     */
+    private function normalizeRecordingScopes(array $attributes): ?array
+    {
+        $roles = $attributes['roles'] ?? [];
+        if (! in_array('Recording Gudang Umum', $roles, true)) {
+            return null;
+        }
+
+        $kategoris = array_values(array_unique(array_filter(
+            array_map('strval', (array) ($attributes['recording_kategori_penggunaan'] ?? []))
+        )));
+        $divisiIds = array_values(array_unique(array_filter(
+            array_map('intval', (array) ($attributes['recording_divisi_peminta_ids'] ?? []))
+        )));
+
+        if ($kategoris === [] && $divisiIds === []) {
+            return null;
+        }
+
+        return [
+            'kategori_penggunaan' => $kategoris,
+            'divisi_peminta_ids' => $divisiIds,
+        ];
     }
 }
