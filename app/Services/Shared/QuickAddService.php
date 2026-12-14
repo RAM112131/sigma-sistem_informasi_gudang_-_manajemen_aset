@@ -114,22 +114,17 @@ final readonly class QuickAddService
                 $companyCode = 'BRG-'.strtoupper(Str::random(10));
             }
 
-            $masterBarang = $this->masterBarangService->findOrCreateForLocalCode(
-                $companyCode,
-                trim($validated['nama']),
-                (int) $kategori->id,
-                (int) $satuan->id,
-                $validated['deskripsi'] ?? null,
-                $kategori->nama,
-                $satuan->kode,
-            );
-
-            $barang = $this->masterBarangService->registerInScope(
-                $masterBarang,
-                $scope,
-                null,
-                (int) ($validated['minimum_stok'] ?? 10),
-                returnExisting: true,
+            $barang = Barang::query()->firstOrCreate(
+                ['kode' => $companyCode],
+                [
+                    'scope' => $scope,
+                    'nama' => trim($validated['nama']),
+                    'kategori_id' => (int) $kategori->id,
+                    'satuan_id' => (int) $satuan->id,
+                    'minimum_stok' => (int) ($validated['minimum_stok'] ?? 10),
+                    'deskripsi' => $validated['deskripsi'] ?? null,
+                    'is_aktif' => true,
+                ],
             );
 
             $kategoriNama = $kategori->nama;

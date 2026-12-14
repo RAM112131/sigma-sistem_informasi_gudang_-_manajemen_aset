@@ -16,7 +16,7 @@ use App\Http\Requests\Store\ProsesPermintaanStoreRequest;
 use App\Http\Requests\Store\SearchBarangStoreRequest;
 use App\Http\Requests\Store\TolakPermintaanStoreRequest;
 use App\Models\PermintaanBarang;
-use App\Models\TransferBarang;
+use App\Models\TransferStok;
 use App\Models\User;
 use App\Services\Store\PengeluaranStoreService;
 use Illuminate\Http\JsonResponse;
@@ -153,7 +153,7 @@ final class PengeluaranStoreController extends Controller
         );
 
         return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
-            ->with('success', "Pengiriman barang untuk permintaan {$permintaan->nomor_pr} berhasil diproses dan dikirim (No. Dokumen: {$nomorKeluar}).")
+            ->with('success', "Pengiriman barang untuk permintaan {$permintaan->nomor_permintaan} berhasil diproses dan dikirim (No. Dokumen: {$nomorKeluar}).")
             ->with('print_sj', $nomorKeluar);
     }
 
@@ -184,10 +184,10 @@ final class PengeluaranStoreController extends Controller
         $this->pengeluaranService->rejectRequest($permintaan, $validated['alasan_penolakan']);
 
         return redirect()->route('store.permintaan.index')
-            ->with('success', "Permintaan {$permintaan->nomor_pr} ditolak.");
+            ->with('success', "Permintaan {$permintaan->nomor_permintaan} ditolak.");
     }
 
-    public function konfirmasiKirim(KonfirmasiKirimStoreRequest $request, TransferBarang $transfer): RedirectResponse
+    public function konfirmasiKirim(KonfirmasiKirimStoreRequest $request, TransferStok $transfer): RedirectResponse
     {
         $validated = $request->validated();
 

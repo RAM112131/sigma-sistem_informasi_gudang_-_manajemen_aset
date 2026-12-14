@@ -97,15 +97,13 @@
                                                     x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->satuan?->nama ?? '—') !!}</td>
                                                 <td>
                                                     @php
-                                                        $activeUnits = $masterBarang->barangs
-                                                            ->flatMap(static fn($b) => $b->stoks)
+                                                        $activeUnits = $masterBarang->stoks
                                                             ->where('is_aktif', true)
                                                             ->map(static fn($stok) => $stok->unitBisnis?->nama)
                                                             ->filter()
                                                             ->unique()
                                                             ->values();
-                                                        $assignedUnitIds = $masterBarang->barangs
-                                                            ->flatMap(static fn($b) => $b->stoks)
+                                                        $assignedUnitIds = $masterBarang->stoks
                                                             ->where('is_aktif', true)
                                                             ->pluck('unit_bisnis_id')
                                                             ->map(static fn($id): int => (int) $id)

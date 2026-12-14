@@ -74,10 +74,6 @@
 </head>
 
 <body>
-    @php
-        $hasItemSnapshots = $opname->details->contains(static fn($detail): bool => $detail->qty_sistem_at !== null);
-    @endphp
-
     <header class="header">
         <h1>Berita Acara Stok Opname Bulanan</h1>
         <p>Dokumen penyesuaian stok fisik Gudang Umum</p>
@@ -86,16 +82,15 @@
     <table class="meta">
         <tr>
             <td><strong>Unit</strong></td>
-            <td>Unit Bisnis</td>
+            <td>{{ $opname->unitBisnis?->nama ?? 'Unit Bisnis' }}</td>
             <td><strong>Periode</strong></td>
-            <td>{{ $opname->periode->translatedFormat('F Y') }}</td>
+            <td>{{ $opname->periode?->translatedFormat('F Y') ?? '—' }}</td>
         </tr>
         <tr>
-            <td><strong>Tanggal efektif</strong></td>
-            <td>{{ $hasItemSnapshots ? 'Sesuai waktu hitung tiap barang' : $opname->tanggal_efektif->translatedFormat('d F Y') }}
-            </td>
+            <td><strong>Tanggal opname</strong></td>
+            <td>{{ $opname->tanggal_opname?->translatedFormat('d F Y') ?? '—' }}</td>
             <td><strong>Diterapkan</strong></td>
-            <td>{{ $opname->diterapkan_at?->translatedFormat('d F Y, H:i') ?? '—' }}</td>
+            <td>{{ $opname->posted_at?->translatedFormat('d F Y, H:i') ?? '—' }}</td>
         </tr>
     </table>
 
@@ -118,20 +113,20 @@
             @foreach ($opname->details as $detail)
                 @php
                     $selisih = (float) $detail->qty_fisik - (float) $detail->qty_sistem;
-                    $nilai = $selisih * (float) $detail->harga_satuan;
+                    $nilai = $selisih * (float) ($detail->hpp_referensi ?? 0);
                     $nilaiBersih += $nilai;
                 @endphp
                 <tr>
-                    <td>{{ $detail->kode_barang }}</td>
-                    <td>{{ $detail->nama_barang }}</td>
-                    <td>{{ $detail->satuan ?? '—' }}</td>
+                    <td>{{ $detail->barang?->kode ?? '—' }}</td>
+                    <td>{{ $detail->barang?->nama ?? '—' }}</td>
+                    <td>{{ $detail->barang?->satuan?->nama ?? '—' }}</td>
                     <td class="number">{{ number_format((float) $detail->qty_sistem, 3, ',', '.') }}</td>
                     <td class="number">{{ number_format((float) $detail->qty_fisik, 3, ',', '.') }}</td>
-                    <td>{{ $detail->qty_sistem_at?->locale('id')->translatedFormat('d M Y, H:i') ?? $opname->tanggal_efektif->translatedFormat('d M Y') }}
+                    <td>{{ $detail->updated_at?->locale('id')->translatedFormat('d M Y, H:i') ?? ($opname->tanggal_opname?->translatedFormat('d M Y') ?? '—') }}
                     </td>
                     <td class="number">{{ $selisih > 0 ? '+' : '' }}{{ number_format($selisih, 3, ',', '.') }}</td>
                     <td class="number">Rp {{ number_format($nilai, 0, ',', '.') }}</td>
-                    <td>{{ $detail->catatan ?: '—' }}</td>
+                    <td>{{ $detail->alasan_selisih ?: '—' }}</td>
                 </tr>
             @endforeach
             <tr>
@@ -149,7 +144,7 @@
         </tr>
         <tr>
             <td>( ____________________ )</td>
-            <td>{{ $opname->diterapkanOleh?->name ?? '—' }}<br>( ____________________ )</td>
+            <td>{{ $opname->postedBy?->name ?? '—' }}<br>( ____________________ )</td>
         </tr>
     </table>
 </body>

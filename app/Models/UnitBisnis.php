@@ -23,7 +23,9 @@ class UnitBisnis extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'kode',
         'nama',
+        'jenis',
         'alamat',
         'keterangan',
         'is_aktif',
@@ -41,8 +43,8 @@ class UnitBisnis extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'user_unit_bisnis')
-            ->withTimestamps();
+        return $this->belongsToMany(User::class, 'model_has_roles', 'unit_bisnis_id', 'model_id')
+            ->wherePivot('model_type', User::class);
     }
 
     public function divisiPemintas(): HasMany
@@ -63,6 +65,76 @@ class UnitBisnis extends Model
     public function mutasiStoks(): HasMany
     {
         return $this->hasMany(MutasiStok::class, 'unit_bisnis_id');
+    }
+
+    public function permintaanBarangs(): HasMany
+    {
+        return $this->hasMany(PermintaanBarang::class, 'unit_bisnis_id');
+    }
+
+    public function pembelians(): HasMany
+    {
+        return $this->hasMany(Pembelian::class, 'unit_bisnis_id');
+    }
+
+    public function pembelianMasuks(): HasMany
+    {
+        return $this->hasMany(Pembelian::class, 'tujuan_unit_bisnis_id');
+    }
+
+    public function transferKeluar(): HasMany
+    {
+        return $this->hasMany(TransferStok::class, 'unit_asal_id');
+    }
+
+    public function transferMasuk(): HasMany
+    {
+        return $this->hasMany(TransferStok::class, 'unit_tujuan_id');
+    }
+
+    public function penerimaans(): HasMany
+    {
+        return $this->hasMany(Penerimaan::class, 'unit_bisnis_id');
+    }
+
+    public function pengeluarans(): HasMany
+    {
+        return $this->hasMany(Pengeluaran::class, 'unit_bisnis_id');
+    }
+
+    public function pengembalians(): HasMany
+    {
+        return $this->hasMany(Pengembalian::class, 'unit_bisnis_id');
+    }
+
+    public function stokOpnames(): HasMany
+    {
+        return $this->hasMany(StokOpname::class, 'unit_bisnis_id');
+    }
+
+    public function periodeStoks(): HasMany
+    {
+        return $this->hasMany(PeriodeStok::class, 'unit_bisnis_id');
+    }
+
+    public function saldoStokPeriodes(): HasMany
+    {
+        return $this->hasMany(SaldoStokPeriode::class, 'unit_bisnis_id');
+    }
+
+    public function hppHistories(): HasMany
+    {
+        return $this->hasMany(HppHistory::class, 'unit_bisnis_id');
+    }
+
+    public function kwhRecords(): HasMany
+    {
+        return $this->hasMany(KwhRecord::class, 'unit_bisnis_id');
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class, 'unit_bisnis_id');
     }
 
     public function scopeAktif(Builder $query): Builder

@@ -6,17 +6,16 @@ namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\FilterPemindahanRequest;
-use App\Http\Requests\UnitBisnis\AdminGudangUmum\KonfirmasiPemindahanRequest;
-use App\Models\TransferBarang;
 use App\Models\User;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\UnitBisnis\AdminGudangUmumService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 final class PemindahanController extends Controller
 {
     public function __construct(
         private readonly AdminGudangUmumService $adminService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
     public function index(FilterPemindahanRequest $request): View
@@ -24,47 +23,23 @@ final class PemindahanController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($unit === null, 404, 'Unit Bisnis tidak ditemukan.');
+
         $filters = $request->validated();
         $pageData = $this->adminService->getTransferPageData(
             $filters['status'] ?? null,
+            $unit,
         );
-        $canConfirmReceipt = $request->routeIs('transaksi.*', 'unit-bisnis.pemindahan.*');
-        $listingRoute = match (true) {
-            $request->routeIs('transaksi.*') => 'transaksi.pemindahan-unit.index',
-            $request->routeIs('unit-bisnis.pemindahan.*') => 'unit-bisnis.pemindahan.index',
-            default => 'unit-bisnis.admin-gu.pemindahan.index',
-        };
-        $confirmationRoute = match (true) {
-            $request->routeIs('transaksi.*') => 'transaksi.pemindahan-unit.konfirmasi',
-            $request->routeIs('unit-bisnis.pemindahan.*') => 'unit-bisnis.pemindahan.konfirmasi',
-            default => null,
-        };
 
         return view(
             'unit-bisnis.admin-gudang-umum.pemindahan.index',
             [
                 ...$pageData,
-                'canConfirmReceipt' => $canConfirmReceipt,
-                'listingRoute' => $listingRoute,
-                'confirmationRoute' => $confirmationRoute,
+                'canConfirmReceipt' => false,
+                'listingRoute' => 'unit-bisnis.admin-gu.pemindahan.index',
+                'confirmationRoute' => null,
             ],
         );
-    }
-
-    public function konfirmasi(KonfirmasiPemindahanRequest $request, TransferBarang $transfer): RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        $this->adminService->confirmTransferForUser($request->validated(), $transfer, $user);
-
-        $redirectRoute = match (true) {
-            $request->routeIs('transaksi.*') => 'transaksi.pemindahan-unit.index',
-            $request->routeIs('unit-bisnis.pemindahan.*') => 'unit-bisnis.pemindahan.index',
-            default => 'unit-bisnis.admin-gu.pemindahan.index',
-        };
-
-        return redirect()->route($redirectRoute)
-            ->with('success', "Penerimaan surat jalan {$transfer->nomor_sj} berhasil dicatat.");
     }
 }

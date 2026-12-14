@@ -22,7 +22,7 @@ final class KonfirmasiKirimStoreRequest extends FormRequest
         return [
             'qty_dikirim' => ['required', 'integer', 'min:1'],
             'supir_pengantar' => ['nullable', 'string', 'max:255'],
-            'foto_bukti' => ['nullable', 'image', 'max:5120'],
+            'foto_bukti' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 }

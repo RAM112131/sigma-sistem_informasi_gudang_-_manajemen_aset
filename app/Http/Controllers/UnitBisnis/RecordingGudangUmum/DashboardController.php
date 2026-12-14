@@ -5,33 +5,23 @@ declare(strict_types=1);
 namespace App\Http\Controllers\UnitBisnis\RecordingGudangUmum;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Services\UnitBisnis\RecordingGudangUmumService;
-use Illuminate\Http\RedirectResponse;
+use App\Services\Shared\UnitBisnisContextResolver;
+use App\Services\UnitBisnis\RecordingMonitoringService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 final class DashboardController extends Controller
 {
     public function __construct(
-        private readonly RecordingGudangUmumService $recordingService,
+        private readonly RecordingMonitoringService $monitoringService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
-    /**
-     * Display the operational daily task dashboard for Recording Gudang Umum.
-     */
-    public function __invoke(Request $request): View|RedirectResponse
+    public function __invoke(Request $request): View
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
+        $unit = $this->unitResolver->resolve($request->user(), 'unit_bisnis');
+        abort_if($unit === null, 404, 'Unit Bisnis tidak ditemukan.');
 
-        if (in_array($request->query('panel'), ['cek-stok', 'stok-barang', 'stok'], true)) {
-            return redirect()->route('unit-bisnis.recording-gu.stok.index');
-        }
-
-        return view('unit-bisnis.recording-gudang-umum.dashboard', [
-            'user' => $user,
-            ...$this->recordingService->getDashboardData(),
-        ]);
+        return view('unit-bisnis.recording-gudang-umum.dashboard', $this->monitoringService->getDashboardData($unit));
     }
 }

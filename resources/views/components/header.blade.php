@@ -1,62 +1,90 @@
+@php
+    $currentUser = Auth::user();
+    $roleName = $currentUser?->roles?->first()?->name ?? 'Tanpa peran';
+    $shortcuts = collect($visibleMenus ?? [])->take(3);
+@endphp
+
 <header class="app-header">
     <div class="header-left">
-        {{-- Hamburger trigger for mobile sidebar --}}
         <button type="button" class="mobile-toggle" @click="sidebarOpen = !sidebarOpen"
             aria-label="Toggle navigasi sidebar" aria-controls="app-navigation" :aria-expanded="sidebarOpen.toString()">
-            <svg style="width: 20px; height: 20px;" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" class="icon-inline">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="icon-inline">
                 <line x1="3" y1="12" x2="21" y2="12" />
                 <line x1="3" y1="6" x2="21" y2="6" />
                 <line x1="3" y1="18" x2="21" y2="18" />
             </svg>
         </button>
 
+        @if (!empty($activeUnitLabel))
+            <div class="sigma-unit-pill">
+                <span class="sigma-unit-dot" aria-hidden="true"></span>
+                <span>Unit: {{ $activeUnitLabel }}</span>
+            </div>
+        @endif
     </div>
 
     <div class="header-right">
-        {{-- Notifications Bell Pill --}}
-        <a href="#" class="header-action-btn" title="Notifikasi Reminder">
-            <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" class="icon-inline">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-            </svg>
-            <span class="notification-dot"></span>
-        </a>
+        <div class="sigma-header-popover-wrap" x-data="{ notifOpen: false }">
+            <button type="button" class="header-action-btn" @click="notifOpen = !notifOpen"
+                @click.away="notifOpen = false" aria-label="Akses cepat modul" :aria-expanded="notifOpen.toString()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" class="icon-inline">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span class="notification-dot"></span>
+            </button>
 
-        {{-- User Profile Dropdown --}}
+            <div x-show="notifOpen" x-cloak x-transition class="sigma-header-popover">
+                <div class="sigma-header-popover-head">
+                    <p class="sigma-header-popover-eyebrow">Akses Cepat {{ $roleName }}</p>
+                    @if (!empty($activeUnitLabel))
+                        <p class="sigma-header-popover-unit">{{ $activeUnitLabel }}</p>
+                    @endif
+                </div>
+                <div class="sigma-header-popover-list">
+                    @forelse ($shortcuts as $item)
+                        <a href="{{ route($item['route']) }}" @click="notifOpen = false"
+                            class="sigma-header-popover-link">
+                            <span>{{ $item['label'] }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                    @empty
+                        <p class="sigma-meta-line px-3 py-2">Belum ada modul aktif.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
         <div class="user-menu-wrapper" x-data="{ userOpen: false }">
             <button type="button" class="user-menu-btn" @click="userOpen = !userOpen" @click.away="userOpen = false">
                 <div class="user-avatar">
-                    {{ strtoupper(substr(Auth::user()?->name ?? 'User', 0, 2)) }}
+                    {{ strtoupper(substr($currentUser?->name ?? 'User', 0, 2)) }}
                 </div>
                 <div class="user-info">
-                    <span class="user-name">{{ Auth::user()?->name ?? 'Pengguna' }}</span>
-                    <span class="user-role">{{ Auth::user()?->roles?->first()?->name ?? 'Tanpa peran' }}</span>
+                    <span class="user-name">{{ $currentUser?->name ?? 'Pengguna' }}</span>
+                    <span class="user-role">{{ $roleName }}</span>
                 </div>
-                <svg style="width: 14px; height: 14px;" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" class="icon-inline">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" class="icon-inline">
                     <polyline points="6 9 12 15 18 9" />
                 </svg>
             </button>
 
             <div class="user-dropdown" x-show="userOpen" x-cloak x-transition>
                 <div class="user-dropdown-header">
-                    <div class="user-dropdown-name">{{ Auth::user()?->name ?? 'Pengguna' }}</div>
+                    <div class="user-dropdown-name">{{ $currentUser?->name ?? 'Pengguna' }}</div>
+                    @if (!empty($activeUnitLabel))
+                        <div class="sigma-dropdown-unit">{{ $activeUnitLabel }}</div>
+                    @endif
                 </div>
-
-                {{-- <a href="{{ route('welcome') }}" class="user-dropdown-item">
-          <svg style="width: 16px; height: 16px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-          </svg>
-          Halaman Utama Publik
-        </a> --}}
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="user-dropdown-item danger">
-                        <svg style="width: 16px; height: 16px;" width="16" height="16" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" class="icon-inline">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                             <polyline points="16 17 21 12 16 7" />
                             <line x1="21" y1="12" x2="9" y2="12" />

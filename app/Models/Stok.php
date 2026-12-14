@@ -24,8 +24,10 @@ class Stok extends Model
         'barang_id',
         'lokasi_id',
         'qty',
-        'minimum_stok',
+        'nilai_persediaan',
         'hpp_terakhir',
+        'minimum_stok',
+        'maksimum_stok',
         'is_aktif',
     ];
 
@@ -35,9 +37,11 @@ class Stok extends Model
     protected function casts(): array
     {
         return [
-            'qty' => 'decimal:3',
-            'minimum_stok' => 'decimal:3',
-            'hpp_terakhir' => 'decimal:2',
+            'qty' => 'decimal:4',
+            'nilai_persediaan' => 'decimal:4',
+            'hpp_terakhir' => 'decimal:6',
+            'minimum_stok' => 'decimal:4',
+            'maksimum_stok' => 'decimal:4',
             'is_aktif' => 'boolean',
         ];
     }

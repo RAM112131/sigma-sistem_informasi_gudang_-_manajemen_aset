@@ -47,7 +47,6 @@ class LaporanQueryService
 
         return Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->forScope('store')
             ->where('is_aktif', true)
             ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
             ->orderBy('nama')
@@ -94,7 +93,6 @@ class LaporanQueryService
         $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
         $query = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->forScope('store')
             ->where('is_aktif', true)
             ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
             ->orderBy('nama')
@@ -161,7 +159,6 @@ class LaporanQueryService
         $query = Barang::query()
             ->leftJoinSub($saldoPerBarang, 'saldo_barang', 'saldo_barang.barang_id', '=', 'barangs.id')
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->where('barangs.scope', 'store')
             ->where('barangs.is_aktif', true)
             ->select([
                 'barangs.id',
@@ -222,36 +219,23 @@ class LaporanQueryService
             ->select('barang_id')
             ->selectRaw('qty_perubahan AS delta');
 
-        $penerimaanDetail = DB::table('penerimaan_barang_store_details AS detail')
-            ->join('penerimaan_barang_stores AS header', 'header.id', '=', 'detail.penerimaan_barang_store_id')
-            ->where('header.tanggal_diterima', '<=', $tanggalCutoff)
+        $penerimaanDetail = DB::table('detail_penerimaans AS detail')
+            ->join('penerimaans AS header', 'header.id', '=', 'detail.penerimaan_id')
+            ->where('header.status', 'posted')
+            ->where('header.tanggal_penerimaan', '<=', $tanggalCutoff->toDateString())
             ->select('detail.barang_id')
-            ->selectRaw(
-                'CASE WHEN detail.qty_diterima > COALESCE(detail.qty_rusak, 0) '.
-                'THEN detail.qty_diterima - COALESCE(detail.qty_rusak, 0) ELSE 0 END AS delta'
-            );
+            ->selectRaw('detail.qty_real AS delta');
 
-        $penerimaanLegacy = DB::table('penerimaan_barang_stores AS header')
-            ->whereNotNull('header.barang_id')
-            ->where('header.tanggal_diterima', '<=', $tanggalCutoff)
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('penerimaan_barang_store_details AS detail')
-                    ->whereColumn('detail.penerimaan_barang_store_id', 'header.id');
-            })
-            ->select('header.barang_id')
-            ->selectRaw('header.qty_diterima AS delta');
-
-        $transferKeluar = DB::table('transfer_barangs')
-            ->whereIn('status', ['dikirim', 'diterima'])
-            ->whereNotNull('dikirim_at')
-            ->where('dikirim_at', '<=', $tanggalCutoff)
-            ->select('barang_id')
-            ->selectRaw('-qty_dikirim AS delta');
+        $transferKeluar = DB::table('detail_transfer_stoks AS dts')
+            ->join('transfer_stoks AS ts', 'ts.id', '=', 'dts.transfer_stok_id')
+            ->whereIn('ts.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
+            ->whereNotNull('ts.dikirim_at')
+            ->where('ts.dikirim_at', '<=', $tanggalCutoff)
+            ->select('dts.barang_id')
+            ->selectRaw('-dts.qty_dikirim AS delta');
 
         return $stokAwal
             ->unionAll($penerimaanDetail)
-            ->unionAll($penerimaanLegacy)
             ->unionAll($transferKeluar);
     }
 
@@ -264,22 +248,24 @@ class LaporanQueryService
     {
         [$awalHari, $akhirHari] = $this->batasHari($periode, $tanggal);
 
-        return DB::table('transfer_barangs AS transfer')
-            ->leftJoin('barangs AS barang', 'barang.id', '=', 'transfer.barang_id')
+        return DB::table('detail_transfer_stoks AS dts')
+            ->join('transfer_stoks AS transfer', 'transfer.id', '=', 'dts.transfer_stok_id')
+            ->leftJoin('barangs AS barang', 'barang.id', '=', 'dts.barang_id')
             ->leftJoin('satuans AS satuan', 'satuan.id', '=', 'barang.satuan_id')
+            ->leftJoin('unit_bisnis AS tujuan', 'tujuan.id', '=', 'transfer.unit_tujuan_id')
             ->leftJoin('users AS pengirim', 'pengirim.id', '=', 'transfer.dikirim_oleh')
-            ->whereIn('transfer.status', ['dikirim', 'diterima'])
+            ->whereIn('transfer.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
             ->whereBetween('transfer.dikirim_at', [$awalHari, $akhirHari])
             ->select([
                 'transfer.id',
                 'transfer.nomor_sj',
                 'transfer.dikirim_at',
                 'transfer.status',
-                'transfer.qty_dikirim',
+                'dts.qty_dikirim',
                 'barang.kode AS kode_barang',
                 'barang.nama AS nama_barang',
                 'satuan.nama AS satuan',
-                DB::raw("'Unit Bisnis' AS gudang_tujuan"),
+                DB::raw("COALESCE(tujuan.nama, 'Unit Bisnis') AS gudang_tujuan"),
                 'pengirim.name AS dikirim_oleh',
             ])
             ->orderBy('transfer.dikirim_at')
@@ -303,80 +289,30 @@ class LaporanQueryService
     ): QueryBuilder {
         [$awalHari, $akhirHari] = $this->batasHari($periode, $tanggal);
 
-        $details = DB::table('penerimaan_barang_store_details AS detail')
-            ->join('penerimaan_barang_stores AS header', 'header.id', '=', 'detail.penerimaan_barang_store_id')
+        return DB::table('detail_penerimaans AS detail')
+            ->join('penerimaans AS header', 'header.id', '=', 'detail.penerimaan_id')
             ->leftJoin('barangs AS barang', 'barang.id', '=', 'detail.barang_id')
             ->leftJoin('satuans AS satuan', 'satuan.id', '=', 'detail.satuan_id')
-            ->leftJoin('users AS penerima', 'penerima.id', '=', 'header.diterima_oleh')
-            ->whereBetween('header.tanggal_diterima', [$awalHari, $akhirHari])
-            ->when(
-                $metodePembayaran !== null,
-                fn (QueryBuilder $query): QueryBuilder => $query->whereIn('header.metode_pembayaran', $metodePembayaran),
-            )
+            ->leftJoin('suppliers AS sup', 'sup.id', '=', 'header.supplier_id')
+            ->leftJoin('users AS penerima', 'penerima.id', '=', 'header.dicatat_oleh')
+            ->where('header.status', 'posted')
+            ->whereBetween('header.tanggal_penerimaan', [$awalHari->toDateString(), $akhirHari->toDateString()])
             ->select([
                 'detail.id',
                 'header.nomor_penerimaan AS nomor_dokumen',
-                'header.tanggal_diterima',
+                'header.tanggal_penerimaan AS tanggal_diterima',
                 'barang.kode AS kode_barang',
                 'barang.nama AS nama_barang',
-                'detail.qty_diterima AS qty',
+                'detail.qty_real AS qty',
                 'satuan.nama AS satuan',
-                'header.sumber_supplier AS sumber',
-                'detail.harga_satuan',
-                'detail.total_harga',
+                DB::raw('COALESCE(sup.nama, header.sumber_penerimaan) AS sumber'),
+                'detail.cost AS harga_satuan',
+                'detail.total_netto AS total_harga',
                 'penerima.name AS diterima_oleh',
-                'header.metode_pembayaran',
-            ]);
-
-        $legacy = DB::table('penerimaan_barang_stores AS header')
-            ->leftJoin('barangs AS barang', 'barang.id', '=', 'header.barang_id')
-            ->leftJoin('satuans AS header_satuan', 'header_satuan.id', '=', 'header.satuan_id')
-            ->leftJoin('satuans AS barang_satuan', 'barang_satuan.id', '=', 'barang.satuan_id')
-            ->leftJoin('users AS penerima', 'penerima.id', '=', 'header.diterima_oleh')
-            ->whereNotNull('header.barang_id')
-            ->whereBetween('header.tanggal_diterima', [$awalHari, $akhirHari])
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('penerimaan_barang_store_details AS detail')
-                    ->whereColumn('detail.penerimaan_barang_store_id', 'header.id');
-            })
-            ->when(
-                $metodePembayaran !== null,
-                fn (QueryBuilder $query): QueryBuilder => $query->whereIn('header.metode_pembayaran', $metodePembayaran),
-            )
-            ->select([
-                'header.id',
-                'header.nomor_penerimaan AS nomor_dokumen',
-                'header.tanggal_diterima',
-                'barang.kode AS kode_barang',
-                'barang.nama AS nama_barang',
-                'header.qty_diterima AS qty',
-                DB::raw('COALESCE(header_satuan.nama, barang_satuan.nama) AS satuan'),
-                'header.sumber_supplier AS sumber',
-                DB::raw('NULL AS harga_satuan'),
-                DB::raw('NULL AS total_harga'),
-                'penerima.name AS diterima_oleh',
-                'header.metode_pembayaran',
-            ]);
-
-        return DB::query()
-            ->fromSub($details->unionAll($legacy), 'penerimaan_rows')
-            ->select([
-                'id',
-                'nomor_dokumen',
-                'tanggal_diterima',
-                'kode_barang',
-                'nama_barang',
-                'qty',
-                'satuan',
-                'sumber',
-                'harga_satuan',
-                'total_harga',
-                'diterima_oleh',
-                'metode_pembayaran',
+                DB::raw("'—' AS metode_pembayaran"),
             ])
-            ->orderBy('tanggal_diterima')
-            ->orderBy('id');
+            ->orderBy('header.tanggal_penerimaan')
+            ->orderBy('detail.id');
     }
 
     /**

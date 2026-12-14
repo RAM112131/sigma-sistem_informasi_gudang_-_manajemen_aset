@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\UnitBisnis;
 
+use App\Http\Requests\Concerns\HasActiveMasterRules;
 use App\Models\Barang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 final class UpdateUnitStockRequest extends FormRequest
 {
+    use HasActiveMasterRules;
+
     public function authorize(): bool
     {
         return PermissionAccess::allows($this->user(), 'admin_gu.stok.update');
@@ -44,9 +47,7 @@ final class UpdateUnitStockRequest extends FormRequest
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('barangs', 'kode')
-                    ->where(fn ($query) => $query->where('scope', 'unit_bisnis'))
-                    ->ignore($barangId),
+                Rule::unique('barangs', 'kode')->ignore($barangId),
             ],
             'nama' => ['sometimes', 'required', 'string', 'max:255'],
             'kategori_id' => [
@@ -63,7 +64,7 @@ final class UpdateUnitStockRequest extends FormRequest
                     fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at')
                 ),
             ],
-            'lokasi_id' => ['nullable', 'integer', 'exists:lokasi_penyimpanan,id'],
+            'lokasi_id' => ['nullable', 'integer', $this->activeLokasiRule()],
             'minimum_stok' => ['required', 'numeric', 'min:0'],
             'harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'deskripsi' => ['nullable', 'string'],

@@ -10,7 +10,6 @@ use App\Imports\UnitStockRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\LokasiPenyimpanan;
-use App\Models\MasterBarang;
 use App\Models\MutasiStok;
 use App\Models\Satuan;
 use App\Models\Stok;
@@ -20,7 +19,6 @@ use App\Services\SemanticSearchService;
 use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -55,7 +53,6 @@ final readonly class StockImportService
     {
         $barangResults = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->forScope($scope)
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
@@ -71,12 +68,6 @@ final readonly class StockImportService
                 ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
                 ->all();
 
-        $masterResults = MasterBarang::query()
-            ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
-
         $merged = [];
 
         foreach ($barangResults as $barang) {
@@ -89,23 +80,6 @@ final readonly class StockImportService
                 'satuan_nama' => $barang->satuan?->nama ?? '',
                 'source' => 'barang',
                 'stok_awal_exists' => isset($existingStokAwalIds[(int) $barang->id]),
-            ];
-        }
-
-        foreach ($masterResults as $master) {
-            $codeKey = strtoupper(trim($master->kode));
-            if (isset($merged[$codeKey])) {
-                continue;
-            }
-
-            $merged[$codeKey] = [
-                'kode_barang' => $master->kode,
-                'nama_barang' => $master->nama,
-                'kategori' => $master->kategori?->nama ?? '',
-                'satuan' => $master->satuan?->kode ?? ($master->satuan?->nama ?? ''),
-                'satuan_nama' => $master->satuan?->nama ?? '',
-                'source' => 'master_barang',
-                'stok_awal_exists' => false,
             ];
         }
 
@@ -138,7 +112,6 @@ final readonly class StockImportService
 
         $barangQuery = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->forScope($scope)
             ->where('is_aktif', true);
 
         $semanticSearch->apply($barangQuery, 'barangs', $trimmed);
@@ -157,15 +130,6 @@ final readonly class StockImportService
                 ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
                 ->all();
 
-        $masterQuery = MasterBarang::query()
-            ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->where('is_aktif', true);
-
-        $semanticSearch->apply($masterQuery, 'master_barangs', $trimmed);
-        $masterResults = $masterQuery
-            ->limit($fetchLimit)
-            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
-
         $merged = [];
 
         foreach ($barangResults as $barang) {
@@ -178,23 +142,6 @@ final readonly class StockImportService
                 'satuan_nama' => $barang->satuan?->nama ?? '',
                 'source' => 'barang',
                 'stok_awal_exists' => isset($existingStokAwalIds[(int) $barang->id]),
-            ];
-        }
-
-        foreach ($masterResults as $master) {
-            $codeKey = strtoupper(trim($master->kode));
-            if (isset($merged[$codeKey])) {
-                continue;
-            }
-
-            $merged[$codeKey] = [
-                'kode_barang' => $master->kode,
-                'nama_barang' => $master->nama,
-                'kategori' => $master->kategori?->nama ?? '',
-                'satuan' => $master->satuan?->kode ?? ($master->satuan?->nama ?? ''),
-                'satuan_nama' => $master->satuan?->nama ?? '',
-                'source' => 'master_barang',
-                'stok_awal_exists' => false,
             ];
         }
 
@@ -336,9 +283,22 @@ final readonly class StockImportService
                 ->filter()
                 ->unique()
                 ->values();
-            $masterIndexes = $this->indexImportMasterBarangs(
-                $this->findImportMasterBarangs($codes, $names)
-            );
+            $existingBarang = collect();
+            if ($codes->isNotEmpty() || $names->isNotEmpty()) {
+                $existingBarang = Barang::withTrashed()
+                    ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
+                    ->where(function ($query) use ($codes, $names): void {
+                        if ($codes->isNotEmpty()) {
+                            $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
+                        }
+
+                        if ($names->isNotEmpty()) {
+                            $method = $codes->isNotEmpty() ? 'orWhereIn' : 'whereIn';
+                            $query->{$method}(DB::raw('LOWER(TRIM(nama))'), $names);
+                        }
+                    })
+                    ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'is_aktif', 'deleted_at']);
+            }
             $categoriesByLower = $categoryNames->isEmpty()
                 ? collect()
                 : KategoriBarang::withTrashed()
@@ -351,22 +311,6 @@ final readonly class StockImportService
                     ->whereIn(DB::raw('UPPER(TRIM(kode))'), $satuanCodes)
                     ->get(['id', 'kode', 'nama', 'is_aktif', 'deleted_at'])
                     ->keyBy(static fn (Satuan $sat): string => strtoupper(trim($sat->kode)));
-            $existingBarang = collect();
-            if ($codes->isNotEmpty() || $names->isNotEmpty()) {
-                $existingBarang = Barang::withTrashed()
-                    ->forScope($scope)
-                    ->where(function ($query) use ($codes, $names): void {
-                        if ($codes->isNotEmpty()) {
-                            $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
-                        }
-
-                        if ($names->isNotEmpty()) {
-                            $method = $codes->isNotEmpty() ? 'orWhereIn' : 'whereIn';
-                            $query->{$method}(DB::raw('LOWER(TRIM(nama))'), $names);
-                        }
-                    })
-                    ->get(['id', 'kode', 'nama', 'satuan_id', 'master_barang_id', 'is_aktif', 'deleted_at']);
-            }
             $existingKodes = $existingBarang->keyBy(
                 static fn (Barang $barang): string => strtoupper(trim($barang->kode))
             );
@@ -485,46 +429,6 @@ final readonly class StockImportService
                         $issues[] = "Nama '{$nama}' sudah digunakan dengan kode '{$byNama->kode}'.";
                     }
 
-                    $matchingMaster = null;
-                    if ($issues === []) {
-                        $masterConflict = $this->importMasterConflictMessage(
-                            $kode,
-                            $nama,
-                            $masterIndexes['by_code'],
-                            $masterIndexes['by_name'],
-                            $existing?->master_barang_id === null ? null : (int) $existing->master_barang_id,
-                        );
-
-                        if ($masterConflict !== null) {
-                            $issues[] = $masterConflict;
-                        } else {
-                            $matchingMaster = $this->resolveMatchingMasterBarang(
-                                $kode,
-                                $nama,
-                                $masterIndexes['by_code'],
-                                $masterIndexes['by_name'],
-                                $existing?->master_barang_id === null ? null : (int) $existing->master_barang_id,
-                            );
-
-                            if ($matchingMaster instanceof MasterBarang) {
-                                $masterKategori = trim((string) ($matchingMaster->kategori?->nama ?? ''));
-                                $masterSatuanKode = strtoupper(trim((string) ($matchingMaster->satuan?->kode ?? '')));
-                                $masterSatuanNama = mb_strtolower(trim((string) ($matchingMaster->satuan?->nama ?? '')));
-
-                                if ($masterKategori !== '' && mb_strtolower($masterKategori) !== $lowerKategori) {
-                                    $issues[] = "Kategori tidak cocok dengan Master Barang ('{$masterKategori}').";
-                                }
-                                if (
-                                    $masterSatuanKode !== ''
-                                    && $masterSatuanKode !== $satuan
-                                    && ($masterSatuanNama === '' || $masterSatuanNama !== mb_strtolower($satuan))
-                                ) {
-                                    $issues[] = "Satuan tidak cocok dengan Master Barang ('{$masterSatuanKode}').";
-                                }
-                            }
-                        }
-                    }
-
                     $katRecord = $categoriesByLower->get($lowerKategori);
                     if ($katRecord instanceof KategoriBarang && ($katRecord->trashed() || ! $katRecord->is_aktif)) {
                         $issues[] = "Kategori '{$kategori}' sedang nonaktif.";
@@ -537,7 +441,7 @@ final readonly class StockImportService
 
                     if ($existing instanceof Barang) {
                         if ($existing->trashed() || ! $existing->is_aktif) {
-                            $issues[] = "Barang '{$existing->nama}' sedang nonaktif di gudang {$unitLabel}.";
+                            $issues[] = "Barang '{$existing->nama}' sedang nonaktif.";
                         }
 
                         $unitStok = $existingUnitStoks->get($existing->id);
@@ -550,6 +454,11 @@ final readonly class StockImportService
                             $issues[] = "Stok awal untuk barang ini sudah pernah tercatat di gudang {$unitLabel}.";
                         }
 
+                        $existingKategori = trim((string) ($existing->kategori?->nama ?? ''));
+                        if ($existingKategori !== '' && mb_strtolower($existingKategori) !== $lowerKategori) {
+                            $issues[] = "Kategori tidak cocok dengan katalog barang ('{$existingKategori}').";
+                        }
+
                         $satuanExisting = $existingSatuans->get($existing->satuan_id);
                         if ($satuanExisting && strtoupper(trim($satuanExisting->kode)) !== $satuan) {
                             $issues[] = "Satuan tidak cocok: barang existing menggunakan '{$satuanExisting->kode}'.";
@@ -557,7 +466,7 @@ final readonly class StockImportService
                     }
 
                     if ($issues === []) {
-                        if (! $existing instanceof Barang && ! $matchingMaster instanceof MasterBarang) {
+                        if (! $existing instanceof Barang) {
                             $isNewBarang = true;
                             $note = "Barang baru akan ditambahkan otomatis ke Master Barang dan stok gudang {$unitLabel}.";
                             $preparationNotes[] = $note;
@@ -569,7 +478,7 @@ final readonly class StockImportService
                                 $preparationNotes[] = "Satuan baru '{$satuan}' akan dibuat otomatis.";
                             }
                         } else {
-                            $preparationNotes[] = "Menggunakan data Master Barang yang sudah ada untuk stok gudang {$unitLabel}.";
+                            $preparationNotes[] = "Menggunakan data katalog barang yang sudah ada untuk stok gudang {$unitLabel}.";
                         }
                     }
                 }
@@ -679,16 +588,12 @@ final readonly class StockImportService
                     ->filter()
                     ->unique()
                     ->values();
-                $masterIndexes = $this->indexImportMasterBarangs(
-                    $this->findImportMasterBarangs($codes, $names, lockForUpdate: true)
-                );
                 $existingBarangs = $codes->isEmpty() && $lowerNames->isEmpty()
                     ? collect()
                     : Barang::query()
-                        ->forScope($scope)
                         ->where(static function (Builder $query) use ($codes, $lowerNames): void {
                             if ($codes->isNotEmpty()) {
-                                $query->whereIn('kode', $codes);
+                                $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
                             }
 
                             if ($lowerNames->isNotEmpty()) {
@@ -696,9 +601,10 @@ final readonly class StockImportService
                                 $query->{$method}(DB::raw('LOWER(nama)'), $lowerNames);
                             }
                         })
-                        ->with(['satuan:id,kode', 'masterBarang:id,nama,is_aktif'])
+                        ->with(['satuan:id,kode'])
+                        ->lockForUpdate()
                         ->orderBy('id')
-                        ->get(['id', 'master_barang_id', 'satuan_id', 'kode', 'nama', 'minimum_stok', 'harga_satuan']);
+                        ->get(['id', 'satuan_id', 'kode', 'nama', 'minimum_stok', 'harga_satuan', 'is_aktif']);
                 $barangsByCode = [];
                 $barangsByName = [];
                 foreach ($existingBarangs as $existingBarang) {
@@ -760,16 +666,8 @@ final readonly class StockImportService
                             throw new RuntimeException("Nama '{$nama}' sudah digunakan dengan kode '{$barangByNama->kode}'.");
                         }
 
-                        $masterConflict = $this->importMasterConflictMessage(
-                            $kode,
-                            $nama,
-                            $masterIndexes['by_code'],
-                            $masterIndexes['by_name'],
-                            $barang?->master_barang_id === null ? null : (int) $barang->master_barang_id,
-                        );
-
-                        if ($masterConflict !== null) {
-                            throw new RuntimeException($masterConflict);
+                        if ($barang && ! $barang->is_aktif) {
+                            throw new RuntimeException("Barang '{$barang->nama}' sedang nonaktif.");
                         }
 
                         if ($barang && isset($existingStokAwalIds[(int) $barang->id])) {
@@ -778,11 +676,6 @@ final readonly class StockImportService
 
                         if ($barang && strtoupper(trim($barang->satuan?->kode ?? '')) !== $satuanKode) {
                             throw new RuntimeException("Satuan tidak cocok: barang existing menggunakan '{$barang->satuan?->kode}'.");
-                        }
-
-                        $masterBarang = $barang?->masterBarang;
-                        if ($masterBarang && ! $masterBarang->is_aktif) {
-                            throw new RuntimeException("Master barang '{$masterBarang->nama}' sedang nonaktif.");
                         }
 
                         $categoryName = trim((string) $row['kategori']);
@@ -805,15 +698,6 @@ final readonly class StockImportService
                             $satuansByCode[$satuanKode] = $satuan;
                         }
 
-                        if (! $masterBarang) {
-                            $masterBarang = $this->masterBarangService->findOrCreateForLocalCode(
-                                $kode,
-                                $nama,
-                                (int) $kategori->id,
-                                (int) $satuan->id,
-                            );
-                        }
-
                         $hargaSatuan = $scope === 'store'
                             ? 0.0
                             : (isset($row['harga_satuan']) && is_numeric($row['harga_satuan'])
@@ -824,21 +708,22 @@ final readonly class StockImportService
                             : null;
 
                         if (! $barang) {
-                            $barang = $this->masterBarangService->registerInScope(
-                                $masterBarang,
-                                $scope,
-                                $kode,
-                                $minimumStok ?? 10,
-                            );
-                            if ($hargaSatuan > 0) {
-                                $barang->update(['harga_satuan' => $hargaSatuan]);
+                            $barang = $this->masterBarangService->create([
+                                'scope' => $scope,
+                                'kode' => $kode,
+                                'nama' => $nama,
+                                'kategori_id' => (int) $kategori->id,
+                                'satuan_id' => (int) $satuan->id,
+                                'harga_satuan' => $hargaSatuan,
+                            ]);
+                            if (($minimumStok ?? 10) !== 0) {
+                                $barang->update(['minimum_stok' => $minimumStok ?? 10]);
                             }
+                            $barangsByCode[$kode] = $barang;
+                            $barangsByName[mb_strtolower($nama)] = $barang;
                             $created++;
                         } else {
                             $updates = [];
-                            if (! $barang->master_barang_id) {
-                                $updates['master_barang_id'] = $masterBarang->id;
-                            }
                             if ($hargaSatuan > 0 && (float) ($barang->harga_satuan ?? 0) <= 0) {
                                 $updates['harga_satuan'] = $hargaSatuan;
                             }
@@ -943,114 +828,6 @@ final readonly class StockImportService
 
             return ['success_count' => $success, 'created_count' => $created, 'skipped_count' => 0, 'error_rows' => $errors];
         });
-    }
-
-    /**
-     * @return Collection<int, MasterBarang>
-     */
-    private function findImportMasterBarangs(Collection $codes, Collection $names, bool $lockForUpdate = false): Collection
-    {
-        if ($codes->isEmpty() && $names->isEmpty()) {
-            return collect();
-        }
-
-        $query = MasterBarang::withTrashed()
-            ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->where(function ($query) use ($codes, $names): void {
-                if ($codes->isNotEmpty()) {
-                    $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
-                }
-
-                if ($names->isNotEmpty()) {
-                    $method = $codes->isNotEmpty() ? 'orWhereIn' : 'whereIn';
-                    $query->{$method}(DB::raw('LOWER(TRIM(nama))'), $names);
-                }
-            });
-
-        if ($lockForUpdate) {
-            $query->lockForUpdate();
-        }
-
-        return $query->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'is_aktif', 'deleted_at']);
-    }
-
-    /**
-     * @param  Collection<int, MasterBarang>  $masterBarangs
-     * @return array{
-     *     by_code: Collection<string, Collection<int, MasterBarang>>,
-     *     by_name: Collection<string, Collection<int, MasterBarang>>
-     * }
-     */
-    private function indexImportMasterBarangs(Collection $masterBarangs): array
-    {
-        return [
-            'by_code' => $masterBarangs->groupBy(
-                static fn (MasterBarang $masterBarang): string => strtoupper(trim($masterBarang->kode))
-            ),
-            'by_name' => $masterBarangs->groupBy(
-                static fn (MasterBarang $masterBarang): string => mb_strtolower(trim($masterBarang->nama))
-            ),
-        ];
-    }
-
-    private function importMasterConflictMessage(
-        string $kode,
-        string $nama,
-        Collection $masterBarangsByCode,
-        Collection $masterBarangsByName,
-        ?int $linkedMasterBarangId = null,
-    ): ?string {
-        $lowerNama = mb_strtolower(trim($nama));
-        $codeMatches = $masterBarangsByCode->get($kode, collect());
-        $nameMatches = $masterBarangsByName->get($lowerNama, collect());
-
-        $masterWithCodeConflict = $codeMatches->first(
-            static fn (MasterBarang $masterBarang): bool => mb_strtolower(trim($masterBarang->nama)) !== $lowerNama
-                && (int) $masterBarang->id !== $linkedMasterBarangId
-        );
-
-        if ($masterWithCodeConflict) {
-            return "Kode '{$kode}' sudah digunakan oleh Master Barang '{$masterWithCodeConflict->nama}'.";
-        }
-
-        $masterWithNameConflict = $nameMatches->first(
-            static fn (MasterBarang $masterBarang): bool => strtoupper(trim($masterBarang->kode)) !== $kode
-                && (int) $masterBarang->id !== $linkedMasterBarangId
-        );
-
-        if ($masterWithNameConflict) {
-            return "Nama '{$nama}' sudah digunakan oleh Master Barang dengan kode '{$masterWithNameConflict->kode}'.";
-        }
-
-        $matchingMaster = $codeMatches->first(
-            static fn (MasterBarang $masterBarang): bool => mb_strtolower(trim($masterBarang->nama)) === $lowerNama
-        ) ?? $nameMatches->first(
-            static fn (MasterBarang $masterBarang): bool => (int) $masterBarang->id === $linkedMasterBarangId
-        );
-
-        if ($matchingMaster && ($matchingMaster->trashed() || ! $matchingMaster->is_aktif)) {
-            return "Master barang '{$matchingMaster->nama}' sedang nonaktif.";
-        }
-
-        return null;
-    }
-
-    private function resolveMatchingMasterBarang(
-        string $kode,
-        string $nama,
-        Collection $masterBarangsByCode,
-        Collection $masterBarangsByName,
-        ?int $linkedMasterBarangId = null,
-    ): ?MasterBarang {
-        $lowerNama = mb_strtolower(trim($nama));
-        $codeMatches = $masterBarangsByCode->get($kode, collect());
-        $nameMatches = $masterBarangsByName->get($lowerNama, collect());
-
-        return $codeMatches->first(
-            static fn (MasterBarang $masterBarang): bool => mb_strtolower(trim($masterBarang->nama)) === $lowerNama
-        ) ?? $nameMatches->first(
-            static fn (MasterBarang $masterBarang): bool => (int) $masterBarang->id === $linkedMasterBarangId
-        );
     }
 
     /**

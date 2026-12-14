@@ -8,60 +8,39 @@
 
 @php
     $docsJsonMap = [];
-    foreach ($paginatedDocs as $docRow) {
-        $gKey = $docRow->permintaan_barang_id ? (string) $docRow->permintaan_barang_id : $docRow->nomor_keluar;
-        $dItems = $allTransfers[$gKey] ?? collect();
-        $dFirst = $dItems->first();
-        $dNomorKeluar = $docRow->nomor_keluar;
-        $dCatatan = optional(optional($dFirst)->permintaanBarang)->catatan ?? '';
-        $dNomorPrRaw = optional(optional($dFirst)->permintaanBarang)->nomor_pr;
-        $dIsLangsung = empty($dNomorPrRaw) || str_starts_with((string) $dNomorPrRaw, 'REQLANG-');
-        $dNomorPr = $dIsLangsung ? null : $dNomorPrRaw;
-        $dPemohon = optional(optional($dFirst)->permintaanBarang?->peminta)->name;
-        if (!$dPemohon && $dFirst?->penerima) {
-            $dPemohon = $dFirst->penerima->name;
-        }
-        if (!$dPemohon && preg_match('/Pemohon:\s*([^,]+)/i', $dCatatan, $m)) {
-            $dPemohon = trim($m[1]);
-        }
-        $dPemohon = $dPemohon ?: '—';
-
-        $dPetugas = optional(optional($dFirst)->pengirim)->name ?? 'Admin Store';
-        if (preg_match('/Petugas:\s*([^,]+)/i', $dCatatan, $m2)) {
-            $dPetugas = trim($m2[1]);
-        }
-
-        $dTujuan = 'Unit Bisnis';
-        if (preg_match('/Keterangan:\s*([^,]+)/i', $dCatatan, $mk)) {
-            $dTujuan = trim($mk[1]);
-        }
-        $dHasTujuan = !empty($dTujuan) && $dTujuan !== '—' && $dTujuan !== 'Gudang Store';
-        $dShowKepada = $dHasTujuan;
-        $dTujuan = $dHasTujuan ? $dTujuan : '—';
-        $dWaktu = $dFirst?->dikirim_at ?? $dFirst?->created_at;
+    foreach ($paginatedDocs as $doc) {
+        $dItems = $doc->details ?? collect();
+        $dNomorKeluar = $doc->nomor_sj;
+        $dCatatan = (string) ($doc->catatan ?? '');
+        $dIsLangsung = $doc->pembelian_id === null;
+        $dNomorPr = $doc->pembelian?->nomor_po;
+        $dPemohon = $doc->penerima?->name ?? '—';
+        $dPetugas = $doc->pengirim?->name ?? 'Admin Store';
+        $dTujuan = $doc->unitTujuan?->nama ?? 'Unit Bisnis';
+        $dWaktu = $doc->dikirim_at ?? ($doc->tanggal ?? $doc->created_at);
 
         $docsJsonMap[$dNomorKeluar] = [
             'nomorKeluar' => $dNomorKeluar,
             'waktu' => $dWaktu ? \Carbon\Carbon::parse($dWaktu)->translatedFormat('d F Y') : '—',
             'nomorPr' => $dNomorPr,
             'isLangsung' => $dIsLangsung,
-            'showKepada' => $dShowKepada,
+            'showKepada' => true,
             'petugas' => $dPetugas,
             'tujuan' => $dTujuan,
             'pemohon' => $dPemohon,
             'catatan' => $dCatatan,
             'totalJenis' => $dItems->count(),
-            'totalQty' => (int) $dItems->sum(fn($it) => $it->qty_dikirim > 0 ? $it->qty_dikirim : $it->qty_diminta),
+            'totalQty' => (int) $dItems->sum('qty_dikirim'),
             'items' => $dItems
                 ->values()
-                ->map(function ($it, $idx) {
+                ->map(static function ($it, $idx): array {
                     return [
                         'no' => $idx + 1,
-                        'kode' => optional($it->barang)->kode ?? '—',
-                        'nama' => optional($it->barang)->nama ?? '—',
-                        'kategori' => optional(optional($it->barang)->kategori)->nama ?? '—',
-                        'satuan' => optional(optional($it->barang)->satuan)->nama ?? '—',
-                        'qty' => (int) ($it->qty_dikirim > 0 ? $it->qty_dikirim : $it->qty_diminta),
+                        'kode' => $it->barang?->kode ?? '—',
+                        'nama' => $it->barang?->nama ?? '—',
+                        'kategori' => $it->barang?->kategori?->nama ?? '—',
+                        'satuan' => $it->barang?->satuan?->nama ?? '—',
+                        'qty' => (int) $it->qty_dikirim,
                     ];
                 })
                 ->all(),
@@ -157,44 +136,18 @@
             </div>
 
             <div class="expense-history-list">
-                @forelse($paginatedDocs as $docRow)
+                @forelse($paginatedDocs as $doc)
                     @php
-                        $groupKey = $docRow->permintaan_barang_id
-                            ? (string) $docRow->permintaan_barang_id
-                            : $docRow->nomor_keluar;
-
-                        $items = $allTransfers[$groupKey] ?? collect();
-                        $first = $items->first();
-                        $nomorKeluar = $docRow->nomor_keluar;
-                        $catatan = optional(optional($first)->permintaanBarang)->catatan ?? '';
-                        $nomorPrRaw = optional(optional($first)->permintaanBarang)->nomor_pr;
-                        $isLangsung = empty($nomorPrRaw) || str_starts_with((string) $nomorPrRaw, 'REQLANG-');
-                        $nomorPr = $isLangsung ? null : $nomorPrRaw;
-
-                        $tujuan = 'Unit Bisnis';
-                        if (preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $tujuanMatch)) {
-                            $tujuan = trim($tujuanMatch[1]);
-                        }
-                        $tujuan = !empty($tujuan) && $tujuan !== '—' && $tujuan !== 'Gudang Store' ? $tujuan : '—';
-                        $petugas = optional(optional($first)->pengirim)->name ?? 'Admin Store';
-                        if (preg_match('/Petugas:\s*([^,]+)/i', $catatan, $petugasMatch)) {
-                            $petugas = trim($petugasMatch[1]);
-                        }
-                        $waktu = $first?->dikirim_at ?? $first?->created_at;
-                        $semuaDiminta = $items->every(fn($transfer) => $transfer->status === 'diminta');
-                        $adaDiminta = $items->contains(fn($transfer) => $transfer->status === 'diminta');
-                        $semuaDiterima = $items->every(fn($transfer) => $transfer->status === 'diterima');
-                        $adaDiterima = $items->contains(fn($transfer) => $transfer->status === 'diterima');
-                        $sebagianDiterima = $adaDiterima && !$semuaDiterima;
-
-                        $pemohon = optional(optional($first)->permintaanBarang?->peminta)->name;
-                        if (!$pemohon && $first?->penerima) {
-                            $pemohon = $first->penerima->name;
-                        }
-                        if (!$pemohon && preg_match('/Pemohon:\s*([^,]+)/i', $catatan, $pemohonMatch)) {
-                            $pemohon = trim($pemohonMatch[1]);
-                        }
-                        $pemohon = $pemohon ?: '—';
+                        $groupKey = $doc->nomor_sj;
+                        $items = $doc->details ?? collect();
+                        $nomorKeluar = $doc->nomor_sj;
+                        $isLangsung = $doc->pembelian_id === null;
+                        $nomorPr = $doc->pembelian?->nomor_po;
+                        $tujuan = $doc->unitTujuan?->nama ?? 'Unit Bisnis';
+                        $petugas = $doc->pengirim?->name ?? 'Admin Store';
+                        $waktu = $doc->dikirim_at ?? ($doc->tanggal ?? $doc->created_at);
+                        $statusLower = strtolower((string) $doc->status);
+                        $pemohon = $doc->penerima?->name ?? '—';
                     @endphp
 
                     <article class="card expense-history-card">
@@ -213,24 +166,20 @@
                                 <div class="expense-history-card-meta">
                                     <span>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y, H:i') : '—' }}</span>
                                     <span aria-hidden="true">·</span>
-                                    <span>No. permintaan: <strong>{{ $nomorPr ?: '—' }}</strong></span>
+                                    <span>No. PO/Ref: <strong>{{ $nomorPr ?: '—' }}</strong></span>
                                     <span aria-hidden="true">·</span>
                                     <span>{{ $items->count() }} item</span>
                                 </div>
                             </div>
 
                             <div class="expense-history-card-actions">
-                                @if ($semuaDiminta)
+                                @if (in_array($statusLower, ['draft', 'disiapkan', 'diminta'], true))
                                     <span class="badge"
                                         style="background:#FEF3D6; color:#B45309; padding:4px 10px; font-weight:700; border-radius:999px; font-size:var(--history-helper);">Menunggu
                                         Pengiriman</span>
-                                @elseif($adaDiminta)
-                                    <span class="badge"
-                                        style="background:#FEF3D6; color:#B45309; padding:4px 10px; font-weight:700; border-radius:999px; font-size:var(--history-helper);">Sebagian
-                                        Menunggu Kirim</span>
-                                @elseif($semuaDiterima)
+                                @elseif ($statusLower === 'diterima')
                                     <span class="expense-history-badge expense-history-badge-received">Diterima</span>
-                                @elseif($sebagianDiterima)
+                                @elseif ($statusLower === 'diterima_sebagian')
                                     <span class="expense-history-badge expense-history-badge-partial">Sebagian
                                         diterima</span>
                                 @else
@@ -275,10 +224,10 @@
                                             <th>Nama Barang</th>
                                             <th>Kode</th>
                                             <th>Satuan</th>
-                                            <th style="text-align:center;">Qty Alokasi</th>
                                             <th style="text-align:center;">Qty Dikirim</th>
+                                            <th style="text-align:center;">Qty Diterima</th>
                                             <th>Status</th>
-                                            <th>Aksi / Info Pengiriman</th>
+                                            <th>Info Pengiriman</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -288,53 +237,19 @@
                                                 <td class="tabular">{{ optional($item->barang)->kode ?? '—' }}</td>
                                                 <td>{{ optional(optional($item->barang)->satuan)->nama ?? '—' }}</td>
                                                 <td class="tabular" style="text-align:center;font-weight:700;">
-                                                    {{ number_format($item->qty_diminta, 0, ',', '.') }}</td>
+                                                    {{ number_format((float) $item->qty_dikirim, 0, ',', '.') }}</td>
                                                 <td class="tabular"
-                                                    style="text-align:center;font-weight:700; color:{{ $item->qty_dikirim > 0 ? '#15803D' : '#94A3B8' }};">
-                                                    {{ $item->qty_dikirim > 0 ? number_format($item->qty_dikirim, 0, ',', '.') : '—' }}
+                                                    style="text-align:center;font-weight:700; color:{{ (float) $item->qty_diterima > 0 ? '#15803D' : '#94A3B8' }};">
+                                                    {{ (float) $item->qty_diterima > 0 ? number_format((float) $item->qty_diterima, 0, ',', '.') : '—' }}
                                                 </td>
                                                 <td>
-                                                    @if ($item->status === 'diterima')
-                                                        <span class="badge badge-success">Diterima</span>
-                                                    @elseif($item->status === 'dikirim')
-                                                        <span class="badge badge-brand">Dikirim</span>
-                                                    @elseif($item->status === 'diminta')
-                                                        <span class="badge"
-                                                            style="background:#FEF3D6; color:#B45309; font-weight:600; padding:2px 8px; border-radius:6px;">Menunggu
-                                                            Kirim</span>
-                                                    @else
-                                                        <span
-                                                            class="badge badge-neutral">{{ ucfirst($item->status) }}</span>
-                                                    @endif
+                                                    <span
+                                                        class="badge badge-neutral">{{ ucfirst(strtolower((string) $doc->status)) }}</span>
                                                 </td>
                                                 <td>
-                                                    @if ($item->status === 'diminta')
-                                                        <form
-                                                            action="{{ route('store.pengeluaran.pemindahan.kirim', $item) }}"
-                                                            method="POST"
-                                                            style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                                                            @csrf
-                                                            <input type="number" name="qty_dikirim" class="form-control"
-                                                                style="width:75px; min-height:30px; padding:2px 6px; font-size:0.8rem; text-align:center; font-weight:700;"
-                                                                min="1" max="{{ $item->qty_diminta }}"
-                                                                value="{{ $item->qty_diminta }}"
-                                                                title="Jumlah aktual dikirim" required>
-                                                            <button type="submit" class="btn btn-primary"
-                                                                style="min-height:30px; padding:3px 10px; font-size:0.78rem; font-weight:700; border-radius:6px; white-space:nowrap;">
-                                                                Kirim Sekarang
-                                                            </button>
-                                                        </form>
-                                                    @else
-                                                        <div style="font-size:0.78rem; color:#64748B;">
-                                                            @if ($item->dikirim_at)
-                                                                <div>
-                                                                    {{ $item->dikirim_at->translatedFormat('d M Y, H:i') }}
-                                                                </div>
-                                                            @else
-                                                                <div>—</div>
-                                                            @endif
-                                                        </div>
-                                                    @endif
+                                                    <div style="font-size:0.78rem; color:#64748B;">
+                                                        {{ $doc->dikirim_at ? $doc->dikirim_at->translatedFormat('d M Y, H:i') : '—' }}
+                                                    </div>
                                                 </td>
                                             </tr>
                                         @endforeach

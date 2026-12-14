@@ -177,7 +177,7 @@
             </div>
             <p class="stocktake-lock-notice px-4 py-2 text-xs text-[#5B6B79]">
                 @if ($isApplied)
-                    Periode sudah dikunci pada {{ $opname->diterapkan_at?->translatedFormat('d M Y, H:i') }}.
+                    Periode sudah dikunci pada {{ $opname->posted_at?->translatedFormat('d M Y, H:i') }}.
                 @else
                     Simpan hitungan per barang untuk mengambil snapshot stok sistem saat itu. Catatan wajib diisi jika
                     ada selisih.
@@ -532,7 +532,7 @@
                         {{ number_format($metrics['dihitung']) }} dari {{ number_format($metrics['total']) }} SKU</p>
                     <p class="mt-0.5 text-[11px] {{ $metrics['belum'] > 0 ? 'text-amber-800' : 'text-[#145C54]' }}">
                         @if ($isApplied)
-                            Sudah diterapkan pada {{ $opname->diterapkan_at?->translatedFormat('d M Y, H:i') }}
+                            Sudah diterapkan pada {{ $opname->posted_at?->translatedFormat('d M Y, H:i') }}
                         @elseif($metrics['belum'] > 0)
                             {{ number_format($metrics['belum']) }} SKU belum memiliki hitungan tersimpan dengan
                             snapshot yang valid.
@@ -565,17 +565,19 @@
                         </svg>
                         Simpan draf
                     </button>
-                    <button form="opname-form" formaction="{{ route('unit-bisnis.admin-gu.stok-opname.apply') }}"
-                        type="submit" @disabled(!$complete)
-                        onclick="return confirm('Terapkan penyesuaian stok? Setelah berhasil, opname periode ini akan dikunci.')"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#145C54] px-4 text-xs font-bold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-[#9AA9A4] lg:min-h-9 lg:px-3">
-                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1.8">
-                            <path d="m5 12 4 4L19 6" />
-                            <path d="M21 12a9 9 0 1 1-5.3-8.2" />
-                        </svg>
-                        Terapkan penyesuaian
-                    </button>
+                    @can('opname.adjust.approve')
+                        <button form="opname-form" formaction="{{ route('unit-bisnis.admin-gu.stok-opname.apply') }}"
+                            type="submit" @disabled(!$complete)
+                            onclick="return confirm('Terapkan penyesuaian stok? Setelah berhasil, opname periode ini akan dikunci.')"
+                            class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#145C54] px-4 text-xs font-bold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-[#9AA9A4] lg:min-h-9 lg:px-3">
+                            <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8">
+                                <path d="m5 12 4 4L19 6" />
+                                <path d="M21 12a9 9 0 1 1-5.3-8.2" />
+                            </svg>
+                            Terapkan penyesuaian
+                        </button>
+                    @endcan
                 </div>
             @endunless
         </section>

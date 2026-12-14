@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\MasterData;
 
+use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\MasterBarang;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,8 +34,8 @@ class KategoriService
     ): array {
         $query = KategoriBarang::query()
             ->withCount([
-                'masterBarangs',
-                'masterBarangs as active_master_barangs_count' => fn (Builder $query): Builder => $query
+                'barangs as master_barangs_count',
+                'barangs as active_master_barangs_count' => fn (Builder $query): Builder => $query
                     ->where('is_aktif', true),
             ])
             ->when($status !== null && $status !== '', fn (Builder $query): Builder => $query->where('is_aktif', (bool) $status));
@@ -55,7 +55,7 @@ class KategoriService
         $categoryBarang = null;
 
         if ($categoryDrawer !== null) {
-            $categoryBarangQuery = MasterBarang::query()
+            $categoryBarangQuery = Barang::query()
                 ->with('satuan:id,nama')
                 ->where('kategori_id', $categoryDrawer->id);
 
@@ -113,7 +113,7 @@ class KategoriService
     public function delete(KategoriBarang $kategori): void
     {
         DB::transaction(static function () use ($kategori): void {
-            if ($kategori->masterBarangs()->exists() || $kategori->barangs()->exists()) {
+            if ($kategori->barangs()->exists()) {
                 throw ValidationException::withMessages([
                     'kategori' => "Kategori {$kategori->nama} masih digunakan oleh data barang sehingga tidak dapat dihapus. Nonaktifkan kategori tersebut.",
                 ]);

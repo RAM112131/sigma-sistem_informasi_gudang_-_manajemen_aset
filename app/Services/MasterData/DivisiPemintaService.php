@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\MasterData;
 
 use App\Models\DivisiPeminta;
-use App\Models\PengeluaranUnit;
 use App\Models\UnitBisnis;
 use App\Services\SemanticSearchService;
 use Carbon\CarbonImmutable;
@@ -61,20 +60,8 @@ final class DivisiPemintaService
         $areas = $this->areaListing($monthStart, $monthEnd, $search, $status);
 
         if ($areas->getCollection()->isNotEmpty()) {
-            $spellings = PengeluaranUnit::query()
-                ->whereIn('divisi_peminta_id', $areas->getCollection()->pluck('id'))
-                ->select(['divisi_peminta_id', 'bagian_peminta'])
-                ->distinct()
-                ->get()
-                ->groupBy('divisi_peminta_id');
-
             foreach ($areas as $area) {
-                $canonicalName = mb_strtolower(trim((string) $area->nama));
-                $area->known_spellings = ($spellings->get($area->id) ?? collect())
-                    ->pluck('bagian_peminta')
-                    ->filter(static fn (string $name): bool => mb_strtolower(trim($name)) !== $canonicalName)
-                    ->unique()
-                    ->values();
+                $area->known_spellings = collect();
             }
         }
 
@@ -190,14 +177,11 @@ final class DivisiPemintaService
     ): LengthAwarePaginator {
         $query = DB::table('divisi_pemintas as area')
             ->leftJoin('unit_bisnis as ub', 'ub.id', '=', 'area.unit_bisnis_id')
-            ->leftJoin('pengeluaran_units as issue', function (JoinClause $join) use ($monthStart, $monthEnd): void {
-                $join->whereBetween('issue.tanggal', [$monthStart, $monthEnd])
-                    ->where(function (JoinClause $join): void {
-                        $join->on('issue.divisi_peminta_id', '=', 'area.id')
-                            ->orWhereRaw('(issue.divisi_peminta_id IS NULL AND LOWER(TRIM(issue.bagian_peminta)) = LOWER(TRIM(area.nama)))');
-                    });
+            ->leftJoin('detail_pengeluarans as detail', 'detail.divisi_peminta_id', '=', 'area.id')
+            ->leftJoin('pengeluarans as issue', function (JoinClause $join) use ($monthStart, $monthEnd): void {
+                $join->on('issue.id', '=', 'detail.pengeluaran_id')
+                    ->whereBetween('issue.tanggal_pengeluaran', [$monthStart, $monthEnd]);
             })
-            ->leftJoin('pengeluaran_unit_details as detail', 'detail.pengeluaran_unit_id', '=', 'issue.id')
             ->when($status !== null && $status !== '', fn ($query) => $query->where('area.is_aktif', (bool) $status));
 
         if ($search !== '') {
@@ -215,7 +199,7 @@ final class DivisiPemintaService
                 'area.is_aktif',
             ])
             ->selectRaw('COUNT(DISTINCT issue.id) AS request_count')
-            ->selectRaw('COALESCE(SUM(detail.subtotal_nilai), 0) AS expenditure_total')
+            ->selectRaw('COALESCE(SUM(detail.nilai_pengeluaran), 0) AS expenditure_total')
             ->groupBy([
                 'area.id',
                 'area.unit_bisnis_id',
@@ -235,36 +219,14 @@ final class DivisiPemintaService
      */
     private function orphanedAreaSummary(string $monthStart, string $monthEnd): array
     {
-        $names = DB::table('pengeluaran_units as issue')
-            ->whereBetween('issue.tanggal', [$monthStart, $monthEnd])
-            ->whereNotExists(function ($query): void {
-                $query->selectRaw('1')
-                    ->from('divisi_pemintas as area')
-                    ->where(function ($query): void {
-                        $query->whereColumn('area.id', 'issue.divisi_peminta_id')
-                            ->orWhere(function ($query): void {
-                                $query->whereNull('issue.divisi_peminta_id')
-                                    ->whereRaw('LOWER(TRIM(area.nama)) = LOWER(TRIM(issue.bagian_peminta))');
-                            });
-                    });
-            })
-            ->selectRaw('TRIM(issue.bagian_peminta) AS nama, COUNT(*) AS request_count, COUNT(*) OVER () AS orphaned_count')
-            ->groupBy('issue.bagian_peminta')
-            ->orderByDesc('request_count')
-            ->limit(5)
-            ->get();
-
         return [
-            'names' => $names,
-            'count' => (int) ($names->first()->orphaned_count ?? 0),
+            'names' => collect(),
+            'count' => 0,
         ];
     }
 
     private function linkLegacyTransactions(DivisiPeminta $area): void
     {
-        PengeluaranUnit::query()
-            ->whereNull('divisi_peminta_id')
-            ->whereRaw('LOWER(TRIM(bagian_peminta)) = ?', [mb_strtolower(trim($area->nama))])
-            ->update(['divisi_peminta_id' => $area->getKey()]);
+        // Divisi penerima sekarang ditautkan langsung lewat detail_pengeluarans.divisi_peminta_id.
     }
 }

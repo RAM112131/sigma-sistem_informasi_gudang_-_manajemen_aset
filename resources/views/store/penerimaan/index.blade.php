@@ -251,31 +251,18 @@
 
                     receiptDetails(receipt) {
                         if (Array.isArray(receipt?.details) && receipt.details.length > 0) return receipt.details;
-                        if (!receipt?.barang_id) return [];
-
-                        return [{
-                            id: `legacy-${receipt.id}`,
-                            barang: receipt.barang,
-                            satuan: receipt.satuan,
-                            qty_diterima: receipt.qty_diterima,
-                            qty_rusak: 0,
-                            qty_kurang: 0,
-                            qty_lebih: 0,
-                            harga_satuan: 0,
-                            total_harga: 0,
-                            pemakai: receipt.pemakai,
-                            catatan: receipt.catatan
-                        }];
+                        return [];
                     },
 
                     receiptQty(receipt, field) {
-                        return this.receiptDetails(receipt).reduce((total, item) => total + Number(item[field] || 0),
+                        return this.receiptDetails(receipt).reduce((total, item) => total + Number(item[field] ?? (
+                                field === 'qty_real' ? item.qty_diterima : 0) ?? 0),
                             0);
                     },
 
                     receiptLineValue(item) {
-                        return Number(item.total_harga || (Number(item.qty_diterima || 0) * Number(item.harga_satuan ||
-                            0)));
+                        return Number(item.total_netto ?? item.total_harga ?? (Number(item.qty_real ?? item
+                            .qty_diterima ?? 0) * Number(item.cost ?? item.harga_satuan ?? 0)));
                     },
 
                     receiptValue(receipt) {
@@ -285,11 +272,11 @@
 
                     receiptIssueValue(receipt, field) {
                         return this.receiptDetails(receipt).reduce((total, item) => total + Number(item[field] || 0) *
-                            Number(item.harga_satuan || 0), 0);
+                            Number(item.cost ?? item.harga_satuan ?? 0), 0);
                     },
 
                     receiptUsableValue(receipt) {
-                        return Math.max(0, this.receiptValue(receipt) - this.receiptIssueValue(receipt, 'qty_rusak'));
+                        return Math.max(0, this.receiptValue(receipt) - this.receiptIssueValue(receipt, 'qty_return'));
                     },
 
                     receiptMoney(value) {
@@ -1351,17 +1338,14 @@
                                         @foreach ($penerimaans as $p)
                                             @php
                                                 $details = $p->details;
-                                                $receivedQuantity = $details->isNotEmpty()
-                                                    ? $details->sum('qty_diterima')
-                                                    : (int) $p->qty_diterima;
+                                                $receivedQuantity = $details->sum('qty_real');
                                                 $receiptValue = $details->sum(
-                                                    fn($detail) => (float) ($detail->total_harga ??
-                                                        (float) $detail->qty_diterima *
-                                                            (float) ($detail->harga_satuan ?? 0)),
+                                                    fn($detail) => (float) ($detail->total_netto ??
+                                                        (float) $detail->qty_real * (float) ($detail->cost ?? 0)),
                                                 );
-                                                $damagedQuantity = $details->sum('qty_rusak');
-                                                $shortQuantity = $details->sum('qty_kurang');
-                                                $excessQuantity = $details->sum('qty_lebih');
+                                                $damagedQuantity = $details->sum('qty_return');
+                                                $shortQuantity = 0;
+                                                $excessQuantity = 0;
                                                 $highlight = function ($value) use ($search) {
                                                     $value = (string) $value;
                                                     $term = trim((string) $search);
@@ -1411,14 +1395,14 @@
                                                 <td>
                                                     <span class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</span><br>
                                                     <span
-                                                        style="color:var(--text-muted);font-size:.65rem;">{!! $highlight($p->penerima?->name ?? 'Admin Store') !!}</span>
+                                                        style="color:var(--text-muted);font-size:.65rem;">{!! $highlight($p->pencatat?->name ?? 'Admin Store') !!}</span>
                                                 </td>
                                                 <td>
-                                                    {{ $p->tanggal_diterima?->format('d M Y') }}<br>
+                                                    {{ $p->tanggal_penerimaan?->format('d M Y') }}<br>
                                                     <span
-                                                        style="color:var(--text-muted);font-size:.66rem;">{{ $p->tanggal_diterima?->format('H:i') }}</span>
+                                                        style="color:var(--text-muted);font-size:.66rem;">{{ $p->created_at?->format('H:i') }}</span>
                                                 </td>
-                                                <td>{!! $highlight($p->sumber_supplier ?: 'Tanpa supplier') !!}</td>
+                                                <td>{!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}</td>
                                                 <td>
                                                     @foreach ($visibleDetails as $visibleDetail)
                                                         {!! $highlight($visibleDetail->barang?->nama ?? 'Barang Master') !!}@if (!$loop->last)
@@ -1453,12 +1437,12 @@
                                                     @endif
                                                 </td>
                                                 <td><span
-                                                        class="badge {{ $p->tanpa_surat_jalan ? 'badge-warning' : 'badge-success' }}">{{ $p->tanpa_surat_jalan ? 'Tanpa SJ' : 'Ada SJ' }}</span>
+                                                        class="badge badge-success">{{ ucfirst((string) ($p->status ?? 'posted')) }}</span>
                                                 </td>
                                                 <td>
                                                     <button type="button" class="btn btn-outline"
                                                         style="padding:5px 8px;font-size:.68rem;"
-                                                        @click="selectedDetailPenerimaan = {{ json_encode($p->load('details.barang.kategori', 'details.satuan', 'penerima', 'gudang')) }}; modalDetailOpen = true">Detail</button>
+                                                        @click="selectedDetailPenerimaan = {{ json_encode($p->load('details.barang.kategori', 'details.satuan', 'pencatat', 'unitBisnis', 'supplier')) }}; modalDetailOpen = true">Detail</button>
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -1493,42 +1477,23 @@
                 <div class="modal-body" x-show="selectedDetailPenerimaan">
                     <div class="receipt-detail-facts">
                         <div><span>Tanggal</span><strong
-                                x-text="receiptDate(selectedDetailPenerimaan?.tanggal_diterima)"></strong></div>
-                        <div><span>Gudang</span><strong
-                                x-text="selectedDetailPenerimaan?.gudang?.nama || 'Gudang Store'"></strong></div>
+                                x-text="receiptDate(selectedDetailPenerimaan?.tanggal_penerimaan)"></strong></div>
+                        <div><span>Unit</span><strong
+                                x-text="selectedDetailPenerimaan?.unit_bisnis?.nama || 'Gudang Store'"></strong></div>
                         <div><span>Admin</span><strong
-                                x-text="selectedDetailPenerimaan?.penerima?.name || 'Admin Store'"></strong></div>
-                        <div><span>Surat jalan</span><strong
-                                x-text="selectedDetailPenerimaan?.tanpa_surat_jalan ? 'Tanpa surat jalan' : 'Terlampir'"></strong>
+                                x-text="selectedDetailPenerimaan?.pencatat?.name || 'Admin Store'"></strong></div>
+                        <div><span>Status</span><strong
+                                x-text="(selectedDetailPenerimaan?.status || 'posted').toUpperCase()"></strong>
                         </div>
-                    </div>
-
-                    <div class="receipt-detail-alert" x-show="selectedDetailPenerimaan?.tanpa_surat_jalan">
-                        <strong>Tanpa surat jalan:</strong>
-                        <span
-                            x-text="selectedDetailPenerimaan?.alasan_tanpa_sj || 'Catatan tindak lanjut belum tersedia.'"></span>
                     </div>
 
                     <section class="receipt-detail-supplier">
                         <header class="receipt-detail-supplier-head">
                             <span class="receipt-detail-supplier-index">1</span>
-                            <strong x-text="selectedDetailPenerimaan?.sumber_supplier || 'Tanpa supplier'"></strong>
+                            <strong x-text="selectedDetailPenerimaan?.supplier?.nama || 'Tanpa supplier'"></strong>
                         </header>
-                        <div class="receipt-detail-group-meta">
-                            <div><span>Pemesan</span><strong x-text="selectedDetailPenerimaan?.pemesan || '—'"></strong>
-                            </div>
-                            <div><span>Pengambil</span><strong
-                                    x-text="selectedDetailPenerimaan?.pengambil_barang || '—'"></strong></div>
-                            <div><span>Pemakai</span><strong
-                                    x-text="receiptDetails(selectedDetailPenerimaan).map(item => item.pemakai).filter(Boolean).join(', ') || '—'"></strong>
-                            </div>
-                            <div><span>Pembayaran</span><strong
-                                    x-text="selectedDetailPenerimaan?.metode_pembayaran || '—'"></strong></div>
-                        </div>
-                        <p class="receipt-detail-group-note"
-                            x-show="selectedDetailPenerimaan?.catatan_rekap || selectedDetailPenerimaan?.catatan">
-                            Catatan: <span
-                                x-text="selectedDetailPenerimaan?.catatan_rekap || selectedDetailPenerimaan?.catatan"></span>
+                        <p class="receipt-detail-group-note" x-show="selectedDetailPenerimaan?.catatan">
+                            Catatan: <span x-text="selectedDetailPenerimaan?.catatan"></span>
                         </p>
                         <div class="table-responsive receipt-detail-table-wrap">
                             <table class="data-table">
@@ -1537,10 +1502,8 @@
                                         <th>Barang</th>
                                         <th>Kategori</th>
                                         <th>Diterima</th>
-                                        <th>Baik</th>
-                                        <th>Rusak</th>
-                                        <th>Kurang</th>
-                                        <th>Lebih</th>
+                                        <th>Layak Pakai</th>
+                                        <th>Retur</th>
                                         <th>Harga/unit</th>
                                         <th>Total</th>
                                     </tr>
@@ -1557,21 +1520,15 @@
                                             <td data-label="Kategori"
                                                 x-text="dt.barang?.kategori?.nama || 'Tanpa kategori'"></td>
                                             <td data-label="Diterima" class="tabular"
-                                                x-text="Number(dt.qty_diterima || 0) + ' ' + (dt.satuan?.nama || 'unit')">
+                                                x-text="Number(dt.qty_real || 0) + ' ' + (dt.satuan?.nama || 'unit')">
                                             </td>
-                                            <td data-label="Baik" class="tabular"
-                                                x-text="Math.max(0, Number(dt.qty_diterima || 0) - Number(dt.qty_rusak || 0))">
+                                            <td data-label="Layak Pakai" class="tabular"
+                                                x-text="Math.max(0, Number(dt.qty_real || 0) - Number(dt.qty_return || 0))">
                                             </td>
-                                            <td data-label="Rusak"><span class="badge"
-                                                    :class="Number(dt.qty_rusak || 0) > 0 ? 'badge-critical' : 'badge-neutral'"
-                                                    x-text="Number(dt.qty_rusak || 0) || '—'"></span></td>
-                                            <td data-label="Kurang"><span class="badge"
-                                                    :class="Number(dt.qty_kurang || 0) > 0 ? 'badge-warning' : 'badge-neutral'"
-                                                    x-text="Number(dt.qty_kurang || 0) || '—'"></span></td>
-                                            <td data-label="Lebih"><span class="badge"
-                                                    :class="Number(dt.qty_lebih || 0) > 0 ? 'badge-success' : 'badge-neutral'"
-                                                    x-text="Number(dt.qty_lebih || 0) || '—'"></span></td>
-                                            <td data-label="Harga/unit" x-text="receiptMoney(dt.harga_satuan)"></td>
+                                            <td data-label="Retur"><span class="badge"
+                                                    :class="Number(dt.qty_return || 0) > 0 ? 'badge-critical' : 'badge-neutral'"
+                                                    x-text="Number(dt.qty_return || 0) || '—'"></span></td>
+                                            <td data-label="Harga/unit" x-text="receiptMoney(dt.cost)"></td>
                                             <td data-label="Total" x-text="receiptMoney(receiptLineValue(dt))"></td>
                                         </tr>
                                     </template>
@@ -1584,41 +1541,23 @@
                         </div>
                     </section>
 
-                    <p class="receipt-detail-reading-note">Cara membaca: Diterima adalah jumlah fisik yang datang. Rusak
-                        sudah termasuk di dalam Diterima (Baik = Diterima − Rusak). Kurang dan Lebih adalah selisih terhadap
-                        dokumen/pesanan; Lebih juga sudah termasuk di Diterima.</p>
-
                     <div class="receipt-detail-value-breakdown">
                         <div class="receipt-detail-value-row">
                             <span>Nilai diterima (fisik × harga)</span>
                             <strong x-text="receiptMoney(receiptValue(selectedDetailPenerimaan))"></strong>
                         </div>
                         <div class="receipt-detail-value-row is-damaged"
-                            x-show="receiptQty(selectedDetailPenerimaan, 'qty_rusak') > 0">
+                            x-show="receiptQty(selectedDetailPenerimaan, 'qty_return') > 0">
                             <span
-                                x-text="'− Barang rusak (' + receiptQty(selectedDetailPenerimaan, 'qty_rusak') + ' unit, untuk retur/klaim)'"></span>
+                                x-text="'− Barang retur/rusak (' + receiptQty(selectedDetailPenerimaan, 'qty_return') + ' unit)'"></span>
                             <strong
-                                x-text="receiptMoney(receiptIssueValue(selectedDetailPenerimaan, 'qty_rusak'))"></strong>
-                        </div>
-                        <div class="receipt-detail-value-row is-short"
-                            x-show="receiptQty(selectedDetailPenerimaan, 'qty_kurang') > 0">
-                            <span
-                                x-text="'Selisih kurang (' + receiptQty(selectedDetailPenerimaan, 'qty_kurang') + ' unit, belum diterima, untuk klaim/koreksi tagihan)'"></span>
-                            <strong
-                                x-text="receiptMoney(receiptIssueValue(selectedDetailPenerimaan, 'qty_kurang'))"></strong>
-                        </div>
-                        <div class="receipt-detail-value-row"
-                            x-show="receiptQty(selectedDetailPenerimaan, 'qty_lebih') > 0">
-                            <span
-                                x-text="'Selisih lebih (' + receiptQty(selectedDetailPenerimaan, 'qty_lebih') + ' unit, sudah termasuk jumlah diterima)'"></span>
-                            <strong
-                                x-text="receiptMoney(receiptIssueValue(selectedDetailPenerimaan, 'qty_lebih'))"></strong>
+                                x-text="receiptMoney(receiptIssueValue(selectedDetailPenerimaan, 'qty_return'))"></strong>
                         </div>
                     </div>
 
                     <div class="receipt-detail-summary">
                         <span
-                            x-text="'1 supplier · ' + receiptDetails(selectedDetailPenerimaan).length + ' barang · ' + receiptQty(selectedDetailPenerimaan, 'qty_diterima') + ' diterima (' + Math.max(0, receiptQty(selectedDetailPenerimaan, 'qty_diterima') - receiptQty(selectedDetailPenerimaan, 'qty_rusak')) + ' baik, ' + receiptQty(selectedDetailPenerimaan, 'qty_rusak') + ' rusak, kurang ' + receiptQty(selectedDetailPenerimaan, 'qty_kurang') + ', lebih ' + receiptQty(selectedDetailPenerimaan, 'qty_lebih') + ')'"></span>
+                            x-text="'1 supplier · ' + receiptDetails(selectedDetailPenerimaan).length + ' barang · ' + receiptQty(selectedDetailPenerimaan, 'qty_real') + ' diterima (' + Math.max(0, receiptQty(selectedDetailPenerimaan, 'qty_real') - receiptQty(selectedDetailPenerimaan, 'qty_return')) + ' layak pakai, ' + receiptQty(selectedDetailPenerimaan, 'qty_return') + ' retur)'"></span>
                         <strong><small>Nilai layak pakai</small><span
                                 x-text="receiptMoney(receiptUsableValue(selectedDetailPenerimaan))"></span></strong>
                     </div>

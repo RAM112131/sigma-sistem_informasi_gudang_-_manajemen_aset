@@ -14,21 +14,41 @@ class PermintaanBarang extends Model
     use HasFactory;
 
     protected $fillable = [
-        'nomor_pr',
+        'nomor_permintaan',
+        'unit_bisnis_id',
+        'divisi_peminta_id',
+        'tanggal_permintaan',
+        'jenis_permintaan',
+        'alasan',
         'status',
-        'catatan',
-        'alasan_penolakan',
         'dibuat_oleh',
     ];
 
-    public function details(): HasMany
+    protected function casts(): array
     {
-        return $this->hasMany(PermintaanBarangDetail::class, 'permintaan_barang_id');
+        return [
+            'tanggal_permintaan' => 'datetime',
+        ];
     }
 
-    public function transfers(): HasMany
+    public function unitBisnis(): BelongsTo
     {
-        return $this->hasMany(TransferBarang::class, 'permintaan_barang_id');
+        return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
+    }
+
+    public function divisiPeminta(): BelongsTo
+    {
+        return $this->belongsTo(DivisiPeminta::class, 'divisi_peminta_id');
+    }
+
+    public function details(): HasMany
+    {
+        return $this->hasMany(DetailPermintaan::class, 'permintaan_id');
+    }
+
+    public function pembelians(): HasMany
+    {
+        return $this->hasMany(Pembelian::class, 'sumber_permintaan_id');
     }
 
     public function peminta(): BelongsTo
@@ -49,13 +69,13 @@ class PermintaanBarang extends Model
         $searchPrefix = "REQ-{$code}-{$dateStr}";
 
         $todayCount = self::query()
-            ->where('nomor_pr', 'like', $searchPrefix.'%')
+            ->where('nomor_permintaan', 'like', $searchPrefix.'%')
             ->count();
 
         $latestRecord = self::query()
-            ->where('nomor_pr', 'like', $searchPrefix.'%')
+            ->where('nomor_permintaan', 'like', $searchPrefix.'%')
             ->orderByDesc('id')
-            ->value('nomor_pr');
+            ->value('nomor_permintaan');
 
         $lastSeq = 0;
         if ($latestRecord && preg_match('/-(\d+)$/', $latestRecord, $matches)) {

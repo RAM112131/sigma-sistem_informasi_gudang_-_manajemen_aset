@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Traits\HasSemanticSearch;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class AuditLog extends Model
@@ -24,6 +25,7 @@ class AuditLog extends Model
     protected $fillable = [
         'causer_type',
         'causer_id',
+        'unit_bisnis_id',
         'action',
         'subject_type',
         'subject_id',
@@ -47,6 +49,11 @@ class AuditLog extends Model
     public function subject(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function unitBisnis(): BelongsTo
+    {
+        return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
     }
 
     public function getSemanticText(): string

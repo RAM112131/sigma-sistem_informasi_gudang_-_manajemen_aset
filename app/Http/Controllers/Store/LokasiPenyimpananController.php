@@ -13,6 +13,7 @@ use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\LokasiPenyimpananService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class LokasiPenyimpananController extends Controller
 {
@@ -33,6 +34,8 @@ final class LokasiPenyimpananController extends Controller
 
     public function update(SaveLokasiPenyimpananRequest $request, LokasiPenyimpanan $lokasi): RedirectResponse
     {
+        Gate::authorize('update', $lokasi);
+
         $unit = $this->resolveStoreUnit($request);
         $lokasi = $this->lokasiService->update($lokasi, $unit, $request->validated());
 
@@ -43,6 +46,8 @@ final class LokasiPenyimpananController extends Controller
 
     public function toggle(Request $request, LokasiPenyimpanan $lokasi): RedirectResponse
     {
+        Gate::authorize('toggle', $lokasi);
+
         $unit = $this->resolveStoreUnit($request);
         $lokasi = $this->lokasiService->toggle($lokasi, $unit);
         $status = $lokasi->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
@@ -54,6 +59,8 @@ final class LokasiPenyimpananController extends Controller
 
     public function destroy(Request $request, LokasiPenyimpanan $lokasi): RedirectResponse
     {
+        Gate::authorize('delete', $lokasi);
+
         $unit = $this->resolveStoreUnit($request);
         $nama = $lokasi->nama;
         $this->lokasiService->delete($lokasi, $unit);

@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             SatuanSeeder::class,
             KategoriSeeder::class,
+            DivisiPemintaSeeder::class,
             BarangSeeder::class,
             StoreTransaksiSeeder::class,
             UnitBisnisSeeder::class,

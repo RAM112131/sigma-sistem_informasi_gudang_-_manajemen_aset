@@ -4,22 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Store;
 
-use App\Exports\StoreReportExport;
 use App\Http\Controllers\Controller;
-use App\Services\Store\LaporanStoreService;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
 
 final class LaporanStoreController extends Controller
 {
-    public function __construct(
-        private readonly LaporanStoreService $laporanService,
-    ) {}
-
     /**
      * Display the monthly export menu for Store reports.
      */
@@ -44,48 +34,5 @@ final class LaporanStoreController extends Controller
         $hanyaPerluRestock = $request->boolean('hanya_perlu_restock');
 
         return view('store.laporan.index', compact('periode', 'jenisAktif', 'tanggalAktif', 'hanyaPerluRestock'));
-    }
-
-    public function exportExcel(Request $request)
-    {
-        [$query, $headings] = $this->exportQueryData($request);
-        $filename = 'laporan-store-'.now()->format('Ymd-His').'.xlsx';
-
-        return Excel::download(new StoreReportExport($query, $headings), $filename);
-    }
-
-    public function exportPdf(Request $request)
-    {
-        [$rows, $headings, $title] = $this->exportData($request);
-
-        return Pdf::loadView('store.laporan.pdf', compact('rows', 'headings', 'title'))
-            ->setPaper('a4', 'landscape')
-            ->download('laporan-store-'.now()->format('Ymd-His').'.pdf');
-    }
-
-    /**
-     * @return array{0: Collection<int, array<int, mixed>>, 1: array<int, string>, 2: string}
-     */
-    private function exportData(Request $request): array
-    {
-        $type = $request->query('tipe', 'stok_akhir');
-        $categoryId = $request->query('kategori_id');
-        $start = $request->query('tanggal_mulai', date('Y-m-01'));
-        $end = $request->query('tanggal_selesai', date('Y-m-d'));
-
-        return $this->laporanService->exportData($type, $categoryId, $start, $end);
-    }
-
-    /**
-     * @return array{0: Builder, 1: array<int, string>}
-     */
-    private function exportQueryData(Request $request): array
-    {
-        $type = $request->query('tipe', 'stok_akhir');
-        $categoryId = $request->query('kategori_id');
-        $start = $request->query('tanggal_mulai', date('Y-m-01'));
-        $end = $request->query('tanggal_selesai', date('Y-m-d'));
-
-        return $this->laporanService->exportQueryData($type, $categoryId, $start, $end);
     }
 }

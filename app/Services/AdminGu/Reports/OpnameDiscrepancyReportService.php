@@ -13,14 +13,6 @@ class OpnameDiscrepancyReportService
 {
     private const int PAGE_SIZE = 50;
 
-    private const array VERIFIED_STATUSES = [
-        'terverifikasi',
-        'perlu_tindak_lanjut',
-        'sesuai',
-        'verified',
-        'applied',
-    ];
-
     public function __construct(
         private readonly ReportCache $cache,
         private readonly ?SemanticSearchService $semanticSearch = null,
@@ -35,26 +27,30 @@ class OpnameDiscrepancyReportService
         return $this->cache->remember($period, 'selisih', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
-            $opnameQuery = DB::table('stok_opname_details as d')
+
+            $opnameQuery = DB::table('detail_stok_opname as d')
                 ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
                 ->join('barangs as b', 'b.id', '=', 'd.barang_id')
-                ->whereIn('h.status', ['diterapkan', 'applied'])
-                ->where('h.periode', $start)
+                ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
+                ->whereIn('h.status', ['disetujui', 'selesai'])
+                ->whereBetween('h.tanggal_opname', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->whereNotNull('d.qty_fisik')
                 ->whereColumn('d.qty_fisik', '<>', 'd.qty_sistem');
-            $this->applyItemFilters($opnameQuery, $filters, 'b', 'd');
+            $this->applyItemFilters($opnameQuery, $filters, 'b');
+
             $opnameRows = $opnameQuery
                 ->select([
-                    'd.kode_barang as kode',
-                    'd.nama_barang as nama',
-                    'd.satuan',
+                    'b.kode',
+                    'b.nama',
+                    'u.nama as satuan',
                     'd.qty_sistem',
                     'd.qty_fisik',
-                    'd.harga_satuan',
-                    'd.catatan',
+                    DB::raw('COALESCE(d.hpp_referensi, b.harga_satuan, 0) as harga_satuan'),
+                    'd.alasan_selisih as catatan',
                 ])
                 ->selectRaw('(d.qty_fisik - d.qty_sistem) AS selisih_qty')
-                ->selectRaw('((d.qty_fisik - d.qty_sistem) * d.harga_satuan) AS selisih_nilai');
+                ->selectRaw('((d.qty_fisik - d.qty_sistem) * COALESCE(d.hpp_referensi, b.harga_satuan, 0)) AS selisih_nilai');
+
             $opnameTotals = DB::query()
                 ->fromSub(clone $opnameRows, 'opname_rows')
                 ->selectRaw('COALESCE(SUM(selisih_qty), 0) AS difference_qty')
@@ -77,32 +73,38 @@ class OpnameDiscrepancyReportService
                     ->all();
             }
 
-            $damagedUnion = $this->damagedSupplierItems($warehouseId, $start, $end, $filters)
-                ->unionAll($this->damagedTransferItems($warehouseId, $start, $end, $filters));
-            $damagedQuery = DB::query()
-                ->fromSub($damagedUnion, 'damaged')
+            $damagedQuery = DB::table('detail_pengembalians as dp')
+                ->join('pengembalians as p', 'p.id', '=', 'dp.pengembalian_id')
+                ->leftJoin('barangs as b', 'b.id', '=', 'dp.barang_id')
+                ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
+                ->whereBetween('p.tanggal_pengembalian', [$start.' 00:00:00', $end.' 23:59:59'])
+                ->where('dp.qty_rusak', '>', 0);
+            $this->applyItemFilters($damagedQuery, $filters, 'b');
+
+            $damagedRows = $damagedQuery
                 ->select([
-                    'damaged.verified_at',
-                    'damaged.document_number',
-                    'damaged.source_name',
-                    'damaged.kode',
-                    'damaged.nama',
-                    'damaged.satuan',
-                    'damaged.handling_status',
-                    'damaged.damaged_qty',
-                    'damaged.hpp',
-                    'damaged.impact_value',
-                    'damaged.note',
-                    'damaged.source_type',
+                    'p.tanggal_pengembalian as verified_at',
+                    'p.nomor_pengembalian as document_number',
+                    DB::raw("COALESCE(p.dikembalikan_oleh_nama, 'Pengembalian Unit') as source_name"),
+                    'b.kode',
+                    'b.nama',
+                    'u.nama as satuan',
+                    'p.status as handling_status',
+                    'dp.qty_rusak as damaged_qty',
+                    DB::raw('COALESCE(dp.nilai_unit_referensi, b.harga_satuan, 0) as hpp'),
+                    DB::raw('(dp.qty_rusak * COALESCE(dp.nilai_unit_referensi, b.harga_satuan, 0)) as impact_value'),
+                    'dp.catatan as note',
+                    DB::raw("'Pengembalian Rusak' as source_type"),
                 ]);
+
             $damagedTotals = DB::query()
-                ->fromSub(clone $damagedQuery, 'damaged_rows')
+                ->fromSub(clone $damagedRows, 'damaged_rows')
                 ->selectRaw('COALESCE(SUM(damaged_qty), 0) AS damaged_qty')
                 ->selectRaw('COALESCE(SUM(impact_value), 0) AS damaged_value')
                 ->first();
 
             if ($paginate) {
-                $damagedItems = $damagedQuery
+                $damagedItems = $damagedRows
                     ->orderByDesc('verified_at')
                     ->orderByDesc('document_number')
                     ->paginate(self::PAGE_SIZE, ['*'], 'damaged_page', (int) ($filters['damaged_page'] ?? 1))
@@ -111,7 +113,7 @@ class OpnameDiscrepancyReportService
                     fn (object $row): array => $this->formatDamagedItem($row),
                 ));
             } else {
-                $damagedItems = $damagedQuery
+                $damagedItems = $damagedRows
                     ->orderByDesc('verified_at')
                     ->orderByDesc('document_number')
                     ->get()
@@ -130,68 +132,6 @@ class OpnameDiscrepancyReportService
                 ],
             ];
         });
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function damagedSupplierItems(string $start, string $end, array $filters): Builder
-    {
-        $damaged = 'COALESCE(d.qty_rusak_diperiksa, d.qty_rusak, 0)';
-        $query = DB::table('penerimaan_units as h')
-            ->join('penerimaan_unit_details as d', 'd.penerimaan_unit_id', '=', 'h.id')
-            ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-            ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
-            ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59'])
-            ->whereRaw("{$damaged} > 0");
-        $this->applyItemFilters($query, $filters, 'b', 'd');
-
-        return $query
-            ->select([
-                'h.diverifikasi_at as verified_at',
-                'h.nomor_rcv as document_number',
-                'h.nama_supplier as source_name',
-                'd.kode_barang as kode',
-                'd.nama_barang as nama',
-                'd.satuan',
-                'h.status_verifikasi as handling_status',
-            ])
-            ->selectRaw("{$damaged} AS damaged_qty")
-            ->selectRaw('COALESCE(NULLIF(d.harga_beli, 0), b.harga_satuan, 0) AS hpp')
-            ->selectRaw("({$damaged}) * COALESCE(NULLIF(d.harga_beli, 0), b.harga_satuan, 0) AS impact_value")
-            ->selectRaw('COALESCE(h.catatan_verifikasi, h.catatan, d.catatan) AS note')
-            ->selectRaw("'Penerimaan Supplier' AS source_type");
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function damagedTransferItems(string $start, string $end, array $filters): Builder
-    {
-        $damaged = 'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0)';
-        $query = DB::table('penerimaan_pemindahan_units as h')
-            ->join('transfer_barangs as t', 't.id', '=', 'h.transfer_barang_id')
-            ->leftJoin('barangs as b', 'b.id', '=', 'h.barang_id')
-            ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
-            ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59'])
-            ->whereRaw("{$damaged} > 0");
-        $this->applyItemFilters($query, $filters, 'b', null);
-
-        return $query
-            ->select([
-                'h.diverifikasi_at as verified_at',
-                't.nomor_sj as document_number',
-                DB::raw("'Gudang Store' AS source_name"),
-                'b.kode',
-                'b.nama',
-                DB::raw("'—' AS satuan"),
-                'h.status_verifikasi as handling_status',
-            ])
-            ->selectRaw("{$damaged} AS damaged_qty")
-            ->selectRaw('COALESCE(b.harga_satuan, 0) AS hpp')
-            ->selectRaw("({$damaged}) * COALESCE(b.harga_satuan, 0) AS impact_value")
-            ->selectRaw("COALESCE(NULLIF(h.catatan_verifikasi, ''), h.catatan_discrepancy) AS note")
-            ->selectRaw("'Transfer Store' AS source_type");
     }
 
     /**
@@ -219,16 +159,14 @@ class OpnameDiscrepancyReportService
     {
         return [
             'document_number' => $row->document_number,
-            'source_name' => $row->source_name ?: ($row->source_type === 'Transfer Store' ? 'Gudang Store' : '—'),
+            'source_name' => $row->source_name,
             'kode' => $row->kode ?? '—',
             'nama' => $row->nama ?? 'Barang tidak tersedia',
             'satuan' => $row->satuan ?? '—',
             'damaged_qty' => (float) $row->damaged_qty,
             'hpp' => (float) $row->hpp,
             'impact_value' => (float) $row->impact_value,
-            'handling_status' => $row->handling_status === 'perlu_tindak_lanjut'
-                ? 'Perlu tindak lanjut'
-                : 'Penanganan belum tercatat',
+            'handling_status' => $row->handling_status,
             'note' => $row->note,
             'source_type' => $row->source_type,
         ];
@@ -237,7 +175,7 @@ class OpnameDiscrepancyReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function applyItemFilters(Builder $query, array $filters, string $barangAlias, ?string $detailAlias): void
+    private function applyItemFilters(Builder $query, array $filters, string $barangAlias): void
     {
         if (! empty($filters['category_id'])) {
             $query->where("{$barangAlias}.kategori_id", (int) $filters['category_id']);
@@ -245,14 +183,8 @@ class OpnameDiscrepancyReportService
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
-            $columns = ["{$barangAlias}.kode", "{$barangAlias}.nama"];
-            if ($detailAlias !== null) {
-                $columns[] = "{$detailAlias}.kode_barang";
-                $columns[] = "{$detailAlias}.nama_barang";
-            }
-
             ($this->semanticSearch ?? app(SemanticSearchService::class))
-                ->applyTextSearchColumns($query, $search, $columns);
+                ->applyTextSearchColumns($query, $search, ["{$barangAlias}.kode", "{$barangAlias}.nama"]);
         }
     }
 }

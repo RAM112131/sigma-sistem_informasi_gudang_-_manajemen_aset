@@ -6,6 +6,7 @@ namespace App\Services\AdminGu\Reports;
 
 use App\Models\KategoriBarang;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AdminGuReportService
 {
@@ -30,12 +31,32 @@ class AdminGuReportService
             ->orderBy('nama')
             ->get(['id', 'nama']);
 
+        $startDate = $period->copy()->toDateString();
+        $endDate = $period->copy()->endOfMonth()->toDateString();
+
+        $usageBreakdown = DB::table('detail_pengeluarans as d')
+            ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
+            ->whereBetween('h.tanggal_pengeluaran', [$startDate, $endDate])
+            ->where('h.status', 'posted')
+            ->groupBy('d.kategori_penggunaan')
+            ->selectRaw("COALESCE(NULLIF(d.kategori_penggunaan, ''), 'belum_diklasifikasikan') as kategori")
+            ->selectRaw('COALESCE(SUM(d.qty), 0) as total_qty')
+            ->selectRaw('COALESCE(SUM(d.nilai_pengeluaran), 0) as total_nilai')
+            ->get();
+
+        $dailyHppTotal = DB::table('hpp_histories')
+            ->whereBetween('tanggal_efektif', [$startDate, $endDate])
+            ->selectRaw('COUNT(DISTINCT barang_id) as sku_count, COALESCE(SUM(nilai_keluar), 0) as total_nilai_keluar')
+            ->first();
+
         return [
             'categories' => $categories,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
             'reportStatus' => 'Laporan Berjalan (Belum Tutup Buku)',
             'report' => $report,
+            'usageBreakdown' => $usageBreakdown,
+            'dailyHppTotal' => $dailyHppTotal,
         ];
     }
 

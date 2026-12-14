@@ -123,7 +123,7 @@
                             <option value="">Pilih permintaan yang akan diproses</option>
                             @foreach ($approvedPermintaans as $approvedPr)
                                 <option value="{{ $approvedPr->id }}" @selected($activePermintaan && $activePermintaan->id === $approvedPr->id)>
-                                    {{ $approvedPr->nomor_pr }} — Unit Bisnis (Pemohon:
+                                    {{ $approvedPr->nomor_permintaan }} — Unit Bisnis (Pemohon:
                                     {{ $approvedPr->peminta?->name ?? '—' }})
                                 </option>
                             @endforeach
@@ -144,7 +144,7 @@
                                     style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); font-weight:700; display:block;">No.
                                     Permintaan</span>
                                 <strong
-                                    style="font-size:1.05rem; color:var(--brand-primary);">{{ $activePermintaan->nomor_pr }}</strong>
+                                    style="font-size:1.05rem; color:var(--brand-primary);">{{ $activePermintaan->nomor_permintaan }}</strong>
                             </div>
                             <div>
                                 <span
@@ -165,10 +165,10 @@
                                 <strong style="color:#1E293B;">{{ auth()->user()->name }}</strong>
                             </div>
                         </div>
-                        @if ($activePermintaan->catatan)
+                        @if ($activePermintaan->alasan)
                             <div
                                 style="margin-top:10px; padding-top:10px; border-top:1px dashed #CBD5E1; font-size:0.83rem; color:#475569;">
-                                <strong>Catatan Permintaan:</strong> {{ $activePermintaan->catatan }}
+                                <strong>Catatan Permintaan:</strong> {{ $activePermintaan->alasan }}
                             </div>
                         @endif
                     </div>

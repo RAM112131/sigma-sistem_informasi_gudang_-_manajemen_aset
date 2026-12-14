@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+final class DetailPenerimaan extends Model
+{
+    use HasFactory;
+
+    protected $table = 'detail_penerimaans';
+
+    protected $fillable = [
+        'penerimaan_id',
+        'barang_id',
+        'deskripsi_barang',
+        'qty_receipt',
+        'qty_real',
+        'qty_return',
+        'satuan_id',
+        'cost',
+        'total_netto',
+        'user_create_text',
+        'date_create_source',
+        'catatan',
+        'urutan_sumber',
+        'source_sheet',
+        'source_row_number',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'qty_receipt' => 'decimal:4',
+            'qty_real' => 'decimal:4',
+            'qty_return' => 'decimal:4',
+            'cost' => 'decimal:6',
+            'total_netto' => 'decimal:4',
+            'date_create_source' => 'datetime',
+        ];
+    }
+
+    public function penerimaan(): BelongsTo
+    {
+        return $this->belongsTo(Penerimaan::class, 'penerimaan_id');
+    }
+
+    public function barang(): BelongsTo
+    {
+        return $this->belongsTo(Barang::class, 'barang_id');
+    }
+
+    public function satuan(): BelongsTo
+    {
+        return $this->belongsTo(Satuan::class, 'satuan_id');
+    }
+
+    public function hppHistories(): HasMany
+    {
+        return $this->hasMany(HppHistory::class, 'cost_source_detail_id');
+    }
+}

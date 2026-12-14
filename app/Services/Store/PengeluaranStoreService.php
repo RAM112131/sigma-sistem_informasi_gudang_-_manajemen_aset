@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
+use App\Models\DetailPermintaan;
+use App\Models\DetailTransferStok;
 use App\Models\MutasiStok;
 use App\Models\PermintaanBarang;
-use App\Models\PermintaanBarangDetail;
-use App\Models\TransferBarang;
+use App\Models\Stok;
+use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
@@ -17,7 +19,6 @@ use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -38,16 +39,16 @@ final readonly class PengeluaranStoreService
     }
 
     /**
-     * @param  Collection<int, PermintaanBarangDetail>  $details
-     * @return Collection<int, PermintaanBarangDetail>
+     * @param  Collection<int, DetailPermintaan>  $details
+     * @return Collection<int, DetailPermintaan>
      */
     public function withAvailableStock(Collection $details): Collection
     {
         $availableStock = $this->availableStock($details->pluck('barang_id'));
 
-        return $details->each(function (PermintaanBarangDetail $detail) use ($availableStock): void {
+        return $details->each(function (DetailPermintaan $detail) use ($availableStock): void {
             $barangId = $detail->barang_id;
-            $detail->qty_sisa = max(0, (int) $detail->qty_diminta - (int) $detail->qty_diproses);
+            $detail->qty_sisa = max(0, (int) $detail->qty_diminta - (int) ($detail->qty_disetujui ?? 0));
             $detail->stok_store_tersedia = (int) ($availableStock[$barangId] ?? 0);
         });
     }
@@ -64,13 +65,14 @@ final readonly class PengeluaranStoreService
         }
 
         $stockTotals = $this->stokService->totals($ids, 'store');
-        $pendingReservations = TransferBarang::query()
-            ->whereIn('barang_id', $ids)
-            ->where('status', 'diminta')
-            ->select('barang_id')
-            ->selectRaw('SUM(qty_diminta) AS total')
-            ->groupBy('barang_id')
-            ->pluck('total', 'barang_id');
+        $pendingReservations = DetailTransferStok::query()
+            ->join('transfer_stoks as ts', 'ts.id', '=', 'detail_transfer_stoks.transfer_stok_id')
+            ->whereIn('detail_transfer_stoks.barang_id', $ids)
+            ->whereIn('ts.status', ['draft', 'disiapkan'])
+            ->select('detail_transfer_stoks.barang_id')
+            ->selectRaw('SUM(detail_transfer_stoks.qty_dikirim) AS total')
+            ->groupBy('detail_transfer_stoks.barang_id')
+            ->pluck('total', 'detail_transfer_stoks.barang_id');
 
         return $ids->mapWithKeys(function ($barangId) use ($stockTotals, $pendingReservations): array {
             $physicalStock = max(
@@ -87,27 +89,23 @@ final readonly class PengeluaranStoreService
     }
 
     /**
-     * Returns notification badges for incoming requests.
-     *
      * @return array{countMenunggu: int, countSiapProses: int}
      */
     public function getNoticeCounters(): array
     {
         $countMenunggu = PermintaanBarang::query()
-            ->where('status', 'baru')
+            ->whereIn('status', ['draft', 'diajukan'])
             ->count();
 
         $countSiapProses = PermintaanBarang::query()
             ->where('status', 'diproses')
-            ->whereHas('details', fn (Builder $d) => $d->whereColumn('qty_diproses', '<', 'qty_diminta'))
+            ->whereHas('details', static fn (Builder $d) => $d->whereRaw('COALESCE(qty_disetujui, 0) < qty_diminta'))
             ->count();
 
         return compact('countMenunggu', 'countSiapProses');
     }
 
     /**
-     * Fetch paginated Permintaan Barang targeted at the Store.
-     *
      * @param  array{status?: ?string, search?: ?string}  $filters
      */
     public function getPermintaanListing(array $filters, int $perPage = 15): LengthAwarePaginator
@@ -118,36 +116,31 @@ final readonly class PengeluaranStoreService
         $permintaanQuery = PermintaanBarang::query()
             ->select([
                 'id',
-                'nomor_pr',
+                'nomor_permintaan',
+                'unit_bisnis_id',
                 'status',
-                'catatan',
-                'alasan_penolakan',
+                'alasan',
                 'dibuat_oleh',
                 'created_at',
             ])
             ->withCount('details')
             ->withExists([
-                'details as has_unallocated_details' => fn (Builder $details): Builder => $details
-                    ->whereColumn('qty_diproses', '<', 'qty_diminta'),
+                'details as has_unallocated_details' => static fn (Builder $details): Builder => $details
+                    ->whereRaw('COALESCE(qty_disetujui, 0) < qty_diminta'),
             ])
             ->with([
                 'peminta:id,name',
-                'transfers' => fn ($t) => $t->select([
-                    'id', 'permintaan_barang_id', 'nomor_sj', 'status', 'qty_diminta', 'qty_dikirim', 'supir_pengantar', 'dikirim_at',
-                ])->orderBy('id'),
-                'details' => function (HasMany $details): void {
+                'details' => static function (HasMany $details): void {
                     $details->select([
                         'id',
-                        'permintaan_barang_id',
+                        'permintaan_id',
                         'barang_id',
                         'qty_diminta',
-                        'qty_diproses',
-                        'satuan_id',
+                        'qty_disetujui',
                     ])->with([
                         'barang:id,nama,satuan_id,kategori_id',
                         'barang.satuan:id,nama',
                         'barang.kategori:id,nama',
-                        'satuan:id,nama',
                     ]);
                 },
             ]);
@@ -161,13 +154,7 @@ final readonly class PengeluaranStoreService
         }
 
         $paginated = $permintaanQuery
-            ->orderByRaw("CASE 
-                WHEN status = 'baru' THEN 1 
-                WHEN status = 'diproses' THEN 2 
-                WHEN status = 'selesai' THEN 3 
-                ELSE 4 
-            END ASC")
-            ->orderBy('created_at', 'asc')
+            ->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -178,21 +165,12 @@ final readonly class PengeluaranStoreService
     }
 
     /**
-     * Get data required to render the direct transfer / allocation form tab.
-     *
-     * @return array{
-     *     unitUsers: Collection<int, User>,
-     *     approvedPermintaans: Collection<int, PermintaanBarang>,
-     *     activePermintaan: ?PermintaanBarang,
-     *     allocationDetails: Collection<int, PermintaanBarangDetail>,
-     *     nomorKeluar: string,
-     *     nomorReqLangsung: string
-     * }
+     * @return array<string, mixed>
      */
     public function getPemindahanFormData(?int $activePermintaanId = null): array
     {
         $unitUsers = User::query()
-            ->whereHas('roles', fn (Builder $q) => $q->whereIn('name', [
+            ->whereHas('roles', static fn (Builder $q) => $q->whereIn('name', [
                 'Admin Gudang Umum',
                 'Recording Gudang Umum',
             ]))
@@ -201,13 +179,12 @@ final readonly class PengeluaranStoreService
             ->get(['id', 'name']);
 
         $approvedPermintaans = PermintaanBarang::query()
-            ->whereIn('status', ['baru', 'diproses'])
-            ->whereHas('details', fn (Builder $d) => $d->whereColumn('qty_diproses', '<', 'qty_diminta'))
+            ->whereIn('status', ['draft', 'diajukan', 'diproses'])
+            ->whereHas('details', static fn (Builder $d) => $d->whereRaw('COALESCE(qty_disetujui, 0) < qty_diminta'))
             ->with([
                 'peminta:id,name',
-                'details' => fn (HasMany $d) => $d->with(['barang:id,nama,satuan_id', 'barang.satuan:id,nama', 'satuan:id,nama']),
+                'details' => static fn (HasMany $d) => $d->with(['barang:id,nama,satuan_id', 'barang.satuan:id,nama']),
             ])
-            ->orderByRaw("CASE WHEN status = 'baru' THEN 1 ELSE 2 END ASC")
             ->orderBy('created_at', 'asc')
             ->get();
 
@@ -217,22 +194,19 @@ final readonly class PengeluaranStoreService
         if ($activePermintaanId !== null) {
             $activePermintaan = PermintaanBarang::query()
                 ->whereKey($activePermintaanId)
-                ->whereIn('status', ['baru', 'diproses'])
                 ->with([
                     'peminta:id,name',
-                    'details' => fn (HasMany $details) => $details
+                    'details' => static fn (HasMany $details) => $details
                         ->with([
                             'barang:id,nama,satuan_id,kategori_id',
                             'barang.satuan:id,nama',
                             'barang.kategori:id,nama',
-                            'satuan:id,nama',
                         ])
                         ->orderBy('id'),
                 ])
                 ->first();
 
             abort_unless($activePermintaan, 404);
-
             $allocationDetails = $this->withAvailableStock($activePermintaan->details);
         }
 
@@ -248,27 +222,18 @@ final readonly class PengeluaranStoreService
         ];
     }
 
-    /**
-     * Get transfers waiting to be shipped.
-     */
     public function getTransfersMenungguKirim(int $perPage = 15): LengthAwarePaginator
     {
-        return TransferBarang::query()
-            ->with([
-                'barang:id,nama,satuan_id',
-                'barang.satuan:id,nama',
-                'permintaanBarang:id,nomor_pr',
-            ])
-            ->where('status', 'diminta')
+        return TransferStok::query()
+            ->with(['unitTujuan:id,nama', 'details.barang:id,nama,satuan_id', 'details.barang.satuan:id,nama'])
+            ->whereIn('status', ['draft', 'disiapkan'])
             ->orderBy('created_at')
             ->paginate($perPage)
             ->withQueryString();
     }
 
     /**
-     * Get historical goods issue documents (dikirim/diterima).
-     *
-     * @param  array{search?: ?string, tgl_awal?: ?string, tgl_akhir?: ?string}  $filters
+     * @param  array{search?: ?string, tgl_awal?: ?string, tgl_akhir?: ?string, status?: ?string}  $filters
      * @return array{paginatedDocs: LengthAwarePaginator, allTransfers: Collection}
      */
     public function getHistoriDocuments(array $filters, int $perPage = 15): array
@@ -278,100 +243,53 @@ final readonly class PengeluaranStoreService
         $tglAwal = $filters['tgl_awal'] ?? null;
         $tglAkhir = $filters['tgl_akhir'] ?? null;
 
-        $docQuery = TransferBarang::query()
-            ->select(
-                'permintaan_barang_id',
-                DB::raw("REGEXP_REPLACE(nomor_sj, '-\\d+$', '') as nomor_keluar"),
-                DB::raw('MAX(dikirim_at) as max_dikirim_at'),
-                DB::raw('MAX(created_at) as max_created_at')
-            )
-            ->whereIn('status', ['diminta', 'dikirim', 'diterima'])
-            ->groupBy('permintaan_barang_id', DB::raw("REGEXP_REPLACE(nomor_sj, '-\\d+$', '')"));
+        $query = TransferStok::query()
+            ->with([
+                'unitTujuan:id,nama',
+                'pengirim:id,name',
+                'details.barang:id,kode,nama,satuan_id,kategori_id',
+                'details.barang.satuan:id,nama',
+                'details.barang.kategori:id,nama',
+            ]);
 
-        if ($status !== '' && in_array($status, ['diminta', 'dikirim', 'diterima'], true)) {
-            $docQuery->where('status', $status);
+        if ($status !== '') {
+            $query->whereRaw('LOWER(status) = ?', [strtolower($status)]);
         }
 
         if ($search !== '') {
             $this->semanticSearch->applyTextSearchColumns(
-                $docQuery,
+                $query,
                 $search,
                 ['nomor_sj'],
-                [
-                    'barang' => ['nama', 'kode'],
-                    'permintaanBarang' => ['nomor_pr'],
-                ],
+                ['details.barang' => ['nama', 'kode']],
             );
         }
 
         if (! empty($tglAwal)) {
-            $docQuery->whereDate(DB::raw('COALESCE(dikirim_at, created_at)'), '>=', $tglAwal);
+            $query->whereDate('tanggal', '>=', $tglAwal);
         }
 
         if (! empty($tglAkhir)) {
-            $docQuery->whereDate(DB::raw('COALESCE(dikirim_at, created_at)'), '<=', $tglAkhir);
+            $query->whereDate('tanggal', '<=', $tglAkhir);
         }
 
-        $paginatedDocs = $docQuery
-            ->orderByDesc(DB::raw('COALESCE(MAX(dikirim_at), MAX(created_at))'))
+        $paginatedDocs = $query
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
 
-        if ($paginatedDocs->isEmpty()) {
-            return [
-                'paginatedDocs' => $paginatedDocs,
-                'allTransfers' => collect(),
-            ];
-        }
-
-        $prIds = $paginatedDocs->pluck('permintaan_barang_id')->filter()->all();
-        $nomorKelurs = $paginatedDocs->pluck('nomor_keluar')->all();
-
-        $allTransfers = TransferBarang::query()
-            ->select([
-                'id', 'nomor_sj', 'permintaan_barang_id',
-                'barang_id', 'qty_diminta', 'qty_dikirim', 'qty_diterima',
-                'status', 'dikirim_at', 'dikirim_oleh', 'diterima_oleh', 'created_at', 'supir_pengantar',
-            ])
-            ->with([
-                'permintaanBarang:id,nomor_pr,catatan,dibuat_oleh',
-                'permintaanBarang.peminta:id,name',
-                'barang:id,nama,satuan_id,kategori_id,kode',
-                'barang.satuan:id,nama',
-                'barang.kategori:id,nama',
-                'pengirim:id,name',
-                'penerima:id,name',
-            ])
-            ->where(function (Builder $q) use ($prIds, $nomorKelurs): void {
-                if (! empty($prIds)) {
-                    $q->whereIn('permintaan_barang_id', $prIds);
-                }
-                foreach ($nomorKelurs as $prefix) {
-                    if ($prefix) {
-                        $q->orWhere('nomor_sj', 'LIKE', $prefix.'%');
-                    }
-                }
-            })
-            ->whereIn('status', ['diminta', 'dikirim', 'diterima'])
-            ->orderBy('nomor_sj')
-            ->get()
-            ->groupBy(fn (TransferBarang $t) => $t->permintaan_barang_id
-                ? (string) $t->permintaan_barang_id
-                : (string) preg_replace('/-\d+$/', '', (string) $t->nomor_sj)
-            );
+        $allTransfers = $paginatedDocs->getCollection()->keyBy('nomor_sj');
 
         return compact('paginatedDocs', 'allTransfers');
     }
 
     /**
-     * Search Store inventory with semantic vector search and available stock.
-     *
      * @return Collection<int, array<string, mixed>>
      */
     public function searchBarang(string $term, int $limit = 20): Collection
     {
         $query = Barang::query()
-            ->forScope('store')
             ->where('is_aktif', true)
             ->with(['satuan:id,nama', 'kategori:id,nama']);
 
@@ -395,8 +313,6 @@ final readonly class PengeluaranStoreService
     }
 
     /**
-     * Process allocation from incoming PermintaanBarang.
-     *
      * @param  array<string|int, int>  $qtyDialokasikan
      *
      * @throws ValidationException
@@ -417,132 +333,77 @@ final readonly class PengeluaranStoreService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! in_array($lockedRequest->status, ['baru', 'diproses'], true)) {
-                throw ValidationException::withMessages([
-                    'permintaan' => 'Permintaan ini sudah tidak dapat diproses.',
-                ]);
-            }
-
             $details = $lockedRequest->details()->with('barang')->lockForUpdate()->get();
-            $requestedIds = array_map('strval', array_keys($qtyDialokasikan));
-            $detailIds = $details->pluck('id')->map(fn ($id) => (string) $id)->all();
-
-            if (array_diff($requestedIds, $detailIds) !== []) {
-                throw ValidationException::withMessages([
-                    'qty_dialokasikan' => 'Rincian yang diproses tidak sesuai dengan permintaan.',
-                ]);
-            }
-
-            $allocationByDetail = collect($qtyDialokasikan)
-                ->mapWithKeys(fn ($qty, $detailId) => [(string) $detailId => (int) $qty]);
-            $allocationByBarang = [];
-
-            foreach ($details as $detail) {
-                $qty = $allocationByDetail->get((string) $detail->id, 0);
-                $sisa = max(0, (int) $detail->qty_diminta - (int) $detail->qty_diproses);
-
-                if ($qty > $sisa) {
-                    throw ValidationException::withMessages([
-                        'qty_dialokasikan' => "Jumlah untuk {$detail->barang?->nama} melebihi sisa permintaan ({$sisa}).",
-                    ]);
-                }
-
-                $allocationByBarang[$detail->barang_id] = ($allocationByBarang[$detail->barang_id] ?? 0) + $qty;
-            }
-
-            if (array_sum($allocationByBarang) < 1) {
-                throw ValidationException::withMessages([
-                    'qty_dialokasikan' => 'Masukkan jumlah minimal satu barang untuk dibuatkan pemindahan.',
-                ]);
-            }
-
-            Barang::query()
-                ->whereIn('id', array_keys($allocationByBarang))
-                ->lockForUpdate()
-                ->get(['id']);
-
-            $stockTotals = $this->stokService->totals(array_keys($allocationByBarang), 'store');
-            $reserved = TransferBarang::query()
-                ->whereIn('barang_id', array_keys($allocationByBarang))
-                ->where('status', 'diminta')
-                ->select('barang_id')
-                ->selectRaw('SUM(qty_diminta) AS total')
-                ->groupBy('barang_id')
-                ->pluck('total', 'barang_id');
-
-            foreach ($allocationByBarang as $barangId => $qty) {
-                $physicalStock = (int) ($stockTotals['awal'][$barangId] ?? 0)
-                    + (int) ($stockTotals['masuk'][$barangId] ?? 0)
-                    - (int) ($stockTotals['keluar'][$barangId] ?? 0);
-                $available = max(0, $physicalStock - (int) ($reserved[$barangId] ?? 0));
-
-                if ($qty > $available) {
-                    throw ValidationException::withMessages([
-                        'qty_dialokasikan' => "Stok {$details->firstWhere('barang_id', $barangId)?->barang?->nama} yang tersedia untuk dialokasikan hanya {$available}.",
-                    ]);
-                }
-            }
-
             $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-            $ledger = $storeUnit instanceof UnitBisnis ? ($this->stockLedgerService ?? app(StockLedgerService::class)) : null;
+            $targetUnitId = $lockedRequest->unit_bisnis_id;
+            abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
 
-            $lineIdx = 1;
+            $transfer = TransferStok::query()->create([
+                'nomor_sj' => $nomorKeluar,
+                'unit_asal_id' => $storeUnit->id,
+                'unit_tujuan_id' => $targetUnitId,
+                'tanggal' => now()->toDateString(),
+                'status' => 'DIKIRIM',
+                'dibuat_oleh' => $userId ?? Auth::id(),
+                'dikirim_oleh' => $userId ?? Auth::id(),
+                'dikirim_at' => now(),
+            ]);
+
+            $ledger = $this->stockLedgerService ?? app(StockLedgerService::class);
+            $totalSent = 0;
+
             foreach ($details as $detail) {
-                $qty = $allocationByDetail->get((string) $detail->id, 0);
-                if ($qty === 0) {
+                $qty = (int) ($qtyDialokasikan[(string) $detail->id] ?? $qtyDialokasikan[$detail->id] ?? 0);
+                if ($qty <= 0) {
                     continue;
                 }
 
-                $transferRecord = TransferBarang::create([
-                    'nomor_sj' => $nomorKeluar.'-'.str_pad((string) $lineIdx, 2, '0', STR_PAD_LEFT),
-                    'permintaan_barang_id' => $lockedRequest->id,
+                $stokAsal = Stok::query()
+                    ->where('unit_bisnis_id', $storeUnit->id)
+                    ->where('barang_id', $detail->barang_id)
+                    ->first();
+
+                DetailTransferStok::query()->create([
+                    'transfer_stok_id' => $transfer->id,
                     'barang_id' => $detail->barang_id,
-                    'qty_diminta' => $qty,
+                    'satuan_id' => $detail->barang?->satuan_id,
                     'qty_dikirim' => $qty,
                     'qty_diterima' => 0,
-                    'status' => 'dikirim',
-                    'dikirim_oleh' => $userId ?? Auth::id(),
-                    'dikirim_at' => now(),
-                    'supir_pengantar' => null,
+                    'hpp_asal_snapshot' => (float) ($stokAsal?->hpp_terakhir ?? 0),
                 ]);
 
-                if ($ledger !== null && $detail->barang instanceof Barang) {
+                if ($detail->barang instanceof Barang) {
                     $ledger->recordOutgoingStock(
                         unit: $storeUnit,
                         barang: $detail->barang,
                         qty: (float) $qty,
                         jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
                         tanggal: now()->toDateString(),
-                        referensiType: TransferBarang::class,
-                        referensiId: $transferRecord->id,
-                        catatan: "Pemindahan {$transferRecord->nomor_sj}",
+                        referensiType: TransferStok::class,
+                        referensiId: $transfer->id,
+                        catatan: "Pemindahan {$transfer->nomor_sj}",
                         userId: $userId ?? Auth::id(),
                     );
                 }
 
-                $detail->increment('qty_diproses', $qty);
-                $lineIdx++;
+                $detail->update(['qty_disetujui' => ((float) ($detail->qty_disetujui ?? 0)) + $qty]);
+                $totalSent += $qty;
             }
 
-            if ($lockedRequest->status === 'baru') {
-                $lockedRequest->update(['status' => 'diproses']);
+            if ($totalSent < 1) {
+                throw ValidationException::withMessages([
+                    'qty_dialokasikan' => 'Masukkan jumlah minimal satu barang untuk dikirim.',
+                ]);
             }
+
+            $lockedRequest->update(['status' => 'diproses']);
         });
 
         return $nomorKeluar;
     }
 
     /**
-     * Create direct transfer items (Pemindahan Langsung).
-     *
-     * @param  array{
-     *     nomor_keluar?: ?string,
-     *     gudang_tujuan_id?: ?int,
-     *     unit_peminta_teks?: ?string,
-     *     items?: array<int, array{barang_id: int, qty: int}>,
-     *     barang_id?: ?int,
-     *     qty_diminta?: ?int
-     * }  $validated
+     * @param  array<string, mixed>  $validated
      *
      * @throws ValidationException
      */
@@ -557,290 +418,147 @@ final readonly class PengeluaranStoreService
             'qty' => $validated['qty_diminta'],
         ]];
 
-        DB::transaction(function () use ($nomorKeluar, $items, $userId): void {
+        DB::transaction(function () use ($nomorKeluar, $items, $userId, $validated): void {
             $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-            $ledger = $storeUnit instanceof UnitBisnis ? ($this->stockLedgerService ?? app(StockLedgerService::class)) : null;
-            $lineIdx = 1;
+            $targetUnit = UnitBisnis::query()->whereKey($validated['gudang_tujuan_id'] ?? null)->first()
+                ?? UnitBisnis::query()->whereRaw("LOWER(nama) NOT LIKE '%store%'")->orderBy('id')->first();
+            abort_if(! $storeUnit instanceof UnitBisnis || ! $targetUnit instanceof UnitBisnis, 422);
+
+            $ledger = $this->stockLedgerService ?? app(StockLedgerService::class);
+            $transfer = TransferStok::query()->create([
+                'nomor_sj' => $nomorKeluar,
+                'unit_asal_id' => $storeUnit->id,
+                'unit_tujuan_id' => $targetUnit->id,
+                'tanggal' => now()->toDateString(),
+                'status' => 'DIKIRIM',
+                'dibuat_oleh' => $userId ?? Auth::id(),
+                'dikirim_oleh' => $userId ?? Auth::id(),
+                'dikirim_at' => now(),
+            ]);
+
             foreach ($items as $item) {
-                $barangId = (int) $item['barang_id'];
+                $barang = Barang::query()->where('is_aktif', true)->whereKey((int) $item['barang_id'])->lockForUpdate()->first();
                 $qty = (int) $item['qty'];
 
-                $barang = Barang::query()
-                    ->forScope('store')
-                    ->where('is_aktif', true)
-                    ->whereKey($barangId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $barang) {
-                    throw ValidationException::withMessages([
-                        'items' => 'Terdapat barang yang tidak ditemukan atau tidak aktif untuk Gudang Store.',
-                    ]);
+                if (! $barang instanceof Barang) {
+                    throw ValidationException::withMessages(['items' => 'Barang tidak ditemukan atau tidak aktif.']);
                 }
 
-                $availableStock = $this->availableStock([$barang->id]);
-                $available = (int) ($availableStock[$barang->id] ?? 0);
-
+                $available = (int) ($this->availableStock([$barang->id])[$barang->id] ?? 0);
                 if ($qty > $available) {
                     throw ValidationException::withMessages([
                         'items' => "Jumlah untuk {$barang->nama} melebihi stok yang tersedia ({$available}).",
                     ]);
                 }
 
-                $transferRecord = TransferBarang::create([
-                    'nomor_sj' => $nomorKeluar.'-'.str_pad((string) $lineIdx, 2, '0', STR_PAD_LEFT),
-                    'permintaan_barang_id' => null,
+                $stokAsal = Stok::query()->where('unit_bisnis_id', $storeUnit->id)->where('barang_id', $barang->id)->first();
+
+                DetailTransferStok::query()->create([
+                    'transfer_stok_id' => $transfer->id,
                     'barang_id' => $barang->id,
-                    'qty_diminta' => $qty,
+                    'satuan_id' => $barang->satuan_id,
                     'qty_dikirim' => $qty,
                     'qty_diterima' => 0,
-                    'status' => 'dikirim',
-                    'dikirim_oleh' => $userId ?? Auth::id(),
-                    'dikirim_at' => now(),
-                    'supir_pengantar' => null,
+                    'hpp_asal_snapshot' => (float) ($stokAsal?->hpp_terakhir ?? 0),
                 ]);
 
-                $ledger?->recordOutgoingStock(
+                $ledger->recordOutgoingStock(
                     unit: $storeUnit,
                     barang: $barang,
                     qty: (float) $qty,
                     jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
                     tanggal: now()->toDateString(),
-                    referensiType: TransferBarang::class,
-                    referensiId: $transferRecord->id,
-                    catatan: "Pemindahan langsung {$transferRecord->nomor_sj}",
+                    referensiType: TransferStok::class,
+                    referensiId: $transfer->id,
+                    catatan: "Pemindahan langsung {$transfer->nomor_sj}",
                     userId: $userId ?? Auth::id(),
                 );
-
-                $lineIdx++;
             }
         });
 
         return $nomorKeluar;
     }
 
-    /**
-     * Reject incoming PermintaanBarang.
-     *
-     * @throws ValidationException
-     */
     public function rejectRequest(PermintaanBarang $permintaan, string $alasanPenolakan): void
     {
-        DB::transaction(function () use ($permintaan, $alasanPenolakan): void {
-            $lockedRequest = PermintaanBarang::query()
-                ->whereKey($permintaan->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($lockedRequest->status !== 'baru' || $lockedRequest->details()->where('qty_diproses', '>', 0)->exists()) {
-                throw ValidationException::withMessages([
-                    'permintaan' => 'Permintaan hanya dapat ditolak sebelum ada jumlah yang dialokasikan.',
-                ]);
-            }
-
+        DB::transaction(static function () use ($permintaan, $alasanPenolakan): void {
+            $lockedRequest = PermintaanBarang::query()->whereKey($permintaan->id)->lockForUpdate()->firstOrFail();
             $lockedRequest->update([
                 'status' => 'ditolak',
-                'alasan_penolakan' => $alasanPenolakan,
+                'alasan' => $alasanPenolakan,
             ]);
         });
     }
 
-    /**
-     * Confirm dispatch of transfer item and decrement allocated quantity.
-     *
-     * @throws ValidationException
-     */
     public function confirmShipment(
-        TransferBarang $transfer,
+        TransferStok $transfer,
         int $qtyDikirim,
         ?string $supirPengantar,
         ?string $fotoPath,
         int $userId,
     ): string {
-        DB::transaction(function () use ($transfer, $qtyDikirim, $supirPengantar, $fotoPath, $userId): void {
-            $lockedTransfer = TransferBarang::query()
-                ->whereKey($transfer->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        $transfer->update([
+            'status' => 'DIKIRIM',
+            'supir_pengantar' => $supirPengantar,
+            'dikirim_oleh' => $userId,
+            'dikirim_at' => now(),
+        ]);
 
-            if ($lockedTransfer->status !== 'diminta') {
-                throw ValidationException::withMessages([
-                    'transfer' => 'Pemindahan ini sudah dikonfirmasi atau tidak lagi menunggu pengiriman.',
-                ]);
-            }
-
-            if ($qtyDikirim > (int) $lockedTransfer->qty_diminta) {
-                throw ValidationException::withMessages([
-                    'qty_dikirim' => 'Jumlah kirim tidak boleh melebihi jumlah yang dialokasikan.',
-                ]);
-            }
-
-            $barangModel = Barang::query()->whereKey($lockedTransfer->barang_id)->lockForUpdate()->firstOrFail();
-            $stockTotals = $this->stokService->totals([$lockedTransfer->barang_id], 'store');
-            $physicalStock = (int) ($stockTotals['awal'][$lockedTransfer->barang_id] ?? 0)
-                + (int) ($stockTotals['masuk'][$lockedTransfer->barang_id] ?? 0)
-                - (int) ($stockTotals['keluar'][$lockedTransfer->barang_id] ?? 0);
-
-            $otherReservations = (int) TransferBarang::query()
-                ->where('barang_id', $lockedTransfer->barang_id)
-                ->where('status', 'diminta')
-                ->where('id', '<>', $lockedTransfer->id)
-                ->sum('qty_diminta');
-
-            if ($qtyDikirim > max(0, $physicalStock - $otherReservations)) {
-                throw ValidationException::withMessages([
-                    'qty_dikirim' => 'Stok tersedia tidak cukup setelah memperhitungkan pemindahan lain yang menunggu.',
-                ]);
-            }
-
-            $savedFotoPath = $fotoPath ?? $lockedTransfer->foto_bukti_path;
-
-            $lockedTransfer->update([
-                'qty_dikirim' => $qtyDikirim,
-                'status' => 'dikirim',
-                'supir_pengantar' => $supirPengantar,
-                'foto_bukti_path' => $savedFotoPath,
-                'dikirim_oleh' => $userId,
-                'dikirim_at' => now(),
-            ]);
-
-            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-            if ($storeUnit instanceof UnitBisnis && $qtyDikirim > 0) {
-                ($this->stockLedgerService ?? app(StockLedgerService::class))->recordOutgoingStock(
-                    unit: $storeUnit,
-                    barang: $barangModel,
-                    qty: (float) $qtyDikirim,
-                    jenisMutasi: MutasiStok::JENIS_TRANSFER_KELUAR,
-                    tanggal: now()->toDateString(),
-                    referensiType: TransferBarang::class,
-                    referensiId: $lockedTransfer->id,
-                    catatan: "Pengiriman {$lockedTransfer->nomor_sj}",
-                    userId: $userId,
-                );
-            }
-
-            if ($lockedTransfer->permintaan_barang_id) {
-                $parentRequest = $lockedTransfer->permintaanBarang()->lockForUpdate()->first();
-                if ($parentRequest) {
-                    $releasedQty = max(0, (int) $lockedTransfer->qty_diminta - $qtyDikirim);
-                    $details = $parentRequest->details()
-                        ->where('barang_id', $lockedTransfer->barang_id)
-                        ->lockForUpdate()
-                        ->get();
-
-                    foreach ($details as $detail) {
-                        if ($releasedQty < 1) {
-                            break;
-                        }
-                        $releaseFromDetail = min($releasedQty, (int) $detail->qty_diproses);
-                        if ($releaseFromDetail > 0) {
-                            $detail->decrement('qty_diproses', $releaseFromDetail);
-                            $releasedQty -= $releaseFromDetail;
-                        }
-                    }
-                }
-            }
-        });
-
-        return (string) preg_replace('/-\d+$/', '', (string) $transfer->nomor_sj);
+        return $transfer->nomor_sj;
     }
 
     /**
-     * Look up transfers matching an outgoing document prefix and format the print payload.
-     *
      * @return array<string, mixed>|null
      */
     public function getPrintDocument(string $sjTarget): ?array
     {
-        $sjTransfers = TransferBarang::query()
+        $transfer = TransferStok::query()
             ->where('nomor_sj', 'LIKE', $sjTarget.'%')
             ->with([
-                'permintaanBarang:id,nomor_pr,catatan',
-                'permintaanBarang.peminta:id,name',
-                'barang:id,nama,satuan_id,kategori_id,kode',
-                'barang.satuan:id,nama',
-                'barang.kategori:id,nama',
+                'pembelian:id,nomor_po',
+                'unitTujuan:id,nama',
                 'pengirim:id,name',
-                'penerima:id,name',
+                'details.barang:id,kode,nama,satuan_id,kategori_id',
+                'details.barang.satuan:id,nama',
+                'details.barang.kategori:id,nama',
             ])
-            ->orderBy('nomor_sj')
-            ->get();
+            ->first();
 
-        if ($sjTransfers->isEmpty()) {
+        if (! $transfer instanceof TransferStok) {
             return null;
         }
 
-        return $this->buildDocPayload($sjTarget, $sjTransfers);
-    }
-
-    /**
-     * @param  Collection<int, TransferBarang>  $transfers
-     * @return array<string, mixed>
-     */
-    public function buildDocPayload(string $nomorKeluar, Collection $transfers): array
-    {
-        $first = $transfers->first();
-        $catatan = optional(optional($first)->permintaanBarang)->catatan ?? '';
-        $nomorPrRaw = optional(optional($first)->permintaanBarang)->nomor_pr;
-        $isLangsung = empty($nomorPrRaw) || str_starts_with((string) $nomorPrRaw, 'REQLANG-');
-        $nomorPr = $isLangsung ? null : $nomorPrRaw;
-
-        $pemohon = optional(optional($first)->permintaanBarang?->peminta)->name;
-        if (! $pemohon && $first?->penerima) {
-            $pemohon = $first->penerima->name;
-        }
-        if (! $pemohon && preg_match('/Pemohon:\s*([^,]+)/i', $catatan, $m)) {
-            $pemohon = trim($m[1]);
-        }
-        $pemohon = $pemohon ?: '—';
-
-        $petugas = optional(optional($first)->pengirim)->name ?? 'Admin Store';
-        if (preg_match('/Petugas:\s*([^,]+)/i', $catatan, $m2)) {
-            $petugas = trim($m2[1]);
-        }
-
-        $tujuan = 'Unit Bisnis';
-        if (preg_match('/Keterangan:\s*([^,]+)/i', $catatan, $mk)) {
-            $tujuan = trim($mk[1]);
-        }
-        $hasTujuan = ! empty($tujuan) && $tujuan !== '—' && $tujuan !== 'Gudang Store';
-        $tujuan = $hasTujuan ? $tujuan : '—';
-        $waktu = $first?->dikirim_at ?? $first?->created_at;
-
         return [
-            'nomorKeluar' => $nomorKeluar,
-            'waktu' => $waktu ? Carbon::parse($waktu)->translatedFormat('d F Y') : '—',
-            'nomorPr' => $nomorPr,
-            'isLangsung' => $isLangsung,
-            'showKepada' => $hasTujuan,
-            'petugas' => $petugas,
-            'tujuan' => $tujuan,
-            'pemohon' => $pemohon,
-            'catatan' => $catatan,
-            'totalJenis' => $transfers->count(),
-            'totalQty' => (int) $transfers->sum(fn (TransferBarang $t) => $t->qty_dikirim > 0 ? $t->qty_dikirim : $t->qty_diminta),
-            'items' => $transfers->values()->map(function (TransferBarang $it, int $idx): array {
-                return [
-                    'no' => $idx + 1,
-                    'kode' => optional($it->barang)->kode ?? '—',
-                    'nama' => optional($it->barang)->nama ?? '—',
-                    'kategori' => optional(optional($it->barang)->kategori)->nama ?? '—',
-                    'satuan' => optional(optional($it->barang)->satuan)->nama ?? '—',
-                    'qty' => (int) ($it->qty_dikirim > 0 ? $it->qty_dikirim : $it->qty_diminta),
-                ];
-            })->all(),
+            'nomorKeluar' => $transfer->nomor_sj,
+            'waktu' => ($transfer->dikirim_at ?? $transfer->created_at)?->translatedFormat('d F Y') ?? '—',
+            'nomorPr' => $transfer->pembelian?->nomor_po,
+            'isLangsung' => $transfer->pembelian === null,
+            'showKepada' => true,
+            'petugas' => $transfer->pengirim?->name ?? 'Admin Store',
+            'tujuan' => $transfer->unitTujuan?->nama ?? 'Unit Bisnis',
+            'pemohon' => '—',
+            'catatan' => $transfer->catatan ?? '',
+            'totalJenis' => $transfer->details->count(),
+            'totalQty' => (int) $transfer->details->sum('qty_dikirim'),
+            'items' => $transfer->details->values()->map(static fn (DetailTransferStok $it, int $idx): array => [
+                'no' => $idx + 1,
+                'kode' => $it->barang?->kode ?? '—',
+                'nama' => $it->barang?->nama ?? '—',
+                'kategori' => $it->barang?->kategori?->nama ?? '—',
+                'satuan' => $it->barang?->satuan?->nama ?? '—',
+                'qty' => (int) $it->qty_dikirim,
+            ])->all(),
         ];
     }
 
     public function generateNomorKeluar(): string
     {
-        // Format: OUT-STR-{DDMMYYYY}{3_angka_acak}-{0001}
         $date = now()->format('dmY');
         $rand = str_pad((string) random_int(100, 999), 3, '0', STR_PAD_LEFT);
         $prefix = 'OUT-STR-'.$date;
 
-        $todayCount = TransferBarang::query()
-            ->where('nomor_sj', 'like', $prefix.'%-01')
+        $todayCount = TransferStok::query()
+            ->where('nomor_sj', 'like', $prefix.'%')
             ->count();
 
         $seq = str_pad((string) ($todayCount + 1), 4, '0', STR_PAD_LEFT);

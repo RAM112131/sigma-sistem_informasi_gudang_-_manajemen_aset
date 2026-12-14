@@ -5,78 +5,30 @@ declare(strict_types=1);
 namespace App\Http\Controllers\UnitBisnis\RecordingGudangUmum;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ConfirmStoreTransferReceiptRequest;
-use App\Http\Requests\UnitBisnis\RecordingGudangUmum\StoreDirectReceiptRequest;
-use App\Models\User;
-use App\Services\UnitBisnis\RecordingGudangUmumService;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
+use App\Models\Penerimaan;
+use App\Services\Shared\UnitBisnisContextResolver;
+use App\Services\UnitBisnis\RecordingMonitoringService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 final class PenerimaanController extends Controller
 {
     public function __construct(
-        private readonly RecordingGudangUmumService $recordingService,
+        private readonly RecordingMonitoringService $monitoringService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
-    /**
-     * Display goods receipt listing and input form for Recording Gudang Umum.
-     */
     public function index(Request $request): View
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
+        Gate::authorize('viewAny', Penerimaan::class);
 
-        $data = $this->recordingService->getPenerimaanPageData();
+        $unit = $this->unitResolver->resolve($request->user(), 'unit_bisnis');
+        abort_if($unit === null, 404, 'Unit Bisnis tidak ditemukan.');
 
-        return view('unit-bisnis.recording-gudang-umum.penerimaan.index', $data);
-    }
-
-    /**
-     * Store new operational goods receipt directly from external supplier.
-     */
-    public function store(StoreDirectReceiptRequest $request): JsonResponse|RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        $receipt = $this->recordingService->saveDirectReceipt($user, $request->validated());
-
-        $message = "Penerimaan barang dari supplier {$receipt->nama_supplier} berhasil dicatat dengan No. RCV {$receipt->nomor_rcv}. Stok fisik unit telah diperbarui.";
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => $message,
-                'data' => [
-                    'id' => $receipt->getKey(),
-                    'nomor_rcv' => $receipt->nomor_rcv,
-                ],
-            ]);
-        }
-
-        return redirect()->back()->with('success', $message);
-    }
-
-    /**
-     * Confirm receipts from Store transfer.
-     */
-    public function confirmTransfer(ConfirmStoreTransferReceiptRequest $request): JsonResponse|RedirectResponse
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        $result = $this->recordingService->confirmStoreTransfer($user, $request->validated());
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => $result['message'],
-                'confirmed_count' => $result['confirmed_count'],
-            ]);
-        }
-
-        return redirect()->back()->with('success', $result['message']);
+        return view('unit-bisnis.recording-gudang-umum.penerimaan.index', [
+            'unit' => $unit,
+            'penerimaans' => $this->monitoringService->getPenerimaanMonitoring($unit),
+        ]);
     }
 }

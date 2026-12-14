@@ -42,28 +42,26 @@
                 {{-- Flash Message Session Alerts --}}
                 @if (session('status') || session('success'))
                     <div class="alert-toast alert-toast-success" role="alert" x-data="{ show: true }" x-show="show">
-                        <svg style="width: 20px; height: 20px;" width="20" height="20" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" class="icon-inline shrink-0">
                             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                             <polyline points="22 4 12 14.01 9 11.01" />
                         </svg>
-                        <div style="flex: 1;">{{ session('status') ?? session('success') }}</div>
-                        <button type="button" @click="show = false"
-                            style="background: none; border: none; cursor: pointer; color: inherit; opacity: .7;">&times;</button>
+                        <div class="flex-1">{{ session('status') ?? session('success') }}</div>
+                        <button type="button" @click="show = false" class="sigma-toast-close">&times;</button>
                     </div>
                 @endif
 
                 @if (session('error'))
                     <div class="alert-toast alert-toast-danger" role="alert" x-data="{ show: true }" x-show="show">
-                        <svg style="width: 20px; height: 20px;" width="20" height="20" viewBox="0 0 24 24"
-                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" class="icon-inline shrink-0">
                             <circle cx="12" cy="12" r="10" />
                             <line x1="12" y1="8" x2="12" y2="12" />
                             <line x1="12" y1="16" x2="12.01" y2="16" />
                         </svg>
-                        <div style="flex: 1;">{{ session('error') }}</div>
-                        <button type="button" @click="show = false"
-                            style="background: none; border: none; cursor: pointer; color: inherit; opacity: .7;">&times;</button>
+                        <div class="flex-1">{{ session('error') }}</div>
+                        <button type="button" @click="show = false" class="sigma-toast-close">&times;</button>
                     </div>
                 @endif
 
@@ -72,6 +70,8 @@
         </div>
 
     </div>
+
+    @include('components.mobile-bottom-nav')
 
     @stack('scripts')
 </body>

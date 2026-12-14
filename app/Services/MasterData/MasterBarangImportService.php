@@ -7,11 +7,9 @@ namespace App\Services\MasterData;
 use App\Imports\MasterBarangRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\MasterBarang;
 use App\Models\Satuan;
 use App\Models\Stok;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -419,7 +417,7 @@ final class MasterBarangImportService
             ];
         }
 
-        DB::transaction(function () use ($scopes, $targetUnitBisnisIds, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
+        DB::transaction(function () use ($targetUnitBisnisIds, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
             $createdCategories = [];
             $createdUnits = [];
 
@@ -445,41 +443,14 @@ final class MasterBarangImportService
             $unitsById = $unitIds->isEmpty()
                 ? collect()
                 : Satuan::query()->whereIn('id', $unitIds)->get()->keyBy('id');
-            $mastersByCode = $codes->isEmpty()
+            $existingBarangsByCode = $codes->isEmpty()
                 ? collect()
-                : MasterBarang::query()
+                : Barang::query()
                     ->with(['kategori:id,nama', 'satuan:id,nama'])
                     ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
                     ->lockForUpdate()
                     ->get()
-                    ->keyBy(static fn (MasterBarang $master): string => strtoupper(trim((string) $master->kode)));
-            $masterIds = $mastersByCode->pluck('id')->filter()->values();
-
-            $existingBarangs = ($scopes === [] || ($codes->isEmpty() && $masterIds->isEmpty()))
-                ? collect()
-                : Barang::query()
-                    ->whereIn('scope', $scopes)
-                    ->where(static function (Builder $query) use ($codes, $masterIds): void {
-                        if ($codes->isNotEmpty()) {
-                            $query->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes);
-                        }
-                        if ($masterIds->isNotEmpty()) {
-                            $method = $codes->isNotEmpty() ? 'orWhereIn' : 'whereIn';
-                            $query->{$method}('master_barang_id', $masterIds);
-                        }
-                    })
-                    ->get(['id', 'scope', 'master_barang_id', 'kode']);
-
-            $barangsByScopeCode = [];
-            $barangsByScopeMaster = [];
-            foreach ($existingBarangs as $existingBarang) {
-                $normalizedBarangCode = strtoupper(trim((string) $existingBarang->kode));
-                $barangsByScopeCode[$existingBarang->scope][$normalizedBarangCode] ??= [];
-                $barangsByScopeCode[$existingBarang->scope][$normalizedBarangCode][] = $existingBarang;
-                if ($existingBarang->master_barang_id !== null) {
-                    $barangsByScopeMaster[$existingBarang->scope][(int) $existingBarang->master_barang_id] = $existingBarang;
-                }
-            }
+                    ->keyBy(static fn (Barang $barang): string => strtoupper(trim((string) $barang->kode)));
 
             $stokUpserts = [];
             $now = now();
@@ -510,83 +481,43 @@ final class MasterBarangImportService
                 $row['satuan_kode'] = $firstResolvedUnit?->kode ?? $row['satuan_kode'];
                 $row['preparation_notes'] = [];
 
-                $master = $mastersByCode->get($row['kode_barang']);
+                $existingBarang = $existingBarangsByCode->get($row['kode_barang']);
 
-                if ($master instanceof MasterBarang && ! $master->is_aktif) {
+                if ($existingBarang instanceof Barang && ! $existingBarang->is_aktif) {
                     throw ValidationException::withMessages([
                         'rows' => "Barang pada baris {$row['line']} berubah setelah diperiksa. Tidak ada data yang disimpan; periksa ulang seluruh data.",
                     ]);
                 }
 
-                if ($master instanceof MasterBarang) {
-                    $sameDetails = $this->normalizeName($master->nama) === $this->normalizeName($row['nama_barang'])
-                        && $this->normalizeName((string) $master->kategori?->nama) === $this->normalizeName($row['kategori'])
-                        && $this->normalizeName((string) $master->satuan?->nama) === $this->normalizeName($row['satuan']);
+                if ($existingBarang instanceof Barang) {
+                    $sameDetails = $this->normalizeName($existingBarang->nama) === $this->normalizeName($row['nama_barang'])
+                        && $this->normalizeName((string) $existingBarang->kategori?->nama) === $this->normalizeName($row['kategori'])
+                        && $this->normalizeName((string) $existingBarang->satuan?->nama) === $this->normalizeName($row['satuan']);
 
                     if (! $sameDetails) {
                         throw ValidationException::withMessages([
                             'rows' => "Data barang pada baris {$row['line']} berubah setelah diperiksa. Tidak ada data yang disimpan; periksa ulang seluruh data.",
                         ]);
                     }
-                }
 
-                $codeUsedByAnotherItem = collect($scopes)->contains(
-                    static function (string $scope) use ($barangsByScopeCode, $row, $master): bool {
-                        $matches = $barangsByScopeCode[$scope][$row['kode_barang']] ?? [];
-                        foreach ($matches as $candidate) {
-                            if (! $master instanceof MasterBarang || (int) $candidate->master_barang_id !== (int) $master->id) {
-                                return true;
-                            }
-                        }
-
-                        return false;
-                    },
-                );
-
-                if ($codeUsedByAnotherItem) {
-                    throw ValidationException::withMessages([
-                        'rows' => "Kode barang pada baris {$row['line']} sudah digunakan oleh barang lain. Tidak ada data yang disimpan; periksa ulang seluruh data.",
-                    ]);
-                }
-
-                if (! $master instanceof MasterBarang) {
+                    $registeredBarang = $existingBarang;
+                } else {
                     $normalizedCode = strtoupper(trim((string) $row['kode_barang']));
                     MasterBarangService::purgeTrashedByCode($normalizedCode);
 
-                    $master = MasterBarang::query()->create([
-                        'kode' => $normalizedCode,
-                        'nama' => trim((string) $row['nama_barang']),
+                    $registeredBarang = Barang::query()->create([
+                        'scope' => 'unit_bisnis',
                         'kategori_id' => $row['kategori_id'],
                         'satuan_id' => $row['satuan_id'],
+                        'kode' => $normalizedCode,
+                        'nama' => trim((string) $row['nama_barang']),
+                        'minimum_stok' => 0,
                         'harga_satuan' => 0,
                         'deskripsi' => $row['deskripsi'] !== '' ? $row['deskripsi'] : null,
                         'foto_path' => null,
                         'is_aktif' => true,
                     ]);
-                    $mastersByCode->put($master->kode, $master);
-                }
-
-                $existingBarang = $barangsByScopeMaster['unit_bisnis'][(int) $master->id] ?? null;
-
-                if ($existingBarang instanceof Barang) {
-                    $registeredBarang = $existingBarang;
-                } else {
-                    MasterBarangService::purgeTrashedByCode($master->kode, 'unit_bisnis');
-
-                    $registeredBarang = Barang::query()->create([
-                        'scope' => 'unit_bisnis',
-                        'master_barang_id' => $master->id,
-                        'kategori_id' => $row['kategori_id'],
-                        'satuan_id' => $row['satuan_id'],
-                        'kode' => $master->kode,
-                        'nama' => $master->nama,
-                        'minimum_stok' => 0,
-                        'harga_satuan' => 0,
-                        'deskripsi' => $master->deskripsi,
-                        'foto_path' => null,
-                        'is_aktif' => true,
-                    ]);
-                    $barangsByScopeMaster['unit_bisnis'][(int) $master->id] = $registeredBarang;
+                    $existingBarangsByCode->put($registeredBarang->kode, $registeredBarang);
                 }
 
                 foreach ($targetUnitBisnisIds as $unitBisnisId) {
@@ -662,36 +593,20 @@ final class MasterBarangImportService
         $units = Satuan::withTrashed()
             ->get(['id', 'kode', 'nama', 'is_aktif', 'deleted_at']);
 
-        $masters = $codes->isEmpty()
+        $existingBarangsByCode = $codes->isEmpty()
             ? collect()
-            : MasterBarang::query()
+            : Barang::query()
                 ->with(['kategori:id,nama', 'satuan:id,nama'])
+                ->withCount('stoks')
                 ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
                 ->get()
-                ->keyBy(static fn (MasterBarang $master): string => strtoupper(trim((string) $master->kode)));
-        $mastersByName = $names->isEmpty()
+                ->keyBy(static fn (Barang $barang): string => strtoupper(trim((string) $barang->kode)));
+        $existingBarangsByName = $names->isEmpty()
             ? collect()
-            : MasterBarang::query()
+            : Barang::query()
                 ->whereIn(DB::raw('LOWER(TRIM(nama))'), $names)
                 ->get(['id', 'kode', 'nama'])
-                ->groupBy(fn (MasterBarang $master): string => $this->normalizeName($master->nama));
-        $masterIds = $masters->pluck('id');
-
-        $registeredBarangs = $masterIds->isEmpty()
-            ? collect()
-            : Barang::query()
-                ->where('scope', $scope)
-                ->whereIn('master_barang_id', $masterIds)
-                ->get(['id', 'master_barang_id', 'kode'])
-                ->keyBy('master_barang_id');
-
-        $localCodes = $codes->isEmpty()
-            ? collect()
-            : Barang::query()
-                ->where('scope', $scope)
-                ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
-                ->get(['kode', 'master_barang_id'])
-                ->keyBy(static fn (Barang $barang): string => strtoupper(trim((string) $barang->kode)));
+                ->groupBy(fn (Barang $barang): string => $this->normalizeName($barang->nama));
 
         $seenCodes = [];
         $seenNames = [];
@@ -712,7 +627,7 @@ final class MasterBarangImportService
             $normalizedRowName = $this->normalizeName($row['nama_barang']);
             $issues = $this->validateIdentityRow($row);
             $identityBlocked = false;
-            $master = null;
+            $existingBarang = null;
             $category = null;
             $unit = null;
             $unitCandidate = ['kode' => '', 'nama' => $row['satuan']];
@@ -732,45 +647,38 @@ final class MasterBarangImportService
             } else {
                 $seenCodes[$code] = $row['line'];
                 $seenNames[$normalizedRowName] ??= $row['line'];
-                $master = $masters->get($code);
-                $localCode = $localCodes->get($code);
+                $existingBarang = $existingBarangsByCode->get($code);
 
-                if ($localCode instanceof Barang && (! $master || (int) $localCode->master_barang_id !== (int) $master->id)) {
+                $normalizedName = $this->normalizeName($row['nama_barang']);
+                $sameNameBarangExists = $existingBarangsByName
+                    ->get($normalizedName)
+                    ?->contains(
+                        static fn (Barang $candidate): bool => strtoupper(trim((string) $candidate->kode))
+                            !== strtoupper(trim($code)),
+                    ) ?? false;
+                $differentCodeInImport = count($codesByName[$normalizedName] ?? []) > 1;
+
+                if ($sameNameBarangExists) {
                     $status = 'conflict';
-                    $issues[] = "Kode '{$code}' sudah dipakai barang lain di gudang.";
+                    $issues[] = 'Nama barang yang sama ditemukan dengan kode barang berbeda. Periksa data barang sebelum mengimpor.';
+                    $identityBlocked = true;
+                } elseif ($differentCodeInImport) {
+                    $status = 'conflict';
+                    $issues[] = "Nama '{$row['nama_barang']}' duplikat di tabel dengan kode lain (huruf besar/kecil dianggap sama).";
+                    $identityBlocked = true;
+                } elseif ($existingBarang instanceof Barang && ! $existingBarang->is_aktif) {
+                    $status = 'conflict';
+                    $issues[] = "Kode '{$code}' milik barang nonaktif ({$existingBarang->nama}).";
+                    $identityBlocked = true;
+                } elseif (
+                    $existingBarang instanceof Barang
+                    && $this->normalizeName($existingBarang->nama) !== $this->normalizeName($row['nama_barang'])
+                ) {
+                    $status = 'conflict';
+                    $issues[] = "Kode '{$code}' di katalog bernama '{$existingBarang->nama}'.";
                     $identityBlocked = true;
                 } else {
-                    $normalizedName = $this->normalizeName($row['nama_barang']);
-                    $sameNameMasterExists = $mastersByName
-                        ->get($normalizedName)
-                        ?->contains(
-                            fn (MasterBarang $candidate): bool => strtoupper(trim((string) $candidate->kode))
-                                !== strtoupper(trim($code)),
-                        ) ?? false;
-                    $differentCodeInImport = count($codesByName[$normalizedName] ?? []) > 1;
-
-                    if ($sameNameMasterExists) {
-                        $status = 'conflict';
-                        $issues[] = 'Nama barang yang sama ditemukan dengan kode barang berbeda. Periksa data barang sebelum mengimpor.';
-                        $identityBlocked = true;
-                    } elseif ($differentCodeInImport) {
-                        $status = 'conflict';
-                        $issues[] = "Nama '{$row['nama_barang']}' duplikat di tabel dengan kode lain (huruf besar/kecil dianggap sama).";
-                        $identityBlocked = true;
-                    } elseif ($master instanceof MasterBarang && ! $master->is_aktif) {
-                        $status = 'conflict';
-                        $issues[] = "Kode '{$code}' milik master nonaktif ({$master->nama}).";
-                        $identityBlocked = true;
-                    } elseif (
-                        $master instanceof MasterBarang
-                        && $this->normalizeName($master->nama) !== $this->normalizeName($row['nama_barang'])
-                    ) {
-                        $status = 'conflict';
-                        $issues[] = "Kode '{$code}' di master bernama '{$master->nama}'.";
-                        $identityBlocked = true;
-                    } else {
-                        $status = 'new';
-                    }
+                    $status = 'new';
                 }
             }
 
@@ -831,28 +739,25 @@ final class MasterBarangImportService
 
                 if ($issues !== []) {
                     $status = 'invalid';
-                } elseif ($master instanceof MasterBarang) {
+                } elseif ($existingBarang instanceof Barang) {
                     $unitName = $unit instanceof Satuan ? $unit->nama : $unitCandidate['nama'];
                     $mismatchParts = [];
-                    if ($this->normalizeName((string) $master->kategori?->nama) !== $this->normalizeName($row['kategori'])) {
-                        $mismatchParts[] = "Kategori master: '{$master->kategori?->nama}'";
+                    if ($this->normalizeName((string) $existingBarang->kategori?->nama) !== $this->normalizeName($row['kategori'])) {
+                        $mismatchParts[] = "Kategori katalog: '{$existingBarang->kategori?->nama}'";
                     }
-                    if ($this->normalizeName((string) $master->satuan?->nama) !== $this->normalizeName($unitName)) {
-                        $mismatchParts[] = "Satuan master: '{$master->satuan?->nama}'";
+                    if ($this->normalizeName((string) $existingBarang->satuan?->nama) !== $this->normalizeName($unitName)) {
+                        $mismatchParts[] = "Satuan katalog: '{$existingBarang->satuan?->nama}'";
                     }
 
                     if ($mismatchParts !== []) {
                         $status = 'conflict';
-                        $issues[] = "Kode '{$code}' beda dengan master (".implode(', ', $mismatchParts).').';
+                        $issues[] = "Kode '{$code}' beda dengan katalog (".implode(', ', $mismatchParts).').';
+                    } elseif ((int) $existingBarang->stoks_count > 0) {
+                        $status = 'registered';
+                        $preparationNotes[] = 'Barang sudah ada di katalog & unit bisnis. Hapus baris ini terlebih dahulu sebelum menyimpan.';
                     } else {
-                        $registered = $registeredBarangs->get($master->id);
-                        if ($registered instanceof Barang && ! $registered->trashed()) {
-                            $status = 'registered';
-                            $preparationNotes[] = 'Barang sudah ada di katalog & unit bisnis. Hapus baris ini terlebih dahulu sebelum menyimpan.';
-                        } else {
-                            $status = 'reused';
-                            $preparationNotes[] = 'Menghubungkan ke Master Barang pusat yang sudah ada.';
-                        }
+                        $status = 'reused';
+                        $preparationNotes[] = 'Menghubungkan barang katalog yang sudah ada ke Unit Bisnis.';
                     }
                 }
             }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\MasterData;
 
 use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
-use App\Models\MasterBarang;
+use App\Models\Barang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -38,14 +38,14 @@ final class StoreMasterBarangRequest extends FormRequest
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('master_barangs', 'kode')->whereNull('deleted_at'),
+                Rule::unique('barangs', 'kode')->whereNull('deleted_at'),
             ],
             'nama' => ['required', 'string', 'max:255'],
-            'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id')->where('is_aktif', true)],
-            'satuan_id' => ['required', Rule::exists('satuans', 'id')->where('is_aktif', true)],
+            'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
+            'satuan_id' => ['required', Rule::exists('satuans', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
             'deskripsi' => ['nullable', 'string'],
-            'unit_bisnis_ids' => ['required', 'array', 'min:1'],
-            'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
+            'unit_bisnis_ids' => ['nullable', 'array'],
+            'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
         ];
     }
 
@@ -67,7 +67,7 @@ final class StoreMasterBarangRequest extends FormRequest
                 $normalizedCode = strtoupper(trim((string) $this->input('kode')));
 
                 if (! $validator->errors()->has('kode') && $normalizedCode !== '') {
-                    $sameCodeExists = MasterBarang::query()
+                    $sameCodeExists = Barang::query()
                         ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
                         ->exists();
 
@@ -84,7 +84,7 @@ final class StoreMasterBarangRequest extends FormRequest
                 }
 
                 $normalizedName = Str::lower(Str::squish((string) $this->input('nama')));
-                $sameNameExists = MasterBarang::query()
+                $sameNameExists = Barang::query()
                     ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedName])
                     ->exists();
 

@@ -37,26 +37,25 @@ class DivisionMatrixReportService
                 ])
                 ->all();
 
-            $netQuantity = 'GREATEST(COALESCE(d.qty_keluar_rekonsiliasi, d.qty) - '.
-                'COALESCE(d.qty_kembali_rekonsiliasi, d.qty_kembali, 0), 0)';
-            $unitCost = 'COALESCE(NULLIF(d.harga_hpp, 0), b.harga_satuan, 0)';
-            $aggregates = DB::table('pengeluaran_unit_details as d')
-                ->join('pengeluaran_units as h', 'h.id', '=', 'd.pengeluaran_unit_id')
+            $netQuantity = 'GREATEST(d.qty, 0)';
+            $unitCost = 'COALESCE(NULLIF(d.hpp_unit_saat_transaksi, 0), b.harga_satuan, 0)';
+            $aggregates = DB::table('detail_pengeluarans as d')
+                ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-                ->whereIn('h.status_verifikasi', ['terverifikasi', 'verified', 'applied'])
-                ->whereBetween('h.tanggal', [$start, $end])
+                ->where('h.status', 'posted')
+                ->whereBetween('h.tanggal_pengeluaran', [$start, $end])
                 ->whereNotNull('d.barang_id')
                 ->select('d.barang_id');
 
             foreach ($divisions as $division) {
                 $id = $division['id'];
-                $divisionMatch = '(h.divisi_peminta_id = ? OR (h.divisi_peminta_id IS NULL AND LOWER(TRIM(h.bagian_peminta)) = LOWER(?)))';
+                $divisionMatch = 'd.divisi_peminta_id = ?';
                 $aggregates->selectRaw(
                     "COALESCE(SUM(CASE WHEN {$divisionMatch} THEN {$netQuantity} ELSE 0 END), 0) AS division_{$id}_qty",
-                    [$id, $division['nama']],
+                    [$id],
                 )->selectRaw(
                     "COALESCE(SUM(CASE WHEN {$divisionMatch} THEN ({$netQuantity}) * ({$unitCost}) ELSE 0 END), 0) AS division_{$id}_value",
-                    [$id, $division['nama']],
+                    [$id],
                 );
             }
 
@@ -67,7 +66,6 @@ class DivisionMatrixReportService
             $itemsQuery = DB::table('barangs as b')
                 ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregates, 'm', 'm.barang_id', '=', 'b.id')
-                ->where('b.scope', 'unit_bisnis')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
             $this->applyItemFilters($itemsQuery, $filters);

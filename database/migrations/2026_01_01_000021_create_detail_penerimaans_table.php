@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('detail_penerimaans', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('penerimaan_id')->constrained('penerimaans')->cascadeOnDelete();
+            $table->foreignId('barang_id')->constrained('barangs')->cascadeOnDelete();
+            $table->string('deskripsi_barang')->nullable();
+            $table->decimal('qty_receipt', 18, 4)->nullable();
+            $table->decimal('qty_real', 18, 4);
+            $table->decimal('qty_return', 18, 4)->default(0);
+            $table->foreignId('satuan_id')->nullable()->constrained('satuans')->nullOnDelete();
+            $table->decimal('cost', 20, 6)->default(0);
+            $table->decimal('total_netto', 20, 4)->default(0);
+            $table->string('user_create_text', 150)->nullable();
+            $table->timestamp('date_create_source')->nullable();
+            $table->text('catatan')->nullable();
+            $table->integer('urutan_sumber')->nullable();
+            $table->string('source_sheet', 40)->nullable();
+            $table->integer('source_row_number')->nullable();
+            $table->timestamps();
+
+            $table->index(['penerimaan_id', 'urutan_sumber'], 'detail_penerimaans_urutan_idx');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('detail_penerimaans');
+    }
+};

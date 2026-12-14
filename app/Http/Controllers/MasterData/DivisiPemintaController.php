@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\MasterData\DivisiPemintaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 final class DivisiPemintaController extends Controller
 {
@@ -37,6 +38,8 @@ final class DivisiPemintaController extends Controller
         SaveDivisiPemintaRequest $request,
         DivisiPeminta $area,
     ): RedirectResponse {
+        Gate::authorize('update', $area);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
@@ -54,6 +57,8 @@ final class DivisiPemintaController extends Controller
 
     public function toggle(ToggleDivisiPemintaRequest $request, DivisiPeminta $area): RedirectResponse
     {
+        Gate::authorize('toggle', $area);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
         $filters = $request->validated();
@@ -69,6 +74,8 @@ final class DivisiPemintaController extends Controller
 
     public function destroy(Request $request, DivisiPeminta $area): RedirectResponse
     {
+        Gate::authorize('delete', $area);
+
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 

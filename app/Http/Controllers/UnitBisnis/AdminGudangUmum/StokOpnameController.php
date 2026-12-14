@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -53,6 +54,8 @@ final class StokOpnameController extends Controller
 
     public function apply(SaveStokOpnameRequest $request): RedirectResponse
     {
+        Gate::authorize('approveAdjustment', StokOpname::class);
+
         $validated = $request->validated();
         $opname = $this->service->apply(
             $this->user($request),
@@ -85,7 +88,7 @@ final class StokOpnameController extends Controller
         $this->user($request);
         $filters = $request->validated();
         $periode = $filters['periode'] ?? StokOpnameService::defaultPeriod();
-        $opname = $this->service->appliedOpname($periode)->load('diterapkanOleh');
+        $opname = $this->service->appliedOpname($periode)->load('postedBy');
 
         return Pdf::loadView('unit-bisnis.admin-gudang-umum.stok-opname.pdf', compact('opname'))
             ->setPaper('a4', 'landscape')

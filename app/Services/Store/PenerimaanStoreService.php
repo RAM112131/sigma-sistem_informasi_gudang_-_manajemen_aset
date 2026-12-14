@@ -7,8 +7,9 @@ namespace App\Services\Store;
 use App\Jobs\GenerateVectorEmbedding;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\PenerimaanBarangStore;
+use App\Models\Penerimaan;
 use App\Models\Satuan;
+use App\Models\Supplier;
 use App\Models\UnitBisnis;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
@@ -47,8 +48,8 @@ final readonly class PenerimaanStoreService
         $search = trim($filters['search'] ?? '');
         $today = today();
 
-        $firstReceiptDate = PenerimaanBarangStore::query()
-            ->min('tanggal_diterima');
+        $firstReceiptDate = Penerimaan::query()
+            ->min('tanggal_penerimaan');
 
         $dateFrom = $filters['date_from']
             ?? ($firstReceiptDate ? Carbon::parse($firstReceiptDate)->toDateString() : $today->copy()->startOfYear()->toDateString());
@@ -65,57 +66,63 @@ final readonly class PenerimaanStoreService
         $tomorrowStart = $todayStart->copy()->addDay();
         $nomorRcvDatePrefix = $this->receiptNumberDatePrefix($now);
         $receiptNumberOptions = $this->receiptNumberOptions(
-            PenerimaanBarangStore::query()
-                ->where('tanggal_diterima', '>=', $todayStart)
-                ->where('tanggal_diterima', '<', $tomorrowStart)
-                ->get(['nomor_penerimaan', 'sumber_supplier'])
+            Penerimaan::query()
+                ->with('supplier:id,nama')
+                ->whereDate('tanggal_penerimaan', '>=', $todayStart->toDateString())
+                ->whereDate('tanggal_penerimaan', '<', $tomorrowStart->toDateString())
+                ->get(['nomor_penerimaan', 'supplier_id'])
+                ->map(static fn (Penerimaan $p): object => (object) [
+                    'nomor_penerimaan' => $p->nomor_penerimaan,
+                    'sumber_supplier' => $p->supplier?->nama,
+                ])
                 ->all(),
             $now,
         );
 
-        $receiptQuery = PenerimaanBarangStore::query();
+        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+        $receiptQuery = Penerimaan::query()
+            ->when($storeUnit instanceof UnitBisnis, static fn ($q) => $q->where('unit_bisnis_id', $storeUnit->id));
 
         if ($supplier !== '') {
-            $receiptQuery->where('sumber_supplier', $supplier);
+            $receiptQuery->whereHas('supplier', static fn ($q) => $q->where('nama', $supplier));
         }
 
         $receiptQuery
-            ->where('tanggal_diterima', '>=', Carbon::parse($dateFrom)->startOfDay())
-            ->where('tanggal_diterima', '<', Carbon::parse($dateTo)->addDay()->startOfDay());
+            ->whereDate('tanggal_penerimaan', '>=', Carbon::parse($dateFrom)->toDateString())
+            ->whereDate('tanggal_penerimaan', '<=', Carbon::parse($dateTo)->toDateString());
 
         if ($search !== '') {
-            $this->semanticSearch->apply($receiptQuery, 'penerimaan_barang_stores', $search, 'search');
+            $this->semanticSearch->apply($receiptQuery, 'penerimaans', $search, 'search');
         }
 
         $penerimaans = $receiptQuery
             ->select([
                 'id',
                 'nomor_penerimaan',
-                'diterima_oleh',
-                'tanggal_diterima',
-                'sumber_supplier',
-                'qty_diterima',
+                'unit_bisnis_id',
+                'supplier_id',
+                'dicatat_oleh',
+                'tanggal_penerimaan',
+                'status',
             ])
             ->with([
-                'details:id,penerimaan_barang_store_id,barang_id,qty_diterima,qty_rusak,qty_kurang,qty_lebih,harga_satuan,total_harga',
+                'details:id,penerimaan_id,barang_id,qty_real,qty_return,cost,total_netto',
                 'details.barang:id,nama',
-                'penerima:id,name',
+                'supplier:id,nama',
+                'pencatat:id,name',
             ])
-            ->orderByDesc('tanggal_diterima')
+            ->orderByDesc('tanggal_penerimaan')
             ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
 
-        $suppliers = PenerimaanBarangStore::query()
-            ->whereNotNull('sumber_supplier')
-            ->where('sumber_supplier', '<>', '')
-            ->distinct()
-            ->orderBy('sumber_supplier')
-            ->pluck('sumber_supplier');
+        $suppliers = Supplier::query()
+            ->where('is_aktif', true)
+            ->orderBy('nama')
+            ->pluck('nama');
 
         $barangs = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->forScope('store')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
@@ -165,17 +172,24 @@ final readonly class PenerimaanStoreService
             $sourceGroups,
         ));
 
-        return DB::transaction(function () use ($validated, $sourceGroups, $fotoPath, $userId, $itemCount): array {
+        $status = ($validated['status'] ?? 'posted') === 'draft' ? 'draft' : 'posted';
+        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+
+        return DB::transaction(function () use ($validated, $sourceGroups, $fotoPath, $userId, $itemCount, $status, $storeUnit): array {
             $date = Carbon::parse($validated['tanggal_diterima']);
             if (DB::connection()->getDriverName() === 'pgsql') {
                 DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('penerimaan_store_rcv_'.$date->toDateString())]);
             }
 
-            $existingReceipts = PenerimaanBarangStore::query()
-                ->where('tanggal_diterima', '>=', $date->copy()->startOfDay())
-                ->where('tanggal_diterima', '<', $date->copy()->addDay()->startOfDay())
+            $existingReceipts = Penerimaan::query()
+                ->with('supplier:id,nama')
+                ->whereDate('tanggal_penerimaan', $date->toDateString())
                 ->lockForUpdate()
-                ->get(['nomor_penerimaan', 'sumber_supplier']);
+                ->get(['nomor_penerimaan', 'supplier_id'])
+                ->map(static fn (Penerimaan $p): object => (object) [
+                    'nomor_penerimaan' => $p->nomor_penerimaan,
+                    'sumber_supplier' => $p->supplier?->nama,
+                ]);
 
             $prefixesBySupplier = $this->validateReceiptPrefixesForGroups($sourceGroups, $existingReceipts->all(), $date);
             $sequence = $this->receiptNumberOptions($existingReceipts->all(), $date)['nextSequence'];
@@ -196,41 +210,39 @@ final readonly class PenerimaanStoreService
                     ]);
                 }
 
-                $totalQty = array_sum(array_column($items, 'qty_diterima'));
+                $supplierModel = Supplier::query()->firstOrCreate(
+                    ['nama' => $sourceGroup['sumber_supplier']],
+                    ['is_aktif' => true],
+                );
 
-                $penerimaanHeader = PenerimaanBarangStore::create([
+                $penerimaanHeader = Penerimaan::create([
                     'nomor_penerimaan' => $nomorPenerimaan,
-                    'barang_id' => $firstItem['barang_id'],
-                    'qty_diterima' => $totalQty,
-                    'satuan_id' => $firstItem['satuan_id'],
-                    'po_referensi' => null,
-                    'sumber_supplier' => $sourceGroup['sumber_supplier'],
-                    'pemesan' => $sourceGroup['pemesan'],
-                    'pengambil_barang' => $sourceGroup['pengambil_barang'],
-                    'metode_pembayaran' => $sourceGroup['metode_pembayaran'],
-                    'foto_dokumen_path' => $fotoPath,
-                    'tanpa_surat_jalan' => $sourceGroup['tanpa_surat_jalan'],
-                    'alasan_tanpa_sj' => $sourceGroup['tanpa_surat_jalan'] ? $sourceGroup['alasan_tanpa_sj'] : null,
-                    'catatan' => $validated['catatan'] ?? null,
-                    'catatan_rekap' => $sourceGroup['catatan_rekap'],
-                    'source_groups' => [$sourceGroup],
-                    'diterima_oleh' => $userId,
-                    'tanggal_diterima' => $validated['tanggal_diterima'],
+                    'unit_bisnis_id' => $storeUnit?->id ?? UnitBisnis::query()->orderBy('id')->value('id'),
+                    'sumber_penerimaan' => 'supplier',
+                    'supplier_id' => $supplierModel->id,
+                    'tanggal_penerimaan' => $date->toDateString(),
+                    'status' => $status,
+                    'catatan' => $validated['catatan'] ?? $sourceGroup['catatan_rekap'] ?? null,
+                    'dicatat_oleh' => $userId,
+                    'posted_by' => $status === 'posted' ? $userId : null,
+                    'posted_at' => $status === 'posted' ? $timestamp : null,
+                    'file_bukti_path' => $fotoPath,
                 ]);
 
-                foreach ($items as $item) {
+                foreach ($items as $idxItem => $item) {
+                    $qtyReal = (float) $item['qty_diterima'];
+                    $cost = (float) ($item['harga_satuan'] ?? 0);
+
                     $detailRows[] = [
-                        'penerimaan_barang_store_id' => $penerimaanHeader->id,
+                        'penerimaan_id' => $penerimaanHeader->id,
                         'barang_id' => $item['barang_id'],
-                        'qty_diterima' => (int) $item['qty_diterima'],
-                        'qty_rusak' => in_array(($item['kondisi'] ?? 'Baik'), ['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'], true) ? (int) ($item['qty_rusak'] ?? 0) : 0,
-                        'qty_kurang' => in_array(($item['kondisi'] ?? 'Baik'), ['Kurang', 'Rusak dan Kurang'], true) ? (int) ($item['qty_kurang'] ?? 0) : 0,
-                        'qty_lebih' => in_array(($item['kondisi'] ?? 'Baik'), ['Lebih', 'Rusak dan Lebih'], true) ? (int) ($item['qty_lebih'] ?? 0) : 0,
+                        'qty_receipt' => $qtyReal,
+                        'qty_real' => $qtyReal,
+                        'qty_return' => 0,
                         'satuan_id' => $item['satuan_id'],
-                        'kondisi' => $item['kondisi'] ?? 'Baik',
-                        'pemakai' => $item['pemakai'] ?? null,
-                        'harga_satuan' => (float) ($item['harga_satuan'] ?? 0),
-                        'total_harga' => (float) ($item['qty_diterima'] ?? 0) * (float) ($item['harga_satuan'] ?? 0),
+                        'cost' => $cost,
+                        'total_netto' => round($qtyReal * $cost, 4),
+                        'urutan_sumber' => $idxItem + 1,
                         'catatan' => $item['catatan'] ?? null,
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
@@ -242,11 +254,10 @@ final readonly class PenerimaanStoreService
             }
 
             foreach (array_chunk($detailRows, 500) as $detailChunk) {
-                DB::table('penerimaan_barang_store_details')->insert($detailChunk);
+                DB::table('detail_penerimaans')->insert($detailChunk);
             }
 
-            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-            if ($storeUnit instanceof UnitBisnis) {
+            if ($status === 'posted' && $storeUnit instanceof UnitBisnis) {
                 $ledger = $this->stockLedgerService ?? app(StockLedgerService::class);
                 $barangIds = collect($sourceGroups)
                     ->flatMap(static fn (array $group): array => array_column($group['items'], 'barang_id'))
@@ -269,9 +280,9 @@ final readonly class PenerimaanStoreService
                             hargaSatuan: (float) ($item['harga_satuan'] ?? 0),
                             tanggal: $validated['tanggal_diterima'],
                             lokasiId: isset($item['lokasi_id']) && $item['lokasi_id'] !== '' ? (int) $item['lokasi_id'] : null,
-                            referensiType: PenerimaanBarangStore::class,
+                            referensiType: Penerimaan::class,
                             referensiId: $receiptHeader->id,
-                            catatan: "Penerimaan {$receiptHeader->nomor_penerimaan} ({$receiptHeader->sumber_supplier})",
+                            catatan: "Penerimaan {$receiptHeader->nomor_penerimaan}",
                             userId: $userId,
                         );
                     }

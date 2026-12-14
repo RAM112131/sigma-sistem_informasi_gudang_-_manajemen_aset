@@ -28,7 +28,7 @@ final class StoreSatuanRequest extends FormRequest
         $satuan = $this->route('satuan');
         $codeRules = ['required', 'string', 'max:20'];
 
-        if ($satuan?->masterBarangs()->exists()) {
+        if ($satuan?->barangs()->exists()) {
             $codeRules[] = Rule::in([$satuan->kode, strtolower($satuan->kode)]);
         } else {
             $uniqueCodeRule = Rule::unique('satuans', 'kode');

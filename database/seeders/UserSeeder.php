@@ -7,7 +7,9 @@ namespace Database\Seeders;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -15,6 +17,7 @@ class UserSeeder extends Seeder
 {
     private const SEEDED_ROLE_NAMES = [
         'Super Admin',
+        'SVP',
         'Admin Gudang Store',
         'Admin Gudang Umum',
         'Recording Gudang Umum',
@@ -48,7 +51,10 @@ class UserSeeder extends Seeder
         );
         $adminStore->syncRoles([Role::findByName('Admin Gudang Store', 'web')]);
         if ($storeUnit instanceof UnitBisnis) {
-            $adminStore->unitBisnis()->syncWithoutDetaching([$storeUnit->id]);
+            DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->where('model_id', $adminStore->id)
+                ->update(['unit_bisnis_id' => $storeUnit->id]);
         }
 
         // 2. Admin Gudang Umum (RPA Sukahati)
@@ -58,7 +64,10 @@ class UserSeeder extends Seeder
         );
         $adminGU->syncRoles([Role::findByName('Admin Gudang Umum', 'web')]);
         if ($sukahatiUnit instanceof UnitBisnis) {
-            $adminGU->unitBisnis()->syncWithoutDetaching([$sukahatiUnit->id]);
+            DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->where('model_id', $adminGU->id)
+                ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
         }
 
         // 3. Recording Gudang Umum (RPA Sukahati)
@@ -68,7 +77,63 @@ class UserSeeder extends Seeder
         );
         $recordingGU->syncRoles([Role::findByName('Recording Gudang Umum', 'web')]);
         if ($sukahatiUnit instanceof UnitBisnis) {
-            $recordingGU->unitBisnis()->syncWithoutDetaching([$sukahatiUnit->id]);
+            DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->where('model_id', $recordingGU->id)
+                ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
+        }
+
+        // 4. SVP (Lintas Unit Bisnis / PO GU Approval)
+        $svp = User::withTrashed()->updateOrCreate(
+            ['username' => 'svp'],
+            ['name' => 'SVP Operasional', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
+        );
+        $svpRole = Role::findByName('SVP', 'web');
+        $svpRole->syncPermissions(collect([
+            'svp.dashboard',
+            'svp.po.read',
+            'svp.po.approve',
+        ])->map(static fn (string $perm): Permission => Permission::findOrCreate($perm, 'web'))->all());
+        $svp->syncRoles([$svpRole]);
+
+        // Ensure local demo operational roles have their PRD v0.7 permissions
+        $rolePermissions = [
+            'Admin Gudang Store' => [
+                'store.dashboard',
+                'barang.read',
+                'store_stok.read', 'store_stok.create',
+                'store_penerimaan.read', 'store_penerimaan.create', 'store_penerimaan.update', 'store_penerimaan.delete',
+                'store_pengeluaran.read', 'store_pengeluaran.create', 'store_pengeluaran.update', 'store_pengeluaran.delete',
+                'store_transfer.read', 'store_transfer.create',
+                'store_laporan.read', 'store_laporan.export',
+            ],
+            'Admin Gudang Umum' => [
+                'admin_gu.dashboard',
+                'admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create',
+                'admin_gu.po.read', 'admin_gu.po.create',
+                'admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.export', 'admin_gu.stok.update', 'admin_gu.stok.delete',
+                'admin_gu.permintaan_barang.read', 'admin_gu.permintaan_barang.create',
+                'admin_gu.pemindahan.read',
+                'admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update',
+                'admin_gu.laporan.read', 'admin_gu.laporan.export',
+                'barang.read', 'barang.create', 'barang.update',
+                'area.read', 'area.create', 'area.update',
+                'kategori.read', 'satuan.read', 'supplier.read',
+            ],
+            'Recording Gudang Umum' => [
+                'recording_gu.dashboard',
+                'recording_gu.stok.read',
+                'recording_gu.po.read', 'recording_gu.po.create',
+                'recording_gu.penerimaan.read',
+                'recording_gu.pengeluaran.read',
+            ],
+        ];
+
+        foreach ($rolePermissions as $roleName => $perms) {
+            $role = Role::findByName($roleName, 'web');
+            $role->syncPermissions(
+                collect($perms)->map(static fn (string $perm): Permission => Permission::findOrCreate($perm, 'web'))->all()
+            );
         }
     }
 

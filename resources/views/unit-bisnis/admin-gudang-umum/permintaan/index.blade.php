@@ -520,7 +520,7 @@
                     <select id="gu-request-status" name="status" data-filter-label="Status"
                         aria-label="Filter berdasarkan status">
                         <option value="">Semua status</option>
-                        <option value="baru" @selected($status === 'baru')>Menunggu Store</option>
+                        <option value="diajukan" @selected($status === 'diajukan')>Menunggu Store</option>
                         <option value="diproses" @selected($status === 'diproses')>Dalam Pengiriman</option>
                         <option value="selesai" @selected($status === 'selesai')>Selesai</option>
                         <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
@@ -541,7 +541,7 @@
                             @foreach ($permintaans as $permintaan)
                                 @php
                                     [$statusLabel, $statusClass] = match ($permintaan->status) {
-                                        'baru' => ['Menunggu Store', 'badge-warning'],
+                                        'draft', 'diajukan' => ['Menunggu Store', 'badge-warning'],
                                         'diproses' => ['Dalam Pengiriman', 'badge-brand'],
                                         'selesai' => ['Selesai', 'badge-success'],
                                         'ditolak' => ['Ditolak', 'badge-critical'],
@@ -552,9 +552,10 @@
                                 <article class="gu-request-history-card">
                                     <div class="gu-request-history-card-header">
                                         <div class="gu-request-history-summary">
-                                            <h3>Rincian Permintaan <span>{{ $permintaan->nomor_pr }}</span></h3>
+                                            <h3>Rincian Permintaan <span>{{ $permintaan->nomor_permintaan }}</span></h3>
                                             <p>
-                                                Diajukan dari <strong>{{ $gudang->nama }}</strong>
+                                                Diajukan dari
+                                                <strong>{{ $permintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</strong>
                                                 pada {{ $permintaan->created_at->translatedFormat('d M Y, H:i') }}
                                             </p>
                                         </div>
@@ -581,7 +582,7 @@
                                         x-transition:enter-start="opacity-0 transform -translate-y-1"
                                         x-transition:enter-end="opacity-100 transform translate-y-0">
                                         <div class="gu-request-details-table-wrap" tabindex="0" role="region"
-                                            aria-label="Rincian barang permintaan {{ $permintaan->nomor_pr }}">
+                                            aria-label="Rincian barang permintaan {{ $permintaan->nomor_permintaan }}">
                                             <table class="gu-request-details-table">
                                                 <thead>
                                                     <tr>
@@ -597,18 +598,18 @@
                                                     @foreach ($permintaan->details as $detail)
                                                         @php
                                                             $catalogBarang = $barangsById->get($detail->barang_id);
-                                                            $qtyDiminta = (int) $detail->qty_diminta;
-                                                            $qtyDiproses = (int) $detail->qty_diproses;
+                                                            $qtyDiminta = (float) $detail->qty_diminta;
+                                                            $qtyDisetujui = (float) ($detail->qty_disetujui ?? 0);
                                                             [$itemStatusLabel, $itemStatusClass] = match (true) {
                                                                 $permintaan->status === 'ditolak' => [
                                                                     'Ditolak',
                                                                     'badge-critical',
                                                                 ],
-                                                                $qtyDiproses >= $qtyDiminta => [
+                                                                $qtyDisetujui >= $qtyDiminta => [
                                                                     'Dikirim Store',
                                                                     'badge-success',
                                                                 ],
-                                                                $qtyDiproses > 0 => [
+                                                                $qtyDisetujui > 0 => [
                                                                     'Dikirim sebagian',
                                                                     'badge-warning',
                                                                 ],
@@ -633,7 +634,7 @@
                                                             </td>
                                                             <td>
                                                                 <span class="gu-request-unit">
-                                                                    {{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}
+                                                                    {{ $detail->barang?->satuan?->nama ?? '—' }}
                                                                 </span>
                                                             </td>
                                                             <td class="tabular">
@@ -657,16 +658,15 @@
                                             </table>
                                         </div>
 
-                                        @if ($permintaan->catatan || ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan))
+                                        @if ($permintaan->alasan)
                                             <div class="gu-request-history-card-footer">
-                                                @if ($permintaan->catatan)
-                                                    <p><strong>Catatan:</strong> {{ $permintaan->catatan }}</p>
-                                                @endif
-                                                @if ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan)
+                                                @if ($permintaan->status === 'ditolak')
                                                     <p class="gu-request-rejection">
                                                         <strong>Alasan penolakan:</strong>
-                                                        {{ $permintaan->alasan_penolakan }}
+                                                        {{ $permintaan->alasan }}
                                                     </p>
+                                                @else
+                                                    <p><strong>Catatan:</strong> {{ $permintaan->alasan }}</p>
                                                 @endif
                                             </div>
                                         @endif

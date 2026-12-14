@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\UnitBisnis;
+
+use App\Models\DetailPenerimaan;
+use App\Models\DetailPengeluaran;
+use App\Models\HppHistory;
+use App\Models\MutasiStok;
+use App\Models\PeriodeStok;
+use App\Models\Stok;
+use App\Models\UnitBisnis;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Menghitung valuasi HPP metode Average Harian per bucket tanggal (PRD Sec 6).
+ *
+ * Rumus bucket harian per (unit_bisnis_id, barang_id, tanggal_efektif):
+ * - S = SUMIFS(qty_real) penerimaan posted hari ini
+ * - T = VLOOKUP cost baris penerimaan pertama (posted_at, penerimaan_id, urutan_sumber, detail_id)
+ * - U = S * T
+ * - V = P + S, W = R + U, X = V > 0 ? W / V : Q
+ * - Y = SUMIFS(qty) pengeluaran posted hari ini, AA = X * Y
+ * - AB = V - Y (anti-stok-negatif), AD = X * AB
+ * - Carry-forward otomatis ke semua tanggal berikutnya (> D) bila ada perubahan historis.
+ */
+final class DailyHppCalculationService
+{
+    public function assertPeriodOpen(int $unitBisnisId, Carbon|string $tanggal): void
+    {
+        $dateString = Carbon::parse($tanggal)->toDateString();
+
+        $closedPeriod = PeriodeStok::query()
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->whereDate('tanggal_mulai', '<=', $dateString)
+            ->whereDate('tanggal_selesai', '>=', $dateString)
+            ->whereRaw('LOWER(status) = ?', ['ditutup'])
+            ->first();
+
+        if ($closedPeriod instanceof PeriodeStok) {
+            throw ValidationException::withMessages([
+                'tanggal' => "Periode stok {$closedPeriod->kode_periode} ({$dateString}) sudah ditutup dan tidak dapat diubah.",
+            ]);
+        }
+    }
+
+    public function recalculateDailyBucket(
+        UnitBisnis|int $unit,
+        int $barangId,
+        Carbon|string $tanggal,
+        ?int $actorId = null,
+    ): HppHistory {
+        $unitId = $unit instanceof UnitBisnis ? (int) $unit->getKey() : $unit;
+        $targetDate = Carbon::parse($tanggal)->toDateString();
+
+        return DB::transaction(function () use ($unitId, $barangId, $targetDate, $actorId): HppHistory {
+            $datesToRecalculate = $this->collectAffectedDates($unitId, $barangId, $targetDate);
+
+            $primaryHistory = null;
+            $latestHistory = null;
+
+            foreach ($datesToRecalculate as $dateString) {
+                $this->assertPeriodOpen($unitId, $dateString);
+                $computed = $this->computeSingleBucket($unitId, $barangId, $dateString, $actorId);
+
+                if ($dateString === $targetDate) {
+                    $primaryHistory = $computed;
+                }
+
+                $latestHistory = $computed;
+            }
+
+            if ($latestHistory instanceof HppHistory) {
+                Stok::query()
+                    ->where('unit_bisnis_id', $unitId)
+                    ->where('barang_id', $barangId)
+                    ->update([
+                        'hpp_terakhir' => $latestHistory->hpp_harian,
+                        'nilai_persediaan' => $latestHistory->nilai_akhir,
+                    ]);
+            }
+
+            return $primaryHistory ?? $this->computeSingleBucket($unitId, $barangId, $targetDate, $actorId);
+        });
+    }
+
+    /**
+     * Kompatibilitas pemanggil lama: langsung memicu kalkulasi ulang bucket harian dari tabel transaksi.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function recordDailyMovement(array $input): HppHistory
+    {
+        $unitBisnisId = (int) $input['unit_bisnis_id'];
+        $barangId = (int) $input['barang_id'];
+        $tanggal = Carbon::parse((string) $input['tanggal'])->toDateString();
+        $actorId = isset($input['calculated_by']) ? (int) $input['calculated_by'] : null;
+
+        return $this->recalculateDailyBucket($unitBisnisId, $barangId, $tanggal, $actorId);
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private function collectAffectedDates(int $unitId, int $barangId, string $fromDate): Collection
+    {
+        $historyDates = HppHistory::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->whereDate('tanggal_efektif', '>=', $fromDate)
+            ->pluck('tanggal_efektif')
+            ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
+
+        $inboundDates = DetailPenerimaan::query()
+            ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
+            ->where('penerimaans.unit_bisnis_id', $unitId)
+            ->where('detail_penerimaans.barang_id', $barangId)
+            ->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
+            ->whereDate('penerimaans.tanggal_penerimaan', '>=', $fromDate)
+            ->pluck('penerimaans.tanggal_penerimaan')
+            ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
+
+        $outboundDates = DetailPengeluaran::query()
+            ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
+            ->where('pengeluarans.unit_bisnis_id', $unitId)
+            ->where('detail_pengeluarans.barang_id', $barangId)
+            ->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
+            ->whereDate('pengeluarans.tanggal_pengeluaran', '>=', $fromDate)
+            ->pluck('pengeluarans.tanggal_pengeluaran')
+            ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
+
+        return collect([$fromDate])
+            ->merge($historyDates)
+            ->merge($inboundDates)
+            ->merge($outboundDates)
+            ->unique()
+            ->sort()
+            ->values();
+    }
+
+    private function computeSingleBucket(
+        int $unitId,
+        int $barangId,
+        string $tanggal,
+        ?int $actorId,
+    ): HppHistory {
+        [$qtyAwal, $hppAwal, $nilaiAwal] = $this->resolveOpeningBalance($unitId, $barangId, $tanggal);
+
+        $inboundDetails = DetailPenerimaan::query()
+            ->select('detail_penerimaans.*')
+            ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
+            ->where('penerimaans.unit_bisnis_id', $unitId)
+            ->where('detail_penerimaans.barang_id', $barangId)
+            ->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
+            ->whereDate('penerimaans.tanggal_penerimaan', $tanggal)
+            ->orderBy('penerimaans.posted_at')
+            ->orderBy('penerimaans.id')
+            ->orderByRaw('COALESCE(detail_penerimaans.urutan_sumber, 999999) ASC')
+            ->orderBy('detail_penerimaans.id')
+            ->get();
+
+        $qtyBeli = round((float) $inboundDetails->sum(static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real), 4);
+        $firstCostRow = $inboundDetails->first(static fn (DetailPenerimaan $detail): bool => (float) $detail->qty_real > 0)
+            ?? $inboundDetails->first();
+
+        $costVlookup = $firstCostRow instanceof DetailPenerimaan ? round((float) $firstCostRow->cost, 6) : null;
+        $costSourceDetailId = $firstCostRow instanceof DetailPenerimaan ? (int) $firstCostRow->getKey() : null;
+
+        $distinctCosts = $inboundDetails
+            ->filter(static fn (DetailPenerimaan $detail): bool => (float) $detail->qty_real > 0)
+            ->map(static fn (DetailPenerimaan $detail): string => number_format((float) $detail->cost, 6, '.', ''))
+            ->unique()
+            ->count();
+
+        $hasMultiCostWarning = $distinctCosts > 1;
+        $nilaiBeli = $costVlookup !== null ? round($qtyBeli * $costVlookup, 4) : 0.0;
+
+        $qtyTersedia = round($qtyAwal + $qtyBeli, 4);
+        $nilaiTersedia = round($nilaiAwal + $nilaiBeli, 4);
+        $hppHarian = $qtyTersedia > 0 ? round($nilaiTersedia / $qtyTersedia, 6) : $hppAwal;
+
+        $outboundDetails = DetailPengeluaran::query()
+            ->select('detail_pengeluarans.*')
+            ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
+            ->where('pengeluarans.unit_bisnis_id', $unitId)
+            ->where('detail_pengeluarans.barang_id', $barangId)
+            ->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
+            ->whereDate('pengeluarans.tanggal_pengeluaran', $tanggal)
+            ->get();
+
+        $qtyKeluar = round((float) $outboundDetails->sum(static fn (DetailPengeluaran $detail): float => (float) $detail->qty), 4);
+        $nilaiKeluar = round($hppHarian * $qtyKeluar, 4);
+
+        $rawQtyAkhir = round($qtyTersedia - $qtyKeluar, 4);
+
+        if ($rawQtyAkhir < -0.0001) {
+            throw ValidationException::withMessages([
+                'qty' => "Stok tidak mencukupi pada tanggal {$tanggal} (tersedia {$qtyTersedia}, keluar {$qtyKeluar}).",
+            ]);
+        }
+
+        $qtyAkhir = max(0.0, $rawQtyAkhir);
+        $nilaiAkhir = round($hppHarian * $qtyAkhir, 4);
+
+        foreach ($outboundDetails as $outboundDetail) {
+            $detailQty = (float) $outboundDetail->qty;
+            $outboundDetail->update([
+                'hpp_unit_saat_transaksi' => $hppHarian,
+                'nilai_pengeluaran' => round($detailQty * $hppHarian, 4),
+            ]);
+        }
+
+        $existingHistory = HppHistory::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->whereDate('tanggal_efektif', $tanggal)
+            ->lockForUpdate()
+            ->first();
+
+        $lokasiId = Stok::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->value('lokasi_id');
+
+        $payload = [
+            'lokasi_id' => $lokasiId,
+            'qty_awal' => $qtyAwal,
+            'hpp_awal' => $hppAwal,
+            'nilai_awal' => $nilaiAwal,
+            'qty_beli' => $qtyBeli,
+            'cost_vlookup' => $costVlookup,
+            'cost_source_detail_id' => $costSourceDetailId,
+            'nilai_beli' => $nilaiBeli,
+            'qty_tersedia' => $qtyTersedia,
+            'nilai_tersedia' => $nilaiTersedia,
+            'hpp_harian' => $hppHarian,
+            'qty_keluar' => $qtyKeluar,
+            'nilai_keluar' => $nilaiKeluar,
+            'qty_akhir' => $qtyAkhir,
+            'nilai_akhir' => $nilaiAkhir,
+            'has_multi_cost_warning' => $hasMultiCostWarning,
+            'calculated_by' => $actorId,
+            'calculated_at' => now(),
+        ];
+
+        if ($existingHistory instanceof HppHistory) {
+            $existingHistory->update([
+                ...$payload,
+                'versi_kalkulasi' => (int) $existingHistory->versi_kalkulasi + 1,
+            ]);
+
+            return $existingHistory->fresh();
+        }
+
+        return HppHistory::query()->create([
+            'unit_bisnis_id' => $unitId,
+            'barang_id' => $barangId,
+            'tanggal_efektif' => $tanggal,
+            'versi_kalkulasi' => 1,
+            ...$payload,
+        ]);
+    }
+
+    /**
+     * @return array{0: float, 1: float, 2: float}
+     */
+    private function resolveOpeningBalance(int $unitId, int $barangId, string $tanggal): array
+    {
+        $previousHistory = HppHistory::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->whereDate('tanggal_efektif', '<', $tanggal)
+            ->orderByDesc('tanggal_efektif')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($previousHistory instanceof HppHistory) {
+            return [
+                round((float) $previousHistory->qty_akhir, 4),
+                round((float) $previousHistory->hpp_harian, 6),
+                round((float) $previousHistory->nilai_akhir, 4),
+            ];
+        }
+
+        $initialBalanceMutation = MutasiStok::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
+            ->whereDate('tanggal', '<', $tanggal)
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($initialBalanceMutation instanceof MutasiStok) {
+            $qty = round((float) $initialBalanceMutation->saldo_sesudah, 4);
+            $hpp = round((float) ($initialBalanceMutation->harga_satuan ?? 0), 6);
+
+            return [$qty, $hpp, round($qty * $hpp, 4)];
+        }
+
+        return [0.0, 0.0, 0.0];
+    }
+}

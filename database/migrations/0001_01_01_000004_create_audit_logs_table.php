@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
-            $table->morphs('causer');
-            $table->string('action', 20)->index();
-            $table->morphs('subject');
+            $table->nullableMorphs('causer');
+            $table->string('action', 50)->index();
+            $table->nullableMorphs('subject');
             $table->text('description')->nullable();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();

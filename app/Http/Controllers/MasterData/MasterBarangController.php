@@ -12,7 +12,7 @@ use App\Http\Requests\MasterData\ImportMasterBarangExcelRequest;
 use App\Http\Requests\MasterData\IndexMasterBarangRequest;
 use App\Http\Requests\MasterData\StoreMasterBarangRequest;
 use App\Http\Requests\MasterData\UpdateMasterBarangRequest;
-use App\Models\MasterBarang;
+use App\Models\Barang;
 use App\Models\User;
 use App\Services\MasterData\MasterBarangService;
 use Illuminate\Http\JsonResponse;
@@ -167,14 +167,14 @@ final class MasterBarangController extends Controller
             ->with('success', "Master barang '{$masterBarang->nama}' berhasil dibuat.");
     }
 
-    public function update(UpdateMasterBarangRequest $request, MasterBarang $masterBarang): RedirectResponse
+    public function update(UpdateMasterBarangRequest $request, Barang $masterBarang): RedirectResponse
     {
         $this->masterBarangService->update($masterBarang, $request->validated());
 
         return redirect()->route('master.barang.index')->with('success', 'Master barang berhasil diperbarui.');
     }
 
-    public function toggle(MasterBarang $masterBarang): RedirectResponse
+    public function toggle(Barang $masterBarang): RedirectResponse
     {
         $masterBarang = $this->masterBarangService->toggle($masterBarang);
         $status = $masterBarang->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
@@ -183,7 +183,7 @@ final class MasterBarangController extends Controller
             ->with('success', "Master barang {$masterBarang->nama} berhasil {$status}.");
     }
 
-    public function destroy(MasterBarang $masterBarang): RedirectResponse
+    public function destroy(Barang $masterBarang): RedirectResponse
     {
         $name = $this->masterBarangService->delete($masterBarang);
 

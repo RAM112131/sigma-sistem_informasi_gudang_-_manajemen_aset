@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Store;
 
+use App\Http\Requests\Concerns\HasActiveMasterRules;
 use App\Services\Store\PenerimaanStoreService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Rule;
 
 final class StorePenerimaanStoreRequest extends FormRequest
 {
+    use HasActiveMasterRules;
+
     public function authorize(): bool
     {
         return PermissionAccess::allows($this->user(), ['store_penerimaan.create', 'store.penerimaan', 'store.create']);
@@ -72,12 +75,12 @@ final class StorePenerimaanStoreRequest extends FormRequest
             'source_groups.*.alasan_tanpa_sj' => ['nullable', 'string', 'max:1000'],
             'tanpa_surat_jalan' => ['nullable', 'boolean'],
             'alasan_tanpa_sj' => ['nullable', 'string', 'max:1000'],
-            'foto_dokumen' => ['nullable', 'image', 'max:5120'],
+            'foto_dokumen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'catatan' => ['nullable', 'string'],
 
             'source_groups.*.items.*.barang_id' => [
                 'required',
-                Rule::exists('barangs', 'id')->where(fn ($query) => $query->where('scope', 'store')->where('is_aktif', true)),
+                $this->activeBarangRule(),
             ],
             'source_groups.*.items.*.qty_diterima' => ['required', 'integer', 'min:1'],
             'source_groups.*.items.*.qty_rusak' => ['nullable', 'integer', 'min:0'],

@@ -107,7 +107,7 @@ final class StokStoreController extends Controller
 
     public function updateLokasi(UpdateStoreStokLokasiRequest $request, Barang $barang): RedirectResponse
     {
-        abort_unless(($barang->scope ?: 'store') === 'store', 404);
+        abort_unless($barang->is_aktif, 404);
 
         $user = $request->user();
         abort_unless($user instanceof User, 401);

@@ -100,7 +100,7 @@ class SatuanService
         int $perPage = 20,
     ): LengthAwarePaginator {
         $query = Satuan::query()
-            ->withCount('masterBarangs');
+            ->withCount('barangs as master_barangs_count');
 
         if ($search !== '') {
             ($this->semanticSearch ?? app(SemanticSearchService::class))->apply($query, 'satuans', $search);
@@ -138,7 +138,7 @@ class SatuanService
                 'is_aktif' => $attributes['is_aktif'] ?? $satuan->is_aktif,
             ];
 
-            if ($satuan->masterBarangs()->exists()) {
+            if ($satuan->barangs()->exists()) {
                 $updates['kode'] = $satuan->kode;
             }
 
@@ -160,7 +160,7 @@ class SatuanService
     public function delete(Satuan $satuan): void
     {
         DB::transaction(static function () use ($satuan): void {
-            if ($satuan->masterBarangs()->exists() || $satuan->barangs()->exists()) {
+            if ($satuan->barangs()->exists()) {
                 throw ValidationException::withMessages([
                     'satuan' => "Satuan '{$satuan->kode}' masih digunakan oleh data barang sehingga tidak dapat dihapus. Nonaktifkan satuan tersebut.",
                 ]);

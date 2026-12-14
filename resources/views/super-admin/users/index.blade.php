@@ -99,6 +99,9 @@
                                             @empty
                                                 <span class="sa-users-empty">Belum ada role</span>
                                             @endforelse
+                                            @foreach ($user->unitBisnis->unique('id') as $unit)
+                                                <span class="sa-users-role">{{ $unit->kode }} — {{ $unit->nama }}</span>
+                                            @endforeach
                                         </div>
                                     </td>
                                     <td>

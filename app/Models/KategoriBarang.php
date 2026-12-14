@@ -17,6 +17,7 @@ class KategoriBarang extends Model
     protected $table = 'kategori_barangs';
 
     protected $fillable = [
+        'kode',
         'nama',
         'deskripsi',
         'is_aktif',
@@ -35,10 +36,5 @@ class KategoriBarang extends Model
     public function barangs(): HasMany
     {
         return $this->hasMany(Barang::class, 'kategori_id');
-    }
-
-    public function masterBarangs(): HasMany
-    {
-        return $this->hasMany(MasterBarang::class, 'kategori_id');
     }
 }

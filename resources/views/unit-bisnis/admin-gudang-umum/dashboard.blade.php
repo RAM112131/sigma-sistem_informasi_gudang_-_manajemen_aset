@@ -42,7 +42,7 @@
                 <div>
                     <span class="gu-kpi-label">Kiriman menunggu penerimaan</span>
                     <strong class="gu-kpi-value">{{ number_format($stats['pending_receipt_count']) }}</strong>
-                    <span class="gu-kpi-foot">Perlu dikonfirmasi Recording GU</span>
+                    <span class="gu-kpi-foot">Siap diposting di Lembar Kerja Harian</span>
                 </div>
             </article>
 

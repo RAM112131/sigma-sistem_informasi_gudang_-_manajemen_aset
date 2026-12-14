@@ -83,6 +83,19 @@
         </x-search.filter-bar>
 
         <div id="gu-reports-results">
+            @if (isset($usageBreakdown) && $usageBreakdown->isNotEmpty())
+                <section class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    @foreach ($usageBreakdown as $usage)
+                        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                {{ str_replace('_', ' ', $usage->kategori) }}</p>
+                            <p class="mt-1 text-base font-bold text-slate-900">{{ $formatMoney($usage->total_nilai) }}</p>
+                            <p class="text-xs text-slate-500">Qty: {{ $formatQty($usage->total_qty) }}</p>
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+
             <nav class="report-tabs overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"
                 aria-label="Tab laporan">
                 <div class="report-tabs-list flex min-w-max gap-1 p-1.5" role="tablist">

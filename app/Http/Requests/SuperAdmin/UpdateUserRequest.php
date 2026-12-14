@@ -29,6 +29,7 @@ final class UpdateUserRequest extends SuperAdminRequest
             ],
             'password' => ['nullable', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
             'is_aktif' => ['required', 'boolean'],
+            'unit_bisnis_id' => ['nullable', 'integer', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => [
                 'required',

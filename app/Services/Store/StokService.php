@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
+use App\Models\DetailPenerimaan;
+use App\Models\DetailStokOpname;
+use App\Models\DetailTransferStok;
 use App\Models\KategoriBarang;
 use App\Models\LokasiPenyimpanan;
 use App\Models\MutasiStok;
-use App\Models\PenerimaanBarangStore;
-use App\Models\PenerimaanBarangStoreDetail;
 use App\Models\Satuan;
 use App\Models\Stok;
-use App\Models\StokOpnameDetail;
-use App\Models\TransferBarang;
 use App\Models\UnitBisnis;
 use App\Services\Inventory\StockImportService;
+use App\Services\Inventory\StockLedgerService;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\SemanticSearchService;
 use App\Services\Shared\UnitBisnisContextResolver;
@@ -128,7 +128,6 @@ final class StokService
             }
 
             $barangs = Barang::query()
-                ->forScope($scope)
                 ->where('is_aktif', true)
                 ->get(['id', 'minimum_stok']);
 
@@ -174,7 +173,7 @@ final class StokService
      */
     public function getEditPageData(Barang $barang, ?int $unitBisnisId = null): array
     {
-        $scope = (string) ($barang->scope ?: 'unit_bisnis');
+        $scope = $this->inferScopeForUnitId($unitBisnisId);
         $unit = $this->resolveUnit($scope, $unitBisnisId);
         $barang->loadMissing(['kategori', 'satuan']);
         $stok = $unit instanceof UnitBisnis
@@ -210,97 +209,51 @@ final class StokService
      */
     public function updateUnitBarang(Barang $barang, array $attributes, ?int $unitBisnisId = null, ?int $userId = null): void
     {
-        $scope = (string) ($barang->scope ?: 'unit_bisnis');
+        $scope = $this->inferScopeForUnitId($unitBisnisId);
         $unit = $this->resolveUnit($scope, $unitBisnisId);
 
-        DB::transaction(function () use ($barang, $attributes, $unit, $userId): void {
-            $barangAttributes = array_intersect_key(
-                $attributes,
-                array_flip(['kode', 'nama', 'kategori_id', 'satuan_id', 'deskripsi']),
-            );
+        $barangAttributes = array_intersect_key(
+            $attributes,
+            array_flip(['kode', 'nama', 'kategori_id', 'satuan_id', 'deskripsi']),
+        );
 
-            if ($barangAttributes !== []) {
-                $barang->update($barangAttributes);
-            }
+        if (! $unit instanceof UnitBisnis) {
+            DB::transaction(static fn () => $barang->update($attributes));
+            self::clearWarehouseCache($scope);
 
-            if ($unit instanceof UnitBisnis) {
-                $existingStok = Stok::query()
-                    ->where('unit_bisnis_id', $unit->id)
-                    ->where('barang_id', $barang->id)
-                    ->lockForUpdate()
-                    ->first();
+            return;
+        }
 
-                $hasLokasiInput = array_key_exists('lokasi_id', $attributes);
-                $lokasiId = $hasLokasiInput
-                    ? (filled($attributes['lokasi_id']) ? (int) $attributes['lokasi_id'] : null)
-                    : $existingStok?->lokasi_id;
+        if ($barangAttributes !== []) {
+            DB::transaction(static fn () => $barang->update($barangAttributes));
+        }
 
-                $lokasi = null;
-                if ($hasLokasiInput && $lokasiId !== null) {
-                    $lokasi = LokasiPenyimpanan::query()
-                        ->whereKey($lokasiId)
-                        ->where('unit_bisnis_id', $unit->id)
-                        ->where('is_aktif', true)
-                        ->first();
+        $existingStok = Stok::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('barang_id', $barang->id)
+            ->first(['lokasi_id', 'minimum_stok', 'hpp_terakhir']);
 
-                    if (! $lokasi instanceof LokasiPenyimpanan) {
-                        throw ValidationException::withMessages([
-                            'lokasi_id' => 'Lokasi penyimpanan tidak ditemukan pada unit bisnis aktif.',
-                        ]);
-                    }
-                }
+        $lokasiId = array_key_exists('lokasi_id', $attributes)
+            ? (filled($attributes['lokasi_id']) ? (int) $attributes['lokasi_id'] : null)
+            : $existingStok?->lokasi_id;
 
-                $stokAttributes = [
-                    'lokasi_id' => $lokasiId,
-                    'minimum_stok' => array_key_exists('minimum_stok', $attributes)
-                        ? (float) $attributes['minimum_stok']
-                        : (float) ($existingStok?->minimum_stok ?? $barang->minimum_stok ?? 0),
-                    'hpp_terakhir' => array_key_exists('harga_satuan', $attributes)
-                        ? (float) ($attributes['harga_satuan'] ?? 0)
-                        : (float) ($existingStok?->hpp_terakhir ?? $barang->harga_satuan ?? 0),
-                    'is_aktif' => true,
-                ];
+        $minimumStok = array_key_exists('minimum_stok', $attributes)
+            ? (float) $attributes['minimum_stok']
+            : (float) ($existingStok?->minimum_stok ?? $barang->minimum_stok ?? 0);
 
-                $previousLokasiId = $existingStok?->lokasi_id;
-                $created = false;
+        $hppTerakhir = array_key_exists('harga_satuan', $attributes)
+            ? (float) ($attributes['harga_satuan'] ?? 0)
+            : (float) ($existingStok?->hpp_terakhir ?? $barang->harga_satuan ?? 0);
 
-                if ($existingStok instanceof Stok) {
-                    $existingStok->update($stokAttributes);
-                    $stok = $existingStok;
-                } else {
-                    $created = true;
-                    $stok = Stok::query()->create([
-                        'unit_bisnis_id' => $unit->id,
-                        'barang_id' => $barang->id,
-                        'qty' => 0,
-                        ...$stokAttributes,
-                    ]);
-                }
-
-                if ($hasLokasiInput && $previousLokasiId !== $lokasiId && (! $created || $lokasiId !== null)) {
-                    $label = $lokasi instanceof LokasiPenyimpanan ? "{$lokasi->kode} ({$lokasi->nama})" : 'Belum diatur rak';
-                    MutasiStok::query()->create([
-                        'unit_bisnis_id' => $unit->id,
-                        'barang_id' => $barang->id,
-                        'lokasi_id' => $lokasiId,
-                        'tanggal' => now()->toDateString(),
-                        'jenis_mutasi' => MutasiStok::JENIS_PINDAH_LOKASI,
-                        'referensi_type' => Stok::class,
-                        'referensi_id' => $stok->id,
-                        'qty_perubahan' => 0,
-                        'saldo_sebelum' => $stok->qty,
-                        'saldo_sesudah' => $stok->qty,
-                        'harga_satuan' => $stok->hpp_terakhir,
-                        'keterangan' => "Penyesuaian rak penyimpanan: {$label}",
-                        'created_by' => $userId,
-                    ]);
-                }
-            } else {
-                $barang->update($attributes);
-            }
-        });
-
-        self::clearWarehouseCache($scope, $unit?->id);
+        app(StockLedgerService::class)->updateWarehouseParameters(
+            unit: $unit,
+            barang: $barang,
+            lokasiId: $lokasiId,
+            minimumStok: $minimumStok,
+            userId: $userId ?? 0,
+            hppTerakhir: $hppTerakhir,
+            scope: $scope,
+        );
     }
 
     public function deleteUnitBarang(Barang $barang, string $scope = 'unit_bisnis', ?int $unitBisnisId = null): void
@@ -310,7 +263,6 @@ final class StokService
         DB::transaction(function () use ($barang, $scope, $unit): void {
             $barang = Barang::query()
                 ->whereKey($barang->getKey())
-                ->where('scope', $scope)
                 ->lockForUpdate()
                 ->firstOrFail();
             $saldo = $this->saldo($barang, $scope, $unit?->id)['saldo'];
@@ -341,7 +293,14 @@ final class StokService
                     ->update(['is_aktif' => false]);
             }
 
-            $barang->delete();
+            $hasOtherActiveUnitStock = Stok::query()
+                ->where('barang_id', $barang->id)
+                ->where('is_aktif', true)
+                ->exists();
+
+            if (! $hasOtherActiveUnitStock) {
+                $barang->delete();
+            }
         });
 
         self::clearWarehouseCache($scope, $unit?->id);
@@ -354,46 +313,40 @@ final class StokService
     {
         $barangId = (int) $barang->getKey();
         $transactions = [
-            'Penerimaan GU' => $this->transactionReferences(
-                DB::table('penerimaan_unit_details as details')
-                    ->join('penerimaan_units as headers', 'headers.id', '=', 'details.penerimaan_unit_id')
+            'Penerimaan' => $this->transactionReferences(
+                DB::table('detail_penerimaans as details')
+                    ->join('penerimaans as headers', 'headers.id', '=', 'details.penerimaan_id')
                     ->where('details.barang_id', $barangId)
-                    ->whereNotIn('headers.status_verifikasi', ['terverifikasi', 'sesuai']),
-                'headers.nomor_rcv',
+                    ->where('headers.status', '!=', 'posted'),
+                'headers.nomor_penerimaan',
             ),
-            'Pengeluaran GU' => $this->transactionReferences(
-                DB::table('pengeluaran_unit_details as details')
-                    ->join('pengeluaran_units as headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
+            'Pengeluaran' => $this->transactionReferences(
+                DB::table('detail_pengeluarans as details')
+                    ->join('pengeluarans as headers', 'headers.id', '=', 'details.pengeluaran_id')
                     ->where('details.barang_id', $barangId)
-                    ->whereNotIn('headers.status_verifikasi', ['terverifikasi', 'sesuai', 'ditolak']),
-                'headers.nomor_bpb',
-            ),
-            'Penerimaan transfer' => $this->transactionReferences(
-                DB::table('penerimaan_pemindahan_units as receipts')
-                    ->join('transfer_barangs as transfers', 'transfers.id', '=', 'receipts.transfer_barang_id')
-                    ->where('receipts.barang_id', $barangId)
-                    ->whereNotIn('receipts.status_verifikasi', ['terverifikasi', 'sesuai']),
-                'transfers.nomor_sj',
+                    ->where('headers.status', '!=', 'posted'),
+                'headers.nomor_pengeluaran',
             ),
             'Permintaan barang' => $this->transactionReferences(
-                DB::table('permintaan_barang_details as details')
-                    ->join('permintaan_barangs as headers', 'headers.id', '=', 'details.permintaan_barang_id')
+                DB::table('detail_permintaans as details')
+                    ->join('permintaan_barangs as headers', 'headers.id', '=', 'details.permintaan_id')
                     ->where('details.barang_id', $barangId)
-                    ->whereNotIn('headers.status', ['selesai', 'ditolak']),
-                'headers.nomor_pr',
+                    ->whereNotIn('headers.status', ['selesai', 'ditolak', 'batal']),
+                'headers.nomor_permintaan',
             ),
-            'Transfer barang' => $this->transactionReferences(
-                DB::table('transfer_barangs')
-                    ->where('barang_id', $barangId)
-                    ->whereNotIn('status', ['diterima']),
-                'nomor_sj',
+            'Transfer stok' => $this->transactionReferences(
+                DB::table('detail_transfer_stoks as details')
+                    ->join('transfer_stoks as headers', 'headers.id', '=', 'details.transfer_stok_id')
+                    ->where('details.barang_id', $barangId)
+                    ->whereNotIn('headers.status', ['DITERIMA', 'diterima', 'batal']),
+                'headers.nomor_sj',
             ),
             'Stok opname' => $this->transactionReferences(
-                DB::table('stok_opname_details as details')
+                DB::table('detail_stok_opname as details')
                     ->join('stok_opnames as headers', 'headers.id', '=', 'details.stok_opname_id')
                     ->where('details.barang_id', $barangId)
-                    ->whereNotIn('headers.status', ['diterapkan']),
-                'headers.periode',
+                    ->whereNotIn('headers.status', ['selesai', 'ditolak']),
+                'headers.nomor_opname',
             ),
         ];
 
@@ -503,7 +456,6 @@ final class StokService
         $search = trim($filters[$searchKey] ?? '');
 
         $query = Barang::query()
-            ->forScope($scope)
             ->where('is_aktif', true);
 
         if ($search !== '') {
@@ -594,97 +546,52 @@ final class StokService
         ];
 
         if ($scope === 'store') {
-            $sources[] = DB::table('penerimaan_barang_store_details AS details')
-                ->join('penerimaan_barang_stores AS headers', 'headers.id', '=', 'details.penerimaan_barang_store_id')
+            $sources[] = DB::table('detail_penerimaans AS details')
+                ->join('penerimaans AS headers', 'headers.id', '=', 'details.penerimaan_id')
+                ->join('unit_bisnis AS ub', 'ub.id', '=', 'headers.unit_bisnis_id')
+                ->whereRaw("LOWER(ub.nama) LIKE '%store%'")
+                ->where('headers.status', 'posted')
                 ->whereIn('details.barang_id', $ids)
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_diterima', '<=', $cutoffAt))
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_penerimaan', '<=', $cutoffAt->toDateString()))
                 ->select('details.barang_id')
-                ->selectRaw(
-                    'CAST(NULL AS NUMERIC) AS awal, SUM(CASE WHEN details.qty_diterima > COALESCE(details.qty_rusak, 0) '.
-                    'THEN details.qty_diterima - COALESCE(details.qty_rusak, 0) ELSE 0 END) AS masuk, CAST(NULL AS NUMERIC) AS keluar',
-                )
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(details.qty_real) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
                 ->groupBy('details.barang_id');
-            $sources[] = DB::table('penerimaan_barang_stores AS headers')
-                ->whereNotNull('headers.barang_id')
-                ->whereIn('headers.barang_id', $ids)
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_diterima', '<=', $cutoffAt))
-                ->whereNotExists(static function (QueryBuilder $query): void {
-                    $query->selectRaw('1')
-                        ->from('penerimaan_barang_store_details AS details')
-                        ->whereColumn('details.penerimaan_barang_store_id', 'headers.id');
-                })
-                ->select('headers.barang_id')
-                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(headers.qty_diterima) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
-                ->groupBy('headers.barang_id');
-            $sources[] = DB::table('transfer_barangs')
-                ->whereIn('barang_id', $ids)
-                ->whereIn('status', ['dikirim', 'diterima'])
+            $sources[] = DB::table('detail_transfer_stoks AS dts')
+                ->join('transfer_stoks AS ts', 'ts.id', '=', 'dts.transfer_stok_id')
+                ->whereIn('dts.barang_id', $ids)
+                ->whereIn('ts.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
-                    'COALESCE(dikirim_at, created_at) <= ?',
+                    'COALESCE(ts.dikirim_at, ts.created_at) <= ?',
                     [$cutoffAt],
                 ))
-                ->select('barang_id')
-                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(qty_dikirim) AS keluar')
-                ->groupBy('barang_id');
+                ->select('dts.barang_id')
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(dts.qty_dikirim) AS keluar')
+                ->groupBy('dts.barang_id');
         } else {
-            $sources[] = DB::table('transfer_barangs')
-                ->leftJoin(
-                    'penerimaan_pemindahan_units AS receipts',
-                    'receipts.transfer_barang_id',
-                    '=',
-                    'transfer_barangs.id',
-                )
-                ->whereIn('transfer_barangs.barang_id', $ids)
-                ->where('transfer_barangs.status', 'diterima')
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
-                    'COALESCE(transfer_barangs.diterima_at, transfer_barangs.updated_at, transfer_barangs.created_at) <= ?',
-                    [$cutoffAt],
-                ))
-                ->select('transfer_barangs.barang_id')
-                ->selectRaw(
-                    'CAST(NULL AS NUMERIC) AS awal, SUM(CASE WHEN receipts.status_verifikasi IN (?, ?, ?) AND receipts.qty_diperiksa IS NOT NULL '.
-                    'THEN CASE WHEN receipts.qty_diperiksa > COALESCE(receipts.qty_rusak_diperiksa, receipts.qty_rusak, 0) '.
-                    'THEN receipts.qty_diperiksa - COALESCE(receipts.qty_rusak_diperiksa, receipts.qty_rusak, 0) ELSE 0 END '.
-                    'ELSE CASE WHEN COALESCE(receipts.qty_diterima, transfer_barangs.qty_diterima) > COALESCE(receipts.qty_rusak, 0) '.
-                    'THEN COALESCE(receipts.qty_diterima, transfer_barangs.qty_diterima) - COALESCE(receipts.qty_rusak, 0) ELSE 0 END END) AS masuk, '.
-                    'CAST(NULL AS NUMERIC) AS keluar',
-                    ['terverifikasi', 'perlu_tindak_lanjut', 'sesuai'],
-                )
-                ->groupBy('transfer_barangs.barang_id');
-            $sources[] = DB::table('penerimaan_unit_details AS details')
-                ->join('penerimaan_units AS headers', 'headers.id', '=', 'details.penerimaan_unit_id')
+            $sources[] = DB::table('detail_penerimaans AS details')
+                ->join('penerimaans AS headers', 'headers.id', '=', 'details.penerimaan_id')
+                ->join('unit_bisnis AS ub', 'ub.id', '=', 'headers.unit_bisnis_id')
+                ->whereRaw("LOWER(ub.nama) NOT LIKE '%store%'")
+                ->where('headers.status', 'posted')
                 ->whereIn('details.barang_id', $ids)
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_terima', '<=', $cutoffAt->toDateString()))
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_penerimaan', '<=', $cutoffAt->toDateString()))
                 ->select('details.barang_id')
-                ->selectRaw(
-                    'CAST(NULL AS NUMERIC) AS awal, SUM(CASE WHEN headers.status_verifikasi IN (?, ?, ?) AND details.qty_diperiksa IS NOT NULL '.
-                    'THEN CASE WHEN details.qty_diperiksa > COALESCE(details.qty_rusak_diperiksa, details.qty_rusak, 0) '.
-                    'THEN details.qty_diperiksa - COALESCE(details.qty_rusak_diperiksa, details.qty_rusak, 0) ELSE 0 END '.
-                    'ELSE CASE WHEN details.qty_diterima > COALESCE(details.qty_rusak, 0) '.
-                    'THEN details.qty_diterima - COALESCE(details.qty_rusak, 0) ELSE 0 END END) AS masuk, CAST(NULL AS NUMERIC) AS keluar',
-                    ['terverifikasi', 'perlu_tindak_lanjut', 'sesuai'],
-                )
+                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(details.qty_real) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
                 ->groupBy('details.barang_id');
-            $sources[] = DB::table('pengeluaran_unit_details AS details')
-                ->join('pengeluaran_units AS headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
+            $sources[] = DB::table('detail_pengeluarans AS details')
+                ->join('pengeluarans AS headers', 'headers.id', '=', 'details.pengeluaran_id')
+                ->where('headers.status', 'posted')
                 ->whereIn('details.barang_id', $ids)
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal', '<=', $cutoffAt->toDateString()))
-                ->select('details.barang_id')
-                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(COALESCE(details.qty_kembali, 0)) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
-                ->groupBy('details.barang_id');
-            $sources[] = DB::table('pengeluaran_unit_details AS details')
-                ->join('pengeluaran_units AS headers', 'headers.id', '=', 'details.pengeluaran_unit_id')
-                ->whereIn('details.barang_id', $ids)
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal', '<=', $cutoffAt->toDateString()))
+                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_pengeluaran', '<=', $cutoffAt->toDateString()))
                 ->select('details.barang_id')
                 ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(details.qty) AS keluar')
                 ->groupBy('details.barang_id');
-            $sources[] = DB::table('stok_opname_details AS details')
+            $sources[] = DB::table('detail_stok_opname AS details')
                 ->join('stok_opnames AS headers', 'headers.id', '=', 'details.stok_opname_id')
-                ->where('headers.status', 'diterapkan')
+                ->whereIn('headers.status', ['disetujui', 'selesai'])
                 ->whereIn('details.barang_id', $ids)
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
-                    'COALESCE(DATE(details.qty_sistem_at), headers.tanggal_efektif) <= ?',
+                    'DATE(headers.tanggal_opname) <= ?',
                     [$cutoffAt->toDateString()],
                 ))
                 ->select('details.barang_id')
@@ -835,89 +742,74 @@ final class StokService
         $initial = collect();
 
         if ($resolvedScope === 'store') {
-            $details = PenerimaanBarangStoreDetail::query()
-                ->with('penerimaan:id,diterima_oleh,tanggal_diterima,nomor_penerimaan,sumber_supplier')
-                ->with('penerimaan.penerima:id,name')
+            $details = DetailPenerimaan::query()
+                ->with(['penerimaan:id,unit_bisnis_id,supplier_id,dicatat_oleh,tanggal_penerimaan,nomor_penerimaan', 'penerimaan.supplier:id,nama', 'penerimaan.pencatat:id,name'])
                 ->where('barang_id', $barang->id)
-                ->get(['id', 'penerimaan_barang_store_id', 'qty_diterima', 'qty_rusak'])
-                ->map(fn (PenerimaanBarangStoreDetail $detail) => [
-                    'tanggal' => $detail->penerimaan->tanggal_diterima,
+                ->whereHas('penerimaan', static fn (Builder $q): Builder => $q->where('status', 'posted'))
+                ->get(['id', 'penerimaan_id', 'qty_real'])
+                ->map(fn (DetailPenerimaan $detail) => [
+                    'tanggal' => $detail->penerimaan->tanggal_penerimaan,
                     'jenis' => 'BARANG MASUK',
                     'badge' => 'badge-success',
                     'ref' => $detail->penerimaan->nomor_penerimaan,
-                    'pihak' => $detail->penerimaan->sumber_supplier ?? 'Supplier',
-                    'masuk' => max(0.0, (float) $detail->qty_diterima - (float) $detail->qty_rusak),
+                    'pihak' => $detail->penerimaan->supplier?->nama ?? 'Supplier',
+                    'masuk' => (float) $detail->qty_real,
                     'keluar' => 0.0,
-                    'petugas' => $detail->penerimaan->penerima?->name ?? 'Admin Store',
+                    'petugas' => $detail->penerimaan->pencatat?->name ?? 'Admin Store',
                 ]);
 
-            $legacy = PenerimaanBarangStore::query()
-                ->with('penerima:id,name')
+            $transfers = DetailTransferStok::query()
+                ->with(['transferStok:id,nomor_sj,supir_pengantar,dikirim_at,tanggal,created_at,unit_tujuan_id', 'transferStok.unitTujuan:id,nama'])
                 ->where('barang_id', $barang->id)
-                ->whereDoesntHave('details')
-                ->get(['id', 'diterima_oleh', 'tanggal_diterima', 'nomor_penerimaan', 'sumber_supplier', 'qty_diterima'])
-                ->map(fn (PenerimaanBarangStore $receipt) => [
-                    'tanggal' => $receipt->tanggal_diterima,
-                    'jenis' => 'BARANG MASUK',
-                    'badge' => 'badge-success',
-                    'ref' => $receipt->nomor_penerimaan,
-                    'pihak' => $receipt->sumber_supplier ?? 'Supplier',
-                    'masuk' => (float) $receipt->qty_diterima,
-                    'keluar' => 0.0,
-                    'petugas' => $receipt->penerima?->name ?? 'Admin Store',
-                ]);
-
-            $transfers = TransferBarang::query()
-                ->where('barang_id', $barang->id)
-                ->whereIn('status', ['dikirim', 'diterima'])
-                ->get(['id', 'nomor_sj', 'qty_dikirim', 'supir_pengantar', 'dikirim_at', 'created_at'])
-                ->map(fn (TransferBarang $transfer) => [
-                    'tanggal' => $transfer->dikirim_at ?? $transfer->created_at,
+                ->whereHas('transferStok', static fn (Builder $q): Builder => $q->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
+                ->get(['id', 'transfer_stok_id', 'qty_dikirim'])
+                ->map(fn (DetailTransferStok $detail) => [
+                    'tanggal' => $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
                     'jenis' => 'BARANG KELUAR',
                     'badge' => 'badge-critical',
-                    'ref' => $transfer->nomor_sj,
-                    'pihak' => 'Unit Bisnis',
+                    'ref' => $detail->transferStok->nomor_sj,
+                    'pihak' => $detail->transferStok->unitTujuan?->nama ?? 'Unit Bisnis',
                     'masuk' => 0.0,
-                    'keluar' => (float) $transfer->qty_dikirim,
-                    'petugas' => $transfer->supir_pengantar ?? 'Driver Armada',
+                    'keluar' => (float) $detail->qty_dikirim,
+                    'petugas' => $detail->transferStok->supir_pengantar ?? 'Driver Armada',
                 ]);
 
-            $merged = $initial->merge($details)->merge($legacy)->merge($transfers);
+            $merged = $initial->merge($details)->merge($transfers);
         } else {
-            $transfersIn = TransferBarang::query()
+            $transfersIn = DetailTransferStok::query()
+                ->with(['transferStok:id,nomor_sj,status,supir_pengantar,diterima_at,dikirim_at,tanggal,created_at'])
                 ->where('barang_id', $barang->id)
-                ->whereIn('status', ['dikirim', 'diterima'])
-                ->get(['id', 'nomor_sj', 'qty_dikirim', 'qty_diterima', 'status', 'supir_pengantar', 'diterima_at', 'dikirim_at', 'created_at'])
-                ->map(fn (TransferBarang $transfer) => [
-                    'tanggal' => $transfer->diterima_at ?? $transfer->dikirim_at ?? $transfer->created_at,
+                ->whereHas('transferStok', static fn (Builder $q): Builder => $q->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
+                ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'qty_diterima'])
+                ->map(fn (DetailTransferStok $detail) => [
+                    'tanggal' => $detail->transferStok->diterima_at ?? $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
                     'jenis' => 'KIRIMAN DARI STORE',
                     'badge' => 'badge-success',
-                    'ref' => $transfer->nomor_sj,
+                    'ref' => $detail->transferStok->nomor_sj,
                     'pihak' => 'Gudang Store',
-                    'masuk' => (float) ($transfer->status === 'diterima' ? ($transfer->qty_diterima ?? $transfer->qty_dikirim) : $transfer->qty_dikirim),
+                    'masuk' => (float) ($detail->qty_diterima > 0 ? $detail->qty_diterima : $detail->qty_dikirim),
                     'keluar' => 0.0,
-                    'petugas' => $transfer->supir_pengantar ?? 'Driver Ekspedisi',
+                    'petugas' => $detail->transferStok->supir_pengantar ?? 'Driver Ekspedisi',
                 ]);
 
-            $opnameAdjustments = StokOpnameDetail::query()
-                ->with('opname:id,diterapkan_oleh,periode,tanggal_efektif')
-                ->with('opname.diterapkanOleh:id,name')
+            $opnameAdjustments = DetailStokOpname::query()
+                ->with(['stokOpname:id,nomor_opname,posted_by,periode,tanggal_opname', 'stokOpname.postedBy:id,name'])
                 ->where('barang_id', $barang->id)
-                ->whereHas('opname', static fn (Builder $query): Builder => $query->where('status', 'diterapkan'))
-                ->get(['id', 'stok_opname_id', 'qty_fisik', 'qty_sistem', 'qty_sistem_at'])
-                ->map(static function (StokOpnameDetail $detail): array {
-                    $selisih = (float) $detail->qty_fisik - (float) $detail->qty_sistem;
-                    $opname = $detail->opname;
+                ->whereHas('stokOpname', static fn (Builder $query): Builder => $query->whereIn('status', ['disetujui', 'selesai']))
+                ->get(['id', 'stok_opname_id', 'qty_fisik', 'qty_sistem'])
+                ->map(static function (DetailStokOpname $detail): array {
+                    $selisih = (float) ($detail->qty_fisik ?? $detail->qty_sistem) - (float) $detail->qty_sistem;
+                    $opname = $detail->stokOpname;
 
                     return [
-                        'tanggal' => $detail->qty_sistem_at?->toDateString() ?? $opname->tanggal_efektif,
+                        'tanggal' => $opname->tanggal_opname,
                         'jenis' => 'PENYESUAIAN STOK OPNAME',
                         'badge' => $selisih < 0 ? 'badge-critical' : 'badge-success',
-                        'ref' => 'ADJ-SO-'.$opname->periode->format('ym'),
+                        'ref' => $opname->nomor_opname,
                         'pihak' => 'Stok Opname Bulanan',
                         'masuk' => max(0.0, $selisih),
                         'keluar' => max(0.0, -$selisih),
-                        'petugas' => $opname->diterapkanOleh?->name ?? 'Admin Gudang Umum',
+                        'petugas' => $opname->postedBy?->name ?? 'Admin Gudang Umum',
                     ];
                 });
 
@@ -946,7 +838,7 @@ final class StokService
      */
     public function getStockCardData(Barang $barang, string $scope = 'store', ?int $unitBisnisId = null): array
     {
-        abort_unless(($barang->scope ?: 'store') === $scope, 404);
+        abort_unless($barang->is_aktif, 404);
 
         $barang->loadMissing(['kategori', 'satuan']);
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -1008,7 +900,6 @@ final class StokService
         $statusFilter = $filters['status'] ?? null;
 
         $query = Barang::query()
-            ->forScope($scope)
             ->where('barangs.is_aktif', true)
             ->leftJoin('stoks', function ($join) use ($unit): void {
                 $join->on('stoks.barang_id', '=', 'barangs.id')
@@ -1203,6 +1094,17 @@ final class StokService
         );
     }
 
+    private function inferScopeForUnitId(?int $unitBisnisId): string
+    {
+        if ($unitBisnisId === null) {
+            return 'unit_bisnis';
+        }
+
+        $unitName = strtolower((string) UnitBisnis::query()->whereKey($unitBisnisId)->value('nama'));
+
+        return str_contains($unitName, 'store') ? 'store' : 'unit_bisnis';
+    }
+
     private function resolveUnit(string $scope, ?int $unitBisnisId = null): ?UnitBisnis
     {
         return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
@@ -1291,7 +1193,6 @@ final class StokService
     public function getAvailableBarangsForInitialStock(string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
         return Barang::query()
-            ->where('scope', $scope)
             ->where('is_aktif', true)
             ->with(['satuan:id,nama,kode', 'kategori:id,nama'])
             ->when(

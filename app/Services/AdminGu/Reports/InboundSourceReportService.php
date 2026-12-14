@@ -13,14 +13,6 @@ class InboundSourceReportService
 {
     private const int PAGE_SIZE = 50;
 
-    private const array VERIFIED_STATUSES = [
-        'terverifikasi',
-        'perlu_tindak_lanjut',
-        'sesuai',
-        'verified',
-        'applied',
-    ];
-
     public function __construct(
         private readonly ReportCache $cache,
         private readonly ?SemanticSearchService $semanticSearch = null,
@@ -35,8 +27,9 @@ class InboundSourceReportService
         return $this->cache->remember($period, 'pemasukan', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
-            $direct = $this->directReceipts($start, $end, $filters);
-            $transfers = $this->transferReceipts($start, $end, $filters);
+
+            $direct = $this->sourceQuery($start, $end, $filters, 'supplier');
+            $transfers = $this->sourceQuery($start, $end, $filters, 'transfer_store');
             $storeSummary = $this->summarize($transfers);
             $purchaseSummary = $this->summarize($direct);
 
@@ -88,61 +81,36 @@ class InboundSourceReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function directReceipts(string $start, string $end, array $filters): Builder
+    private function sourceQuery(string $start, string $end, array $filters, string $sumber): Builder
     {
-        $goodQuantity = 'CASE WHEN d.qty_diperiksa IS NOT NULL '.
-            'THEN GREATEST(d.qty_diperiksa - COALESCE(d.qty_rusak_diperiksa, d.qty_rusak, 0), 0) '.
-            'ELSE GREATEST(d.qty_diterima - COALESCE(d.qty_rusak, 0), 0) END';
-        $damaged = 'COALESCE(d.qty_rusak_diperiksa, d.qty_rusak, 0)';
-        $query = DB::table('penerimaan_units as h')
-            ->join('penerimaan_unit_details as d', 'd.penerimaan_unit_id', '=', 'h.id')
+        $sourceType = $sumber === 'transfer_store' ? 'store_transfer' : 'direct_purchase';
+        $defaultName = $sumber === 'transfer_store' ? 'Tamanhati Store' : 'Supplier Eksternal';
+
+        $query = DB::table('penerimaans as h')
+            ->join('detail_penerimaans as d', 'd.penerimaan_id', '=', 'h.id')
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-            ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
-            ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59']);
-        $this->applyDetailFilters($query, $filters, 'd');
+            ->leftJoin('suppliers as s', 's.id', '=', 'h.supplier_id')
+            ->leftJoin('pembelians as po', 'po.id', '=', 'h.pembelian_id')
+            ->leftJoin('transfer_stoks as tr', 'tr.id', '=', 'h.transfer_id')
+            ->where('h.status', 'posted')
+            ->where('h.sumber_penerimaan', $sumber)
+            ->whereBetween('h.tanggal_penerimaan', [$start, $end]);
+
+        $this->applyDetailFilters($query, $filters);
 
         return $query
             ->select([
-                'h.nomor_rcv as document_number',
-                'h.diverifikasi_at as verified_at',
-                'h.nama_supplier as source_name',
+                'h.nomor_penerimaan as document_number',
+                'h.posted_at as verified_at',
             ])
-            ->selectRaw("COALESCE(h.nomor_surat_jalan, h.po_referensi, '—') AS reference_number")
+            ->selectRaw('COALESCE(s.nama, ?) AS source_name', [$defaultName])
+            ->selectRaw("COALESCE(tr.nomor_sj, po.nomor_po, '—') AS reference_number")
             ->selectRaw('COUNT(DISTINCT d.barang_id) AS sku_count')
-            ->selectRaw("CASE WHEN SUM({$damaged}) > 0 THEN 'Rusak' WHEN SUM(d.qty_kurang) > 0 THEN 'Kurang' WHEN SUM(d.qty_lebih) > 0 THEN 'Lebih' ELSE 'Sesuai' END AS physical_condition")
-            ->selectRaw("COALESCE(SUM(COALESCE(d.subtotal_nilai, ({$goodQuantity}) * d.harga_beli)), 0) AS total_value")
-            ->selectRaw("COALESCE(NULLIF(h.catatan_verifikasi, ''), h.catatan) AS follow_up")
-            ->selectRaw("'direct_purchase' AS source_type")
-            ->groupBy('h.id', 'h.nomor_rcv', 'h.diverifikasi_at', 'h.nama_supplier', 'h.nomor_surat_jalan', 'h.po_referensi', 'h.catatan_verifikasi', 'h.catatan');
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private function transferReceipts(string $start, string $end, array $filters): Builder
-    {
-        $goodQuantity = 'GREATEST(COALESCE(h.qty_diperiksa, h.qty_diterima) - '.
-            'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0), 0)';
-        $damaged = 'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0)';
-        $query = DB::table('penerimaan_pemindahan_units as h')
-            ->join('transfer_barangs as t', 't.id', '=', 'h.transfer_barang_id')
-            ->leftJoin('barangs as b', 'b.id', '=', 'h.barang_id')
-            ->whereIn('h.status_verifikasi', self::VERIFIED_STATUSES)
-            ->whereBetween('h.diverifikasi_at', [$start.' 00:00:00', $end.' 23:59:59']);
-        $this->applyDetailFilters($query, $filters, null);
-
-        return $query
-            ->select([
-                't.nomor_sj as document_number',
-                'h.diverifikasi_at as verified_at',
-            ])
-            ->selectRaw("'Gudang Store' AS source_name")
-            ->selectRaw("COALESCE(t.nomor_sj, '—') AS reference_number")
-            ->selectRaw('1 AS sku_count')
-            ->selectRaw("CASE WHEN {$damaged} > 0 THEN 'Rusak' WHEN COALESCE(h.qty_diperiksa, h.qty_diterima) < h.qty_dikirim THEN 'Kurang' WHEN COALESCE(h.qty_diperiksa, h.qty_diterima) > h.qty_dikirim THEN 'Lebih' ELSE 'Sesuai' END AS physical_condition")
-            ->selectRaw("({$goodQuantity}) * COALESCE(b.harga_satuan, 0) AS total_value")
-            ->selectRaw("COALESCE(NULLIF(h.catatan_verifikasi, ''), h.catatan_discrepancy) AS follow_up")
-            ->selectRaw("'store_transfer' AS source_type");
+            ->selectRaw("CASE WHEN SUM(COALESCE(d.qty_return, 0)) > 0 THEN 'Retur' ELSE 'Sesuai' END AS physical_condition")
+            ->selectRaw('COALESCE(SUM(COALESCE(NULLIF(d.total_netto, 0), d.qty_real * d.cost)), 0) AS total_value')
+            ->selectRaw('h.catatan AS follow_up')
+            ->selectRaw('? AS source_type', [$sourceType])
+            ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'tr.nomor_sj', 'po.nomor_po', 'h.catatan');
     }
 
     /**
@@ -170,7 +138,7 @@ class InboundSourceReportService
         return [
             'document_number' => $document->document_number,
             'verified_at' => $document->verified_at,
-            'source_name' => $document->source_name ?: ($document->source_type === 'store_transfer' ? 'Gudang Store' : '—'),
+            'source_name' => $document->source_name,
             'reference_number' => $document->reference_number,
             'sku_count' => (int) $document->sku_count,
             'physical_condition' => $document->physical_condition,
@@ -183,7 +151,7 @@ class InboundSourceReportService
     /**
      * @param  array<string, mixed>  $filters
      */
-    private function applyDetailFilters(Builder $query, array $filters, ?string $detailAlias): void
+    private function applyDetailFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['category_id'])) {
             $query->where('b.kategori_id', (int) $filters['category_id']);
@@ -191,14 +159,8 @@ class InboundSourceReportService
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
-            $columns = ['b.kode', 'b.nama'];
-            if ($detailAlias !== null) {
-                $columns[] = "{$detailAlias}.kode_barang";
-                $columns[] = "{$detailAlias}.nama_barang";
-            }
-
             ($this->semanticSearch ?? app(SemanticSearchService::class))
-                ->applyTextSearchColumns($query, $search, $columns);
+                ->applyTextSearchColumns($query, $search, ['b.kode', 'b.nama', 'd.deskripsi_barang']);
         }
     }
 }

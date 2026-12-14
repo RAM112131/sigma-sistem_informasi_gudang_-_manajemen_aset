@@ -6,9 +6,8 @@ use App\Models\AuditLog;
 use App\Models\Barang;
 use App\Models\DivisiPeminta;
 use App\Models\KategoriBarang;
-use App\Models\MasterBarang;
-use App\Models\PenerimaanBarangStore;
-use App\Models\PengeluaranUnit;
+use App\Models\Penerimaan;
+use App\Models\Pengeluaran;
 use App\Models\PermintaanBarang;
 use App\Models\Satuan;
 use App\Models\Supplier;
@@ -57,24 +56,15 @@ return [
             ],
             'eager' => ['kategori', 'satuan'],
         ],
-        'master_barangs' => [
+        'penerimaans' => [
             'mode' => 'vector',
-            'model' => MasterBarang::class,
-            'columns' => ['kode', 'nama', 'deskripsi'],
+            'model' => Penerimaan::class,
+            'columns' => ['nomor_penerimaan', 'sumber_penerimaan', 'catatan'],
             'relations' => [
-                'kategori' => ['nama'],
-                'satuan' => ['nama'],
-            ],
-            'eager' => ['kategori', 'satuan'],
-        ],
-        'penerimaan_barang_stores' => [
-            'mode' => 'vector',
-            'model' => PenerimaanBarangStore::class,
-            'columns' => ['nomor_penerimaan', 'sumber_supplier', 'catatan', 'catatan_rekap'],
-            'relations' => [
+                'supplier' => ['nama'],
                 'details.barang' => ['nama', 'kode'],
             ],
-            'eager' => ['details.barang.kategori', 'details.satuan'],
+            'eager' => ['supplier', 'details.barang.kategori'],
         ],
         'audit_logs' => [
             'mode' => 'vector',
@@ -114,17 +104,17 @@ return [
         'permintaan_barangs' => [
             'mode' => 'text',
             'model' => PermintaanBarang::class,
-            'columns' => ['nomor_pr'],
+            'columns' => ['nomor_permintaan'],
             'relations' => [
                 'peminta' => ['name'],
                 'details.barang' => ['nama', 'kode'],
             ],
             'eager' => [],
         ],
-        'pengeluaran_units' => [
+        'pengeluarans' => [
             'mode' => 'text',
-            'model' => PengeluaranUnit::class,
-            'columns' => ['nomor_bpb', 'bagian_peminta'],
+            'model' => Pengeluaran::class,
+            'columns' => ['nomor_pengeluaran', 'nomor_bukti_asal', 'catatan'],
             'relations' => [],
             'eager' => [],
         ],

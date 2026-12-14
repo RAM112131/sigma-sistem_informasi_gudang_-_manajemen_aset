@@ -40,7 +40,6 @@ class StockMutationReportService
                 ->leftJoin('kategori_barangs as c', 'c.id', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregate, 'm', 'm.barang_id', '=', 'b.id')
-                ->where('b.scope', 'unit_bisnis')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
 
@@ -134,63 +133,58 @@ class StockMutationReportService
             ->selectRaw("SUM(qty_perubahan) AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty")
             ->groupBy('barang_id');
 
-        $goodReceipt = 'CASE WHEN d.qty_diperiksa IS NOT NULL '.
-            'THEN GREATEST(COALESCE(d.qty_diperiksa, 0) - COALESCE(d.qty_rusak_diperiksa, d.qty_rusak, 0), 0) '.
-            'ELSE GREATEST(d.qty_diterima - COALESCE(d.qty_rusak, 0), 0) END';
-        $sources[] = DB::table('penerimaan_unit_details as d')
-            ->join('penerimaan_units as h', 'h.id', '=', 'd.penerimaan_unit_id')
-            ->whereIn('h.status_verifikasi', self::VERIFIED_RECEIPT_STATUSES)
-            ->where('h.tanggal_terima', '<=', $end)
+        $sources[] = DB::table('detail_penerimaans as d')
+            ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
+            ->where('h.status', 'posted')
+            ->where('h.sumber_penerimaan', '!=', 'transfer_store')
+            ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
-                "SUM(CASE WHEN h.tanggal_terima < ? THEN {$goodReceipt} ELSE 0 END) AS opening_qty, ".
+                'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, ".
-                "SUM(CASE WHEN h.tanggal_terima >= ? THEN {$goodReceipt} ELSE 0 END) AS purchase_qty, ".
+                'SUM(CASE WHEN h.tanggal_penerimaan >= ? THEN d.qty_real ELSE 0 END) AS purchase_qty, '.
                 "{$zero} AS out_qty, {$zero} AS opname_qty",
                 [$start, $start],
             )
             ->groupBy('d.barang_id');
 
-        $goodTransfer = 'GREATEST(COALESCE(h.qty_diperiksa, h.qty_diterima) - '.
-            'COALESCE(h.qty_rusak_diperiksa, h.qty_rusak, 0), 0)';
-        $sources[] = DB::table('penerimaan_pemindahan_units as h')
-            ->whereIn('h.status_verifikasi', self::VERIFIED_RECEIPT_STATUSES)
-            ->whereRaw('COALESCE(h.diverifikasi_at::date, h.diterima_at::date) <= ?', [$end])
-            ->select('h.barang_id')
+        $sources[] = DB::table('detail_penerimaans as d')
+            ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
+            ->where('h.status', 'posted')
+            ->where('h.sumber_penerimaan', 'transfer_store')
+            ->where('h.tanggal_penerimaan', '<=', $end)
+            ->select('d.barang_id')
             ->selectRaw(
-                "SUM(CASE WHEN COALESCE(h.diverifikasi_at::date, h.diterima_at::date) < ? THEN {$goodTransfer} ELSE 0 END) AS opening_qty, ".
-                "SUM(CASE WHEN COALESCE(h.diverifikasi_at::date, h.diterima_at::date) >= ? THEN {$goodTransfer} ELSE 0 END) AS store_qty, ".
+                'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
+                'SUM(CASE WHEN h.tanggal_penerimaan >= ? THEN d.qty_real ELSE 0 END) AS store_qty, '.
                 "{$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty",
                 [$start, $start],
             )
-            ->groupBy('h.barang_id');
+            ->groupBy('d.barang_id');
 
-        $netIssue = 'GREATEST(COALESCE(d.qty_keluar_rekonsiliasi, d.qty) - '.
-            'COALESCE(d.qty_kembali_rekonsiliasi, d.qty_kembali, 0), 0)';
-        $sources[] = DB::table('pengeluaran_unit_details as d')
-            ->join('pengeluaran_units as h', 'h.id', '=', 'd.pengeluaran_unit_id')
-            ->whereIn('h.status_verifikasi', ['terverifikasi', 'verified', 'applied'])
-            ->where('h.tanggal', '<=', $end)
+        $sources[] = DB::table('detail_pengeluarans as d')
+            ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
+            ->where('h.status', 'posted')
+            ->where('h.tanggal_pengeluaran', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
-                "SUM(CASE WHEN h.tanggal < ? THEN -({$netIssue}) ELSE 0 END) AS opening_qty, ".
+                'SUM(CASE WHEN h.tanggal_pengeluaran < ? THEN -(d.qty) ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, ".
-                "SUM(CASE WHEN h.tanggal >= ? THEN {$netIssue} ELSE 0 END) AS out_qty, {$zero} AS opname_qty",
+                "SUM(CASE WHEN h.tanggal_pengeluaran >= ? THEN d.qty ELSE 0 END) AS out_qty, {$zero} AS opname_qty",
                 [$start, $start],
             )
             ->groupBy('d.barang_id');
 
         $opnameDelta = 'COALESCE(d.qty_fisik, d.qty_sistem) - d.qty_sistem';
-        $opnameDate = 'COALESCE(d.qty_sistem_at::date, h.tanggal_efektif)';
-        $sources[] = DB::table('stok_opname_details as d')
+        $sources[] = DB::table('detail_stok_opname as d')
             ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
-            ->whereIn('h.status', ['diterapkan', 'applied'])
-            ->whereRaw("{$opnameDate} <= ?", [$end])
+            ->whereIn('h.status', ['disetujui', 'selesai'])
+            ->whereRaw('h.tanggal_opname::date <= ?', [$end])
             ->select('d.barang_id')
             ->selectRaw(
-                "SUM(CASE WHEN {$opnameDate} < ? THEN {$opnameDelta} ELSE 0 END) AS opening_qty, ".
+                "SUM(CASE WHEN h.tanggal_opname::date < ? THEN {$opnameDelta} ELSE 0 END) AS opening_qty, ".
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, ".
-                "SUM(CASE WHEN {$opnameDate} >= ? THEN {$opnameDelta} ELSE 0 END) AS opname_qty",
+                "SUM(CASE WHEN h.tanggal_opname::date >= ? THEN {$opnameDelta} ELSE 0 END) AS opname_qty",
                 [$start, $start],
             )
             ->groupBy('d.barang_id');

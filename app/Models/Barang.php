@@ -19,7 +19,6 @@ class Barang extends Model
 
     protected $fillable = [
         'scope',
-        'master_barang_id',
         'kategori_id',
         'satuan_id',
         'kode',
@@ -43,11 +42,6 @@ class Barang extends Model
         ];
     }
 
-    public function masterBarang(): BelongsTo
-    {
-        return $this->belongsTo(MasterBarang::class, 'master_barang_id');
-    }
-
     public function kategori(): BelongsTo
     {
         return $this->belongsTo(KategoriBarang::class, 'kategori_id');
@@ -66,6 +60,51 @@ class Barang extends Model
     public function mutasiStoks(): HasMany
     {
         return $this->hasMany(MutasiStok::class, 'barang_id');
+    }
+
+    public function detailPermintaans(): HasMany
+    {
+        return $this->hasMany(DetailPermintaan::class, 'barang_id');
+    }
+
+    public function detailPembelians(): HasMany
+    {
+        return $this->hasMany(DetailPembelian::class, 'barang_id');
+    }
+
+    public function detailTransferStoks(): HasMany
+    {
+        return $this->hasMany(DetailTransferStok::class, 'barang_id');
+    }
+
+    public function detailPenerimaans(): HasMany
+    {
+        return $this->hasMany(DetailPenerimaan::class, 'barang_id');
+    }
+
+    public function detailPengeluarans(): HasMany
+    {
+        return $this->hasMany(DetailPengeluaran::class, 'barang_id');
+    }
+
+    public function detailPengembalians(): HasMany
+    {
+        return $this->hasMany(DetailPengembalian::class, 'barang_id');
+    }
+
+    public function detailStokOpnames(): HasMany
+    {
+        return $this->hasMany(DetailStokOpname::class, 'barang_id');
+    }
+
+    public function saldoStokPeriodes(): HasMany
+    {
+        return $this->hasMany(SaldoStokPeriode::class, 'barang_id');
+    }
+
+    public function hppHistories(): HasMany
+    {
+        return $this->hasMany(HppHistory::class, 'barang_id');
     }
 
     public function getSemanticText(): string

@@ -129,7 +129,8 @@
                                 @foreach ($permintaanBelumDiproses as $permintaan)
                                     <tr>
                                         <td>
-                                            <strong class="store-document-number">{{ $permintaan->nomor_pr }}</strong>
+                                            <strong
+                                                class="store-document-number">{{ $permintaan->nomor_permintaan }}</strong>
                                             <small>{{ $permintaan->created_at->diffForHumans() }}</small>
                                         </td>
                                         <td>Unit Bisnis</td>

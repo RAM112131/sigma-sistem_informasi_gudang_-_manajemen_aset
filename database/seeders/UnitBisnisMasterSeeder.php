@@ -14,13 +14,17 @@ class UnitBisnisMasterSeeder extends Seeder
     {
         $units = [
             [
+                'kode' => 'STR',
                 'nama' => 'Tamanhati Store',
+                'jenis' => 'store',
                 'alamat' => 'Unit Bisnis Tamanhati Store',
                 'keterangan' => 'Unit bisnis sentral yang dikelola AdminStore.',
                 'is_aktif' => true,
             ],
             [
+                'kode' => 'SKH',
                 'nama' => 'Sukahati',
+                'jenis' => 'gudang_umum',
                 'alamat' => 'Unit Bisnis Sukahati',
                 'keterangan' => 'Unit bisnis dengan proses Gudang Umum (RecordingGU & AdminGU).',
                 'is_aktif' => true,

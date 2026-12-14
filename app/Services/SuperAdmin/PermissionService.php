@@ -89,7 +89,17 @@ final readonly class PermissionService
      */
     public function discoveredPermissionNames(): array
     {
-        return $this->menuService->permissionNames();
+        return collect([
+            ...$this->menuService->permissionNames(),
+            'opname.adjust.approve',
+            'penerimaan.without_po',
+            'pengembalian.post',
+            'periode.reopen',
+        ])
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 
     /**
@@ -129,6 +139,12 @@ final readonly class PermissionService
                 'satuan' => 'Satuan Barang',
                 'area' => 'User Peminta / Area',
                 'supplier' => 'Supplier',
+                'opname.adjust' => 'Release Gate: Persetujuan Opname',
+                'penerimaan' => 'Release Gate: Penerimaan Tanpa PO',
+                'pengembalian' => 'Release Gate: Posting Pengembalian Sisa',
+                'periode' => 'Kontrol Periode Stok',
+                'svp' => 'SVP Dashboard',
+                'svp_po' => 'SVP Approval PO GU',
             ];
             $groups[$module] ??= [
                 'label' => $moduleLabels[$module] ?? $menu['label'] ?? Str::of($module)->replace(['.', '_', '-'], ' ')->title()->toString(),

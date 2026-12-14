@@ -16,11 +16,11 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class StockLedgerService
 {
-    public function findScopedBarang(int $barangId, string $scope): Barang
+    public function findScopedBarang(int $barangId, string $scope = 'global'): Barang
     {
         return Barang::query()
             ->whereKey($barangId)
-            ->where('scope', $scope)
+            ->where('is_aktif', true)
             ->firstOrFail();
     }
 
@@ -77,7 +77,7 @@ final readonly class StockLedgerService
             );
         });
 
-        StokService::clearWarehouseCache((string) ($barang->scope ?: 'store'), $unit->id);
+        StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
 
         return $stok;
     }
@@ -93,22 +93,25 @@ final readonly class StockLedgerService
         ?int $referensiId = null,
         ?string $catatan = null,
         ?int $userId = null,
+        ?int $referensiDetailId = null,
+        string $jenisMutasi = MutasiStok::JENIS_MASUK,
     ): Stok {
         $stok = DB::transaction(fn (): Stok => $this->applyMovement(
             unit: $unit,
             barang: $barang,
             deltaQty: abs($qty),
-            jenisMutasi: MutasiStok::JENIS_MASUK,
+            jenisMutasi: $jenisMutasi,
             tanggal: Carbon::parse($tanggal)->toDateString(),
             lokasiId: $lokasiId,
             hargaSatuan: $hargaSatuan > 0 ? $hargaSatuan : null,
             referensiType: $referensiType,
             referensiId: $referensiId,
+            referensiDetailId: $referensiDetailId,
             catatan: $catatan ?? 'Penerimaan barang',
             userId: $userId,
         ));
 
-        StokService::clearWarehouseCache((string) ($barang->scope ?: 'store'), $unit->id);
+        StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
 
         return $stok;
     }
@@ -123,6 +126,7 @@ final readonly class StockLedgerService
         ?int $referensiId = null,
         ?string $catatan = null,
         ?int $userId = null,
+        ?int $referensiDetailId = null,
     ): Stok {
         $stok = DB::transaction(fn (): Stok => $this->applyMovement(
             unit: $unit,
@@ -132,11 +136,44 @@ final readonly class StockLedgerService
             tanggal: Carbon::parse($tanggal)->toDateString(),
             referensiType: $referensiType,
             referensiId: $referensiId,
+            referensiDetailId: $referensiDetailId,
             catatan: $catatan ?? 'Pengeluaran / pemindahan barang',
             userId: $userId,
         ));
 
-        StokService::clearWarehouseCache((string) ($barang->scope ?: 'store'), $unit->id);
+        StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
+
+        return $stok;
+    }
+
+    public function recordAdjustment(
+        UnitBisnis $unit,
+        Barang $barang,
+        float $deltaQty,
+        string $jenisMutasi,
+        Carbon|string $tanggal,
+        ?string $referensiType = null,
+        ?int $referensiId = null,
+        ?int $referensiDetailId = null,
+        ?string $catatan = null,
+        ?int $userId = null,
+        ?int $lokasiId = null,
+    ): Stok {
+        $stok = DB::transaction(fn (): Stok => $this->applyMovement(
+            unit: $unit,
+            barang: $barang,
+            deltaQty: $deltaQty,
+            jenisMutasi: $jenisMutasi,
+            tanggal: Carbon::parse($tanggal)->toDateString(),
+            lokasiId: $lokasiId,
+            referensiType: $referensiType,
+            referensiId: $referensiId,
+            referensiDetailId: $referensiDetailId,
+            catatan: $catatan ?? 'Penyesuaian stok',
+            userId: $userId,
+        ));
+
+        StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
 
         return $stok;
     }
@@ -208,21 +245,26 @@ final readonly class StockLedgerService
                     'lokasi_id' => $lokasiId,
                     'tanggal' => now()->toDateString(),
                     'jenis_mutasi' => MutasiStok::JENIS_PINDAH_LOKASI,
+                    'arah' => 'penyesuaian',
                     'referensi_type' => Stok::class,
                     'referensi_id' => $stok->id,
                     'qty_perubahan' => 0,
                     'saldo_sebelum' => $stok->qty,
                     'saldo_sesudah' => $stok->qty,
                     'harga_satuan' => $stok->hpp_terakhir,
+                    'nilai_mutasi' => 0,
+                    'saldo_nilai_setelah' => $stok->nilai_persediaan ?? 0,
                     'keterangan' => "Penyesuaian rak penyimpanan: {$label}",
                     'created_by' => $userId,
+                    'posted_at' => now(),
+                    'status' => 'posted',
                 ]);
             }
 
             return $stok;
         });
 
-        StokService::clearWarehouseCache($scope, $unit->id);
+        StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
 
         return $stok;
     }
@@ -240,6 +282,7 @@ final readonly class StockLedgerService
         ?int $referensiId = null,
         ?string $catatan = null,
         ?int $userId = null,
+        ?int $referensiDetailId = null,
     ): Stok {
         $this->resolveActiveLokasi($unit, $lokasiId, 'Lokasi rak tidak valid atau tidak aktif pada unit bisnis ini.');
 
@@ -250,16 +293,31 @@ final readonly class StockLedgerService
             ->first();
 
         $saldoSebelum = $stok instanceof Stok ? (float) $stok->qty : 0.0;
-        $saldoSesudah = max(0.0, round($saldoSebelum + $deltaQty, 3));
+        $rawSaldoSesudah = round($saldoSebelum + $deltaQty, 4);
+
+        if ($deltaQty < 0 && $rawSaldoSesudah < 0) {
+            throw ValidationException::withMessages([
+                'qty' => "Stok '{$barang->nama}' di {$unit->nama} tidak mencukupi (tersedia {$saldoSebelum}, diminta ".abs($deltaQty).').',
+            ]);
+        }
+
+        $saldoSesudah = max(0.0, $rawSaldoSesudah);
         $effectiveMinStok = $this->resolveEffectiveMinimumStok($minimumStok, $stok, $barang);
         $effectiveHarga = $this->resolveEffectiveHarga($hargaSatuan, $stok, $barang);
+        $nilaiSebelum = $stok instanceof Stok ? (float) $stok->nilai_persediaan : 0.0;
+        $nilaiMutasi = round($deltaQty * $effectiveHarga, 4);
+        $nilaiSesudah = max(0.0, round($nilaiSebelum + $nilaiMutasi, 4));
+        $hppBaru = $deltaQty > 0 && $saldoSesudah > 0
+            ? round($nilaiSesudah / $saldoSesudah, 6)
+            : $effectiveHarga;
 
         if ($stok instanceof Stok) {
             $stok->update([
                 'lokasi_id' => $lokasiId ?? $stok->lokasi_id,
                 'qty' => $saldoSesudah,
+                'nilai_persediaan' => $nilaiSesudah,
                 'minimum_stok' => $effectiveMinStok,
-                'hpp_terakhir' => $effectiveHarga,
+                'hpp_terakhir' => $hppBaru,
                 'is_aktif' => true,
             ]);
         } else {
@@ -268,11 +326,18 @@ final readonly class StockLedgerService
                 'barang_id' => $barang->id,
                 'lokasi_id' => $lokasiId,
                 'qty' => $saldoSesudah,
+                'nilai_persediaan' => $nilaiSesudah,
                 'minimum_stok' => $effectiveMinStok,
-                'hpp_terakhir' => $effectiveHarga,
+                'hpp_terakhir' => $hppBaru,
                 'is_aktif' => true,
             ]);
         }
+
+        $arah = match (true) {
+            $jenisMutasi === MutasiStok::JENIS_OPNAME || $jenisMutasi === MutasiStok::JENIS_PINDAH_LOKASI => 'penyesuaian',
+            $deltaQty < 0 => 'keluar',
+            default => 'masuk',
+        };
 
         MutasiStok::query()->create([
             'unit_bisnis_id' => $unit->id,
@@ -280,17 +345,28 @@ final readonly class StockLedgerService
             'lokasi_id' => $stok->lokasi_id,
             'tanggal' => $tanggal,
             'jenis_mutasi' => $jenisMutasi,
+            'arah' => $arah,
             'referensi_type' => $referensiType ?? Stok::class,
             'referensi_id' => $referensiId ?? $stok->id,
+            'referensi_detail_id' => $referensiDetailId,
             'qty_perubahan' => $deltaQty,
             'saldo_sebelum' => $saldoSebelum,
             'saldo_sesudah' => $saldoSesudah,
             'harga_satuan' => $effectiveHarga,
+            'nilai_mutasi' => $nilaiMutasi,
+            'saldo_nilai_setelah' => $nilaiSesudah,
             'keterangan' => trim((string) $catatan) !== '' ? trim((string) $catatan) : $jenisMutasi,
             'created_by' => $userId,
+            'posted_at' => now(),
+            'status' => 'posted',
         ]);
 
         return $stok->fresh(['lokasi', 'barang']);
+    }
+
+    private function resolveUnitCacheScope(UnitBisnis $unit): string
+    {
+        return str_contains(strtolower((string) $unit->nama), 'store') ? 'store' : 'unit_bisnis';
     }
 
     private function resolveActiveLokasi(UnitBisnis $unit, ?int $lokasiId, string $errorMessage): ?LokasiPenyimpanan

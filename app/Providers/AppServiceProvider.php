@@ -4,7 +4,23 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\DivisiPeminta;
+use App\Models\LokasiPenyimpanan;
+use App\Models\Pembelian;
+use App\Models\Penerimaan;
+use App\Models\Pengeluaran;
+use App\Models\Pengembalian;
+use App\Models\StokOpname;
+use App\Models\TransferStok;
 use App\Models\User;
+use App\Policies\DivisiPemintaPolicy;
+use App\Policies\LokasiPenyimpananPolicy;
+use App\Policies\PembelianPolicy;
+use App\Policies\PenerimaanPolicy;
+use App\Policies\PengeluaranPolicy;
+use App\Policies\PengembalianPolicy;
+use App\Policies\StokOpnamePolicy;
+use App\Policies\TransferStokPolicy;
 use App\Services\Shared\MenuService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Console\Events\CommandStarting;
@@ -26,8 +42,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        Gate::before(static function ($user, string $ability): ?bool {
+        Gate::before(static function ($user, string $ability, array $arguments = []): ?bool {
             if (! ($user instanceof User) || ! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
+                return null;
+            }
+
+            // Always delegate model-level policy checks (e.g., PO approval, unit isolation, RG locks) to Policy classes.
+            if ($arguments !== []) {
+                return null;
+            }
+
+            // Release-gate / approval permissions are never bypassed automatically by Super Admin.
+            if (in_array($ability, PermissionAccess::NO_SUPER_ADMIN_BYPASS_PERMISSIONS, true)) {
                 return null;
             }
 
@@ -40,6 +66,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(DivisiPeminta::class, DivisiPemintaPolicy::class);
+        Gate::policy(LokasiPenyimpanan::class, LokasiPenyimpananPolicy::class);
+        Gate::policy(Pembelian::class, PembelianPolicy::class);
+        Gate::policy(TransferStok::class, TransferStokPolicy::class);
+        Gate::policy(Penerimaan::class, PenerimaanPolicy::class);
+        Gate::policy(Pengeluaran::class, PengeluaranPolicy::class);
+        Gate::policy(Pengembalian::class, PengembalianPolicy::class);
+        Gate::policy(StokOpname::class, StokOpnamePolicy::class);
+
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $this->useDirectConnectionForSchemaCommand($event->command);
         });
@@ -57,19 +92,23 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Eager-load access relations once for layout partials.
-        View::composer(['components.sidebar', 'components.header'], function (): void {
+        View::composer(['layouts.app', 'components.sidebar', 'components.header', 'components.mobile-bottom-nav'], function (ViewInstance $view): void {
             $user = Auth::user();
-            if ($user !== null) {
-                $user->loadMissing(['permissions', 'roles.permissions']);
-            }
-        });
+            if ($user instanceof User) {
+                $user->loadMissing(['permissions', 'roles.permissions', 'unitBisnis:id,kode,nama,jenis']);
+                $activeUnit = $user->unitBisnis->first();
+                $activeUnitLabel = $activeUnit?->nama ?? ($user->hasAnyRole(['SVP', 'Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
 
-        View::composer('components.sidebar', function (ViewInstance $view): void {
-            $user = Auth::user();
-            $view->with(
-                'visibleMenus',
-                $user instanceof User ? app(MenuService::class)->visibleFor($user) : [],
-            );
+                $view->with([
+                    'visibleMenus' => app(MenuService::class)->visibleFor($user),
+                    'activeUnitLabel' => $activeUnitLabel,
+                ]);
+            } else {
+                $view->with([
+                    'visibleMenus' => [],
+                    'activeUnitLabel' => null,
+                ]);
+            }
         });
     }
 

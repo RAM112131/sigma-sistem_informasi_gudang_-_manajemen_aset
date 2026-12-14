@@ -42,14 +42,20 @@ class MutasiStok extends Model
         'lokasi_id',
         'tanggal',
         'jenis_mutasi',
+        'arah',
         'referensi_type',
         'referensi_id',
+        'referensi_detail_id',
         'qty_perubahan',
         'saldo_sebelum',
         'saldo_sesudah',
         'harga_satuan',
+        'nilai_mutasi',
+        'saldo_nilai_setelah',
         'keterangan',
         'created_by',
+        'posted_at',
+        'status',
     ];
 
     /**
@@ -59,10 +65,13 @@ class MutasiStok extends Model
     {
         return [
             'tanggal' => 'date',
-            'qty_perubahan' => 'decimal:3',
-            'saldo_sebelum' => 'decimal:3',
-            'saldo_sesudah' => 'decimal:3',
-            'harga_satuan' => 'decimal:2',
+            'qty_perubahan' => 'decimal:4',
+            'saldo_sebelum' => 'decimal:4',
+            'saldo_sesudah' => 'decimal:4',
+            'harga_satuan' => 'decimal:6',
+            'nilai_mutasi' => 'decimal:4',
+            'saldo_nilai_setelah' => 'decimal:4',
+            'posted_at' => 'datetime',
         ];
     }
 

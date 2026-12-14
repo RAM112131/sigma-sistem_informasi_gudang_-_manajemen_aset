@@ -37,8 +37,23 @@ class Satuan extends Model
         return $this->hasMany(Barang::class, 'satuan_id');
     }
 
-    public function masterBarangs(): HasMany
+    public function detailPembelians(): HasMany
     {
-        return $this->hasMany(MasterBarang::class, 'satuan_id');
+        return $this->hasMany(DetailPembelian::class, 'satuan_id');
+    }
+
+    public function detailTransferStoks(): HasMany
+    {
+        return $this->hasMany(DetailTransferStok::class, 'satuan_id');
+    }
+
+    public function detailPenerimaans(): HasMany
+    {
+        return $this->hasMany(DetailPenerimaan::class, 'satuan_id');
+    }
+
+    public function detailPengeluarans(): HasMany
+    {
+        return $this->hasMany(DetailPengeluaran::class, 'satuan_id');
     }
 }

@@ -55,6 +55,6 @@ final class PermintaanBarangController extends Controller
 
         return redirect()
             ->route('unit-bisnis.admin-gu.permintaan.index', ['tab' => 'riwayat_permintaan'])
-            ->with('success', "Permintaan {$permintaan->nomor_pr} berhasil diajukan ke Gudang Store.");
+            ->with('success', "Permintaan {$permintaan->nomor_permintaan} berhasil diajukan ke Gudang Store.");
     }
 }

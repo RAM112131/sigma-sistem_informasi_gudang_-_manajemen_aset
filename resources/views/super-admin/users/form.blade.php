@@ -7,6 +7,7 @@
         $isEditing = $user !== null;
         $selectedRoles = old('roles', $user?->roles?->pluck('name')->all() ?? []);
         $selectedRoles = is_array($selectedRoles) ? $selectedRoles : [];
+        $selectedUnitId = old('unit_bisnis_id', $user?->unitBisnis?->first()?->id);
     @endphp
 
     <header class="page-header">
@@ -63,6 +64,20 @@
                     <option value="0" @selected((string) old('is_aktif', (int) ($user?->is_aktif ?? true)) === '0')>Nonaktif</option>
                 </select>
                 @error('is_aktif')
+                    <p class="text-sm text-red-700">{{ $message }}</p>
+                @enderror
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="unit_bisnis_id">Penempatan Unit Bisnis</label>
+                <select class="form-control" id="unit_bisnis_id" name="unit_bisnis_id">
+                    <option value="">Global / Lintas Unit (Super Admin / SVP)</option>
+                    @foreach ($unitBisnisList as $unit)
+                        <option value="{{ $unit->id }}" @selected((string) $selectedUnitId === (string) $unit->id)>
+                            {{ $unit->kode }} — {{ $unit->nama }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('unit_bisnis_id')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror
             </div>

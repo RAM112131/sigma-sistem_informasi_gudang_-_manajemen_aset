@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
-use App\Models\PenerimaanBarangStore;
+use App\Models\Penerimaan;
 use App\Models\PermintaanBarang;
-use App\Models\TransferBarang;
+use App\Models\TransferStok;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -36,7 +36,6 @@ final class DashboardStoreService
 
         $summary = Cache::remember('dashboard_store_summary', 30, function () use ($todayStart, $tomorrowStart): array {
             $barangStore = Barang::query()
-                ->forScope('store')
                 ->where('is_aktif', true)
                 ->where('minimum_stok', '>', 0)
                 ->get(['id', 'minimum_stok']);
@@ -63,16 +62,15 @@ final class DashboardStoreService
                 'jumlahStokKritis' => $barangKritis->count(),
                 'kritisLevels' => $barangKritis->take(5)->all(),
                 'jumlahPermintaanBelumDiproses' => PermintaanBarang::query()
-                    ->where('status', 'baru')
+                    ->whereIn('status', ['draft', 'diajukan'])
                     ->count(),
-                'jumlahPemindahanBerjalan' => TransferBarang::query()
-                    ->where('status', 'dikirim')
+                'jumlahPemindahanBerjalan' => TransferStok::query()
+                    ->where('status', 'DIKIRIM')
                     ->count(),
-                'totalPenerimaanHariIni' => PenerimaanBarangStore::query()
-                    ->where('tanggal_diterima', '>=', $todayStart)
-                    ->where('tanggal_diterima', '<', $tomorrowStart)
+                'totalPenerimaanHariIni' => Penerimaan::query()
+                    ->whereDate('tanggal_penerimaan', $todayStart->toDateString())
                     ->count(),
-                'totalPemindahanHariIni' => TransferBarang::query()
+                'totalPemindahanHariIni' => TransferStok::query()
                     ->where('dikirim_at', '>=', $todayStart)
                     ->where('dikirim_at', '<', $tomorrowStart)
                     ->count(),
@@ -101,8 +99,8 @@ final class DashboardStoreService
             'permintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'] === 0
                 ? collect()
                 : PermintaanBarang::query()
-                    ->where('status', 'baru')
-                    ->select(['id', 'nomor_pr', 'created_at'])
+                    ->whereIn('status', ['draft', 'diajukan'])
+                    ->select(['id', 'nomor_permintaan', 'created_at'])
                     ->withCount('details')
                     ->orderByDesc('created_at')
                     ->limit(5)
@@ -110,9 +108,9 @@ final class DashboardStoreService
             'jumlahPermintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'],
             'pemindahanBerjalan' => $summary['jumlahPemindahanBerjalan'] === 0
                 ? collect()
-                : TransferBarang::query()
-                    ->where('status', 'dikirim')
-                    ->with(['barang'])
+                : TransferStok::query()
+                    ->where('status', 'DIKIRIM')
+                    ->with(['unitTujuan', 'details.barang'])
                     ->orderByDesc('dikirim_at')
                     ->limit(5)
                     ->get(),

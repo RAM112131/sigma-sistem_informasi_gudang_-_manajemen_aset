@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Models\DivisiPeminta;
+use App\Models\UnitBisnis;
 use Illuminate\Database\Seeder;
 
 class DivisiPemintaSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
+        $unit = UnitBisnis::query()->where('kode', 'SKH')->first()
+            ?? UnitBisnis::query()->where('nama', 'Sukahati')->first()
+            ?? UnitBisnis::query()->first();
+
+        if (! $unit instanceof UnitBisnis) {
+            return;
+        }
+
         $divisiList = [
             ['kode' => 'JER', 'nama' => 'Area Jeroan', 'pj' => 'Supervisor Jeroan'],
             ['kode' => 'BON', 'nama' => 'Boneless', 'pj' => 'Supervisor Boneless'],
@@ -46,9 +52,13 @@ class DivisiPemintaSeeder extends Seeder
 
         foreach ($divisiList as $item) {
             DivisiPeminta::query()->updateOrCreate(
-                ['nama' => $item['nama']],
+                ['unit_bisnis_id' => $unit->id, 'nama' => $item['nama']],
                 [
                     'kode' => $item['kode'],
+                    'jenis_entitas' => 'bagian',
+                    'dapat_mengajukan' => true,
+                    'dapat_menerima' => true,
+                    'nama_penanggung_jawab' => $item['pj'],
                     'is_aktif' => true,
                 ]
             );

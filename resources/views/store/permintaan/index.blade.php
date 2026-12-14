@@ -44,7 +44,7 @@
             <select id="store-permintaan-status" name="status" data-filter-label="Status"
                 aria-label="Filter status permintaan">
                 <option value="">Semua status</option>
-                <option value="baru" @selected($status === 'baru')>Menunggu Pengeluaran</option>
+                <option value="diajukan" @selected($status === 'diajukan')>Menunggu Pengeluaran</option>
                 <option value="diproses" @selected($status === 'diproses')>Diproses / Pengeluaran</option>
                 <option value="selesai" @selected($status === 'selesai')>Selesai</option>
                 <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
@@ -62,12 +62,13 @@
                         <div>
                             <h3 style="font-size:0.93rem; font-weight:700; color:#0F172A; margin:0 0 2px 0;">
                                 Rincian Permintaan <span
-                                    style="color:var(--brand-primary, #0284C7);">{{ $permintaan->nomor_pr }}</span>
+                                    style="color:var(--brand-primary, #0284C7);">{{ $permintaan->nomor_permintaan }}</span>
                             </h3>
                             <p style="font-size:0.8rem; color:#64748B; margin:0;">
                                 Diajukan oleh <strong
                                     style="color:#334155;">{{ $permintaan->peminta?->name ?? '—' }}</strong>
-                                ke unit <strong style="color:#334155;">Unit Bisnis</strong>
+                                ke unit <strong
+                                    style="color:#334155;">{{ $permintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</strong>
                                 pada {{ $permintaan->created_at->translatedFormat('d M Y, H:i') }}
                             </p>
                         </div>
@@ -75,7 +76,7 @@
                         <!-- Right: Status Badge & Accordion Toggle Button -->
                         <div style="display:flex; align-items:center; gap:8px;">
                             <!-- Status Badge -->
-                            @if ($permintaan->status === 'baru')
+                            @if (in_array($permintaan->status, ['draft', 'diajukan'], true))
                                 <span class="badge"
                                     style="background:#FEF3D6; color:#B45309; border:none; padding:3px 10px; font-weight:600; font-size:0.78rem; border-radius:14px;">
                                     Menunggu Pengeluaran
@@ -174,13 +175,14 @@
                                                 {{ $detail->stok_store_tersedia }}
                                             </td>
                                             <td style="padding:8px 12px; text-align:center;">
-                                                @if ($detail->qty_diproses >= $detail->qty_diminta)
+                                                @php $qtyDisetujui = (float) ($detail->qty_disetujui ?? 0); @endphp
+                                                @if ($qtyDisetujui >= (float) $detail->qty_diminta)
                                                     <span class="badge"
                                                         style="background:#DCFCE7; color:#15803D; font-size:0.75rem; padding:3px 10px; border-radius:14px; font-weight:600;">Terpenuhi</span>
-                                                @elseif($detail->qty_diproses > 0)
+                                                @elseif($qtyDisetujui > 0)
                                                     <span class="badge"
                                                         style="background:#FEF3D6; color:#B45309; font-size:0.75rem; padding:3px 10px; border-radius:14px; font-weight:600;">Sebagian
-                                                        ({{ $detail->qty_diproses }})
+                                                        ({{ $qtyDisetujui }})
                                                     </span>
                                                 @else
                                                     <span class="badge"
@@ -198,31 +200,28 @@
                         <div
                             style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap;">
                             <div>
-                                @if ($permintaan->catatan)
+                                @if ($permintaan->alasan)
                                     <div
                                         style="padding:6px 10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; font-size:0.8rem; color:#475569; max-width:480px;">
-                                        <strong style="color:#1E293B;">Catatan:</strong> {{ $permintaan->catatan }}
-                                    </div>
-                                @endif
-                                @if ($permintaan->status === 'ditolak' && $permintaan->alasan_penolakan)
-                                    <div
-                                        style="padding:6px 10px; background:#FEE2E2; border:1px solid #FCA5A5; border-radius:6px; font-size:0.8rem; color:#991B1B; max-width:480px; margin-top:{{ $permintaan->catatan ? '4px' : '0' }};">
-                                        <strong>Alasan Penolakan:</strong> {{ $permintaan->alasan_penolakan }}
+                                        <strong
+                                            style="color:#1E293B;">{{ $permintaan->status === 'ditolak' ? 'Alasan Penolakan:' : 'Catatan:' }}</strong>
+                                        {{ $permintaan->alasan }}
                                     </div>
                                 @endif
                             </div>
 
                             @if ($canCreatePengeluaran)
                                 <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
-                                    @if ($permintaan->status === 'baru')
+                                    @if (in_array($permintaan->status, ['draft', 'diajukan'], true))
                                         <button type="button" class="btn btn-danger"
-                                            @click="openTolak({{ $permintaan->id }}, @js($permintaan->nomor_pr))"
+                                            @click="openTolak({{ $permintaan->id }}, @js($permintaan->nomor_permintaan))"
                                             style="min-height:34px; padding:5px 14px; font-size:0.82rem; font-weight:600; border-radius:6px; background:#DC2626; color:#ffffff; border:none; cursor:pointer;">
                                             Tolak Permintaan
                                         </button>
                                     @endif
 
-                                    @if (in_array($permintaan->status, ['baru', 'diproses'], true) && ($permintaan->has_unallocated_details ?? true))
+                                    @if (in_array($permintaan->status, ['draft', 'diajukan', 'diproses'], true) &&
+                                            ($permintaan->has_unallocated_details ?? true))
                                         <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
                                             class="btn"
                                             style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#047857; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.08);">
@@ -232,61 +231,6 @@
                                 </div>
                             @endif
                         </div>
-
-                        @if ($permintaan->transfers && $permintaan->transfers->isNotEmpty())
-                            @php
-                                $uniqueSjs = $permintaan->transfers->groupBy(
-                                    fn($t) => preg_replace('/-\d+$/', '', (string) $t->nomor_sj),
-                                );
-                            @endphp
-                            <div
-                                style="margin-top:10px; padding:10px 14px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px;">
-                                <div
-                                    style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                                    <div>
-                                        <span
-                                            style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:#475569; display:block;">Dokumen
-                                            Pengeluaran / Surat Jalan Terkait:</span>
-                                        @foreach ($uniqueSjs as $prefixSj => $sjGroup)
-                                            @php
-                                                $allDiterima = $sjGroup->every(fn($i) => $i->status === 'diterima');
-                                                $anyDikirim = $sjGroup->contains(
-                                                    fn($i) => in_array($i->status, ['dikirim', 'diterima']),
-                                                );
-                                                $hasMenungguKirim = $sjGroup->contains(
-                                                    fn($i) => $i->status === 'diminta',
-                                                );
-                                            @endphp
-                                            <div
-                                                style="font-size:0.84rem; margin-top:3px; display:flex; align-items:center; gap:8px;">
-                                                <strong
-                                                    style="color:var(--brand-primary, #0284C7);">{{ $prefixSj }}</strong>
-                                                @if ($allDiterima)
-                                                    <span class="badge"
-                                                        style="background:#DCFCE7; color:#15803D; font-size:0.72rem; padding:2px 8px; border-radius:10px; font-weight:600;">Diterima
-                                                        Unit</span>
-                                                @else
-                                                    <span class="badge"
-                                                        style="background:#E0F2FE; color:#0369A1; font-size:0.72rem; padding:2px 8px; border-radius:10px; font-weight:600;">Dalam
-                                                        Pengiriman</span>
-                                                @endif
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                    <div>
-                                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori', 'search' => $permintaan->nomor_pr]) }}"
-                                            class="btn btn-outline"
-                                            style="min-height:30px; padding:4px 12px; font-size:0.78rem; font-weight:600; border-radius:6px; background:#FFFFFF; display:inline-flex; align-items:center; gap:4px;">
-                                            <span>Buka di Histori Pengeluaran</span>
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="2">
-                                                <path d="M5 12h14M12 5l7 7-7 7" />
-                                            </svg>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
                     </div>
                 </div>
             @empty

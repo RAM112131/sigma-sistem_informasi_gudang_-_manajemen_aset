@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SuperAdmin;
 
+use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -34,7 +35,7 @@ final readonly class UserService
         $query = $this->semanticSearch->apply(
             User::query()
                 ->select(['id', 'name', 'username', 'is_aktif', 'created_at'])
-                ->with(['roles:id,name,guard_name']),
+                ->with(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']),
             'users',
             $search,
         );
@@ -50,15 +51,19 @@ final readonly class UserService
     }
 
     /**
-     * @return array{user: ?User, roles: Collection<int, Role>}
+     * @return array{user: ?User, roles: Collection<int, Role>, unitBisnisList: Collection<int, UnitBisnis>}
      */
     public function formData(?User $user = null): array
     {
-        $user?->loadMissing(['roles:id,name,guard_name']);
+        $user?->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
 
         return [
             'user' => $user,
             'roles' => $this->roleOptions(),
+            'unitBisnisList' => UnitBisnis::query()
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'kode', 'nama']),
         ];
     }
 
@@ -74,7 +79,7 @@ final readonly class UserService
     }
 
     /**
-     * @param  array{name: string, username: string, password: string, is_aktif: bool, roles: list<string>, gudang_ids?: list<int>}  $attributes
+     * @param  array{name: string, username: string, password: string, is_aktif: bool, roles: list<string>, unit_bisnis_id?: int|string|null}  $attributes
      */
     public function create(
         array $attributes,
@@ -92,7 +97,8 @@ final readonly class UserService
                 'is_aktif' => $attributes['is_aktif'],
             ]);
             $user->syncRoles($attributes['roles']);
-            $user->load(['roles:id,name,guard_name']);
+            $this->syncRoleUnitBisnis($user, $attributes['unit_bisnis_id'] ?? null);
+            $user->load(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
             $this->permissionRegistrar->forgetCachedPermissions();
 
             $this->activityLogService->recordAccessChange(
@@ -111,7 +117,7 @@ final readonly class UserService
     }
 
     /**
-     * @param  array{name: string, username: string, password?: ?string, is_aktif: bool, roles: list<string>, gudang_ids?: list<int>}  $attributes
+     * @param  array{name: string, username: string, password?: ?string, is_aktif: bool, roles: list<string>, unit_bisnis_id?: int|string|null}  $attributes
      */
     public function update(
         User $user,
@@ -122,7 +128,7 @@ final readonly class UserService
     ): User {
         return DB::transaction(function () use ($user, $attributes, $actor, $ipAddress, $userAgent): User {
             $this->lockSuperAdminRole();
-            $user->loadMissing(['roles:id,name,guard_name']);
+            $user->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
             $this->ensureCanManageSuperAdminAssignments($attributes['roles'], $actor, $user);
             $before = $this->accessSnapshot($user);
             $wasActiveSuperAdmin = $user->is_aktif && $this->isSuperAdmin($user);
@@ -151,7 +157,8 @@ final readonly class UserService
 
             $user->save();
             $user->syncRoles($attributes['roles']);
-            $user->load(['roles:id,name,guard_name']);
+            $this->syncRoleUnitBisnis($user, $attributes['unit_bisnis_id'] ?? null);
+            $user->load(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
             $this->permissionRegistrar->forgetCachedPermissions();
 
             $this->activityLogService->recordAccessChange(
@@ -213,7 +220,7 @@ final readonly class UserService
     }
 
     /**
-     * @return array{name: string, username: string, is_aktif: bool, roles: list<string>}
+     * @return array{name: string, username: string, is_aktif: bool, roles: list<string>, unit_bisnis: list<string>}
      */
     private function accessSnapshot(User $user): array
     {
@@ -222,7 +229,20 @@ final readonly class UserService
             'username' => $user->username,
             'is_aktif' => $user->is_aktif,
             'roles' => $user->roles->pluck('name')->all(),
+            'unit_bisnis' => $user->unitBisnis->pluck('nama')->unique()->values()->all(),
         ];
+    }
+
+    private function syncRoleUnitBisnis(User $user, int|string|null $unitBisnisId): void
+    {
+        $resolvedUnitId = ($unitBisnisId !== null && $unitBisnisId !== '')
+            ? (int) $unitBisnisId
+            : null;
+
+        DB::table('model_has_roles')
+            ->where('model_type', $user->getMorphClass())
+            ->where('model_id', $user->getKey())
+            ->update(['unit_bisnis_id' => $resolvedUnitId]);
     }
 
     private function isSuperAdmin(User $user): bool
