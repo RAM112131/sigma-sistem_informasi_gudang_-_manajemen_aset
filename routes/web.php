@@ -189,13 +189,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/permintaan', fn () => redirect()->route('store.pengeluaran.index', ['tab' => 'permintaan']))->name('permintaan.index');
         });
 
-        // Pengeluaran & Transfer Store Terpadu (PRD v0.7)
+        // Pengeluaran Store (PRD v0.7: PO GU Disetujui SVP -> TransferStok, & Pengeluaran Internal Store)
         Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store_transfer.read|store_transfer.create')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
             Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
         });
-        Route::middleware('permission:store_pengeluaran.create')->group(function () {
-            Route::post('/pengeluaran/internal', [PengeluaranStoreController::class, 'storeInternal'])->name('pengeluaran.internal.store');
+        Route::middleware('permission:store_pengeluaran.create|store_transfer.create')->group(function () {
+            Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'buatPemindahanLangsung'])->name('pengeluaran.pemindahan.store');
+            Route::post('/pengeluaran/permintaan/{permintaan}/proses', [PengeluaranStoreController::class, 'prosesPermintaan'])->name('pengeluaran.permintaan.proses');
         });
 
         // Transfer Stok dari PO GU disetujui SVP (PRD v0.7)

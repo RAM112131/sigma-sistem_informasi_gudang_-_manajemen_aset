@@ -25,6 +25,7 @@ final class FilterPengeluaranStoreRequest extends FormRequest
     {
         return [
             'tab' => ['nullable', 'in:pemindahan,permintaan,langsung,histori'],
+            'permintaan_id' => ['nullable', 'integer'],
             'po_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'string', 'max:40'],
             'search' => ['nullable', 'string', 'max:255'],

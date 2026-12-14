@@ -100,7 +100,8 @@ final class TransferStokController extends Controller
         }
 
         return redirect()
-            ->route('store.transfer.show', $transfer)
-            ->with('success', "Transfer {$transfer->nomor_sj} berhasil DIKIRIM dan stok Store telah dipotong.");
+            ->route('store.pengeluaran.index', ['tab' => 'histori'])
+            ->with('success', "Transfer {$transfer->nomor_sj} berhasil DIKIRIM dan stok Store telah dipotong.")
+            ->with('print_sj', $transfer->nomor_sj);
     }
 }
