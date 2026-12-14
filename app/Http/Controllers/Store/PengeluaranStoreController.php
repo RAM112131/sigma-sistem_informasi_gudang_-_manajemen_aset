@@ -15,19 +15,33 @@ use App\Http\Requests\Store\KonfirmasiKirimStoreRequest;
 use App\Http\Requests\Store\ProsesPermintaanStoreRequest;
 use App\Http\Requests\Store\SearchBarangStoreRequest;
 use App\Http\Requests\Store\TolakPermintaanStoreRequest;
+use App\Models\Barang;
+use App\Models\DetailPengeluaran;
+use App\Models\MutasiStok;
+use App\Models\Pembelian;
+use App\Models\Pengeluaran;
 use App\Models\PermintaanBarang;
 use App\Models\TransferStok;
 use App\Models\User;
+use App\Services\Inventory\StockLedgerService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\PengeluaranStoreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 final class PengeluaranStoreController extends Controller
 {
     public function __construct(
         private readonly PengeluaranStoreService $pengeluaranService,
+        private readonly UnitBisnisContextResolver $unitResolver,
+        private readonly StockLedgerService $stockLedgerService,
     ) {}
 
     public function permintaanIndex(FilterPengeluaranStoreRequest $request): View
@@ -46,7 +60,7 @@ final class PengeluaranStoreController extends Controller
         $filters = $request->validated();
 
         $tab = $filters['tab'] ?? 'permintaan';
-        if (! in_array($tab, ['permintaan', 'histori'], true)) {
+        if (! in_array($tab, ['pemindahan', 'permintaan', 'langsung', 'histori'], true)) {
             $tab = 'permintaan';
         }
         $status = $filters['status'] ?? '';
@@ -55,6 +69,10 @@ final class PengeluaranStoreController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
+
+        if (in_array($tab, ['pemindahan', 'langsung'], true) && ! $canCreatePengeluaran) {
+            $tab = 'permintaan';
+        }
 
         if ($tab === 'permintaan') {
             return $this->renderPermintaanTab($filters, $canCreatePengeluaran);
@@ -93,23 +111,40 @@ final class PengeluaranStoreController extends Controller
             ));
         }
 
-        $formData = $this->pengeluaranService->getPemindahanFormData(
-            isset($filters['permintaan_id']) ? (int) $filters['permintaan_id'] : null
-        );
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_if($storeUnit === null, 404, 'Unit Store tidak ditemukan.');
+
+        $internalPengeluarans = Pengeluaran::query()
+            ->with(['details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama', 'pencatat:id,name'])
+            ->where('unit_bisnis_id', $storeUnit->id)
+            ->latest('tanggal_pengeluaran')
+            ->latest('id')
+            ->paginate(15);
+
+        $barangs = Barang::query()
+            ->with('satuan:id,nama')
+            ->where('is_aktif', true)
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama', 'satuan_id']);
+
+        $countMenunggu = Pembelian::query()
+            ->where('tujuan_type', 'internal_store')
+            ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
+            ->whereDoesntHave('transferStok')
+            ->count();
 
         return view('store.pengeluaran.pemindahan', [
             'tab' => $tab,
             'status' => $status,
+            'storeUnit' => $storeUnit,
+            'barangs' => $barangs,
+            'internalPengeluarans' => $internalPengeluarans,
             'countMenunggu' => $countMenunggu,
-            'countSiapProses' => $countSiapProses,
+            'countSiapProses' => TransferStok::query()
+                ->where('unit_asal_id', $storeUnit->id)
+                ->whereIn('status', ['DRAFT', 'DISIAPKAN'])
+                ->count(),
             'canCreatePengeluaran' => $canCreatePengeluaran,
-            'activePermintaan' => $formData['activePermintaan'],
-            'allocationDetails' => $formData['allocationDetails'],
-            'unitUsers' => $formData['unitUsers'],
-            'approvedPermintaans' => $formData['approvedPermintaans'],
-            'nomorKeluar' => $formData['nomorKeluar'],
-            'nomorReqLangsung' => $formData['nomorReqLangsung'],
-            'transfers' => null,
             'printDoc' => $printDoc,
         ]);
     }
@@ -119,12 +154,46 @@ final class PengeluaranStoreController extends Controller
      */
     private function renderPermintaanTab(array $filters, bool $canCreatePengeluaran): View
     {
-        $status = $filters['status'] ?? '';
-        $search = trim($filters['search'] ?? ($filters['q'] ?? ''));
+        $status = strtoupper(trim((string) ($filters['status'] ?? '')));
+        $search = trim((string) ($filters['search'] ?? ($filters['q'] ?? '')));
 
-        ['countMenunggu' => $countMenunggu, 'countSiapProses' => $countSiapProses] = $this->pengeluaranService->getNoticeCounters();
+        $storeUnit = $this->unitResolver->resolve(Auth::user(), 'store');
+        abort_if($storeUnit === null, 404, 'Unit Store tidak ditemukan.');
 
-        $permintaans = $this->pengeluaranService->getPermintaanListing(compact('status', 'search'));
+        $approvedPos = Pembelian::query()
+            ->with(['unitBisnis:id,nama', 'pembuat:id,name', 'approver:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama', 'transferStok'])
+            ->where('tujuan_type', 'internal_store')
+            ->when(
+                $status !== '',
+                static fn ($q) => $q->whereRaw('UPPER(status) = ?', [$status]),
+                static fn ($q) => $q->whereIn('status', ['DISETUJUI', 'DIPESAN', 'SEBAGIAN_DITERIMA', 'SELESAI'])
+            )
+            ->when($search !== '', static function ($q) use ($search): void {
+                $term = '%'.$search.'%';
+                $q->where(static function ($inner) use ($term): void {
+                    $inner->where('nomor_po', 'like', $term)
+                        ->orWhereHas('unitBisnis', static fn ($uq) => $uq->where('nama', 'like', $term));
+                });
+            })
+            ->latest('approved_at')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $draftTransfers = TransferStok::query()
+            ->with(['unitTujuan:id,nama', 'pembelian:id,nomor_po', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama'])
+            ->where('unit_asal_id', $storeUnit->id)
+            ->whereIn('status', ['DRAFT', 'DISIAPKAN'])
+            ->latest('id')
+            ->get();
+
+        $countMenunggu = Pembelian::query()
+            ->where('tujuan_type', 'internal_store')
+            ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
+            ->whereDoesntHave('transferStok')
+            ->count();
+
+        $countSiapProses = $draftTransfers->count();
 
         return view('store.permintaan.index', [
             'tab' => 'permintaan',
@@ -132,9 +201,90 @@ final class PengeluaranStoreController extends Controller
             'search' => $search,
             'countMenunggu' => $countMenunggu,
             'countSiapProses' => $countSiapProses,
-            'permintaans' => $permintaans,
+            'approvedPos' => $approvedPos,
+            'draftTransfers' => $draftTransfers,
             'canCreatePengeluaran' => $canCreatePengeluaran,
         ]);
+    }
+
+    public function storeInternal(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_if($user === null || $storeUnit === null, 403);
+
+        $validated = $request->validate([
+            'tanggal_pengeluaran' => ['required', 'date'],
+            'penerima_nama' => ['required', 'string', 'max:150'],
+            'nomor_bukti_asal' => ['nullable', 'string', 'max:100'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
+            'items.*.qty' => ['required', 'numeric', 'gt:0'],
+            'items.*.catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $tanggal = Carbon::parse((string) $validated['tanggal_pengeluaran'])->toDateString();
+
+        try {
+            $header = DB::transaction(function () use ($storeUnit, $user, $validated, $tanggal): Pengeluaran {
+                $nomor = sprintf('ISS-STR-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
+                $catatanHeader = trim('Penerima: '.$validated['penerima_nama'].(! empty($validated['catatan']) ? ' | '.$validated['catatan'] : ''));
+
+                $pengeluaran = Pengeluaran::query()->create([
+                    'nomor_pengeluaran' => $nomor,
+                    'unit_bisnis_id' => $storeUnit->id,
+                    'tanggal_pengeluaran' => $tanggal,
+                    'sumber_pencatatan' => 'pengeluaran_internal_store',
+                    'nomor_bukti_asal' => $validated['nomor_bukti_asal'] ?? null,
+                    'tanggal_bukti_asal' => $tanggal,
+                    'pelaksana_fisik_id' => $user->id,
+                    'catatan' => $catatanHeader,
+                    'status' => 'posted',
+                    'dicatat_oleh' => $user->id,
+                    'posted_by' => $user->id,
+                    'posted_at' => now(),
+                ]);
+
+                foreach ($validated['items'] as $item) {
+                    $barang = Barang::query()->whereKey((int) $item['barang_id'])->where('is_aktif', true)->firstOrFail();
+                    $qty = (float) $item['qty'];
+
+                    $detail = DetailPengeluaran::query()->create([
+                        'pengeluaran_id' => $pengeluaran->id,
+                        'barang_id' => $barang->id,
+                        'qty' => $qty,
+                        'satuan_id' => $barang->satuan_id,
+                        'divisi_peminta_id' => null,
+                        'keterangan_detail' => $item['catatan'] ?? $validated['penerima_nama'],
+                        'kategori_penggunaan' => 'operasional',
+                        'hpp_unit_saat_transaksi' => null,
+                        'nilai_pengeluaran' => null,
+                    ]);
+
+                    $this->stockLedgerService->recordOutgoingStock(
+                        unit: $storeUnit,
+                        barang: $barang,
+                        qty: $qty,
+                        jenisMutasi: MutasiStok::JENIS_KELUAR,
+                        tanggal: $tanggal,
+                        referensiType: Pengeluaran::class,
+                        referensiId: $pengeluaran->id,
+                        catatan: "Pengeluaran Internal Store ({$pengeluaran->nomor_pengeluaran}) - {$validated['penerima_nama']}",
+                        userId: $user->id,
+                        referensiDetailId: $detail->id,
+                    );
+                }
+
+                return $pengeluaran;
+            });
+        } catch (InvalidArgumentException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('store.pengeluaran.index', ['tab' => 'pemindahan'])
+            ->with('success', "Pengeluaran internal Store {$header->nomor_pengeluaran} berhasil diposting.");
     }
 
     public function prosesPermintaan(ProsesPermintaanStoreRequest $request, PermintaanBarang $permintaan): RedirectResponse

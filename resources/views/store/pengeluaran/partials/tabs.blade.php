@@ -16,13 +16,17 @@
         @endif
     </a>
 
+    @if ($canCreatePengeluaran ?? false)
+        <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan']) }}"
+            class="btn {{ $isCreateTab ? 'btn-primary' : 'btn-outline' }}" role="tab"
+            aria-selected="{{ $isCreateTab ? 'true' : 'false' }}">
+            <span aria-hidden="true">➜</span> Pengeluaran Internal Store
+        </a>
+    @endif
+
     <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}"
         class="btn {{ $activeTab === 'histori' ? 'btn-primary' : 'btn-outline' }}" role="tab"
         aria-selected="{{ $activeTab === 'histori' ? 'true' : 'false' }}">
-        <span aria-hidden="true">🕒</span> Histori Transfer
-        @if ($siapProsesCount > 0)
-            <span class="badge badge-primary"
-                style="font-size:.7rem;padding:2px 6px;margin-left:4px;">{{ $siapProsesCount }}</span>
-        @endif
+        <span aria-hidden="true">🕒</span> Histori
     </a>
 </div>

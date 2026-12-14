@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
-use App\Models\DetailPembelian;
 use App\Models\DetailPermintaan;
 use App\Models\DetailTransferStok;
 use App\Models\MutasiStok;
-use App\Models\Pembelian;
 use App\Models\PermintaanBarang;
 use App\Models\Stok;
 use App\Models\TransferStok;
@@ -95,14 +93,13 @@ final readonly class PengeluaranStoreService
      */
     public function getNoticeCounters(): array
     {
-        $countMenunggu = Pembelian::query()
-            ->where('tujuan_type', 'internal_store')
-            ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
-            ->whereDoesntHave('transferStok')
+        $countMenunggu = PermintaanBarang::query()
+            ->whereIn('status', ['draft', 'diajukan'])
             ->count();
 
-        $countSiapProses = TransferStok::query()
-            ->whereIn('status', ['DRAFT', 'DISIAPKAN'])
+        $countSiapProses = PermintaanBarang::query()
+            ->where('status', 'diproses')
+            ->whereHas('details', static fn (Builder $d) => $d->whereRaw('COALESCE(qty_disetujui, 0) < qty_diminta'))
             ->count();
 
         return compact('countMenunggu', 'countSiapProses');
@@ -113,85 +110,58 @@ final readonly class PengeluaranStoreService
      */
     public function getPermintaanListing(array $filters, int $perPage = 15): LengthAwarePaginator
     {
-        $status = strtoupper(trim((string) ($filters['status'] ?? '')));
-        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? '';
+        $search = trim($filters['search'] ?? '');
 
-        $poQuery = Pembelian::query()
+        $permintaanQuery = PermintaanBarang::query()
             ->select([
                 'id',
-                'nomor_po',
+                'nomor_permintaan',
                 'unit_bisnis_id',
                 'status',
-                'catatan',
-                'decision_note',
+                'alasan',
                 'dibuat_oleh',
-                'approved_by',
-                'approved_at',
-                'tanggal',
                 'created_at',
             ])
-            ->where('tujuan_type', 'internal_store')
-            ->whereIn('status', ['DISETUJUI', 'DIPESAN', 'SEBAGIAN_DITERIMA', 'SELESAI'])
             ->withCount('details')
+            ->withExists([
+                'details as has_unallocated_details' => static fn (Builder $details): Builder => $details
+                    ->whereRaw('COALESCE(qty_disetujui, 0) < qty_diminta'),
+            ])
             ->with([
-                'unitBisnis:id,nama',
-                'pembuat:id,name',
-                'approver:id,name',
-                'transferStok:id,pembelian_id,nomor_sj,status',
+                'peminta:id,name',
                 'details' => static function (HasMany $details): void {
                     $details->select([
                         'id',
-                        'pembelian_id',
+                        'permintaan_id',
                         'barang_id',
-                        'satuan_id',
                         'qty_diminta',
-                        'qty_diterima',
+                        'qty_disetujui',
                     ])->with([
                         'barang:id,nama,satuan_id,kategori_id',
                         'barang.satuan:id,nama',
                         'barang.kategori:id,nama',
-                        'satuan:id,nama',
                     ]);
                 },
             ]);
 
         if ($search !== '') {
-            $term = '%'.$search.'%';
-            $poQuery->where(static function (Builder $q) use ($term): void {
-                $q->where('nomor_po', 'like', $term)
-                    ->orWhereHas('unitBisnis', static fn (Builder $uq) => $uq->where('nama', 'like', $term))
-                    ->orWhereHas('pembuat', static fn (Builder $pq) => $pq->where('name', 'like', $term))
-                    ->orWhereHas('details.barang', static fn (Builder $bq) => $bq->where('nama', 'like', $term));
-            });
+            $this->semanticSearch->apply($permintaanQuery, 'permintaan_barangs', $search);
         }
 
         if ($status !== '') {
-            $poQuery->whereRaw('UPPER(status) = ?', [$status]);
+            $permintaanQuery->where('status', $status);
         }
 
-        $paginator = $poQuery
-            ->orderByRaw("CASE WHEN UPPER(status) = 'DISETUJUI' THEN 0 ELSE 1 END")
-            ->latest('approved_at')
-            ->latest('id')
+        $paginated = $permintaanQuery
+            ->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->withQueryString();
 
-        $barangIds = collect($paginator->items())
-            ->flatMap(static fn (Pembelian $po) => $po->details->pluck('barang_id'))
-            ->unique()
-            ->values();
-        $availableStock = $this->availableStock($barangIds);
+        $allDetails = $paginated->getCollection()->pluck('details')->flatten();
+        $this->withAvailableStock($allDetails);
 
-        foreach ($paginator->items() as $po) {
-            foreach ($po->details as $detail) {
-                /** @var DetailPembelian $detail */
-                $detail->setAttribute('qty_disetujui', (float) $detail->qty_diterima);
-                $detail->setAttribute('qty_sisa', max(0.0, (float) $detail->qty_diminta - (float) $detail->qty_diterima));
-                $detail->setAttribute('stok_store_tersedia', (int) ($availableStock[$detail->barang_id] ?? 0));
-            }
-        }
-
-        return $paginator;
+        return $paginated;
     }
 
     /**

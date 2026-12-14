@@ -21,13 +21,13 @@
                         Terima Barang
                     </a>
                 @endcan
-                @can('store_transfer.create')
-                    <a href="{{ route('store.transfer.index') }}" class="store-action store-action-secondary">
+                @can('store_pengeluaran.create')
+                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}" class="store-action store-action-secondary">
                         <svg aria-hidden="true" viewBox="0 0 24 24">
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                             <path d="M14 2v6h6M8 13h8M8 17h8" />
                         </svg>
-                        Transfer PO GU
+                        PO GU Masuk (SVP)
                     </a>
                 @endcan
             </div>
@@ -47,16 +47,16 @@
             </article>
 
             <article class="store-kpi store-kpi-requests">
-                <span class="store-kpi-heading">PERMINTAAN MENUNGGU</span>
+                <span class="store-kpi-heading">PO GU DISETUJUI SVP</span>
                 <span class="store-kpi-value">{{ number_format($jumlahPermintaanBelumDiproses) }}<small>
-                        Permintaan</small></span>
+                        PO Siap Transfer</small></span>
                 <span class="store-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
                         <path d="M8 2h8l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h3Z" />
                         <path d="M13 2v6h6M8 13h8M8 17h5" />
                     </svg>
                 </span>
-                <span class="store-kpi-tag tag-amber">PERMINTAAN UNIT</span>
+                <span class="store-kpi-tag tag-amber">DISETUJUI SVP</span>
             </article>
 
             <article class="store-kpi store-kpi-transit">
@@ -92,8 +92,8 @@
             <article class="store-panel">
                 <header class="store-panel-header">
                     <div>
-                        <h2>Permintaan dari Unit Bisnis</h2>
-                        <p>Permintaan barang yang menunggu diproses oleh Gudang Store.</p>
+                        <h2>PO Gudang Umum (Disetujui SVP)</h2>
+                        <p>PO internal Store yang sudah disetujui SVP dan siap ditransfer ke unit.</p>
                     </div>
                     <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}" class="store-panel-action">
                         Lihat Semua <span aria-hidden="true">→</span>
@@ -108,15 +108,15 @@
                                 <path d="M13 2v6h6M8 13h8M8 17h5" />
                             </svg>
                         </span>
-                        <strong>Belum ada permintaan baru</strong>
-                        <span>Permintaan dari unit bisnis akan muncul di sini.</span>
+                        <strong>Belum ada PO GU baru</strong>
+                        <span>PO internal Store yang disetujui SVP akan muncul di sini.</span>
                     </div>
                 @else
                     <div class="store-table-wrap">
                         <table class="store-table">
                             <thead>
                                 <tr>
-                                    <th>Nomor PR</th>
+                                    <th>Nomor PO</th>
                                     <th>Unit Peminta</th>
                                     <th>Jumlah Item</th>
                                     @can('store_pengeluaran.create')
@@ -125,20 +125,20 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($permintaanBelumDiproses as $permintaan)
+                                @foreach ($permintaanBelumDiproses as $po)
                                     <tr>
                                         <td>
                                             <strong
-                                                class="store-document-number">{{ $permintaan->nomor_po }}</strong>
-                                            <small>{{ ($permintaan->approved_at ?? $permintaan->created_at)?->diffForHumans() }}</small>
+                                                class="store-document-number">{{ $po->nomor_po }}</strong>
+                                            <small>{{ ($po->approved_at ?? $po->created_at)?->diffForHumans() }}</small>
                                         </td>
-                                        <td>{{ $permintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</td>
-                                        <td>{{ $permintaan->details_count }} jenis barang</td>
-                                        @can('store_transfer.create')
+                                        <td>{{ $po->unitBisnis?->nama ?? 'Unit Bisnis' }}</td>
+                                        <td>{{ $po->details_count }} jenis barang</td>
+                                        @can('store_pengeluaran.create')
                                             <td>
                                                 <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}"
                                                     class="store-row-action">
-                                                    Proses Transfer <span aria-hidden="true">→</span>
+                                                    Proses <span aria-hidden="true">→</span>
                                                 </a>
                                             </td>
                                         @endcan

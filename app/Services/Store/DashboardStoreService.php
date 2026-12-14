@@ -101,7 +101,7 @@ final class DashboardStoreService
             'permintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'] === 0
                 ? collect()
                 : Pembelian::query()
-                    ->with(['unitBisnis:id,nama'])
+                    ->with('unitBisnis:id,nama')
                     ->where('tujuan_type', 'internal_store')
                     ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
                     ->whereDoesntHave('transferStok')
