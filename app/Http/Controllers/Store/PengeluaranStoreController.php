@@ -46,7 +46,7 @@ final class PengeluaranStoreController extends Controller
         $filters = $request->validated();
 
         $tab = $filters['tab'] ?? 'permintaan';
-        if (! in_array($tab, ['pemindahan', 'permintaan', 'langsung', 'histori'], true)) {
+        if (! in_array($tab, ['permintaan', 'histori'], true)) {
             $tab = 'permintaan';
         }
         $status = $filters['status'] ?? '';
@@ -55,10 +55,6 @@ final class PengeluaranStoreController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $canCreatePengeluaran = $this->pengeluaranService->canCreateTransfers($user);
-
-        if (in_array($tab, ['pemindahan', 'langsung'], true) && ! $canCreatePengeluaran) {
-            $tab = 'permintaan';
-        }
 
         if ($tab === 'permintaan') {
             return $this->renderPermintaanTab($filters, $canCreatePengeluaran);

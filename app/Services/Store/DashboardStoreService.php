@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
+use App\Models\Pembelian;
 use App\Models\Penerimaan;
-use App\Models\PermintaanBarang;
 use App\Models\TransferStok;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -61,8 +61,10 @@ final class DashboardStoreService
             return [
                 'jumlahStokKritis' => $barangKritis->count(),
                 'kritisLevels' => $barangKritis->take(5)->all(),
-                'jumlahPermintaanBelumDiproses' => PermintaanBarang::query()
-                    ->whereIn('status', ['draft', 'diajukan'])
+                'jumlahPermintaanBelumDiproses' => Pembelian::query()
+                    ->where('tujuan_type', 'internal_store')
+                    ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
+                    ->whereDoesntHave('transferStok')
                     ->count(),
                 'jumlahPemindahanBerjalan' => TransferStok::query()
                     ->where('status', 'DIKIRIM')
@@ -98,11 +100,14 @@ final class DashboardStoreService
             'jumlahStokKritis' => $summary['jumlahStokKritis'],
             'permintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'] === 0
                 ? collect()
-                : PermintaanBarang::query()
-                    ->whereIn('status', ['draft', 'diajukan'])
-                    ->select(['id', 'nomor_permintaan', 'created_at'])
+                : Pembelian::query()
+                    ->with(['unitBisnis:id,nama'])
+                    ->where('tujuan_type', 'internal_store')
+                    ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
+                    ->whereDoesntHave('transferStok')
+                    ->select(['id', 'nomor_po', 'unit_bisnis_id', 'approved_at', 'created_at'])
                     ->withCount('details')
-                    ->orderByDesc('created_at')
+                    ->orderByDesc('approved_at')
                     ->limit(5)
                     ->get(),
             'jumlahPermintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'],

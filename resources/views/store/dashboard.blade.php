@@ -129,16 +129,16 @@
                                     <tr>
                                         <td>
                                             <strong
-                                                class="store-document-number">{{ $permintaan->nomor_permintaan }}</strong>
-                                            <small>{{ $permintaan->created_at->diffForHumans() }}</small>
+                                                class="store-document-number">{{ $permintaan->nomor_po }}</strong>
+                                            <small>{{ ($permintaan->approved_at ?? $permintaan->created_at)?->diffForHumans() }}</small>
                                         </td>
-                                        <td>Unit Bisnis</td>
+                                        <td>{{ $permintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</td>
                                         <td>{{ $permintaan->details_count }} jenis barang</td>
-                                        @can('store_pengeluaran.create')
+                                        @can('store_transfer.create')
                                             <td>
-                                                <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
+                                                <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}"
                                                     class="store-row-action">
-                                                    Proses <span aria-hidden="true">→</span>
+                                                    Proses Transfer <span aria-hidden="true">→</span>
                                                 </a>
                                             </td>
                                         @endcan

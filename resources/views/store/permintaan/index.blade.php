@@ -18,9 +18,8 @@
     }">
         <div class="page-header mb-3">
             <div>
-                <h1 class="page-title">Permintaan Masuk</h1>
-                <p class="page-subtitle">Kelola permintaan barang dari unit bisnis, lalu proses pengeluaran stok dari
-                    Gudang Store.</p>
+                <h1 class="page-title">Permintaan Masuk (PO GU Disetujui SVP)</h1>
+                <p class="page-subtitle">Daftar PO Gudang Umum yang telah disetujui SVP untuk diproses menjadi transfer stok dari Gudang Store.</p>
             </div>
         </div>
 
@@ -44,10 +43,10 @@
             <select id="store-permintaan-status" name="status" data-filter-label="Status"
                 aria-label="Filter status permintaan">
                 <option value="">Semua status</option>
-                <option value="diajukan" @selected($status === 'diajukan')>Menunggu Pengeluaran</option>
-                <option value="diproses" @selected($status === 'diproses')>Diproses / Pengeluaran</option>
-                <option value="selesai" @selected($status === 'selesai')>Selesai</option>
-                <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
+                <option value="DISETUJUI" @selected(strtoupper($status) === 'DISETUJUI')>Disetujui SVP (Siap Transfer)</option>
+                <option value="DIPESAN" @selected(strtoupper($status) === 'DIPESAN')>Sedang Ditransfer</option>
+                <option value="SEBAGIAN_DITERIMA" @selected(strtoupper($status) === 'SEBAGIAN_DITERIMA')>Sebagian Diterima</option>
+                <option value="SELESAI" @selected(strtoupper($status) === 'SELESAI')>Selesai</option>
             </select>
         </x-search.filter-bar>
 
@@ -61,32 +60,34 @@
                         <!-- Left: Meta Info -->
                         <div>
                             <h3 style="font-size:0.93rem; font-weight:700; color:#0F172A; margin:0 0 2px 0;">
-                                Rincian Permintaan <span
-                                    style="color:var(--brand-primary, #0284C7);">{{ $permintaan->nomor_permintaan }}</span>
+                                PO GU <span
+                                    style="color:var(--brand-primary, #0284C7);">{{ $permintaan->nomor_po }}</span>
                             </h3>
                             <p style="font-size:0.8rem; color:#64748B; margin:0;">
-                                Diajukan oleh <strong
-                                    style="color:#334155;">{{ $permintaan->peminta?->name ?? '—' }}</strong>
-                                ke unit <strong
+                                Pemohon <strong
+                                    style="color:#334155;">{{ $permintaan->pembuat?->name ?? '—' }}</strong>
+                                · Unit <strong
                                     style="color:#334155;">{{ $permintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</strong>
-                                pada {{ $permintaan->created_at->translatedFormat('d M Y, H:i') }}
+                                · Disetujui SVP: <strong style="color:#334155;">{{ $permintaan->approver?->name ?? 'SVP' }}</strong>
+                                ({{ ($permintaan->approved_at ?? $permintaan->created_at)?->translatedFormat('d M Y, H:i') }})
                             </p>
                         </div>
 
                         <!-- Right: Status Badge & Accordion Toggle Button -->
                         <div style="display:flex; align-items:center; gap:8px;">
                             <!-- Status Badge -->
-                            @if (in_array($permintaan->status, ['draft', 'diajukan'], true))
+                            @php $poStatus = strtoupper((string) $permintaan->status); @endphp
+                            @if ($poStatus === 'DISETUJUI')
                                 <span class="badge"
                                     style="background:#FEF3D6; color:#B45309; border:none; padding:3px 10px; font-weight:600; font-size:0.78rem; border-radius:14px;">
-                                    Menunggu Pengeluaran
+                                    Disetujui SVP (Siap Transfer)
                                 </span>
-                            @elseif($permintaan->status === 'diproses')
+                            @elseif(in_array($poStatus, ['DIPESAN', 'SEBAGIAN_DITERIMA'], true))
                                 <span class="badge"
                                     style="background:#DCFCE7; color:#15803D; border:none; padding:3px 10px; font-weight:600; font-size:0.78rem; border-radius:14px;">
-                                    Diproses / Pengeluaran
+                                    {{ str_replace('_', ' ', $poStatus) }}
                                 </span>
-                            @elseif($permintaan->status === 'selesai')
+                            @elseif($poStatus === 'SELESAI')
                                 <span class="badge"
                                     style="background:#E0F2FE; color:#0369A1; border:none; padding:3px 10px; font-weight:600; font-size:0.78rem; border-radius:14px;">
                                     Selesai
@@ -94,7 +95,7 @@
                             @else
                                 <span class="badge"
                                     style="background:#FEE2E2; color:#B91C1C; border:none; padding:3px 10px; font-weight:600; font-size:0.78rem; border-radius:14px;">
-                                    Ditolak
+                                    {{ $poStatus }}
                                 </span>
                             @endif
 
@@ -200,33 +201,33 @@
                         <div
                             style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap;">
                             <div>
-                                @if ($permintaan->alasan)
+                                @if ($permintaan->decision_note || $permintaan->catatan)
                                     <div
-                                        style="padding:6px 10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; font-size:0.8rem; color:#475569; max-width:480px;">
-                                        <strong
-                                            style="color:#1E293B;">{{ $permintaan->status === 'ditolak' ? 'Alasan Penolakan:' : 'Catatan:' }}</strong>
-                                        {{ $permintaan->alasan }}
+                                        style="padding:6px 10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; font-size:0.8rem; color:#475569; max-width:520px;">
+                                        <strong style="color:#1E293B;">Catatan SVP / Pemohon:</strong>
+                                        {{ $permintaan->decision_note ?? $permintaan->catatan }}
                                     </div>
                                 @endif
                             </div>
 
                             @if ($canCreatePengeluaran)
                                 <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
-                                    @if (in_array($permintaan->status, ['draft', 'diajukan'], true))
-                                        <button type="button" class="btn btn-danger"
-                                            @click="openTolak({{ $permintaan->id }}, @js($permintaan->nomor_permintaan))"
-                                            style="min-height:34px; padding:5px 14px; font-size:0.82rem; font-weight:600; border-radius:6px; background:#DC2626; color:#ffffff; border:none; cursor:pointer;">
-                                            Tolak Permintaan
-                                        </button>
-                                    @endif
-
-                                    @if (in_array($permintaan->status, ['draft', 'diajukan', 'diproses'], true) &&
-                                            ($permintaan->has_unallocated_details ?? true))
-                                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
+                                    @if ($permintaan->transferStok)
+                                        <a href="{{ route('store.transfer.show', $permintaan->transferStok) }}"
                                             class="btn"
-                                            style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#047857; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.08);">
-                                            ⚡ Proses Pengeluaran (Otomatis Isi)
+                                            style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#0284C7; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none;">
+                                            Lihat Transfer ({{ $permintaan->transferStok->nomor_sj }} · {{ $permintaan->transferStok->status }}) &rarr;
                                         </a>
+                                    @elseif (strtoupper((string) $permintaan->status) === 'DISETUJUI')
+                                        <form method="POST" action="{{ route('store.transfer.store') }}">
+                                            @csrf
+                                            <input type="hidden" name="pembelian_id" value="{{ $permintaan->id }}">
+                                            <input type="hidden" name="tanggal" value="{{ now()->toDateString() }}">
+                                            <button type="submit" class="btn"
+                                                style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#047857; color:#ffffff; display:inline-flex; align-items:center; gap:4px; border:none; cursor:pointer;">
+                                                ⚡ Buat Draft Transfer (PO GU)
+                                            </button>
+                                        </form>
                                     @endif
                                 </div>
                             @endif

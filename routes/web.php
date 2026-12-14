@@ -28,7 +28,6 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as Admin
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LembarKerjaController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PermintaanBarangController as AdminGUPermintaanBarangController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
 use App\Http\Controllers\UnitBisnis\LokasiPenyimpananController as UnitBisnisLokasiPenyimpananController;
@@ -185,22 +184,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/penerimaan', [PenerimaanStoreController::class, 'store'])->name('penerimaan.store');
         });
 
-        // Permintaan Barang (incoming requests from unit bisnis)
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update')->group(function () {
+        // Permintaan Masuk (PO GU Disetujui SVP) & Histori Transfer Store
+        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store_transfer.read|store_transfer.create')->group(function () {
             Route::get('/permintaan', [PengeluaranStoreController::class, 'permintaanIndex'])->name('permintaan.index');
-        });
-
-        // Pengeluaran Barang: incoming requests and transfer dispatch are one workflow.
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
-            Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
-        });
-        Route::middleware('permission:store_pengeluaran.create')->group(function () {
-            Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'buatPemindahanLangsung'])->name('pengeluaran.pemindahan.store');
-            Route::post('/pengeluaran/permintaan/{permintaan}/proses', [PengeluaranStoreController::class, 'prosesPermintaan'])->name('pengeluaran.permintaan.proses');
         });
         Route::middleware('permission:store_pengeluaran.update')->group(function () {
-            Route::post('/pengeluaran/permintaan/{permintaan}/tolak', [PengeluaranStoreController::class, 'tolakPermintaan'])->name('pengeluaran.permintaan.tolak');
             Route::post('/pengeluaran/pemindahan/{transfer}/kirim', [PengeluaranStoreController::class, 'konfirmasiKirim'])->name('pengeluaran.pemindahan.kirim');
         });
 
@@ -324,16 +313,6 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.stok_opname.read')
                         ->name('pdf');
                 });
-
-            Route::middleware('permission:admin_gu.permintaan_barang.read|admin_gu.permintaan_barang.create')->group(function () {
-                Route::get('/permintaan', [AdminGUPermintaanBarangController::class, 'index'])
-                    ->name('permintaan.index');
-                Route::get('/permintaan/barang-search', [AdminGUPermintaanBarangController::class, 'cariBarang'])
-                    ->name('permintaan.barang-search');
-                Route::post('/permintaan', [AdminGUPermintaanBarangController::class, 'store'])
-                    ->middleware('permission:admin_gu.permintaan_barang.create')
-                    ->name('permintaan.store');
-            });
 
             // Admin GU memantau & menerima transfer dari Store
             Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])
