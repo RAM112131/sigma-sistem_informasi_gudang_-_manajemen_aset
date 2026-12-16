@@ -6,7 +6,6 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,40 +23,14 @@ final readonly class RoleService
 
     public function paginate(): LengthAwarePaginator
     {
-        return $this->withDistinctUserCount(
-            Role::query()->where('guard_name', 'web')
-        )
-            ->withCount('permissions')
+        $roles = Role::query()
+            ->where('guard_name', 'web')
+            ->withCount(['users', 'permissions'])
             ->with('permissions:id,name,guard_name')
             ->orderBy('name')
             ->paginate(15);
-    }
 
-    public function mostAssigned(int $limit): Collection
-    {
-        return $this->withDistinctUserCount(
-            Role::query()->where('guard_name', 'web')
-        )
-            ->orderByDesc('users_count')
-            ->orderBy('name')
-            ->limit($limit)
-            ->get(['id', 'name']);
-    }
-
-    private function withDistinctUserCount(Builder $query): Builder
-    {
-        $roleTable = (new Role)->getTable();
-
-        return $query
-            ->select("{$roleTable}.*")
-            ->selectSub(
-            User::query()
-                ->selectRaw('COUNT(DISTINCT users.id)')
-                ->join('model_has_roles', 'users.id', '=', 'model_has_roles.model_id')
-                ->whereColumn('model_has_roles.role_id', "{$roleTable}.id")
-                ->where('model_has_roles.model_type', (new User)->getMorphClass()),
-                'users_count',
-            );
+        return $roles;
     }
 
     

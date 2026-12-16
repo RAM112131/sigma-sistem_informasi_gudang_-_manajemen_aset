@@ -12,9 +12,7 @@
     font-weight: 750;
 }
 
-.sa-user-role-assignments-help,
-.sa-user-role-units-label,
-.sa-user-role-units-help {
+.sa-user-role-assignments-help {
     margin: 4px 0 12px;
     color: var(--text-muted);
     font-size: 13px;
@@ -51,43 +49,8 @@
     accent-color: var(--brand-primary);
 }
 
-.sa-user-role-units-label {
-    margin-bottom: -6px;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 650;
-}
-
-.sa-user-role-unit-list {
-    display: grid;
-    max-height: 160px;
-    gap: 7px;
-    overflow-y: auto;
-    padding: 9px;
-    border: 1px solid var(--surface-border);
-    border-radius: var(--radius);
-    background: var(--surface-card);
-}
-
-.sa-user-role-unit-option {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    color: var(--text-primary);
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.sa-user-role-unit-option input {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 16px;
-    accent-color: var(--brand-primary);
-}
-
-.sa-user-role-units-help {
-    margin: -5px 0 0;
-    font-size: 12px;
+.sa-user-role-unit:disabled {
+    opacity: .58;
 }
 
 .sa-user-global-scope {

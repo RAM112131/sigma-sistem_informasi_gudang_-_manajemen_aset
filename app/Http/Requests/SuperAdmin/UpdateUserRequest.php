@@ -36,9 +36,8 @@ final class UpdateUserRequest extends SuperAdminRequest
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
             ],
             'unit_bisnis_by_role' => ['nullable', 'array'],
-            'unit_bisnis_by_role.*' => ['array'],
-            'unit_bisnis_by_role.*.*' => [
-                'required',
+            'unit_bisnis_by_role.*' => [
+                'nullable',
                 'integer',
                 Rule::exists('unit_bisnis', 'id')->where('is_aktif', true),
             ],

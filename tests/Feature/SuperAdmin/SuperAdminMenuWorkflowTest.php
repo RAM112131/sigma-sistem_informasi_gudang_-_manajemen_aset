@@ -94,6 +94,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $unit = $this->createUnitBisnis('TEST-USER-CREATE', 'Unit Pengguna Baru');
 
         $this->actingAs($actor)
+            ->from(route('admin.users.create'))
             ->post(route('admin.users.store'), [
                 'name' => 'Operator Baru',
                 'username' => 'operator_baru',
@@ -102,7 +103,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'is_aktif' => true,
                 'roles' => [$role->name],
                 'unit_bisnis_by_role' => [
-                    $role->id => [$unit->id],
+                    $role->id => $unit->id,
                 ],
             ])
             ->assertRedirectToRoute('admin.users.index');
@@ -122,7 +123,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_create_request_assigns_one_role_to_multiple_units(): void
+    public function test_create_request_rejects_multiple_units_for_one_role(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
         $role = Role::findOrCreate('Multi Unit Operator', 'web');
@@ -130,6 +131,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $secondUnit = $this->createUnitBisnis('MULTI-UNIT-TWO', 'Gudang Multi Unit Dua');
 
         $this->actingAs($actor)
+            ->from(route('admin.users.create'))
             ->post(route('admin.users.store'), [
                 'name' => 'Operator Multi Unit',
                 'username' => 'operator_multi_unit',
@@ -141,21 +143,10 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                     $role->id => [$firstUnit->id, $secondUnit->id],
                 ],
             ])
-            ->assertRedirectToRoute('admin.users.index');
+            ->assertRedirect(route('admin.users.create'))
+            ->assertSessionHasErrors("unit_bisnis_by_role.{$role->id}");
 
-        $user = User::query()->where('username', 'operator_multi_unit')->firstOrFail();
-        $this->assertDatabaseHas('model_has_roles', [
-            'role_id' => $role->id,
-            'model_id' => $user->id,
-            'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $firstUnit->id,
-        ]);
-        $this->assertDatabaseHas('model_has_roles', [
-            'role_id' => $role->id,
-            'model_id' => $user->id,
-            'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $secondUnit->id,
-        ]);
+        $this->assertDatabaseMissing('users', ['username' => 'operator_multi_unit']);
     }
 
     public function test_create_request_requires_a_unit_for_each_non_global_role(): void
@@ -245,8 +236,8 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'is_aktif' => true,
                 'roles' => [$role->name, $secondRole->name],
                 'unit_bisnis_by_role' => [
-                    $role->id => [$unit->id],
-                    $secondRole->id => [$secondUnit->id],
+                    $role->id => $unit->id,
+                    $secondRole->id => $secondUnit->id,
                 ],
             ])
             ->assertRedirectToRoute('admin.users.index');

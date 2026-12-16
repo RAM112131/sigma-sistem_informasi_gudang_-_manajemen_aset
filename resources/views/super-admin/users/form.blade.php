@@ -11,7 +11,7 @@
         foreach ($user?->roles ?? [] as $assignedRole) {
             $unitId = $assignedRole->pivot->unit_bisnis_id;
             if ($unitId !== null) {
-                $currentRoleUnits[$assignedRole->id][] = (string) $unitId;
+                $currentRoleUnits[$assignedRole->id] = (string) $unitId;
             }
         }
         $selectedUnitsByRole = old('unit_bisnis_by_role', $currentRoleUnits);
@@ -80,8 +80,7 @@
         <fieldset class="sa-user-role-assignments" x-data="{ selectedRoles: @js($selectedRoles) }">
             <legend class="form-label">Role dan cakupan unit <span class="text-red-700">*</span></legend>
             <p class="sa-user-role-assignments-help">
-                Pilih role dan satu atau beberapa unit tempat pengguna menjalankan role tersebut. Super Admin memiliki
-                akses global.
+                Pilih satu unit untuk setiap role. Super Admin memiliki akses ke seluruh unit.
             </p>
             @error('roles')
                 <p class="sa-user-role-assignment-error">{{ $message }}</p>
@@ -94,10 +93,8 @@
                     @php
                         $isGlobalRole = in_array($role->name, ['Super Admin', 'super_admin'], true);
                         $isRoleSelected = in_array($role->name, $selectedRoles, true);
-                        $selectedRoleUnitIds = array_map(
-                            'strval',
-                            (array) ($selectedUnitsByRole[$role->id] ?? []),
-                        );
+                        $selectedRoleUnitId = $selectedUnitsByRole[$role->id] ?? '';
+                        $selectedRoleUnitId = is_array($selectedRoleUnitId) ? '' : (string) $selectedRoleUnitId;
                         $unitField = "unit_bisnis_by_role.{$role->id}";
                     @endphp
                     <section class="sa-user-role-assignment">
@@ -109,23 +106,22 @@
                         @if ($isGlobalRole)
                             <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>
                         @else
-                            <span class="sa-user-role-units-label">Unit bisnis untuk role ini</span>
-                            <div class="sa-user-role-unit-list" role="group"
-                                aria-label="Unit bisnis untuk role {{ $role->name }}">
-                                @forelse ($unitBisnisList as $unit)
-                                    <label class="sa-user-role-unit-option">
-                                        <input type="checkbox" name="unit_bisnis_by_role[{{ $role->id }}][]"
-                                            value="{{ $unit->id }}"
-                                            @checked(in_array((string) $unit->id, $selectedRoleUnitIds, true))
-                                            @disabled(!$isRoleSelected)
-                                            :disabled="!selectedRoles.includes(@js($role->name))">
-                                        <span>{{ $unit->kode }} — {{ $unit->nama }}</span>
-                                    </label>
-                                @empty
-                                    <span class="sa-user-role-units-help">Belum ada unit bisnis aktif.</span>
-                                @endforelse
-                            </div>
-                            <p class="sa-user-role-units-help">Pilih satu atau beberapa unit sesuai cakupan tugas role.</p>
+                            <label class="form-label" for="role-unit-{{ $role->id }}">
+                                Unit bisnis untuk role ini
+                            </label>
+                            <select class="form-control sa-user-role-unit" id="role-unit-{{ $role->id }}"
+                                name="unit_bisnis_by_role[{{ $role->id }}]" @disabled(!$isRoleSelected)
+                                @required($isRoleSelected)
+                                :disabled="!selectedRoles.includes(@js($role->name))"
+                                :required="selectedRoles.includes(@js($role->name))">
+                                <option value="">Pilih unit bisnis</option>
+                                @foreach ($unitBisnisList as $unit)
+                                    <option value="{{ $unit->id }}"
+                                        @selected($selectedRoleUnitId === (string) $unit->id)>
+                                        {{ $unit->kode }} — {{ $unit->nama }}
+                                    </option>
+                                @endforeach
+                            </select>
                             @error($unitField)
                                 <p class="sa-user-role-assignment-error">{{ $message }}</p>
                             @enderror

@@ -227,12 +227,15 @@ final readonly class UserService
             'is_aktif' => $user->is_aktif,
             'role_units' => $user->roles->map(static function (Role $role) use ($unitsById): array {
                 $unitId = $role->pivot->unit_bisnis_id;
+                $isGlobalRole = in_array($role->name, self::SUPER_ADMIN_ROLE_NAMES, true);
 
                 return [
                     'role' => $role->name,
-                    'unit_bisnis' => $unitId === null
+                    'unit_bisnis' => $isGlobalRole
                         ? 'Global'
-                        : ($unitsById->get($unitId)?->nama ?? 'Unit tidak ditemukan'),
+                        : ($unitId === null
+                            ? 'Unit belum ditetapkan'
+                            : ($unitsById->get($unitId)?->nama ?? 'Unit tidak ditemukan')),
                 ];
             })->all(),
         ];
@@ -264,39 +267,30 @@ final readonly class UserService
         $allUnitIds = [];
 
         foreach ($roles as $role) {
-            $unitIds = array_values(array_map(
-                'intval',
-                (array) ($unitAssignments[$role->id] ?? []),
-            ));
+            $unitId = $unitAssignments[$role->id] ?? null;
             $isGlobalRole = in_array($role->name, self::SUPER_ADMIN_ROLE_NAMES, true);
             $field = "unit_bisnis_by_role.{$role->id}";
 
             if ($isGlobalRole) {
-                if ($unitIds !== []) {
+                if ($unitId !== null && $unitId !== '') {
                     throw ValidationException::withMessages([
                         $field => 'Role Super Admin memiliki cakupan global dan tidak ditempatkan pada unit tertentu.',
                     ]);
                 }
 
-                $assignments[$role->id] = [null];
+                $assignments[$role->id] = null;
 
                 continue;
             }
 
-            if ($unitIds === []) {
+            if (is_array($unitId) || $unitId === null || $unitId === '') {
                 throw ValidationException::withMessages([
                     $field => 'Pilih minimal satu unit bisnis untuk role ini.',
                 ]);
             }
 
-            if (count($unitIds) !== count(array_unique($unitIds))) {
-                throw ValidationException::withMessages([
-                    $field => 'Unit bisnis yang sama tidak boleh dipilih lebih dari satu kali.',
-                ]);
-            }
-
-            $assignments[$role->id] = $unitIds;
-            array_push($allUnitIds, ...$unitIds);
+            $assignments[$role->id] = (int) $unitId;
+            $allUnitIds[] = (int) $unitId;
         }
 
         $activeUnitIds = UnitBisnis::query()
@@ -306,13 +300,8 @@ final readonly class UserService
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
 
-        foreach ($assignments as $roleId => $unitIds) {
-            $invalidUnit = collect($unitIds)
-                ->filter(static fn (?int $unitId): bool => $unitId !== null
-                    && ! in_array($unitId, $activeUnitIds, true))
-                ->isNotEmpty();
-
-            if ($invalidUnit) {
+        foreach ($assignments as $roleId => $unitId) {
+            if ($unitId !== null && ! in_array($unitId, $activeUnitIds, true)) {
                 throw ValidationException::withMessages([
                     "unit_bisnis_by_role.{$roleId}" => 'Unit yang dipilih tidak aktif atau tidak ditemukan.',
                 ]);
@@ -325,15 +314,13 @@ final readonly class UserService
             ->delete();
 
         $rows = [];
-        foreach ($assignments as $roleId => $unitIds) {
-            foreach ($unitIds as $unitId) {
-                $rows[] = [
-                    'role_id' => $roleId,
-                    'model_type' => $user->getMorphClass(),
-                    'model_id' => $user->getKey(),
-                    'unit_bisnis_id' => $unitId,
-                ];
-            }
+        foreach ($assignments as $roleId => $unitId) {
+            $rows[] = [
+                'role_id' => $roleId,
+                'model_type' => $user->getMorphClass(),
+                'model_id' => $user->getKey(),
+                'unit_bisnis_id' => $unitId,
+            ];
         }
 
         DB::table('model_has_roles')->insert($rows);

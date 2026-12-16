@@ -19,14 +19,10 @@ final readonly class DashboardService
 {
     private const int METRICS_CACHE_TTL_SECONDS = 60;
 
-    public function __construct(
-        private RoleService $roleService,
-    ) {}
-
     public function dashboard(): array
     {
         $metrics = Cache::remember(
-            'super_admin.dashboard.metrics.v2',
+            'super_admin.dashboard.metrics.v1',
             self::METRICS_CACHE_TTL_SECONDS,
             fn (): array => $this->computeAggregatedMetrics()
         );
@@ -63,7 +59,13 @@ final readonly class DashboardService
             ->selectRaw('COUNT(CASE WHEN minimum_stok > 0 AND qty <= minimum_stok THEN 1 END) as low_stock_items')
             ->first();
 
-        $roleDistribution = $this->roleService->mostAssigned(6);
+        $roleDistribution = Role::query()
+            ->where('guard_name', 'web')
+            ->withCount('users')
+            ->orderByDesc('users_count')
+            ->orderBy('name')
+            ->limit(6)
+            ->get(['id', 'name']);
 
         $totalTransactions7Days = array_sum($transactionsByDay['penerimaan'])
             + array_sum($transactionsByDay['pengeluaran']);
