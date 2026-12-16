@@ -47,9 +47,7 @@ final class UnitBisnisContextResolver
             }
 
             $matchedAssigned = $assigned->first(
-                static fn (UnitBisnis $unit): bool => $isStore
-                    ? str_contains(mb_strtolower($unit->nama), 'store')
-                    : ! str_contains(mb_strtolower($unit->nama), 'store')
+                fn (UnitBisnis $unit): bool => $this->matchesScope($unit, $scope)
             );
 
             if ($matchedAssigned instanceof UnitBisnis) {
@@ -86,6 +84,13 @@ final class UnitBisnisContextResolver
             ->where('is_aktif', true)
             ->orderBy('id')
             ->first();
+    }
+
+    public function matchesScope(UnitBisnis $unit, string $scope): bool
+    {
+        $isStoreUnit = str_contains(mb_strtolower($unit->nama), 'store');
+
+        return $scope === 'store' ? $isStoreUnit : ! $isStoreUnit;
     }
 
     

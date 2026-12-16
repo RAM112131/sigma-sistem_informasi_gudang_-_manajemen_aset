@@ -6,6 +6,7 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\Shared\RoleUnitScopeResolver;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,7 @@ final readonly class UserService
         private ActivityLogService $activityLogService,
         private PermissionRegistrar $permissionRegistrar,
         private SemanticSearchService $semanticSearch,
+        private RoleUnitScopeResolver $roleUnitScopeResolver,
     ) {}
 
     
@@ -52,14 +54,21 @@ final readonly class UserService
     public function formData(?User $user = null): array
     {
         $user?->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
+        $roles = $this->roleOptions();
+        $unitBisnisList = UnitBisnis::query()
+            ->where('is_aktif', true)
+            ->orderBy('nama')
+            ->get(['id', 'kode', 'nama']);
 
         return [
             'user' => $user,
-            'roles' => $this->roleOptions(),
-            'unitBisnisList' => UnitBisnis::query()
-                ->where('is_aktif', true)
-                ->orderBy('nama')
-                ->get(['id', 'kode', 'nama']),
+            'roles' => $roles,
+            'rolesByUnit' => $unitBisnisList->mapWithKeys(
+                fn (UnitBisnis $unit): array => [
+                    $unit->id => $this->roleUnitScopeResolver->rolesForUnit($roles, $unit),
+                ],
+            ),
+            'unitBisnisList' => $unitBisnisList,
         ];
     }
 
@@ -294,17 +303,29 @@ final readonly class UserService
             $allUnitIds[] = $unitId;
         }
 
-        $activeUnitIds = UnitBisnis::query()
+        $activeUnitsById = UnitBisnis::query()
             ->where('is_aktif', true)
             ->whereIn('id', array_values(array_unique($allUnitIds)))
-            ->pluck('id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
+            ->get(['id', 'nama'])
+            ->keyBy('id');
 
         foreach ($assignments as $roleId => $unitId) {
-            if ($unitId !== null && ! in_array($unitId, $activeUnitIds, true)) {
+            if ($unitId === null) {
+                continue;
+            }
+
+            $unit = $activeUnitsById->get($unitId);
+            $role = $roles->firstWhere('id', $roleId);
+
+            if (! $unit instanceof UnitBisnis || ! $role instanceof Role) {
                 throw ValidationException::withMessages([
                     "unit_bisnis_by_role.{$roleId}.0" => 'Unit yang dipilih tidak aktif atau tidak ditemukan.',
+                ]);
+            }
+
+            if (! $this->roleUnitScopeResolver->allows($role->name, $unit)) {
+                throw ValidationException::withMessages([
+                    "unit_bisnis_by_role.{$roleId}.0" => "Unit {$unit->nama} tidak sesuai dengan cakupan role {$role->name}.",
                 ]);
             }
         }
