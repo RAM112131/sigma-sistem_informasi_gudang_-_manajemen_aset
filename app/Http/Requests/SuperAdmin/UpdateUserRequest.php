@@ -7,9 +7,11 @@ namespace App\Http\Requests\SuperAdmin;
 use App\Models\User;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 final class UpdateUserRequest extends SuperAdminRequest
 {
+    
     public function rules(): array
     {
         $user = $this->route('user');
@@ -34,11 +36,19 @@ final class UpdateUserRequest extends SuperAdminRequest
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
             ],
             'unit_bisnis_by_role' => ['nullable', 'array'],
-            'unit_bisnis_by_role.*' => [
-                'nullable',
+            'unit_bisnis_by_role.*' => ['array'],
+            'unit_bisnis_by_role.*.*' => [
+                'required',
                 'integer',
                 Rule::exists('unit_bisnis', 'id')->where('is_aktif', true),
             ],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            fn (Validator $validator) => $this->validateRoleUnitAssignments($validator),
         ];
     }
 }

@@ -7,6 +7,8 @@ namespace App\Http\Requests\SuperAdmin;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
+use Illuminate\Validation\Validator;
+use Spatie\Permission\Models\Role;
 
 abstract class SuperAdminRequest extends FormRequest
 {
@@ -45,7 +47,9 @@ abstract class SuperAdminRequest extends FormRequest
             'is_aktif' => 'status akun',
             'roles' => 'role',
             'roles.*' => 'role',
+            'unit_bisnis_by_role' => 'cakupan unit per role',
             'unit_bisnis_by_role.*' => 'unit bisnis untuk role',
+            'unit_bisnis_by_role.*.*' => 'unit bisnis',
             'description' => 'keterangan',
             'permissions' => 'izin akses',
             'permissions.*' => 'izin akses',
@@ -60,6 +64,55 @@ abstract class SuperAdminRequest extends FormRequest
             'backup_file' => 'file cadangan',
             'confirmation' => 'teks konfirmasi',
         ];
+    }
+
+    protected function validateRoleUnitAssignments(Validator $validator): void
+    {
+        if ($validator->errors()->has('roles')) {
+            return;
+        }
+
+        $roleNames = array_values(array_unique(array_map('strval', (array) $this->input('roles', []))));
+        $roles = Role::query()
+            ->where('guard_name', 'web')
+            ->whereIn('name', $roleNames)
+            ->get(['id', 'name']);
+
+        if ($roles->count() !== count($roleNames)) {
+            return;
+        }
+
+        $assignments = (array) $this->input('unit_bisnis_by_role', []);
+        $roleIds = $roles->pluck('id')->map(static fn (int $id): string => (string) $id)->all();
+
+        foreach (array_keys($assignments) as $roleId) {
+            if (! in_array((string) $roleId, $roleIds, true)) {
+                $validator->errors()->add(
+                    'unit_bisnis_by_role',
+                    'Penempatan unit hanya dapat diisi untuk role yang dipilih.',
+                );
+
+                return;
+            }
+        }
+
+        foreach ($roles as $role) {
+            $units = array_values(array_filter(
+                (array) ($assignments[$role->id] ?? []),
+                static fn (mixed $unitId): bool => $unitId !== null && $unitId !== '',
+            ));
+            $field = "unit_bisnis_by_role.{$role->id}";
+            $isGlobalRole = in_array($role->name, ['Super Admin', 'super_admin'], true);
+
+            if ($isGlobalRole && $units !== []) {
+                $validator->errors()->add(
+                    $field,
+                    'Role Super Admin memiliki cakupan global dan tidak ditempatkan pada unit tertentu.',
+                );
+            } elseif (! $isGlobalRole && $units === []) {
+                $validator->errors()->add($field, 'Pilih minimal satu unit bisnis untuk role ini.');
+            }
+        }
     }
 
     public function messages(): array

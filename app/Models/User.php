@@ -19,7 +19,9 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     
-    use HasFactory, HasRoles, HasSemanticSearch, Loggable, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, HasSemanticSearch, Loggable, Notifiable, SoftDeletes {
+        roles as protected rolesWithoutBusinessUnitScope;
+    }
 
     
     protected $fillable = [
@@ -48,6 +50,11 @@ class User extends Authenticatable
             'recording_scopes' => 'array',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    public function roles(): BelongsToMany
+    {
+        return $this->rolesWithoutBusinessUnitScope()->withPivot('unit_bisnis_id');
     }
 
     public function unitBisnis(): BelongsToMany
