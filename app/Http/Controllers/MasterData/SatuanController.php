@@ -16,9 +16,7 @@ final class SatuanController extends Controller
         private readonly SatuanService $satuanService,
     ) {}
 
-    /**
-     * Redirect the legacy listing route to the combined master data page.
-     */
+    
     public function index(): RedirectResponse
     {
         return redirect()->route('master.barang.index', ['tab' => 'satuan']);

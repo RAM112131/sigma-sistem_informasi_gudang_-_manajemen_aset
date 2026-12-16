@@ -18,9 +18,7 @@ final class Pembelian extends Model
 
     protected $table = 'pembelians';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'nomor_po',
         'unit_bisnis_id',
@@ -40,9 +38,7 @@ final class Pembelian extends Model
         'decision_note',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

@@ -17,8 +17,8 @@ return new class extends Migration
             $table->foreignId('lokasi_penyimpanan_id')->nullable()->constrained('lokasi_penyimpanan')->nullOnDelete();
             $table->timestamp('tanggal_opname')->useCurrent();
             $table->date('periode')->nullable();
-            $table->string('jenis_opname', 20)->default('periodik'); // harian | periodik | khusus
-            $table->string('status', 20)->default('draft'); // draft | berjalan | diajukan | disetujui | ditolak | selesai
+            $table->string('jenis_opname', 20)->default('periodik'); 
+            $table->string('status', 20)->default('draft'); 
             $table->timestamp('snapshot_at')->nullable();
             $table->foreignId('dihitung_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('dicatat_oleh')->nullable()->constrained('users')->nullOnDelete();

@@ -12,19 +12,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckAccountStatus
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  Closure(Request): (Response)  $next
-     */
+    
     public function handle(Request $request, Closure $next): Response
     {
-        /*
-         * The authenticated session managed by Laravel is the source of truth.
-         * Do not rely only on the custom user_logged_in_id marker: an old
-         * session, a remember-me cookie, or another authentication entry point
-         * can authenticate a user without that marker being present.
-         */
+        
         $authenticatedUser = $request->user();
 
         if (! $authenticatedUser instanceof User) {

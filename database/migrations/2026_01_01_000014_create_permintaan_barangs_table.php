@@ -16,9 +16,9 @@ return new class extends Migration
             $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->foreignId('divisi_peminta_id')->nullable()->constrained('divisi_pemintas')->nullOnDelete();
             $table->timestamp('tanggal_permintaan')->useCurrent();
-            $table->string('jenis_permintaan', 32)->default('kebutuhan_internal'); // kebutuhan_internal | rekomendasi_opname | lainnya
+            $table->string('jenis_permintaan', 32)->default('kebutuhan_internal'); 
             $table->text('alasan')->nullable();
-            $table->string('status', 32)->default('draft'); // draft | diajukan | diproses | selesai | ditolak | batal
+            $table->string('status', 32)->default('draft'); 
             $table->foreignId('dibuat_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 

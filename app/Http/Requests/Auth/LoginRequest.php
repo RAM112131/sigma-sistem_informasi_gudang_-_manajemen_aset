@@ -13,19 +13,13 @@ use Illuminate\Validation\ValidationException;
 
 final class LoginRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
+    
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, array<int, string>>
-     */
+    
     public function rules(): array
     {
         return [
@@ -35,11 +29,7 @@ final class LoginRequest extends FormRequest
         ];
     }
 
-    /**
-     * Get custom error messages for validator errors.
-     *
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [
@@ -48,11 +38,7 @@ final class LoginRequest extends FormRequest
         ];
     }
 
-    /**
-     * Attempt to authenticate the request's credentials.
-     *
-     * @throws ValidationException
-     */
+    
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
@@ -74,11 +60,7 @@ final class LoginRequest extends FormRequest
         $this->clearRateLimit();
     }
 
-    /**
-     * Ensure the login request is not rate limited.
-     *
-     * @throws ValidationException
-     */
+    
     public function ensureIsNotRateLimited(): void
     {
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
@@ -97,9 +79,7 @@ final class LoginRequest extends FormRequest
         ]);
     }
 
-    /**
-     * Increment the rate limiter after a failed authentication attempt.
-     */
+    
     private function hitRateLimit(): void
     {
         RateLimiter::hit($this->throttleKey());
@@ -110,9 +90,7 @@ final class LoginRequest extends FormRequest
         RateLimiter::clear($this->throttleKey());
     }
 
-    /**
-     * Get the rate limiting throttle key for the request.
-     */
+    
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower((string) $this->input('username')).'|'.$this->ip());

@@ -17,10 +17,7 @@ class AdminGuReportService
         private readonly OpnameDiscrepancyReportService $opnameDiscrepancyReportService,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
-     */
+    
     public function pageData(array $filters): array
     {
         $normalized = $this->normalizeFilters($filters);
@@ -60,10 +57,7 @@ class AdminGuReportService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
-     */
+    
     public function exportData(array $filters): array
     {
         $normalized = $this->normalizeFilters($filters);
@@ -77,10 +71,7 @@ class AdminGuReportService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
-     */
+    
     private function report(array $filters, bool $paginate): array
     {
         return match ($filters['tab']) {
@@ -91,10 +82,7 @@ class AdminGuReportService
         };
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array{period: string, tab: string, category_id: int|null, search: string, source_type: string|null, matrix_mode: string, page: int, opname_page: int, damaged_page: int}
-     */
+    
     private function normalizeFilters(array $filters): array
     {
         return [

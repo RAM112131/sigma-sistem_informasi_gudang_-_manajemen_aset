@@ -14,9 +14,7 @@ final class SaveLokasiPenyimpananRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_stok.create']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

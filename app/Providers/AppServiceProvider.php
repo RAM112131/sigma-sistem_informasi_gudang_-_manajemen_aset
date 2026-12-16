@@ -37,9 +37,7 @@ use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
+    
     public function register(): void
     {
         Gate::before(static function ($user, string $ability, array $arguments = []): ?bool {
@@ -47,12 +45,12 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-            // Always delegate model-level policy checks (e.g., PO approval, unit isolation, RG locks) to Policy classes.
+
             if ($arguments !== []) {
                 return null;
             }
 
-            // Release-gate / approval permissions are never bypassed automatically by Super Admin.
+
             if (in_array($ability, PermissionAccess::NO_SUPER_ADMIN_BYPASS_PERMISSIONS, true)) {
                 return null;
             }
@@ -61,9 +59,7 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Bootstrap any application services.
-     */
+    
     public function boot(): void
     {
         Gate::policy(DivisiPeminta::class, DivisiPemintaPolicy::class);
@@ -86,12 +82,12 @@ class AppServiceProvider extends ServiceProvider
         Vite::useScriptTagAttributes(['data-turbo-track' => 'reload']);
         Vite::useStyleTagAttributes(['data-turbo-track' => 'reload']);
 
-        // Paksa HTTPS hanya saat diakses lewat tunnel (Cloudflare/ngrok)
+
         if (! $this->app->runningInConsole() && request()->header('X-Forwarded-Proto') === 'https') {
             URL::forceScheme('https');
         }
 
-        // Eager-load access relations once for layout partials.
+
         View::composer(['layouts.app', 'components.sidebar', 'components.header', 'components.mobile-bottom-nav'], function (ViewInstance $view): void {
             $user = Auth::user();
             if ($user instanceof User) {
@@ -112,13 +108,7 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * Route schema-changing artisan commands to the direct/session connection.
-     *
-     * Transaction-mode poolers (Supabase Supavisor / pgbouncer port 6543) may
-     * drop session state between transactions, so migrations, seeders, and
-     * schema commands must use the direct connection when it is configured.
-     */
+    
     private function useDirectConnectionForSchemaCommand(string $command): void
     {
         if (! $this->isSchemaCommand($command)) {

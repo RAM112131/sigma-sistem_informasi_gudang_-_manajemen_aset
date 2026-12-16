@@ -17,9 +17,7 @@ final class FilterUnitStockRequest extends FormRequest
         ]);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

@@ -28,10 +28,7 @@ final readonly class PengembalianPolicy
         return ! $isRecordingGuOnly && PermissionAccess::allows($user, 'admin_gu.lembar_kerja.create');
     }
 
-    /**
-     * PRD v0.7 RG-02:
-     * Posting return to stock is locked behind explicit 'pengembalian.post' permission.
-     */
+    
     public function post(User $user, Pengembalian $pengembalian): bool
     {
         if ($pengembalian->status === 'posted' || $pengembalian->status === 'reversed') {

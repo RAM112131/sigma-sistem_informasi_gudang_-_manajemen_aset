@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->string('kode', 40)->nullable();
             $table->string('nama', 150);
-            $table->string('jenis_entitas', 32)->default('bagian'); // divisi | bagian | area | jabatan | karyawan | lainnya
+            $table->string('jenis_entitas', 32)->default('bagian'); 
             $table->boolean('dapat_mengajukan')->default(true);
             $table->boolean('dapat_menerima')->default(true);
             $table->string('nama_penanggung_jawab', 150)->nullable();

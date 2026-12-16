@@ -63,17 +63,13 @@ class SatuanService
         'set' => ['kode' => 'set', 'nama' => 'Set'],
     ];
 
-    /**
-     * @return array<string, array{kode: string, nama: string}>
-     */
+    
     public static function aliases(): array
     {
         return self::UNIT_ALIASES;
     }
 
-    /**
-     * @return array{kode: string, nama: string}
-     */
+    
     public static function normalizeInput(string $value): array
     {
         $value = trim($value);
@@ -113,7 +109,7 @@ class SatuanService
         return $query->latest()->paginate($perPage)->withQueryString();
     }
 
-    /** @param array<string, mixed> $attributes */
+    
     public function create(array $attributes): Satuan
     {
         $normalized = self::normalizeInput($attributes['kode']);
@@ -128,7 +124,7 @@ class SatuanService
         ]));
     }
 
-    /** @param array<string, mixed> $attributes */
+    
     public function update(Satuan $satuan, array $attributes): Satuan
     {
         return DB::transaction(static function () use ($satuan, $attributes): Satuan {

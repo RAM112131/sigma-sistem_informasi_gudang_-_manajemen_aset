@@ -14,9 +14,7 @@ final class StoreKwhRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'admin_gu.lembar_kerja.create');
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [

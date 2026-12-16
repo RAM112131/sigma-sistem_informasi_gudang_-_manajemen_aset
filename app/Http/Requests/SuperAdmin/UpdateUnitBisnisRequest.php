@@ -9,9 +9,7 @@ use Illuminate\Validation\Rule;
 
 final class UpdateUnitBisnisRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, list<mixed>>
-     */
+    
     public function rules(): array
     {
         $unitBisnis = $this->route('unitBisnis');

@@ -8,19 +8,14 @@ use App\Models\User;
 
 final class PermissionAccess
 {
-    /**
-     * Release-gate / approval permissions in PRD v0.7 that Super Admin never receives via automatic bypass.
-     *
-     * @var list<string>
-     */
+    
     public const array NO_SUPER_ADMIN_BYPASS_PERMISSIONS = [
-        'svp.po.approve',
         'opname.adjust.approve',
         'penerimaan.without_po',
         'pengembalian.post',
     ];
 
-    /** @param  string|list<string>  $permissions */
+    
     public static function allows(?User $user, string|array $permissions): bool
     {
         if ($user === null) {

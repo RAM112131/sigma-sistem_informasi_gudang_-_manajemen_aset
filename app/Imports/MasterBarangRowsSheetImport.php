@@ -17,14 +17,14 @@ final class MasterBarangRowsSheetImport implements OnEachRow, WithChunkReading
 
     private const array REQUIRED_HEADINGS = ['kode_barang', 'nama_barang', 'kategori', 'satuan'];
 
-    /** @var array<string, int> */
+    
     private array $columnIndexes = [];
 
     private int $rowCount = 0;
 
     private ?int $headerRowIndex = null;
 
-    /** @param resource $stream */
+    
     public function __construct(private readonly mixed $stream)
     {
         if (! is_resource($stream)) {
@@ -91,10 +91,7 @@ final class MasterBarangRowsSheetImport implements OnEachRow, WithChunkReading
         return 500;
     }
 
-    /**
-     * @param  array<int|string, mixed>  $cells
-     * @return array<string, int>
-     */
+    
     private function headerIndexes(array $cells): array
     {
         $indexes = [];

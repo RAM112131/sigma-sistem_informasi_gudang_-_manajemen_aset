@@ -14,9 +14,7 @@ final class WelcomeController extends Controller
         private readonly LandingModuleCatalog $landingModuleCatalog,
     ) {}
 
-    /**
-     * Tampilkan halaman welcome/landing publik SIGMA (Sistem Informasi Gudang & Manajemen Aset).
-     */
+    
     public function __invoke(): View
     {
         $appName = (string) config('app.name', 'SIGMA');

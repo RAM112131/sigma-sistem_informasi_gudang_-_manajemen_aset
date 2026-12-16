@@ -50,10 +50,7 @@ final readonly class TransferStokPolicy
         return $this->unitResolver->userCanAccessUnit($user, (int) $pembelian->tujuan_unit_bisnis_id);
     }
 
-    /**
-     * PRD v0.7 Sec 5.4 & 10.22-24:
-     * Only AdminGU at the destination unit may post incoming transfer receipts.
-     */
+    
     public function receive(User $user, TransferStok $transfer): bool
     {
         if (! PermissionAccess::allows($user, 'admin_gu.lembar_kerja.create')) {

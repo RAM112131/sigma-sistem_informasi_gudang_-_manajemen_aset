@@ -19,9 +19,7 @@ final class RejectPoRequest extends FormRequest
             && Gate::forUser($this->user())->allows('reject', $pembelian);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [

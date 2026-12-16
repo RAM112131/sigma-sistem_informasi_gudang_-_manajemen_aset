@@ -5,9 +5,9 @@ use Illuminate\Support\Str;
 $isLocalEnv = env('APP_ENV', 'production') === 'local';
 $isVercel = filter_var(env('VERCEL', false), FILTER_VALIDATE_BOOLEAN);
 
-// Transaction-mode poolers (Supabase Supavisor / pgbouncer port 6543) do not
-// keep server-side prepared statements between transactions. Emulating them
-// keeps PDO compatible with the pooler without changing application code.
+
+
+
 $isPooled = filter_var(env('DB_POOLED', (string) env('DB_PORT') === '6543'), FILTER_VALIDATE_BOOLEAN);
 $directHost = env('DB_DIRECT_HOST');
 $hasDirectEndpoint = is_string($directHost) && trim($directHost) !== '';
@@ -16,9 +16,9 @@ $emulatePrepares = $emulatePrepares === null
     ? $isPooled
     : filter_var($emulatePrepares, FILTER_VALIDATE_BOOLEAN);
 
-// Persistent PDO connections only reuse a connection inside one PHP process.
-// They are unsafe on serverless platforms because a frozen instance can hand a
-// connection with unfinished transaction state to the next invocation.
+
+
+
 $usePersistentConnection = $isLocalEnv
     && ! $isVercel
     && filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOLEAN);
@@ -31,30 +31,11 @@ $pgsqlOptions = array_filter([
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Default Database Connection Name
-    |--------------------------------------------------------------------------
-    |
-    | Here you may specify which of the database connections below you wish
-    | to use as your default connection for database operations. This is
-    | the connection which will be utilized unless another connection
-    | is explicitly specified when you execute a query / statement.
-    |
-    */
+    
 
     'default' => env('DB_CONNECTION', 'pgsql'),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Database Connections
-    |--------------------------------------------------------------------------
-    |
-    | Below are all of the database connections defined for your application.
-    | An example configuration is provided for each database system which
-    | is supported by Laravel. You're free to add / remove connections.
-    |
-    */
+    
 
     'connections' => [
 
@@ -136,9 +117,9 @@ return [
             'options' => $pgsqlOptions,
         ],
 
-        // Session/direct connection used by migrations, seeders, and schema
-        // commands. DDL, advisory locks, and session settings are not safe to
-        // run through a transaction-mode pooler.
+
+
+
         'pgsql_direct' => [
             'driver' => 'pgsql',
             'configured' => $hasDirectEndpoint,
@@ -168,38 +149,20 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            // 'encrypt' => env('DB_ENCRYPT', 'yes'),
-            // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+
+
         ],
 
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Migration Repository Table
-    |--------------------------------------------------------------------------
-    |
-    | This table keeps track of all the migrations that have already run for
-    | your application. Using this information, we can determine which of
-    | the migrations on disk haven't actually been run on the database.
-    |
-    */
+    
 
     'migrations' => [
         'table' => 'migrations',
         'update_date_on_publish' => true,
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Redis Databases
-    |--------------------------------------------------------------------------
-    |
-    | Redis is an open source, fast, and advanced key-value store that also
-    | provides a richer body of commands than a typical key-value system
-    | such as Memcached. You may define your connection settings here.
-    |
-    */
+    
 
     'redis' => [
 

@@ -24,9 +24,7 @@ final readonly class DatabaseRestoreService
         private PermissionRegistrar $permissionRegistrar,
     ) {}
 
-    /**
-     * @param  array{backup_file: UploadedFile, confirmation: string}  $validated
-     */
+    
     public function restore(
         array $validated,
         User $actor,
@@ -172,9 +170,7 @@ final readonly class DatabaseRestoreService
         return $auditRecorded;
     }
 
-    /**
-     * @return array{string, array<string, mixed>}
-     */
+    
     private function restoreConnection(): array
     {
         $defaultConnection = DB::getDefaultConnection();
@@ -304,10 +300,7 @@ final readonly class DatabaseRestoreService
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $connectionConfig
-     * @return list<string>
-     */
+    
     private function pgRestoreCommand(string $path, array $connectionConfig): array
     {
         return [
@@ -324,10 +317,7 @@ final readonly class DatabaseRestoreService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $connectionConfig
-     * @return list<string>
-     */
+    
     private function psqlCommand(string $path, array $connectionConfig): array
     {
         return [
@@ -341,10 +331,7 @@ final readonly class DatabaseRestoreService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $connectionConfig
-     * @return list<string>
-     */
+    
     private function connectionArguments(array $connectionConfig): array
     {
         $arguments = [];
@@ -364,10 +351,7 @@ final readonly class DatabaseRestoreService
         return $arguments;
     }
 
-    /**
-     * @param  array<string, mixed>  $connectionConfig
-     * @return array<string, string>
-     */
+    
     private function processEnvironment(array $connectionConfig): array
     {
         $environment = [

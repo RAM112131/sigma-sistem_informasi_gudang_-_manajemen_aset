@@ -9,9 +9,7 @@ use Illuminate\Database\Seeder;
 
 class KategoriSeeder extends Seeder
 {
-    /**
-     * Run the database seeds for KategoriBarang (Item Categories).
-     */
+    
     public function run(): void
     {
         foreach ([

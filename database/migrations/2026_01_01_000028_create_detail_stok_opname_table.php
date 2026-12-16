@@ -20,7 +20,7 @@ return new class extends Migration
             $table->decimal('hpp_referensi', 20, 6)->nullable();
             $table->decimal('nilai_selisih', 20, 4)->nullable();
             $table->text('alasan_selisih')->nullable();
-            $table->string('status_tindak_lanjut', 20)->default('belum'); // belum | disetujui | ditolak | disesuaikan
+            $table->string('status_tindak_lanjut', 20)->default('belum'); 
             $table->timestamps();
         });
     }

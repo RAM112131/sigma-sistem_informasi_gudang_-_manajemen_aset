@@ -31,7 +31,7 @@ final class ConfirmMasterBarangImportRequest extends MasterBarangImportRequest
         $this->merge($merged);
     }
 
-    /** @return array<string, array<int, mixed>> */
+    
     public function rules(): array
     {
         return [
@@ -49,7 +49,7 @@ final class ConfirmMasterBarangImportRequest extends MasterBarangImportRequest
         ];
     }
 
-    /** @return array<string, string> */
+    
     public function messages(): array
     {
         return [

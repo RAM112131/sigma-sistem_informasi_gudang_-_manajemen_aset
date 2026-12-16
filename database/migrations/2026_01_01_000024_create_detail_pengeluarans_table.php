@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('satuan_id')->nullable()->constrained('satuans')->nullOnDelete();
             $table->foreignId('divisi_peminta_id')->nullable()->constrained('divisi_pemintas')->nullOnDelete();
             $table->text('keterangan_detail')->nullable();
-            $table->string('kategori_penggunaan', 32)->default('belum_diklasifikasikan'); // produksi | teknisi | operasional | lainnya | belum_diklasifikasikan
+            $table->string('kategori_penggunaan', 32)->default('belum_diklasifikasikan'); 
             $table->decimal('hpp_unit_saat_transaksi', 20, 6)->nullable();
             $table->decimal('nilai_pengeluaran', 20, 4)->nullable();
             $table->timestamps();

@@ -9,9 +9,7 @@ use Illuminate\Validation\Rules\Password;
 
 final class StoreUserRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

@@ -30,9 +30,7 @@ final class StoreTransferStokRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'store_transfer.create');
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [
@@ -43,9 +41,7 @@ final class StoreTransferStokRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return list<callable(Validator): void>
-     */
+    
     public function after(): array
     {
         return [

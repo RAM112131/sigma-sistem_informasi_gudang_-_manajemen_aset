@@ -28,9 +28,7 @@ class DivisiPeminta extends Model
         'is_aktif',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

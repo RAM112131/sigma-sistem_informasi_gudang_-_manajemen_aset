@@ -130,9 +130,7 @@ final class StokStoreController extends Controller
             ->with('success', "Parameter stok dan rak untuk '{$barang->nama}' berhasil diperbarui.");
     }
 
-    /**
-     * Download Excel template for Import Stok Awal Store.
-     */
+    
     public function downloadImportTemplate(): BinaryFileResponse
     {
         return Excel::download(
@@ -141,9 +139,7 @@ final class StokStoreController extends Controller
         );
     }
 
-    /**
-     * Parse uploaded Excel/CSV file via Laravel Excel and return analyzed grid rows.
-     */
+    
     public function parseImportExcel(ImportStoreStockExcelRequest $request): JsonResponse
     {
         $file = $request->file('file');
@@ -156,9 +152,7 @@ final class StokStoreController extends Controller
         ]);
     }
 
-    /**
-     * Analyze the current grid rows without writing to the database.
-     */
+    
     public function analyzeImport(AnalyzeStoreStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -171,9 +165,7 @@ final class StokStoreController extends Controller
         );
     }
 
-    /**
-     * Process validated import rows directly into stoks + mutasi_stoks.
-     */
+    
     public function processImport(ProcessStoreStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -208,9 +200,7 @@ final class StokStoreController extends Controller
         ]);
     }
 
-    /**
-     * Display Kartu Stok mutasi per barang.
-     */
+    
     public function kartuStok(Request $request, Barang $barang): JsonResponse
     {
         $user = $request->user();

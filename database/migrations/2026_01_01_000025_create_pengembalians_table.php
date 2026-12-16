@@ -21,7 +21,7 @@ return new class extends Migration
             $table->foreignId('dicatat_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('posted_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('posted_at')->nullable();
-            $table->string('status', 20)->default('draft'); // draft | diperiksa | posted | reversed
+            $table->string('status', 20)->default('draft'); 
             $table->text('catatan')->nullable();
             $table->timestamps();
         });

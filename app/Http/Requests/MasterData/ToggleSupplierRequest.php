@@ -14,9 +14,7 @@ final class ToggleSupplierRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'supplier.update');
     }
 
-    /**
-     * @return array<string, list<mixed>>
-     */
+    
     public function rules(): array
     {
         return [];

@@ -3,83 +3,121 @@
 @section('title', 'Dashboard Super Admin — SIGMA')
 
 @section('content')
-    <div class="sa-dashboard">
+    <div class="sa-dashboard" data-sa-dashboard>
         <header class="sa-page-heading">
             <h1>Dashboard Super Admin</h1>
-            <p>Kontrol global akun, hak akses, aktivitas, keamanan akses, dan pemulihan sistem SIGMA2.</p>
+            <p>Ringkasan global pengguna, unit bisnis, persediaan, transaksi, serta kontrol akses dan audit sistem.</p>
         </header>
 
-        <section class="sa-kpi-grid" aria-label="Ringkasan sistem">
-            @foreach ([['Pengguna aktif', $summary['active_users'], 'Akun yang dapat masuk', 'success', 'active', 'admin.users.read'], ['Role', $summary['total_roles'], 'Role pada guard web', 'accent', 'roles', 'admin.roles.read'], ['Permission', $summary['total_permissions'], 'Permission tersimpan', 'neutral', 'permissions', 'admin.permissions.read'], ['Aktivitas hari ini', $summary['activity_today'], 'Catatan audit hari ini', 'warning', 'activity', 'admin.activity-log.read']] as [$label, $value, $description, $tone, $icon, $permission])
-                @can($permission)
-                    <article class="sa-kpi-card sa-kpi-{{ $tone }}">
-                        <span class="sa-kpi-icon" aria-hidden="true">
-                            @switch($icon)
-                                @case('active')
-                                    <svg viewBox="0 0 24 24">
-                                        <circle cx="12" cy="12" r="9" />
-                                        <path d="m8 12 2.5 2.5L16 9" />
-                                    </svg>
-                                @break
+        <section class="sa-kpi-grid" aria-label="Ringkasan global sistem">
+            @can('admin.users.read')
+                <article class="sa-kpi-card sa-kpi-success">
+                    <span class="sa-kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="m8 12 2.5 2.5L16 9" />
+                        </svg>
+                    </span>
+                    <div class="sa-kpi-copy">
+                        <span class="sa-kpi-label">Pengguna Aktif</span>
+                        <strong class="sa-kpi-value">{{ number_format($summary['active_users']) }}</strong>
+                        <span class="sa-kpi-foot">{{ number_format($summary['total_roles']) }} role &middot; {{ number_format($summary['total_permissions']) }} permission</span>
+                    </div>
+                </article>
+            @endcan
 
-                                @case('roles')
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5" />
-                                    </svg>
-                                @break
+            @can('admin.unit-bisnis.read')
+                <article class="sa-kpi-card sa-kpi-primary">
+                    <span class="sa-kpi-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="m3 10 9-6 9 6v10H3V10Z" />
+                            <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
+                        </svg>
+                    </span>
+                    <div class="sa-kpi-copy">
+                        <span class="sa-kpi-label">Unit Bisnis Aktif</span>
+                        <strong class="sa-kpi-value">{{ number_format($summary['active_units']) }}</strong>
+                        <span class="sa-kpi-foot">{{ number_format($summary['total_stock_items']) }} item stok terdaftar</span>
+                    </div>
+                </article>
+            @endcan
 
-                                @case('permissions')
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
-                                        <path d="m9 12 2 2 4-4" />
-                                    </svg>
-                                @break
+            <article class="sa-kpi-card sa-kpi-accent">
+                <span class="sa-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5" />
+                    </svg>
+                </span>
+                <div class="sa-kpi-copy">
+                    <span class="sa-kpi-label">Nilai Persediaan Global</span>
+                    <strong class="sa-kpi-value">Rp {{ number_format($summary['total_stock_value'], 0, ',', '.') }}</strong>
+                    <span class="sa-kpi-foot">{{ number_format($summary['low_stock_items']) }} stok di bawah minimum</span>
+                </div>
+            </article>
 
-                                @case('warehouse')
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="m3 10 9-6 9 6v10H3V10Z" />
-                                        <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
-                                    </svg>
-                                @break
-
-                                @default
-                                    <svg viewBox="0 0 24 24">
-                                        <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
-                                    </svg>
-                            @endswitch
-                        </span>
-                        <div class="sa-kpi-copy">
-                            <span class="sa-kpi-label">{{ $label }}</span>
-                            <strong class="sa-kpi-value">{{ number_format($value) }}</strong>
-                            <span class="sa-kpi-foot">{{ $description }}</span>
-                        </div>
-                    </article>
-                @endcan
-            @endforeach
+            <article class="sa-kpi-card sa-kpi-warning">
+                <span class="sa-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
+                    </svg>
+                </span>
+                <div class="sa-kpi-copy">
+                    <span class="sa-kpi-label">Transaksi 7 Hari</span>
+                    <strong class="sa-kpi-value">{{ number_format($summary['transactions_7_days']) }}</strong>
+                    <span class="sa-kpi-foot">{{ number_format($summary['activity_today']) }} aktivitas audit hari ini</span>
+                </div>
+            </article>
         </section>
 
-        <section class="sa-dashboard-overview-grid" aria-label="Analitik akses sistem">
+        <script type="application/json" data-sa-chart-data>@json($charts)</script>
+
+        <section class="sa-dashboard-overview-grid" aria-label="Analitik operasional global">
+            <article class="sa-card">
+                <header class="sa-card-heading">
+                    <div>
+                        <span class="sa-eyebrow">Operasional Lintas Unit</span>
+                        <h2>Tren Transaksi Global (7 Hari)</h2>
+                        <p>Perbandingan dokumen penerimaan dan pengeluaran di seluruh unit bisnis.</p>
+                    </div>
+                </header>
+                <div class="sa-chart-box">
+                    <canvas data-sa-transactions-chart aria-label="Grafik tren transaksi global 7 hari terakhir"></canvas>
+                </div>
+            </article>
+
+            <article class="sa-card">
+                <header class="sa-card-heading">
+                    <div>
+                        <span class="sa-eyebrow">Persediaan Unit</span>
+                        <h2>Nilai Persediaan per Unit Bisnis</h2>
+                        <p>Distribusi total nilai stok aktif pada setiap unit bisnis.</p>
+                    </div>
+                    @can('admin.unit-bisnis.read')
+                        <a class="sa-card-link" href="{{ route('admin.unit-bisnis.index') }}">Kelola unit</a>
+                    @endcan
+                </header>
+                @if ($charts['inventory_by_unit']['has_data'])
+                    <div class="sa-chart-box">
+                        <canvas data-sa-inventory-chart aria-label="Grafik nilai persediaan per unit bisnis"></canvas>
+                    </div>
+                @else
+                    <p class="sa-dashboard-empty">Belum ada data persediaan unit bisnis.</p>
+                @endif
+            </article>
+        </section>
+
+        <section class="sa-dashboard-overview-grid" aria-label="Analitik akses dan audit">
             @can('admin.activity-log.read')
                 <article class="sa-card">
                     <header class="sa-card-heading">
                         <div>
                             <span class="sa-eyebrow">Aktivitas Sistem</span>
-                            <h2>Aktivitas 7 Hari Terakhir</h2>
+                            <h2>Aktivitas Audit 7 Hari Terakhir</h2>
                             <p>Jumlah catatan audit harian untuk perubahan dan akses sistem.</p>
                         </div>
                     </header>
-                    @php
-                        $maxActivity = max(1, collect($activity_by_day)->max('total') ?? 0);
-                    @endphp
-                    <div class="sa-activity-chart">
-                        @foreach ($activity_by_day as $day)
-                            <div class="sa-activity-row">
-                                <span>{{ $day['label'] }}</span>
-                                <progress value="{{ $day['total'] }}" max="{{ $maxActivity }}"
-                                    aria-label="{{ $day['date'] }}: {{ number_format($day['total']) }} aktivitas"></progress>
-                                <strong>{{ number_format($day['total']) }}</strong>
-                            </div>
-                        @endforeach
+                    <div class="sa-chart-box-sm">
+                        <canvas data-sa-activity-chart aria-label="Grafik aktivitas audit 7 hari terakhir"></canvas>
                     </div>
                 </article>
             @endcan
@@ -90,24 +128,16 @@
                         <div>
                             <span class="sa-eyebrow">Akses Pengguna</span>
                             <h2>Distribusi Role</h2>
-                            <p>Jumlah akun yang menggunakan setiap role.</p>
+                            <p>Proporsi akun yang menggunakan setiap role aplikasi.</p>
                         </div>
                     </header>
-                    @php
-                        $maxRoleUsers = max(1, $role_distribution->max('users_count') ?? 0);
-                    @endphp
-                    <div class="sa-role-list">
-                        @forelse ($role_distribution as $role)
-                            <div class="sa-role-item">
-                                <span class="sa-role-name">{{ $role->name }}</span>
-                                <progress value="{{ $role->users_count }}" max="{{ $maxRoleUsers }}"
-                                    aria-label="{{ $role->name }}: {{ number_format($role->users_count) }} pengguna"></progress>
-                                <strong>{{ number_format($role->users_count) }}</strong>
-                            </div>
-                        @empty
-                            <p class="sa-dashboard-empty">Belum ada role web yang terdaftar.</p>
-                        @endforelse
-                    </div>
+                    @if ($charts['roles']['has_data'])
+                        <div class="sa-chart-box-sm">
+                            <canvas data-sa-roles-chart aria-label="Grafik distribusi role pengguna"></canvas>
+                        </div>
+                    @else
+                        <p class="sa-dashboard-empty">Belum ada role web yang memiliki pengguna.</p>
+                    @endif
                 </article>
             @endcan
         </section>
@@ -175,7 +205,6 @@
                         </ul>
                     </article>
                 @endcan
-
             </div>
         </section>
 
@@ -183,13 +212,13 @@
             <header class="sa-card-heading">
                 <div>
                     <span class="sa-eyebrow">AKSES &amp; KONTROL</span>
-                    <h2 id="sa-access-title">Administrasi akses</h2>
-                    <p>Kelola akun dan kebijakan akses dari satu tempat.</p>
+                    <h2 id="sa-access-title">Administrasi &amp; Master Global</h2>
+                    <p>Kelola unit bisnis, pengguna, hak akses, master data, audit, dan pemulihan sistem.</p>
                 </div>
             </header>
 
             <div class="sa-action-grid">
-                @foreach ([['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
+                @foreach ([['Unit Bisnis', 'Kelola daftar unit bisnis operasional.', 'admin.unit-bisnis.index', 'warehouse', 'admin.unit-bisnis.read'], ['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Master Data Global', 'Kelola barang, kategori, satuan, dan supplier.', 'master.barang.index', 'catalog', 'barang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
                     @can($permission)
                         <a class="sa-action-card" href="{{ route($route) }}">
                             <span class="sa-action-icon" aria-hidden="true">
@@ -254,5 +283,201 @@
 
     @push('styles')
         @vite('resources/css/pages/super-admin/dashboard.css')
+    @endpush
+
+    @push('scripts')
+        <script>
+            (() => {
+                window._saChartInstances ??= [];
+
+                function destroySaCharts() {
+                    while (window._saChartInstances.length > 0) {
+                        window._saChartInstances.pop()?.destroy();
+                    }
+                }
+
+                function mountSaCharts() {
+                    const dashboard = document.querySelector('[data-sa-dashboard]');
+                    if (!dashboard || typeof window.Chart !== 'function') {
+                        return;
+                    }
+
+                    destroySaCharts();
+
+                    const dataEl = dashboard.querySelector('[data-sa-chart-data]');
+                    if (!dataEl) {
+                        return;
+                    }
+
+                    const chartData = JSON.parse(dataEl.textContent || '{}');
+                    const Chart = window.Chart;
+                    const noAnim = { animation: false };
+
+                    const trxCanvas = dashboard.querySelector('[data-sa-transactions-chart]');
+                    if (trxCanvas && chartData.transactions) {
+                        window._saChartInstances.push(new Chart(trxCanvas, {
+                            type: 'line',
+                            data: {
+                                labels: chartData.transactions.labels || [],
+                                datasets: [
+                                    {
+                                        label: 'Penerimaan',
+                                        data: chartData.transactions.penerimaan || [],
+                                        borderColor: '#145C54',
+                                        backgroundColor: 'rgba(20, 92, 84, 0.12)',
+                                        fill: true,
+                                        tension: 0.35,
+                                        borderWidth: 2,
+                                        pointRadius: 3,
+                                    },
+                                    {
+                                        label: 'Pengeluaran',
+                                        data: chartData.transactions.pengeluaran || [],
+                                        borderColor: '#C97A2B',
+                                        backgroundColor: 'rgba(201, 122, 43, 0.10)',
+                                        fill: true,
+                                        tension: 0.35,
+                                        borderWidth: 2,
+                                        pointRadius: 3,
+                                    },
+                                ],
+                            },
+                            options: {
+                                ...noAnim,
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: { mode: 'index', intersect: false },
+                                plugins: {
+                                    legend: {
+                                        position: 'top',
+                                        align: 'end',
+                                        labels: { boxWidth: 10, boxHeight: 10, color: '#5B6B79', font: { size: 11 } },
+                                    },
+                                },
+                                scales: {
+                                    x: { grid: { display: false }, ticks: { color: '#5B6B79', font: { size: 10 } } },
+                                    y: { beginAtZero: true, ticks: { color: '#5B6B79', precision: 0, font: { size: 10 } } },
+                                },
+                            },
+                        }));
+                    }
+
+                    const invCanvas = dashboard.querySelector('[data-sa-inventory-chart]');
+                    if (invCanvas && chartData.inventory_by_unit?.has_data) {
+                        const inv = chartData.inventory_by_unit;
+                        window._saChartInstances.push(new Chart(invCanvas, {
+                            type: 'bar',
+                            data: {
+                                labels: inv.labels || [],
+                                datasets: [{
+                                    label: 'Nilai Persediaan (Rp)',
+                                    data: inv.values || [],
+                                    backgroundColor: ['#145C54', '#C97A2B', '#2F6F95', '#5B6B79', '#1E7A6D'],
+                                    borderRadius: 6,
+                                    maxBarThickness: 30,
+                                }],
+                            },
+                            options: {
+                                ...noAnim,
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                indexAxis: 'y',
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: (ctx) => {
+                                                const sku = inv.skus?.[ctx.dataIndex] ?? 0;
+                                                const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(ctx.parsed.x || 0);
+                                                return `${rp} (${new Intl.NumberFormat('id-ID').format(sku)} item)`;
+                                            },
+                                        },
+                                    },
+                                },
+                                scales: {
+                                    x: {
+                                        beginAtZero: true,
+                                        ticks: {
+                                            color: '#5B6B79',
+                                            font: { size: 10 },
+                                            callback: (v) => {
+                                                const n = Number(v);
+                                                if (n >= 1000000) return `Rp${(n / 1000000).toFixed(1)}jt`;
+                                                if (n >= 1000) return `Rp${(n / 1000).toFixed(0)}rb`;
+                                                return `Rp${n}`;
+                                            },
+                                        },
+                                    },
+                                    y: { grid: { display: false }, ticks: { color: '#5B6B79', font: { size: 11 } } },
+                                },
+                            },
+                        }));
+                    }
+
+                    const actCanvas = dashboard.querySelector('[data-sa-activity-chart]');
+                    if (actCanvas && chartData.activity) {
+                        window._saChartInstances.push(new Chart(actCanvas, {
+                            type: 'bar',
+                            data: {
+                                labels: chartData.activity.labels || [],
+                                datasets: [{
+                                    label: 'Log Audit',
+                                    data: chartData.activity.values || [],
+                                    backgroundColor: 'rgba(20, 92, 84, 0.85)',
+                                    borderRadius: 5,
+                                    maxBarThickness: 28,
+                                }],
+                            },
+                            options: {
+                                ...noAnim,
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: false } },
+                                scales: {
+                                    x: { grid: { display: false }, ticks: { color: '#5B6B79', font: { size: 10 } } },
+                                    y: { beginAtZero: true, ticks: { color: '#5B6B79', precision: 0, font: { size: 10 } } },
+                                },
+                            },
+                        }));
+                    }
+
+                    const rolesCanvas = dashboard.querySelector('[data-sa-roles-chart]');
+                    if (rolesCanvas && chartData.roles?.has_data) {
+                        window._saChartInstances.push(new Chart(rolesCanvas, {
+                            type: 'doughnut',
+                            data: {
+                                labels: chartData.roles.labels || [],
+                                datasets: [{
+                                    data: chartData.roles.values || [],
+                                    backgroundColor: ['#145C54', '#C97A2B', '#2F6F95', '#5B6B79', '#8A5A2B', '#3E8E7E'],
+                                    borderWidth: 2,
+                                    borderColor: '#ffffff',
+                                }],
+                            },
+                            options: {
+                                ...noAnim,
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                cutout: '62%',
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: { boxWidth: 10, boxHeight: 10, padding: 12, color: '#5B6B79', font: { size: 11 } },
+                                    },
+                                },
+                            },
+                        }));
+                    }
+                }
+
+                if (!window._saDashboardChartsBound) {
+                    window._saDashboardChartsBound = true;
+                    document.addEventListener('turbo:before-cache', destroySaCharts);
+                    document.addEventListener('turbo:load', mountSaCharts);
+                }
+
+                mountSaCharts();
+            })();
+        </script>
     @endpush
 @endsection

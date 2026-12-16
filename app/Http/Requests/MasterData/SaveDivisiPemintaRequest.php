@@ -17,9 +17,7 @@ final class SaveDivisiPemintaRequest extends FormRequest
             : 'area.update');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

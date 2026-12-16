@@ -18,9 +18,7 @@ class LogReadActivity
         return $next($request);
     }
 
-    /**
-     * Handle tasks after the HTTP response has been sent to the browser.
-     */
+    
     public function terminate(Request $request, Response $response): void
     {
         if (auth()->check()) {

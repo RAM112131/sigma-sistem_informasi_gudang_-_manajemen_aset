@@ -585,3 +585,15 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.sa-chart-box {
+    position: relative;
+    width: 100%;
+    height: 240px;
+}
+
+.sa-chart-box-sm {
+    position: relative;
+    width: 100%;
+    height: 220px;
+}

@@ -35,9 +35,7 @@ final class TransferStokService
             ->paginate(15);
     }
 
-    /**
-     * @return Collection<int, Pembelian>
-     */
+    
     public function listApprovedInternalStorePos(): Collection
     {
         return Pembelian::query()
@@ -62,9 +60,7 @@ final class TransferStokService
         ]);
     }
 
-    /**
-     * @param  array{tanggal?: string|null, supir_pengantar?: string|null, catatan?: string|null}  $validated
-     */
+    
     public function createFromPo(UnitBisnis $storeUnit, User $actor, Pembelian $pembelian, array $validated = []): TransferStok
     {
         return DB::transaction(function () use ($storeUnit, $actor, $pembelian, $validated): TransferStok {

@@ -24,7 +24,7 @@ final class ImportMasterBarangExcelRequest extends MasterBarangImportRequest
         ]);
     }
 
-    /** @return array<string, array<int, mixed>> */
+    
     public function rules(): array
     {
         return [
@@ -34,7 +34,7 @@ final class ImportMasterBarangExcelRequest extends MasterBarangImportRequest
         ];
     }
 
-    /** @return array<string, string> */
+    
     public function messages(): array
     {
         return [

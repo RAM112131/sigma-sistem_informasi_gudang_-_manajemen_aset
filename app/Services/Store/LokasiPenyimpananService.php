@@ -19,9 +19,7 @@ final readonly class LokasiPenyimpananService
         private ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @return Collection<int, LokasiPenyimpanan>
-     */
+    
     public function listForUnit(int $unitBisnisId, string $search = '', ?bool $onlyActive = null): Collection
     {
         $query = LokasiPenyimpanan::query()
@@ -42,9 +40,7 @@ final readonly class LokasiPenyimpananService
         return $query->orderBy('kode')->orderBy('nama')->get();
     }
 
-    /**
-     * @param  array{kode?: ?string, nama: string, keterangan?: ?string, is_aktif?: bool}  $attributes
-     */
+    
     public function create(UnitBisnis $unit, array $attributes): LokasiPenyimpanan
     {
         $nama = trim($attributes['nama']);
@@ -86,9 +82,7 @@ final readonly class LokasiPenyimpananService
         ]));
     }
 
-    /**
-     * @param  array{kode?: ?string, nama: string, keterangan?: ?string, is_aktif?: bool}  $attributes
-     */
+    
     public function update(LokasiPenyimpanan $lokasi, UnitBisnis $unit, array $attributes): LokasiPenyimpanan
     {
         $this->assertBelongsToUnit($lokasi, $unit);

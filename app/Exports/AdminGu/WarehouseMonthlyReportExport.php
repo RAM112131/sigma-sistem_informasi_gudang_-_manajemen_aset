@@ -15,25 +15,22 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithStyles
 {
-    /** @var array<int, array<int, mixed>> */
+    
     private array $rows;
 
-    /** @var array<int, string> */
+    
     private array $headings;
 
-    /** @var array<int, int> */
+    
     private array $numericColumns;
 
-    /** @var array<int, int> */
+    
     private array $moneyColumns;
 
-    /** @var array<int, int> */
+    
     private array $formulaColumns;
 
-    /**
-     * @param  array<string, mixed>  $report
-     * @param  array<string, mixed>  $filters
-     */
+    
     public function __construct(array $report, array $filters)
     {
         [$this->headings, $rows, $this->numericColumns, $this->moneyColumns, $this->formulaColumns] = match ($filters['tab']) {
@@ -45,25 +42,19 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         $this->rows = $this->withFormulaTotals($rows);
     }
 
-    /**
-     * @return array<int, array<int, mixed>>
-     */
+    
     public function array(): array
     {
         return $this->rows;
     }
 
-    /**
-     * @return array<int, string>
-     */
+    
     public function headings(): array
     {
         return $this->headings;
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function columnFormats(): array
     {
         $formats = [];
@@ -76,9 +67,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return $formats;
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
+    
     public function styles(Worksheet $sheet): array
     {
         $totalRow = count($this->rows) + 1;
@@ -100,10 +89,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $report
-     * @return array{array<int, string>, array<int, array<int, mixed>>, array<int, int>, array<int, int>, array<int, int>}
-     */
+    
     private function mutationRows(array $report): array
     {
         $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar Bersih', 'Selisih Opname', 'Saldo Akhir', 'HPP', 'Nilai Stok'];
@@ -116,10 +102,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11, 12], [11, 12], [5, 6, 7, 8, 9, 10, 12]];
     }
 
-    /**
-     * @param  array<string, mixed>  $report
-     * @return array{array<int, string>, array<int, array<int, mixed>>, array<int, int>, array<int, int>, array<int, int>}
-     */
+    
     private function matrixRows(array $report, string $mode): array
     {
         $headings = ['Kode SKU', 'Nama Barang', 'Satuan'];
@@ -154,10 +137,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, $numericColumns, $moneyColumns, $formulaColumns];
     }
 
-    /**
-     * @param  array<string, mixed>  $report
-     * @return array{array<int, string>, array<int, array<int, mixed>>, array<int, int>, array<int, int>, array<int, int>}
-     */
+    
     private function inboundRows(array $report): array
     {
         $headings = ['No. Dokumen', 'Tanggal Verifikasi', 'Sumber / Nama Supplier', 'No. Nota / Surat Jalan', 'Jumlah SKU', 'Kondisi Fisik', 'Total Nilai Masuk (Rp)', 'Catatan Tindak Lanjut / Klaim'];
@@ -175,10 +155,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, [5, 7], [7], [5, 7]];
     }
 
-    /**
-     * @param  array<string, mixed>  $report
-     * @return array{array<int, string>, array<int, array<int, mixed>>, array<int, int>, array<int, int>, array<int, int>}
-     */
+    
     private function discrepancyRows(array $report): array
     {
         $headings = ['Jenis Data', 'Kode SKU', 'Nama Barang', 'Satuan', 'Saldo Sistem', 'Stok Fisik / Qty Rusak', 'Selisih Qty', 'HPP Satuan (Rp)', 'Nilai Dampak (Rp)', 'Catatan'];
@@ -199,10 +176,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, [5, 6, 7, 8, 9], [8, 9], [5, 6, 7, 9]];
     }
 
-    /**
-     * @param  array<int, array<int, mixed>>  $rows
-     * @return array<int, array<int, mixed>>
-     */
+    
     private function withFormulaTotals(array $rows): array
     {
         $totalRow = array_fill(0, count($this->headings), null);

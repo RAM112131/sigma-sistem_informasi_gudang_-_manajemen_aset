@@ -20,9 +20,7 @@ final readonly class UnitBisnisService
         private ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @param  array{search?: string|null, status?: string|null}  $filters
-     */
+    
     public function paginate(array $filters): LengthAwarePaginator
     {
         $search = trim((string) ($filters['search'] ?? ''));
@@ -44,9 +42,7 @@ final readonly class UnitBisnisService
             ->withQueryString();
     }
 
-    /**
-     * @return array{unitBisnis: ?UnitBisnis, users: Collection<int, User>, assignedUserIds: list<int>}
-     */
+    
     public function formData(?UnitBisnis $unitBisnis = null): array
     {
         $assignedUserIds = $unitBisnis !== null
@@ -67,9 +63,7 @@ final readonly class UnitBisnisService
         ];
     }
 
-    /**
-     * @param  array{nama: string, alamat?: ?string, keterangan?: ?string, is_aktif: bool, user_ids?: list<int>}  $attributes
-     */
+    
     public function create(
         array $attributes,
         User $actor,
@@ -106,9 +100,7 @@ final readonly class UnitBisnisService
         });
     }
 
-    /**
-     * @param  array{nama: string, alamat?: ?string, keterangan?: ?string, is_aktif: bool, user_ids?: list<int>}  $attributes
-     */
+    
     public function update(
         UnitBisnis $unitBisnis,
         array $attributes,

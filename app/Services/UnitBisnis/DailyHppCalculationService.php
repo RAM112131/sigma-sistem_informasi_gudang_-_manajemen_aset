@@ -16,18 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/**
- * Menghitung valuasi HPP metode Average Harian per bucket tanggal (PRD Sec 6).
- *
- * Rumus bucket harian per (unit_bisnis_id, barang_id, tanggal_efektif):
- * - S = SUMIFS(qty_real) penerimaan posted hari ini
- * - T = VLOOKUP cost baris penerimaan pertama (posted_at, penerimaan_id, urutan_sumber, detail_id)
- * - U = S * T
- * - V = P + S, W = R + U, X = V > 0 ? W / V : Q
- * - Y = SUMIFS(qty) pengeluaran posted hari ini, AA = X * Y
- * - AB = V - Y (anti-stok-negatif), AD = X * AB
- * - Carry-forward otomatis ke semua tanggal berikutnya (> D) bila ada perubahan historis.
- */
+
 final class DailyHppCalculationService
 {
     public function assertPeriodOpen(int $unitBisnisId, Carbon|string $tanggal): void
@@ -88,11 +77,7 @@ final class DailyHppCalculationService
         });
     }
 
-    /**
-     * Kompatibilitas pemanggil lama: langsung memicu kalkulasi ulang bucket harian dari tabel transaksi.
-     *
-     * @param  array<string, mixed>  $input
-     */
+    
     public function recordDailyMovement(array $input): HppHistory
     {
         $unitBisnisId = (int) $input['unit_bisnis_id'];
@@ -103,9 +88,7 @@ final class DailyHppCalculationService
         return $this->recalculateDailyBucket($unitBisnisId, $barangId, $tanggal, $actorId);
     }
 
-    /**
-     * @return Collection<int, string>
-     */
+    
     private function collectAffectedDates(int $unitId, int $barangId, string $fromDate): Collection
     {
         $historyDates = HppHistory::query()
@@ -265,9 +248,7 @@ final class DailyHppCalculationService
         ]);
     }
 
-    /**
-     * @return array{0: float, 1: float, 2: float}
-     */
+    
     private function resolveOpeningBalance(int $unitId, int $barangId, string $tanggal): array
     {
         $previousHistory = HppHistory::query()

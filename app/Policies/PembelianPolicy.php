@@ -18,9 +18,6 @@ final readonly class PembelianPolicy
     public function viewAny(User $user): bool
     {
         return PermissionAccess::allows($user, [
-            'svp.po.read',
-            'admin_gu.po.read',
-            'recording_gu.po.read',
             'store_transfer.read',
         ]);
     }
@@ -28,10 +25,6 @@ final readonly class PembelianPolicy
     public function view(User $user, Pembelian $pembelian): bool
     {
         if ($user->hasAnyRole(['Super Admin', 'super_admin'])) {
-            return true;
-        }
-
-        if ($user->hasRole('SVP') && PermissionAccess::allows($user, 'svp.po.read')) {
             return true;
         }
 
@@ -93,22 +86,10 @@ final readonly class PembelianPolicy
         return $this->unitResolver->userCanAccessUnit($user, (int) $pembelian->unit_bisnis_id);
     }
 
-    /**
-     * PRD v0.7 Sec 3, 3.3, 12.1 #4:
-     * Only SVP with explicit svp.po.approve approves/rejects GU POs; SuperAdmin is not an automatic approver
-     * and creators may never approve their own PO.
-     */
+    
     public function approve(User $user, Pembelian $pembelian): bool
     {
-        if ($pembelian->status !== 'DIAJUKAN') {
-            return false;
-        }
-
-        if ((int) $pembelian->dibuat_oleh === (int) $user->getKey()) {
-            return false;
-        }
-
-        return $user->hasRole('SVP') && $user->checkPermissionTo('svp.po.approve', 'web');
+        return false;
     }
 
     public function reject(User $user, Pembelian $pembelian): bool

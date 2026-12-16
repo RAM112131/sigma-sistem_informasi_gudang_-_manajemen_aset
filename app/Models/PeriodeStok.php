@@ -17,9 +17,7 @@ final class PeriodeStok extends Model
 
     protected $table = 'periode_stoks';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'unit_bisnis_id',
         'kode_periode',
@@ -32,9 +30,7 @@ final class PeriodeStok extends Model
         'alasan_buka_kembali',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

@@ -1,4 +1,5 @@
   import Alpine from 'alpinejs';
+  import Chart from 'chart.js/auto';
   import { start as startTurbo } from '@hotwired/turbo';
   import { createQuickAddModal } from './quick-add-modal.js';
   import { createStocktakeRow } from './stok-opname.js';
@@ -8,6 +9,7 @@ import { createStoreStockPasteGrid, createUnitStockPasteGrid } from './component
 import { createWarehouseStockPage } from './components/warehouse-stock-page.js';
 
   window.Alpine = Alpine;
+  window.Chart = Chart;
   Alpine.data('quickAddModal', createQuickAddModal);
   Alpine.data('stocktakeRow', createStocktakeRow);
   Alpine.data('liveFilter', createLiveFilter);

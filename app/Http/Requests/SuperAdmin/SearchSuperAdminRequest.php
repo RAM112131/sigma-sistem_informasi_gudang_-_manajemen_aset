@@ -13,9 +13,7 @@ final class SearchSuperAdminRequest extends SuperAdminRequest
         ]);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

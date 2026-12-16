@@ -57,7 +57,7 @@
           background: var(--paper);
       }
 
-      /* ---------- Brand / navigation ---------- */
+      
       .site-header {
           position: absolute;
           z-index: 20;
@@ -170,7 +170,7 @@
           height: 14px;
       }
 
-      /* ---------- Hero ---------- */
+      
       .hero {
           min-height: 488px;
           position: relative;
@@ -261,7 +261,7 @@
           display: inline;
       }
 
-      /* The orange underline is anchored to the actual word, not to the heading column. */
+      
       .underline-word {
           position: relative;
           display: inline-block;
@@ -338,7 +338,7 @@
           height: 15px;
       }
 
-      /* Local warehouse photography sits softly within the hero's organic artwork. */
+      
       .hero-visual {
           min-width: 0;
           height: 355px;
@@ -464,7 +464,7 @@
           background: var(--orange);
       }
 
-      /* ---------- Modules ---------- */
+      
       .modules-section {
           position: relative;
           padding: 16px 0 39px;
@@ -663,7 +663,7 @@
           font-weight: 400;
       }
 
-      /* ---------- Workflow panel ---------- */
+      
       .workflow-section {
           padding: 0 0 44px;
           background: linear-gradient(180deg, #f8f8f4, #fbfbf8);
@@ -835,7 +835,7 @@
           height: 16px;
       }
 
-      /* ---------- Footer ---------- */
+      
       .site-footer {
           min-height: 153px;
           position: relative;
@@ -943,7 +943,7 @@
           font-size: 10px;
       }
 
-      /* ---------- Responsive ---------- */
+      
       @media (min-width: 1200px) {
           :root {
               --content: 1000px;
@@ -1524,7 +1524,7 @@
   </style>
 
   <style>
-      /* FINAL MOBILE LAYOUT CORRECTION — preserve the visual identity, fix composition only. */
+      
       .hero-title-line {
           display: block;
           width: max-content;
@@ -1533,7 +1533,7 @@
 
       @media (max-width: 700px) {
 
-          /* Remove the oversized decorative orb from the text area on phones. */
+          
           .hero {
               position: relative;
               overflow: hidden;
@@ -1567,7 +1567,7 @@
               text-wrap: balance;
           }
 
-          /* Keep the headline hierarchy intentional: three balanced lines. */
+          
           .hero-title-line {
               display: block;
               width: max-content;
@@ -1602,7 +1602,7 @@
               line-height: 1.58;
           }
 
-          /* Two balanced CTAs reduce the vertical stack and keep both actions visible sooner. */
+          
           .hero-actions {
               display: grid;
               grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);

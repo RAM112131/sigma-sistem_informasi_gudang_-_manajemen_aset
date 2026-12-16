@@ -1,11 +1,11 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## Multi-Business Unit Warehouse Management System (WMS)
 
-**Versi:** 0.7 — Penegasan ownership transaksi, alur PO, posting stok, dan kalkulasi harian  
+**Versi:** 0.8 — Digitalisasi persediaan GU tanpa modul PR/PO dan approval SVP  
 **Status:** Draft product baseline untuk validasi pemilik proses sebelum development  
 **Basis:** konsep role dan keputusan bisnis pengguna, ERD dasar pengguna, dan workbook `10-OKTOBER.GU 26.xlsx`.
 
-> Dokumen ini mempertahankan keputusan struktur inti dari versi 0.6, tetapi memperjelas siapa yang melakukan aktivitas fisik, siapa yang menginput data, kapan stok berubah, dan bagaimana status dokumen bergerak. Lima role aplikasi adalah SUPERADMIN, SVP, ADMINSTORE, RECORDINGGU, dan ADMINGU. Nama kolom dan tipe data merupakan rancangan database; penambahan field aplikasi yang tidak ada di Excel diberi penanda.
+> Dokumen ini mempertahankan keputusan struktur inti dari versi 0.6, tetapi memperjelas siapa yang melakukan aktivitas fisik, siapa yang menginput data, kapan stok berubah, dan bagaimana status dokumen bergerak. Empat role aplikasi adalah SUPERADMIN, ADMINSTORE, RECORDINGGU, dan ADMINGU. Nama kolom dan tipe data merupakan rancangan database; penambahan field aplikasi yang tidak ada di Excel diberi penanda.
 
 ---
 
@@ -17,12 +17,12 @@ WMS adalah aplikasi terpusat untuk mengelola persediaan Tamanhati Store dan Guda
 - **Tamanhati Store** — proses persediaan dikelola oleh `ADMINSTORE`.
 - **Sukahati / Gudang Umum (GU)** — aktivitas fisik dijalankan oleh `RECORDINGGU`, sedangkan seluruh pencatatan workbook Excel GU dilakukan oleh `ADMINGU`.
 
-**Role aplikasi:** `SUPERADMIN`, `SVP`, `ADMINSTORE`, `RECORDINGGU`, dan `ADMINGU`.
+**Role aplikasi:** `SUPERADMIN`, `ADMINSTORE`, `RECORDINGGU`, dan `ADMINGU`.
 
 **Tujuan produk**
 1. Menggantikan workbook `10-OKTOBER.GU 26.xlsx` dengan halaman input terstruktur dan laporan otomatis.
 2. Menjamin satu kejadian barang masuk/keluar hanya menghasilkan satu pencatatan dan satu mutasi stok.
-3. Memisahkan peran pelaksana fisik, pencatat administrasi, pembuat PO, dan penyetuju PO.
+3. Memisahkan pelaksana fisik, pencatat administrasi, dan pengelola stok Store; proses PR/PO tetap berada di sistem perusahaan.
 4. Mempertahankan perhitungan stok/HPP harian yang ada di workbook GU sampai pemilik proses menyetujui perubahan rumus.
 5. Menyediakan saldo per unit dan lokasi, kartu stok, histori HPP, stok opname, serta audit trail.
 
@@ -30,13 +30,13 @@ WMS adalah aplikasi terpusat untuk mengelola persediaan Tamanhati Store dan Guda
 - `ADMINGU` adalah **single system-entry owner** untuk seluruh data GU yang sekarang diinput dalam workbook: master barang, DATA USER, penerimaan/pembelian, pengeluaran, perhitungan saldo/HPP, stok fisik, rekap, dan KWH.
 - `RECORDINGGU` adalah **physical-operation owner** untuk GU. RecordingGU menyerahkan bukti/hasil pemeriksaan fisik kepada AdminGU dan tidak membuat transaksi penerimaan/pengeluaran/opname kedua di aplikasi.
 - `ADMINSTORE` menginput dan mem-posting transaksi persediaan Store. Aturan kepemilikan input AdminGU tidak berlaku untuk workbook/administrasi Store.
-- `SVP` menyetujui atau menolak PO Gudang Umum yang dibuat AdminGU atau RecordingGU. `SUPERADMIN` bukan penyetuju PO secara otomatis.
+- WMS tidak memiliki role SVP, modul PR/PO, maupun approval pengadaan.
 - Saldo stok hanya berubah dari transaksi berstatus `posted` atau penyesuaian opname yang telah disetujui. Menyimpan draft tidak mengubah stok.
 - Tidak digunakan tabel `USER_UNIT_BISNIS` dan `BARANG_UNIT_BISNIS` pada rancangan inti.
 
-**Dalam ruang lingkup**: master, PO GU, penerimaan, pengeluaran, transfer Store→GU, pengembalian sisa (setelah kebijakan disahkan), stok/HPP, opname, laporan, KWH, audit dan ekspor.
+**Dalam ruang lingkup**: master, penerimaan aktual, pengeluaran aktual, stok/HPP, opname, rekomendasi kebutuhan pengadaan, laporan persediaan, KWH, audit dan ekspor.
 
-**Di luar asumsi otomatis**: persetujuan pembelian Store oleh SVP, metode valuasi Store selain nilai HPP Store yang sudah berlaku, dan aturan retur barang yang belum ditetapkan. Bagian tersebut tidak boleh ditebak oleh developer.
+**Di luar ruang lingkup**: pembuatan/pengajuan PR, pembuatan PO, persetujuan PR/PO, dan workflow pengadaan pada sistem perusahaan. WMS hanya menyimpan nomor PR/PO eksternal sebagai referensi bila diperlukan.
 
 # 2. Analisis Excel sebagai Dasar Kebutuhan AdminGU
 
@@ -132,282 +132,199 @@ KWH dimodelkan sebagai modul terpisah dari persediaan barang. Detail tarif dan k
 
 | Role | Cakupan | Boleh melakukan | Tidak boleh melakukan |
 |---|---|---|---|
-| `SUPERADMIN` | Global | Mengelola pengguna, role, permission, unit bisnis, master global, konfigurasi, periode, audit, dan laporan global sesuai permission | Tidak otomatis menyetujui PO; tidak menjadi operator transaksi rutin GU/Store |
-| `SVP` | PO Gudang Umum | Melihat detail PO GU, menyetujui/menolak, memberi catatan keputusan, melihat riwayat persetujuan | Tidak menginput penerimaan/pengeluaran dan tidak mengubah saldo stok |
-| `ADMINSTORE` | Tamanhati Store | Mengelola pembelian Store dari supplier, penerimaan Store, stok Store, pengeluaran Store, transfer/pengiriman ke GU, opname Store, laporan Store | Tidak menginput workbook GU atau mengubah stok GU secara langsung |
-| `RECORDINGGU` | Operasional fisik GU | Melaksanakan/melakukan penerimaan/pengeluaran fisik, menghitung fisik, memeriksa pengembalian, menyerahkan bukti ke AdminGU, melihat stok/status, membuat PO GU **hanya ke Tamanhati Store** | Tidak membuat/mengedit/mem-posting transaksi stok GU di aplikasi; tidak membuat PO GU ke supplier luar; tidak menginput ulang data workbook |
-| `ADMINGU` | Administrasi GU | Menginput dan mem-posting seluruh catatan workbook GU; mengelola master barang dan USER/divisi/area GU; membuat PO GU ke Store maupun supplier luar; memeriksa dokumen, menghitung HPP, merekap, mencatat hasil fisik, KWH, koreksi terkontrol, dan laporan GU | Tidak mem-posting transaksi fisik Store atau menyetujui PO miliknya sendiri |
+| `SUPERADMIN` | Global | Mengelola pengguna, role, permission, unit bisnis, master global, dan audit | Tidak menjadi operator transaksi rutin dan tidak menjalankan approval PR/PO |
+| `ADMINSTORE` | Tamanhati Store | Mengelola penerimaan supplier, stok Store, pengeluaran Store termasuk pengeluaran ke GU, opname, laporan Store | Tidak mengubah saldo GU secara langsung dan tidak mengelola PR/PO di WMS |
+| `RECORDINGGU` | Operasional fisik GU | Menerima/memeriksa barang, menyerahkan barang ke divisi/area, menghitung fisik, memeriksa barang sisa, memantau stok dan menyampaikan kebutuhan stok rendah | Tidak membuat/mem-posting transaksi stok GU di aplikasi dan tidak menginput ulang transaksi AdminGU |
+| `ADMINGU` | Administrasi GU | Menginput dan mem-posting penerimaan/pengeluaran GU, master barang dan penerima, stok/HPP, hasil opname, rekap, rekomendasi kebutuhan pengadaan, KWH, laporan dan ekspor | Tidak membuat PR/PO atau melakukan approval pengadaan di WMS; tidak mem-posting transaksi Store |
 
 ## 3.1 Aturan pemisahan pelaksana fisik dan pencatat sistem
 
-1. **Untuk Gudang Umum, AdminGU adalah satu-satunya role yang membuat dan mem-posting transaksi penerimaan, pengeluaran, hasil opname, dan pengembalian yang berasal dari workbook.**
-2. RecordingGU tetap bertanggung jawab terhadap aktivitas fisik: menerima/memeriksa barang, menyerahkan barang ke bagian peminta, menghitung stok fisik, serta memeriksa kondisi barang sisa. Hasilnya disampaikan kepada AdminGU melalui dokumen/bukti atau informasi operasional yang dapat ditelusuri.
-3. AdminGU memasukkan data dari bukti tersebut satu kali ke aplikasi. Sistem menyimpan `dicatat_oleh` sebagai AdminGU dan, bila diketahui, `pelaksana_fisik_id` sebagai petugas yang melaksanakan kegiatan fisik. Kedua identitas tersebut memiliki arti berbeda.
-4. RecordingGU tidak diberi tombol `Buat Penerimaan`, `Buat Pengeluaran`, `Posting`, atau `Sesuaikan Stok` untuk transaksi GU pada baseline ini. Menu RecordingGU untuk stok bersifat monitoring/read-only.
-5. Pengecualian hanya dapat dibuat melalui perubahan PRD dan permission resmi. Developer tidak boleh membuat akses transaksi RecordingGU karena menganggap aktivitas fisik berarti hak input sistem.
-6. Penerimaan/pengeluaran Store dicatat oleh AdminStore. Pemisahan ini tidak boleh dicampur dengan proses input AdminGU.
+1. AdminGU adalah satu-satunya role yang membuat dan mem-posting transaksi penerimaan, pengeluaran, hasil opname, dan pengembalian GU yang menjadi pengganti workbook.
+2. RecordingGU bertanggung jawab terhadap aktivitas fisik: menerima/memeriksa barang, menyerahkan barang ke bagian peminta, menghitung stok fisik, serta memeriksa kondisi barang sisa. Hasilnya disampaikan kepada AdminGU melalui bukti/konfirmasi yang dapat ditelusuri.
+3. AdminGU memasukkan data dari bukti tersebut satu kali ke aplikasi. Sistem menyimpan `dicatat_oleh` sebagai AdminGU dan, bila diketahui, `pelaksana_fisik_id` sebagai petugas fisik.
+4. RecordingGU tidak diberi tombol create/edit/post transaksi stok GU. Menu RecordingGU untuk stok bersifat monitoring/read-only.
+5. Penerimaan/pengeluaran Store dicatat oleh AdminStore.
+6. Aktivitas fisik dan pencatatan sistem adalah dua tanggung jawab berbeda, tetapi hanya pencatatan sistem yang menghasilkan mutasi stok WMS.
 
 ## 3.2 Pemisahan master penerima dan akun aplikasi
 
-Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Klasifikasi, Parman A–F, dan Boneless dimodelkan sebagai `DIVISI_PEMINTAS` / master bagian dan penerima. Nama tersebut bukan akun login dan tidak dibuat sebagai record `USERS` hanya karena muncul di workbook.
+Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Klasifikasi, Parman A–F, dan Boneless dimodelkan sebagai master divisi/bagian/area/penerima. Nama tersebut bukan akun login aplikasi.
 
-## 3.3 Pembuat PO dan pemberi persetujuan
+## 3.3 Batas WMS dan sistem pengadaan perusahaan
 
-- AdminGU dapat membuat PO Gudang Umum ke Tamanhati Store maupun supplier eksternal.
-- RecordingGU dapat membuat PO Gudang Umum **hanya ke Tamanhati Store**.
-- Setiap PO Gudang Umum yang dibuat kedua role tersebut wajib diajukan kepada SVP.
-- Catatan keputusan wajib diisi untuk persetujuan maupun penolakan.
-- Superadmin tidak menjadi approver pengganti kecuali kemudian ditetapkan secara eksplisit melalui kebijakan/permission.
-- Pembelian eksternal untuk stok Store yang dikelola AdminStore merupakan proses pembelian Store tersendiri; tidak otomatis masuk antrean persetujuan PO GU.
+1. PR/PO dan seluruh persetujuan pengadaan dilakukan pada sistem perusahaan yang sudah tersedia.
+2. WMS tidak membuat nomor PR/PO, tidak mengirim dokumen approval, tidak menyimpan status persetujuan, dan tidak menyediakan dashboard approval.
+3. AdminGU membuat **Laporan Kebutuhan/Pengadaan** dari data stok, minimum stok, pemakaian, dan kebutuhan periode. Laporan menjadi bahan pengajuan PR melalui sistem perusahaan.
+4. WMS boleh menyimpan `nomor_pr_eksternal` dan `nomor_po_eksternal` sebagai referensi setelah nomor tersedia. Field ini hanya metadata, bukan workflow.
+5. Rekomendasi kebutuhan tidak mengunci stok, tidak memesan barang, dan tidak mengubah saldo.
+
 
 # 4. Menu Aplikasi per Role
 
-Menu berikut adalah kontrak navigasi minimum. Nama submenu boleh disesuaikan secara visual, tetapi fungsi, pemilik data, dan perilaku CRUD harus tetap sama.
-
 ## 4.1 SUPERADMIN
-1. Dashboard Global — ringkasan user, unit, persediaan, transaksi, dan PO menunggu SVP.
-2. Manajemen Unit Bisnis — tambah, ubah, aktif/nonaktif.
-3. Manajemen Pengguna — akun, reset password, status, riwayat login.
-4. Role & Permission — hak akses per role dan cakupan unit melalui `USER_ROLES.unit_bisnis_id`.
-5. Master Data Global — pengaturan kamus/master lintas-unit, supplier, lokasi, dan tata kelola data. AdminGU tetap menjadi operator harian untuk menginput/memperbarui barang yang berasal dari workbook GU; perubahan katalog global harus tercatat dan berdampak konsisten pada seluruh unit.
-6. Periode & Konfigurasi — penomoran dokumen, aturan periode, pengaturan sistem.
-7. Activity Log & Audit — riwayat perubahan dan transaksi.
-8. Laporan Global — baca/ekspor sesuai permission; tidak mengubah transaksi.
+1. Dashboard Global — ringkasan user, unit, persediaan dan transaksi.
+2. Manajemen Unit Bisnis.
+3. Manajemen Pengguna.
+4. Role & Permission.
+5. Master Data Global — barang, kategori, satuan, supplier, divisi/penerima dan lokasi.
+6. Activity Log & Audit.
 
-## 4.2 SVP
-1. Dashboard Persetujuan PO — jumlah menunggu, disetujui, ditolak.
-2. PO Menunggu — daftar PO GU dari AdminGU dan RecordingGU.
-3. Detail PO — pemohon, unit pemilik kebutuhan, tujuan PO, supplier/Store tujuan, tanggal, alasan, barang, qty, estimasi biaya jika tersedia, dan lampiran/catatan.
-4. Keputusan PO — Setujui atau Tolak dengan catatan wajib.
-5. Riwayat PO — pencarian berdasarkan tanggal, pembuat, tujuan, dan status.
-
-SVP hanya mengubah status keputusan PO. Persetujuan tidak langsung mengubah stok; stok berubah ketika penerimaan/pengiriman yang sah diposting.
-
-## 4.3 ADMINSTORE
+## 4.2 ADMINSTORE
 1. Dashboard Store.
-2. Master Barang Global — lihat/pilih barang yang sudah tersedia; perubahan master mengikuti permission pemilik master.
+2. Master Barang — lihat/pilih master global sesuai permission.
 3. Supplier Store.
-4. Pembelian Supplier Store — dokumen pembelian eksternal untuk kebutuhan Store.
-5. Penerimaan Supplier Store — input dokumen dan barang aktual, lalu posting stok Store.
-6. PO dari Gudang Umum — daftar PO GU yang telah disetujui SVP.
-7. Persiapan & Pengiriman ke GU — siapkan barang, buat dokumen transfer, catat qty dikirim dan HPP Store snapshot.
-8. Pengeluaran Store — ke unit bisnis lain atau karyawan; transaksi ke unit dicatat sebagai transfer, bukan issue biasa.
-9. Stok Store, Kartu Stok & Mutasi.
-10. Stok Opname Store.
-11. Laporan Pembelian, Penerimaan, Transfer, Pengeluaran, dan Persediaan Store.
+4. Penerimaan Supplier — catat barang aktual yang datang dan posting stok Store.
+5. Pengeluaran Store — pengeluaran ke karyawan, unit lain, maupun Gudang Umum.
+6. Stok Store, Kartu Stok & Mutasi.
+7. Stok Opname Store.
+8. Laporan Penerimaan, Pengeluaran, dan Persediaan Store.
+9. Referensi dokumen PR/PO eksternal (opsional, hanya nomor referensi).
 
-## 4.4 RECORDINGGU
+## 4.3 RECORDINGGU
 1. Dashboard Operasional GU.
 2. Monitoring Stok GU — read-only.
-3. Monitoring PO GU — buat PO ke Tamanhati Store; lihat status persetujuan dan pemenuhan.
-4. Monitoring Penerimaan & Pengeluaran — read-only atas transaksi yang sudah dicatat AdminGU.
-5. Bukti Operasional — panduan/daftar dokumen yang harus diserahkan ke AdminGU; bukan form yang membuat mutasi stok.
-6. Hasil Opname Operasional — tampilan jadwal/lembar hitung; hasil disampaikan kepada AdminGU untuk dicatat pada aplikasi.
-7. Pengembalian Fisik — tugas pemeriksaan kondisi barang; pencatatan sistem dilakukan AdminGU.
-8. Kartu Stok & Riwayat Aktivitas — read-only sesuai cakupan unit.
-9. Laporan Pengeluaran Produksi — hanya tersedia setelah `kategori_penggunaan` disepakati dan data klasifikasinya tersedia; bersumber dari transaksi pengeluaran yang sama.
+3. Monitoring Penerimaan & Pengeluaran GU — read-only atas data AdminGU.
+4. Monitoring Stok Minimum — daftar barang yang perlu diinformasikan kepada AdminGU.
+5. Bukti Operasional — melihat/menelusuri dokumen operasional sesuai permission.
+6. Hasil Opname Operasional — menyerahkan hasil hitung fisik kepada AdminGU.
+7. Pengembalian Fisik — pemeriksaan kondisi barang sisa; pencatatan sistem dilakukan AdminGU.
+8. Kartu Stok & Riwayat Aktivitas — read-only.
+9. Laporan Pengeluaran Produksi — filter dari transaksi pengeluaran yang sama jika klasifikasi disepakati.
 
-## 4.5 ADMINGU
-1. Dashboard AdminGU.
-2. Master Barang — kode, nama, jenis/kategori barang, satuan.
-3. Master USER/Divisi/Area Penerima — mengelola daftar penerima dari `DATA USER`.
-4. Lembar Kerja Harian GU — pusat input harian, terdiri dari:
-   - Penerimaan/Pembelian.
-   - Pengeluaran Harian.
-   - Perhitungan Persediaan & HPP otomatis.
-   - Stok Fisik & Selisih.
-   - Ringkasan Harian.
-5. PO Gudang Umum — buat PO ke Store atau supplier eksternal; monitor persetujuan SVP.
-6. Riwayat Penerimaan & Pengeluaran — detail dan bukti sumber.
-7. Stok & Kartu Stok — saldo akhir, mutasi, HPP.
-8. Rekap Pembelian — laporan, bukan input manual.
-9. Rekap Pengeluaran — seluruh divisi/area/penerima, bukan input manual.
-10. Rekap Pengeluaran Produksi — filter data yang sama berdasarkan klasifikasi penggunaan yang tervalidasi.
-11. Stok Opname & Rekonsiliasi — input hasil hitung, selisih, alasan, dan tindak lanjut.
-12. Pengembalian Barang Sisa — input administratif setelah hasil pemeriksaan fisik.
-13. KWH — input pembacaan meter dan komponen yang telah dipetakan.
-14. Periode & Penutupan — pemeriksaan kelengkapan dan tutup periode.
-15. Laporan & Ekspor — laporan persediaan, pembelian, pengeluaran, HPP, opname, dan audit.
+## 4.4 ADMINGU
+1. Dashboard AdminGU — stok, nilai persediaan, barang minimum, penerimaan/pengeluaran, kebutuhan pengadaan.
+2. Master Barang.
+3. Master Divisi/Bagian/Area/Penerima.
+4. Lembar Kerja Harian GU: Penerimaan Aktual, Pengeluaran Harian per divisi/area, Perhitungan Persediaan & HPP, Stok Fisik & Selisih, Ringkasan Harian.
+5. Stok & Kartu Stok.
+6. Rekap Pembelian/Penerimaan.
+7. Rekap Pengeluaran seluruh divisi/area.
+8. Rekap Pengeluaran Produksi — filter data yang sama setelah klasifikasi disepakati.
+9. Laporan Persediaan dan HPP.
+10. Laporan Kebutuhan/Pengadaan — hasil analisis stok untuk diajukan melalui sistem perusahaan.
+11. Referensi PR/PO Eksternal — simpan nomor referensi tanpa workflow approval.
+12. Pengembalian Barang Sisa.
+13. Stok Opname & Rekonsiliasi.
+14. KWH.
+15. Periode & Penutupan.
+16. Laporan & Ekspor.
 
-**Kontrak CRUD AdminGU:** Master dan dokumen sumber mempunyai form create/edit/detail sesuai status. Rekap, dashboard, kartu stok, dan laporan adalah read-only/derived; tidak boleh dibuatkan form input duplikat.
+**Kontrak CRUD AdminGU:** master dan dokumen sumber mempunyai form create/edit/detail sesuai status. Rekap, dashboard, kartu stok, dan laporan adalah read-only/derived; tidak boleh dibuatkan form input duplikat. Laporan Kebutuhan/Pengadaan adalah hasil olahan data stok, bukan dokumen PR/PO.
+
 
 # 5. Proses Bisnis Utama dan Status Dokumen
 
 ## 5.1 Master barang dan master penerima
+1. `BARANGS` adalah master global; kode barang unik.
+2. `STOKS` memisahkan saldo per unit bisnis dan lokasi.
+3. `DIVISI_PEMINTAS` menyimpan bagian/area/penerima dari workbook.
+4. Nama barang, satuan, dan jenis barang pada transaksi ditampilkan dari master.
 
-1. `BARANGS` adalah master global; kode barang unik dan tidak dibuat ulang per unit bisnis.
-2. `KATEGORI_BARANGS` menyimpan `JENIS BARANG`; `SATUANS` menyimpan satuan. AdminGU mengelola entri barang yang berasal dari workbook GU sesuai permission; Superadmin mengelola tata kelola master global. AdminStore memilih master yang ada dan tidak membuat duplikasi barang.
-3. `DIVISI_PEMINTAS` menyimpan USER/bagian/area/penerima dari workbook.
-4. `STOKS` memisahkan saldo per `unit_bisnis_id + barang_id + lokasi_penyimpanan_id`. Barang yang sama dapat memiliki saldo dan HPP berbeda pada Store dan GU.
-5. Nama barang, satuan, dan jenis barang pada form transaksi ditampilkan dari master. Pengguna tidak mengetik ulang nilai lookup.
+## 5.2 Proses pengadaan berada di sistem perusahaan
+1. RecordingGU mengamati stok fisik dan menyampaikan barang yang mulai menipis/kebutuhan operasional kepada AdminGU.
+2. AdminGU memeriksa saldo sistem, stok fisik terakhir, pemakaian, minimum stok, dan kebutuhan periode.
+3. WMS menghasilkan Laporan Kebutuhan/Pengadaan berisi barang, stok tersedia, minimum stok, pemakaian periode, jumlah rekomendasi, dan alasan.
+4. AdminGU menggunakan laporan tersebut untuk mengajukan PR melalui sistem perusahaan yang sudah ada.
+5. Persetujuan PR, pembuatan PO, pemilihan supplier, dan status pengadaan diproses sepenuhnya pada sistem perusahaan.
+6. Jika nomor PR/PO sudah tersedia, AdminGU dapat menyimpannya sebagai referensi eksternal pada WMS.
+7. Rekomendasi kebutuhan dan referensi PR/PO tidak mengubah stok.
 
-## 5.2 Pembuatan dan persetujuan PO Gudang Umum
+## 5.3 Penerimaan aktual Gudang Umum
+1. Barang datang ke GU dari supplier atau Tamanhati Store.
+2. RecordingGU memeriksa jumlah/kondisi fisik dan menyerahkan bukti penerimaan kepada AdminGU.
+3. AdminGU membuat dokumen penerimaan aktual dengan sumber `supplier`, `store`, atau `lainnya`; nomor PR/PO eksternal boleh dicatat sebagai referensi.
+4. Detail menyimpan Part Number/kode barang, Description1, Qty Receipt, Qty Real, UM, Cost, Total Netto, Qty Return, dan metadata sumber jika tersedia.
+5. AdminGU memvalidasi dokumen dan melakukan posting.
+6. Hanya posting penerimaan yang menambah stok GU satu kali dan memicu kalkulasi HPP harian.
+7. Penerimaan tidak mensyaratkan adanya PO di WMS. Dokumen pengadaan ditelusuri melalui sistem perusahaan di luar WMS.
 
-**Aturan pembuat**
-- AdminGU: boleh membuat PO ke `internal_store` atau `external_supplier`.
-- RecordingGU: boleh membuat PO ke `internal_store` saja.
-- Semua PO GU wajib disetujui SVP sebelum diproses. Superadmin bukan approver default.
+## 5.4 Pengeluaran harian Gudang Umum
+1. RecordingGU menyerahkan barang secara fisik kepada divisi/area/penerima.
+2. AdminGU menerima bukti pengeluaran dan memasukkan satu transaksi melalui form `Pencatatan Pengeluaran Harian`.
+3. Setiap detail minimal memuat tanggal, kode barang, qty, penerima, dan keterangan.
+4. Sistem menampilkan nama barang, satuan, jenis barang, HPP, dan nilai otomatis.
+5. AdminGU memvalidasi saldo dan mem-posting pengeluaran.
+6. Saat posting, sistem mengurangi stok GU satu kali dan menyimpan snapshot HPP harian.
+7. Rekap AdminGU mencakup seluruh pengeluaran per divisi/area. RecordingGU dapat melihat filter produksi dari transaksi yang sama jika klasifikasinya disepakati.
+8. RecordingGU tidak membuat transaksi kedua untuk barang yang sama.
 
-**Alur status**
+## 5.5 Pengeluaran Tamanhati Store ke Gudang Umum
+1. Jika Store mengirim barang ke GU, AdminStore mencatatnya sebagai **Pengeluaran Store** dengan `jenis_penerima='unit_bisnis'` dan unit tujuan Gudang Umum.
+2. Posting pengeluaran tersebut mengurangi stok Store satu kali.
+3. Dokumen pengeluaran Store mencantumkan nomor bukti pengiriman, tanggal, barang, qty, dan HPP Store saat pengeluaran.
+4. RecordingGU memeriksa barang yang tiba secara fisik di GU dan menyerahkan bukti penerimaan kepada AdminGU.
+5. AdminGU mencatat penerimaan aktual GU dengan referensi nomor dokumen pengeluaran Store.
+6. Posting penerimaan GU menambah stok GU satu kali. HPP masuk menggunakan HPP Store snapshot pada saat pengeluaran Store.
+7. WMS tidak membuat PO internal, approval SVP, atau modul transfer yang berdiri sendiri. Dari sisi Store kejadian ini adalah pengeluaran; dari sisi GU barang yang diterima tetap dicatat sebagai penerimaan.
+8. Selisih qty kirim dan qty terima dicatat dan ditelusuri melalui dokumen sumber.
 
-`DRAFT → DIAJUKAN → DISETUJUI / DITOLAK`
-
-- `DRAFT`: pembuat mengisi tujuan, tanggal, alasan, barang, qty, dan catatan. Belum mengubah stok.
-- `DIAJUKAN`: PO dikunci dari perubahan pembuat dan masuk antrean SVP.
-- `DISETUJUI`: SVP mengisi catatan keputusan; PO dapat diproses oleh pihak tujuan.
-- `DITOLAK`: SVP wajib mengisi alasan/catatan. PO yang ditolak menjadi record final dan tidak dapat dipenuhi atau diedit. Pembuat menggunakan aksi `Buat Revisi` untuk menghasilkan PO draft baru yang menautkan `revisi_dari_id` ke PO lama; riwayat keputusan lama tetap utuh.
-
-**Pemenuhan setelah persetujuan**
-- Jika tujuan `internal_store`, PO muncul di AdminStore untuk persiapan dan pengiriman.
-- Jika tujuan `external_supplier`, AdminGU melanjutkan pengadaan sesuai PO dan mencatat penerimaan saat barang benar-benar datang.
-- PO yang disetujui tidak otomatis menambah atau mengurangi stok.
-- PO tidak boleh mengubah tujuan supplier/Store setelah disetujui. Perubahan material dilakukan melalui pembatalan/revisi dan persetujuan ulang.
-
-## 5.3 Pembelian supplier eksternal untuk Gudang Umum
-
-1. AdminGU membuat PO dengan tujuan supplier eksternal.
-2. PO diajukan dan disetujui SVP.
-3. Barang datang ke Gudang Umum; RecordingGU memeriksa kondisi dan kuantitas fisik serta menyerahkan bukti penerimaan.
-4. AdminGU memasukkan data penerimaan ke aplikasi berdasarkan dokumen/bukti, termasuk seluruh kolom sumber Excel.
-5. AdminGU memeriksa kesesuaian PO, supplier, receive number, Part Number/kode barang, Qty Receipt, Qty Real, UM, Cost, Total Netto, dan Qty Return.
-6. Dokumen disimpan sebagai draft untuk pemeriksaan; setelah valid, AdminGU melakukan `Posting`.
-7. Hanya saat posting sistem membuat mutasi stok masuk GU dan menghitung ulang HPP harian.
-8. PO menjadi `SEBAGIAN_DITERIMA` atau `SELESAI` sesuai total qty yang telah diterima dibanding qty pesanan.
-
-Penerimaan tanpa PO bukan alur normal. Bila bisnis mengizinkannya untuk kondisi khusus, AdminGU wajib memiliki permission khusus dan mengisi alasan; default sistem menolak penerimaan tanpa PO.
-
-## 5.4 PO Gudang Umum ke Tamanhati Store dan transfer fisik
-
-1. AdminGU atau RecordingGU membuat PO internal ke Tamanhati Store. RecordingGU hanya dapat memilih tujuan ini.
-2. SVP memeriksa dan menyetujui/menolak PO dengan catatan.
-3. Setelah disetujui, PO tampil pada AdminStore.
-4. AdminStore menyiapkan barang dan membuat dokumen `TRANSFER_STOKS` yang merujuk PO; status `draft` berubah menjadi `disiapkan` setelah persiapan selesai.
-5. Saat barang benar-benar dikirim, AdminStore mem-posting pengiriman pada `TRANSFER_STOKS`; status menjadi `dikirim`; stok Store berkurang satu kali dan sistem menyimpan `hpp_asal_snapshot` per detail sesuai HPP Store pada waktu kirim.
-6. RecordingGU menerima dan memeriksa barang secara fisik di GU. RecordingGU menyerahkan bukti jumlah diterima/selisih kepada AdminGU.
-7. AdminGU membuat/melengkapi penerimaan GU yang tertaut pada dokumen transfer tersebut, menggunakan HPP Store snapshot sebagai `Cost`/nilai masuk sesuai aturan transfer.
-8. Setelah AdminGU mem-posting penerimaan yang tertaut `transfer_id`, stok GU bertambah satu kali dan qty diterima diperbarui pada detail transfer. `TRANSFER_STOKS` berubah menjadi `diterima_sebagian` atau `diterima` berdasarkan total qty diterima dibanding qty dikirim. Status PO GU berubah menjadi `sebagian_diterima` atau `selesai` berdasarkan total qty yang diterima dibanding qty pesanan. Transfer tidak boleh membuat mutasi masuk GU secara langsung; satu-satunya mutasi masuk GU berasal dari posting `PENERIMAANS`.
-9. Qty selisih antara dikirim dan diterima harus dicatat dan diselesaikan melalui penyesuaian/dokumen yang dapat diaudit; jangan mengubah qty dikirim agar tampak sama dengan qty diterima. Status transfer mengikuti `draft → disiapkan → dikirim → diterima_sebagian → diterima` (atau `batal` sebelum dikirim). `diterima_sebagian` dipakai bila jumlah terakumulasi yang diterima masih lebih kecil daripada qty dikirim.
-
-**Prinsip nilai transfer:** HPP barang yang masuk ke GU mengikuti HPP Store yang disimpan pada saat barang dikirim. HPP GU setelah masuk tetap dihitung mengikuti formula harian GU pada Bagian 6.
-
-## 5.5 Pencatatan penerimaan Gudang Umum di Lembar Kerja Harian
-
-Pencatatan administrasi seluruh penerimaan GU dilakukan AdminGU. Header penerimaan menyimpan `Date`, `Supplier`/sumber transfer, `PO Number`, dan `Receive Number`. Detail penerimaan menyimpan `Part Number`, `Description1`, `Qty Receipt`, `Qty Real`, `UM`, `Cost`, `Total Netto`, `Qty Return`, `User Create`, dan `Date Create` bila tersedia pada dokumen sumber.
-
-- Tanggal transaksi menggunakan tanggal aktual penerimaan, bukan nomor worksheet atau tanggal file.
-- `Qty Real` adalah kuantitas yang digunakan formula Excel untuk menambah stok.
-- `Qty Return` pada baris penerimaan adalah field sumber dari dokumen pembelian/penerimaan. Field ini tidak dikurangkan lagi dari `Qty Real` dalam rumus stok workbook saat ini. Field tersebut **berbeda** dari pengembalian barang sisa dari divisi/area ke GU yang dicatat pada modul `PENGEMBALIANS`.
-- Data `User Create` dan `Date Create` adalah metadata sumber, bukan user aplikasi yang sedang login.
-- Draft penerimaan tidak menambah stok. Posting adalah satu-satunya pemicu mutasi masuk.
-
-## 5.6 Pengeluaran harian Gudang Umum
-
-1. Barang diserahkan secara fisik oleh RecordingGU kepada divisi/area/penerima. Bukti pengeluaran dibuat sesuai praktik operasional yang berlaku.
-2. AdminGU menerima bukti tersebut dan memasukkan transaksi ke satu form `Pencatatan Pengeluaran Harian`.
-3. Setiap detail minimal memuat tanggal, kode barang, qty, USER/divisi/area penerima, dan keterangan. Sistem menampilkan nama barang, satuan, jenis barang, HPP, dan nilai secara otomatis.
-4. Jika bukti menjelaskan tujuan penggunaan, AdminGU mengisi `kategori_penggunaan` (field aplikasi tambahan) berdasarkan bukti. Jika tidak diketahui, gunakan `belum_diklasifikasikan`; jangan menebak.
-5. Nomor bukti sumber dicatat. Jika bukti tidak memiliki nomor, sistem membuat nomor registrasi internal dan menautkan tanggal/bagian/dokumen pendukung untuk pemeriksaan duplikasi.
-6. AdminGU memeriksa saldo yang tersedia dan mem-posting pengeluaran.
-7. Saat posting, sistem mengurangi stok satu kali, menyimpan snapshot HPP harian pada setiap detail pengeluaran, dan membuat mutasi stok keluar.
-8. RecordingGU hanya melihat transaksi yang telah dicatat; RecordingGU tidak membuat transaksi kedua untuk penyerahan barang yang sama.
-
-AdminGU menyusun rekap untuk seluruh divisi/area. RecordingGU mendapat tampilan produksi melalui filter `kategori_penggunaan=produksi` setelah field klasifikasi ini disetujui dan terisi.
-
-## 5.7 Pengembalian barang sisa dari divisi/area
-
-1. RecordingGU menerima dan memeriksa fisik barang sisa serta memisahkan barang layak, rusak, atau perlu karantina.
+## 5.6 Pengembalian barang sisa dari divisi/area
+1. RecordingGU menerima dan memeriksa fisik barang sisa serta memisahkan barang layak, rusak, atau karantina.
 2. RecordingGU menyerahkan jumlah/kondisi dan bukti kepada AdminGU.
-3. AdminGU memasukkan pengembalian dengan referensi pengeluaran asal; sistem memeriksa agar qty yang dikembalikan tidak melebihi qty yang belum dikembalikan.
-4. **Aturan valuasi dan dampak stok belum dibuktikan oleh workbook.** Rekomendasi produk adalah barang layak pakai kembali dengan HPP saat pengeluaran asal; barang rusak masuk karantina dan tidak tersedia untuk issue normal.
-5. Sampai pemilik proses menyetujui aturan pada poin 4, pengembalian hanya boleh disimpan sebagai draft/record pemeriksaan dan tidak boleh mem-posting mutasi stok otomatis. Feature pengembalian stok masuk menjadi release gate.
+3. AdminGU memasukkan pengembalian dengan referensi pengeluaran asal.
+4. Valuasi barang layak kembali direkomendasikan memakai HPP pengeluaran asal; barang rusak/karantina tidak tersedia untuk issue normal.
+5. Posting pengembalian stok hanya diaktifkan setelah kebijakan valuasi disahkan.
 
-## 5.8 Stok opname harian dan selisih
+## 5.7 Stok opname dan selisih
+1. RecordingGU melakukan penghitungan fisik dan menyerahkan hasil kepada AdminGU.
+2. AdminGU memasukkan qty fisik; sistem menyimpan snapshot qty sistem dan menghitung selisih.
+3. Selisih ditinjau dan diberi alasan. Penyesuaian hanya dapat diposting oleh role dengan permission khusus.
+4. Tanpa approver/permission penyesuaian yang ditetapkan, hasil opname tetap menjadi catatan dan tidak mengubah saldo.
 
-1. RecordingGU melakukan penghitungan fisik sesuai jadwal operasional.
-2. RecordingGU menyerahkan hasil hitung per barang/lokasi beserta waktu hitung kepada AdminGU.
-3. AdminGU memasukkan `Qty Fisik` ke halaman Stok Fisik & Selisih. Sistem menyimpan snapshot `Qty Sistem` pada waktu hitung.
-4. Selisih dihitung otomatis: `Qty Fisik − Qty Sistem`.
-5. Hasil opname tidak langsung mengubah stok. Selisih harus diperiksa, diberi alasan, dan disetujui oleh role yang memiliki permission `opname.adjust.approve`.
-6. Setelah disetujui, sistem membuat satu mutasi `penyesuaian_opname`. Tanpa penyetuju yang dikonfigurasi, penyesuaian tidak dapat diposting.
-7. Rekomendasi kebutuhan/PO dapat dibuat berdasarkan stok akhir dan batas minimum, tetapi rekomendasi bukan transaksi stok.
+## 5.8 Pembelian dan persediaan Tamanhati Store
+1. PR/PO pembelian Store diproses pada sistem perusahaan.
+2. AdminStore mencatat penerimaan supplier yang benar-benar datang dan mem-posting stok Store.
+3. AdminStore mencatat pengeluaran ke karyawan atau unit lain. Pengeluaran Store ke GU tetap dicatat sebagai pengeluaran Store dengan unit tujuan GU.
+4. HPP Store yang digunakan sebagai nilai referensi penerimaan GU adalah snapshot pada saat pengeluaran Store.
 
-## 5.9 Pembelian dan persediaan Tamanhati Store
-
-1. AdminStore mengelola pembelian eksternal untuk kebutuhan Store (jalur pembelian Store tersendiri, bukan PO Gudang Umum yang harus disetujui SVP), penerimaan supplier, dan stok Store. Untuk membedakan pemilik transaksi, `PEMBELIANS.unit_bisnis_id` harus menunjuk unit yang membeli.
-2. AdminStore mencatat kuantitas serta dokumen sumber, memeriksa, lalu mem-posting penerimaan. Posting menambah stok Store.
-3. AdminStore mengelola pengeluaran ke karyawan dan transfer ke unit lain. Pengeluaran ke unit bisnis dicatat melalui `TRANSFER_STOKS`; bukan sebagai pengeluaran karyawan.
-4. Perhitungan HPP Store harus menggunakan metode resmi Store yang berlaku. PRD ini hanya menetapkan bahwa HPP Store pada saat transfer menjadi nilai masuk GU; metode pembentukan HPP Store sendiri harus divalidasi terpisah sebelum implementasi costing Store.
-
-## 5.10 Periode dan penutupan
-
+## 5.9 Periode dan penutupan
 - Periode stok dibuat per unit bisnis dan rentang tanggal.
 - AdminGU meninjau kelengkapan penerimaan, pengeluaran, saldo harian, stok fisik, dan laporan sebelum menutup periode GU.
-- Periode berstatus `ditutup` tidak dapat menerima posting atau edit tanggal mundur.
-- Pembukaan kembali hanya melalui permission khusus, alasan wajib, dan audit log.
-- Perubahan transaksi pada tanggal lama sebelum periode ditutup memicu perhitungan ulang saldo/HPP pada hari tersebut dan seluruh hari sesudahnya dalam urutan tanggal.
+- Periode ditutup tidak dapat menerima posting atau edit tanggal mundur.
+- Pembukaan kembali memerlukan permission khusus, alasan, dan audit log.
 
-## 5.11 KWH
+## 5.10 KWH
+AdminGU memasukkan data pada modul KWH terpisah dari stok barang. Tarif dan formula selisih/nominal harus dipetakan ke workbook sebelum kalkulasi otomatis diaktifkan.
 
-AdminGU memasukkan data pada modul KWH terpisah dari stok barang. Workbook menunjukkan pembacaan/tanggal, LWBP, selisih LWBP, WBP, selisih WBP, nominal, dan keterangan. Tarif dan formula selisih/nominal harus dipetakan ke sel/range Excel sebelum kalkulasi otomatis diaktifkan. Sebelum mapping disetujui, sistem hanya boleh menyimpan field sumber yang sudah jelas dan tidak boleh mengarang rumus atau tarif.
+## 5.11 Diagram alur lintas-role
 
-
-## 5.12 Diagram alur lintas-role (kontrak implementasi)
-
-### A. PO Gudang Umum sampai barang diterima
-
+### A. Kebutuhan barang sampai pengajuan PR eksternal
 ```mermaid
 flowchart TD
-    A[AdminGU atau RecordingGU membuat PO GU] --> B{Tujuan PO?}
-    B -->|Tamanhati Store| C[PO internal Store]
-    B -->|Supplier eksternal| D[PO supplier - AdminGU saja]
-    C --> E[SVP meninjau dan memberi catatan]
-    D --> E
-    E --> F{Keputusan SVP}
-    F -->|Ditolak| G[PO ditolak dan terkunci]
-    G --> H[Buat revisi sebagai PO baru bila diperlukan]
-    F -->|Disetujui| I{Tujuan pemenuhan}
-    I -->|Store| J[AdminStore menyiapkan dan mengirim]
-    J --> K[Posting transfer: stok Store berkurang]
-    K --> L[RecordingGU menerima fisik dan menyerahkan bukti]
-    I -->|Supplier| M[Supplier mengirim ke GU]
-    M --> N[RecordingGU memeriksa fisik dan menyerahkan bukti]
-    L --> O[AdminGU membuat penerimaan draft tertaut PO/transfer]
-    N --> O
-    O --> P[AdminGU validasi dan posting penerimaan]
-    P --> Q[Stok GU bertambah satu kali]
+ A[RecordingGU mengamati stok/kebutuhan] --> B[Informasikan kebutuhan ke AdminGU]
+ B --> C[AdminGU validasi stok dan pemakaian]
+ C --> D[WMS menghasilkan Laporan Kebutuhan/Pengadaan]
+ D --> E[AdminGU mengajukan PR di sistem perusahaan]
+ E --> F[Approval dan PO diproses di sistem perusahaan]
+ F --> G[Barang datang dari supplier atau Store]
+ G --> H[RecordingGU memeriksa fisik]
+ H --> I[AdminGU mencatat penerimaan aktual di WMS]
+ I --> J[Posting menambah stok GU]
 ```
 
 ### B. Pengeluaran Gudang Umum
-
 ```mermaid
 flowchart TD
-    A[RecordingGU menyerahkan barang secara fisik] --> B[Bukti pengeluaran diserahkan ke AdminGU]
-    B --> C[AdminGU input satu transaksi draft]
-    C --> D[Sistem cek bukti duplikat, barang, penerima, qty, dan stok]
-    D --> E{Valid?}
-    E -->|Tidak| F[Perbaiki draft - stok belum berubah]
-    F --> D
-    E -->|Ya| G[AdminGU posting]
-    G --> H[Satu mutasi stok keluar dan snapshot HPP harian]
-    H --> I[Rekap seluruh divisi/area diperbarui]
-    I --> J[RecordingGU hanya monitoring]
+ A[RecordingGU menyerahkan barang] --> B[Bukti diserahkan ke AdminGU]
+ B --> C[AdminGU input transaksi]
+ C --> D[Validasi barang, penerima, qty, dan saldo]
+ D --> E[AdminGU posting]
+ E --> F[Satu mutasi stok keluar]
+ F --> G[Rekap per divisi/area diperbarui]
 ```
 
-### C. Stok opname Gudang Umum
-
+### C. Barang Store dikirim ke GU
 ```mermaid
 flowchart TD
-    A[RecordingGU menghitung fisik] --> B[Serahkan hasil hitung dan waktu ke AdminGU]
-    B --> C[AdminGU input qty fisik]
-    C --> D[Sistem bandingkan dengan snapshot qty sistem]
-    D --> E[AdminGU isi alasan selisih dan ajukan]
-    E --> F[Approver dengan permission meninjau]
-    F --> G{Disetujui?}
-    G -->|Tidak| H[Tidak ada perubahan saldo]
-    G -->|Ya| I[Sistem posting satu mutasi penyesuaian]
+ A[AdminStore siapkan barang] --> B[AdminStore catat Pengeluaran Store]
+ B --> C[Posting mengurangi stok Store]
+ C --> D[RecordingGU periksa barang yang tiba]
+ D --> E[AdminGU catat Penerimaan GU dengan referensi bukti Store]
+ E --> F[Posting menambah stok GU]
 ```
 
-**Kontrak efek stok:** PO dan draft penerimaan/pengeluaran tidak mengubah saldo. Pengiriman transfer hanya mengurangi stok unit asal. Penerimaan GU yang tertaut transfer menambah stok GU. Pengeluaran GU yang diposting AdminGU mengurangi stok GU. Hasil opname mengubah stok hanya setelah persetujuan penyesuaian. Tidak ada efek stok hanya karena RecordingGU melakukan aktivitas fisik.
+**Kontrak efek stok:** PR/PO eksternal dan Laporan Kebutuhan tidak mengubah stok. Pengeluaran Store mengurangi stok Store. Penerimaan GU menambah stok GU. Pengeluaran GU mengurangi stok GU. Hasil opname mengubah stok hanya setelah penyesuaian berizin.
+
 
 # 6. Logika Stok dan HPP AdminGU
 
@@ -502,22 +419,13 @@ erDiagram
     BARANGS ||--o{ STOKS : memiliki
     LOKASI_PENYIMPANAN o|--o{ STOKS : lokasi
 
-    UNIT_BISNIS ||--o{ PERMINTAAN_BARANGS : melayani
-    DIVISI_PEMINTAS o|--o{ PERMINTAAN_BARANGS : mengajukan
-    PERMINTAAN_BARANGS ||--|{ DETAIL_PERMINTAAN : berisi
-    BARANGS ||--o{ DETAIL_PERMINTAAN : diminta
-
-    UNIT_BISNIS ||--o{ PEMBELIANS : unit_pemesan
-    SUPPLIERS o|--o{ PEMBELIANS : pemasok_eksternal
-    UNIT_BISNIS o|--o{ PEMBELIANS : tujuan_internal_store
-    PEMBELIANS ||--|{ DETAIL_PEMBELIANS : berisi
-    BARANGS ||--o{ DETAIL_PEMBELIANS : dipesan
-    PEMBELIANS o|--o{ PENERIMAANS : direalisasikan
-    PEMBELIANS o|--o| TRANSFER_STOKS : dipenuhi
-    TRANSFER_STOKS ||--o{ PENERIMAANS : diterima_di_GU
+    UNIT_BISNIS ||--o{ REKOMENDASI_PENGADAANS : memiliki
+    REKOMENDASI_PENGADAANS ||--|{ DETAIL_REKOMENDASI_PENGADAANS : berisi
+    REKOMENDASI_PENGADAANS o|--o{ PENERIMAANS : referensi_kebutuhan
+    BARANGS ||--o{ DETAIL_REKOMENDASI_PENGADAANS : direkomendasikan
     UNIT_BISNIS ||--o{ PENERIMAANS : menerima
     SUPPLIERS o|--o{ PENERIMAANS : pemasok_aktual
-    PENERIMAANS ||--|{ DETAIL_PENERIMAANS : memiliki
+    PENGELUARANS o|--o{ PENERIMAANS : sumber_pengeluaran_store\n    PENERIMAANS ||--|{ DETAIL_PENERIMAANS : memiliki
     BARANGS ||--o{ DETAIL_PENERIMAANS : diterima
 
     UNIT_BISNIS ||--o{ PENGELUARANS : mengeluarkan
@@ -537,10 +445,6 @@ erDiagram
     UNIT_BISNIS ||--o{ MUTASI_STOKS : mencatat
     BARANGS ||--o{ MUTASI_STOKS : bergerak
 
-    UNIT_BISNIS ||--o{ TRANSFER_STOKS : unit_asal
-    UNIT_BISNIS ||--o{ TRANSFER_STOKS : unit_tujuan
-    TRANSFER_STOKS ||--|{ DETAIL_TRANSFER_STOKS : memiliki
-    BARANGS ||--o{ DETAIL_TRANSFER_STOKS : dipindahkan
 
     PERIODE_STOK ||--o{ SALDO_STOK_PERIODE : merangkum
     BARANGS ||--o{ SALDO_STOK_PERIODE : saldo
@@ -553,7 +457,6 @@ erDiagram
     UNIT_BISNIS ||--o{ KWH_RECORDS : mencatat
 ```
 
-**Catatan desain:** `MUTASI_STOKS` adalah ledger pergerakan stok yang menjadi sumber jejak perubahan. `STOKS` adalah cache saldo terkini untuk pembacaan cepat. `SALDO_STOK_PERIODE` adalah snapshot. Ketiganya memiliki fungsi berbeda dan tidak boleh diedit manual sebagai tiga sumber saldo terpisah. Pada transfer Store→GU, `TRANSFER_STOKS` mengendalikan pengiriman; penerimaan GU yang tertaut menjadi satu-satunya pemicu mutasi masuk GU.
 
 ## 7.1 Keputusan desain master barang dan stok
 
@@ -608,7 +511,7 @@ Tipe data menggunakan notasi umum MySQL. `BIGINT` dapat diganti UUID/ULID jika s
 | Atribut | Tipe | Keterangan |
 |---|---|---|
 | id | BIGINT PK | ID role |
-| kode_role | VARCHAR(40) UNIQUE | SUPERADMIN, SVP, ADMINSTORE, RECORDINGGU, ADMINGU |
+| kode_role | VARCHAR(40) UNIQUE | SUPERADMIN, ADMINSTORE, RECORDINGGU, ADMINGU |
 | nama_role | VARCHAR(100) | Nama tampilan |
 | deskripsi | TEXT NULL | Deskripsi |
 
@@ -753,7 +656,7 @@ Tipe data menggunakan notasi umum MySQL. `BIGINT` dapat diganti UUID/ULID jika s
 | barang_id | BIGINT FK | Barang |
 | lokasi_penyimpanan_id | BIGINT FK NULL | Lokasi |
 | tanggal_transaksi | DATETIME | Waktu efektif |
-| jenis_mutasi | ENUM('saldo_awal','penerimaan','pengeluaran','pengembalian','retur_pembelian','transfer_masuk','transfer_keluar','penyesuaian_opname') | Jenis |
+| jenis_mutasi | ENUM('saldo_awal','penerimaan','pengeluaran','pengembalian','retur_pembelian','penyesuaian_opname') | Jenis |
 | arah | ENUM('masuk','keluar','penyesuaian') | Arah stok |
 | qty | DECIMAL(18,4) | Jumlah |
 | harga_unit | DECIMAL(20,6) NULL | Harga/HPP yang digunakan |
@@ -818,67 +721,42 @@ Satu record menyimpan hasil kalkulasi **per unit bisnis, barang, lokasi, dan tan
 | calculated_by | BIGINT FK NULL | User pemicu kalkulasi bila manual |
 | UNIQUE(unit_bisnis_id, barang_id, lokasi_penyimpanan_id, tanggal_efektif, recalculation_version) | UNIQUE LOGICAL KEY | Identitas satu versi kalkulasi per barang/lokasi/tanggal; strategi NULL lokasi harus ditangani konsisten di MySQL |
 
-## 8.4 Permintaan dan pengadaan
+## 8.4 Rekomendasi kebutuhan pengadaan
 
-`PERMINTAAN_BARANGS` dan `DETAIL_PERMINTAAN` dipertahankan sebagai pencatatan permintaan/rekomendasi kebutuhan bila proses tersebut memang digunakan. Keduanya bukan transaksi stok dan tidak otomatis membuat PO atau mengubah saldo. Untuk MVP, pengisian dapat ditunda; pembuatan PO tetap dapat dilakukan langsung oleh role yang berwenang. Jangan membangun menu permintaan untuk divisi eksternal sebelum alur dan aktor pengajunya ditetapkan.
+WMS tidak memiliki tabel PR/PO internal. Data berikut adalah daftar kebutuhan yang dihitung/dikompilasi AdminGU untuk menghasilkan laporan yang diajukan melalui sistem perusahaan. Data ini bukan order dan tidak mengubah stok.
 
-### `PERMINTAAN_BARANGS`
+### `REKOMENDASI_PENGADAANS`
 | Atribut | Tipe | Keterangan |
 |---|---|---|
 | id | BIGINT PK | ID |
-| nomor_permintaan | VARCHAR(50) UNIQUE | Nomor dokumen |
-| unit_bisnis_id | BIGINT FK | Unit yang diminta |
-| divisi_peminta_id | BIGINT FK NULL | Bagian peminta |
-| tanggal_permintaan | DATETIME | Tanggal |
-| jenis_permintaan | ENUM('kebutuhan_internal','rekomendasi_opname','lainnya') | Sumber |
-| alasan | TEXT NULL | Alasan |
-| status | ENUM('draft','diajukan','diproses','selesai','ditolak','batal') | Status |
-| dibuat_oleh | BIGINT FK | User |
+| nomor_rekomendasi | VARCHAR(60) UNIQUE | ID laporan internal WMS |
+| unit_bisnis_id | BIGINT FK | Unit yang membutuhkan; GU |
+| tanggal_laporan | DATE | Tanggal laporan |
+| periode_awal | DATE NULL | Awal periode analisis |
+| periode_akhir | DATE NULL | Akhir periode analisis |
+| status | ENUM('draft','final') | Status laporan internal, bukan status approval |
+| catatan | TEXT NULL | Catatan AdminGU |
+| nomor_pr_eksternal | VARCHAR(80) NULL | Referensi PR dari sistem perusahaan |
+| nomor_po_eksternal | VARCHAR(80) NULL | Referensi PO dari sistem perusahaan |
+| dibuat_oleh | BIGINT FK | AdminGU |
+| finalized_at | DATETIME NULL | Waktu laporan difinalisasi |
+| created_at, updated_at | TIMESTAMP | Audit |
 
-### `DETAIL_PERMINTAAN`
+### `DETAIL_REKOMENDASI_PENGADAANS`
 | Atribut | Tipe | Keterangan |
 |---|---|---|
-| id | BIGINT PK | ID |
-| permintaan_id | BIGINT FK | Header |
+| id | BIGINT PK | ID detail |
+| rekomendasi_id | BIGINT FK | Header laporan |
 | barang_id | BIGINT FK | Barang |
-| qty_diminta | DECIMAL(18,4) | Qty |
-| qty_disetujui | DECIMAL(18,4) NULL | Qty disetujui |
+| qty_stok_saat_laporan | DECIMAL(18,4) | Stok tersedia saat laporan dibuat |
+| minimum_stok | DECIMAL(18,4) NULL | Batas minimum |
+| qty_pemakaian_periode | DECIMAL(18,4) NULL | Pemakaian historis dalam periode analisis |
+| qty_rekomendasi | DECIMAL(18,4) | Jumlah rekomendasi yang ditetapkan AdminGU; bukan qty order |
+| alasan | TEXT NULL | Alasan kebutuhan |
 | catatan | TEXT NULL | Catatan |
 
-### `PEMBELIANS`
-| Atribut | Tipe | Keterangan |
-|---|---|---|
-| id | BIGINT PK | ID PO |
-| nomor_po | VARCHAR(60) UNIQUE | Nomor PO |
-| unit_bisnis_id | BIGINT FK | Unit pemilik kebutuhan; GU untuk PO GU |
-| tujuan_pembelian | ENUM('internal_store','external_supplier') | Tujuan PO |
-| unit_tujuan_id | BIGINT FK NULL | Wajib untuk internal Store; NULL untuk supplier eksternal |
-| supplier_id | BIGINT FK NULL | Wajib untuk supplier eksternal; NULL untuk internal Store |
-| tanggal_po | DATE | Tanggal PO |
-| sumber_permintaan_id | BIGINT FK NULL | Referensi permintaan/rekomendasi kebutuhan |
-| status | ENUM('draft','diajukan','disetujui','ditolak','dipesan','sebagian_diterima','selesai','batal') | Status PO/pembelian; jalur status bergantung unit pemilik |
-| catatan_pemohon | TEXT NULL | Alasan/catatan dari pembuat |
-| catatan_keputusan | TEXT NULL | Catatan wajib SVP saat setuju/tolak |
-| dibuat_oleh | BIGINT FK | User pembuat |
-| disetujui_oleh | BIGINT FK NULL | User SVP penyetuju; kosong jika belum disetujui |
-| disetujui_at | DATETIME NULL | Waktu keputusan |
-| submitted_at | DATETIME NULL | Waktu diajukan |
-| revisi_dari_id | BIGINT FK NULL | Referensi PO sebelumnya bila PO ini dibuat sebagai revisi dari PO yang ditolak |
-| created_at, updated_at | TIMESTAMP | Waktu pembuatan dan pembaruan record |
+Laporan dapat diekspor ke PDF/Excel. Finalisasi hanya mengunci isi laporan dan mencatat audit; tidak mengurangi stok, tidak mengirim PR otomatis, dan tidak menyatakan PR/PO telah disetujui. Nomor PR/PO eksternal hanyalah referensi.
 
-Aturan penggunaan: tabel ini dipakai untuk PO Gudang Umum dan pembelian supplier Store. Jika `unit_bisnis_id` adalah Gudang Umum, `RECORDINGGU` hanya boleh membuat PO `internal_store`, `ADMINGU` boleh membuat `internal_store` maupun `external_supplier`, dan seluruh PO GU wajib melalui SVP. Jika `unit_bisnis_id` adalah Tamanhati Store, pembelian supplier dikelola `ADMINSTORE` dan tidak masuk persetujuan PO GU oleh SVP. Status `dipesan` digunakan untuk menandai pembelian Store yang sudah diteruskan ke supplier sesuai prosedur Store; persetujuan internal Store di luar cakupan PRD ini.
-
-### `DETAIL_PEMBELIANS`
-| Atribut | Tipe | Keterangan |
-|---|---|---|
-| id | BIGINT PK | ID |
-| pembelian_id | BIGINT FK | Header PO |
-| barang_id | BIGINT FK | Barang |
-| qty_pesan | DECIMAL(18,4) | Qty dipesan |
-| satuan_id | BIGINT FK | Satuan |
-| estimasi_harga | DECIMAL(20,6) NULL | Harga estimasi |
-| estimasi_total | DECIMAL(20,4) NULL | Nilai estimasi |
-| catatan | TEXT NULL | Catatan |
 
 ## 8.5 Penerimaan
 
@@ -888,9 +766,11 @@ Aturan penggunaan: tabel ini dipakai untuk PO Gudang Umum dan pembelian supplier
 | id | BIGINT PK | ID penerimaan |
 | nomor_penerimaan | VARCHAR(60) | Receive Number Excel / nomor penerimaan internal |
 | unit_bisnis_id | BIGINT FK | Unit penerima |
-| pembelian_id | BIGINT FK NULL | PO sumber |
-| transfer_id | BIGINT FK NULL | Transfer Store yang dipenuhi; dipakai jika sumber internal Store |
-| sumber_penerimaan | ENUM('supplier','transfer_store','lainnya') | Sumber barang masuk |
+| rekomendasi_id | BIGINT FK NULL | Laporan kebutuhan WMS terkait, bila ada |
+| pengeluaran_store_id | BIGINT FK NULL | Referensi dokumen pengeluaran Store jika barang berasal dari Store |
+| sumber_penerimaan | ENUM('supplier','store','lainnya') | Sumber barang masuk |
+| nomor_pr_eksternal | VARCHAR(80) NULL | Referensi PR perusahaan, bukan status WMS |
+| nomor_po_eksternal | VARCHAR(80) NULL | Referensi PO perusahaan, bukan status WMS |
 | supplier_id | BIGINT FK NULL | Supplier aktual untuk sumber supplier |
 | tanggal_penerimaan | DATE | Tanggal aktual barang diterima; menjadi dasar pengelompokan HPP harian GU |
 | status | ENUM('draft','posted','reversed') | Draft tidak mengubah stok; posted membuat mutasi masuk |
@@ -931,6 +811,9 @@ Aturan penggunaan: tabel ini dipakai untuk PO Gudang Umum dan pembelian supplier
 | id | BIGINT PK | ID |
 | nomor_pengeluaran | VARCHAR(60) UNIQUE | Nomor dokumen internal |
 | unit_bisnis_id | BIGINT FK | Unit pengeluar |
+| jenis_penerima | ENUM('divisi','karyawan','unit_bisnis') | Jenis penerima |
+| unit_tujuan_id | BIGINT FK NULL | Unit tujuan jika pengeluaran antarunit, misalnya GU |
+| hpp_unit_snapshot | DECIMAL(20,6) NULL | HPP Store saat pengeluaran diposting |
 | tanggal_pengeluaran | DATE | Tanggal efektif barang keluar; menjadi dasar pengelompokan HPP harian GU |
 | sumber_pencatatan | ENUM('bukti_kertas','dokumen_internal','impor_excel') | Sumber bukti yang dicatat AdminGU |
 | nomor_bukti_asal | VARCHAR(80) NULL | Nomor bukti asal; wajib bila dokumen memiliki nomor |
@@ -949,6 +832,7 @@ Aturan penggunaan: tabel ini dipakai untuk PO Gudang Umum dan pembelian supplier
 | pengeluaran_id | BIGINT FK | Header |
 | barang_id | BIGINT FK | Kode barang |
 | qty | DECIMAL(18,4) | Qty pengeluaran |
+| hpp_unit_snapshot | DECIMAL(20,6) NULL | Snapshot HPP Store untuk pengeluaran antarunit |
 | satuan_id | BIGINT FK | Satuan |
 | divisi_peminta_id | BIGINT FK NULL | Bagian/area/penerima pada baris pengeluaran ini |
 | keterangan_detail | TEXT NULL | Keterangan pengeluaran seperti kolom KETERANGAN Excel |
@@ -1017,36 +901,12 @@ Aturan penggunaan: tabel ini dipakai untuk PO Gudang Umum dan pembelian supplier
 | alasan_selisih | TEXT NULL | Penjelasan |
 | status_tindak_lanjut | ENUM('belum','disetujui','ditolak','disesuaikan') | Tindak lanjut |
 
-## 8.9 Transfer antarunit
+## 8.9 Pengeluaran Store ke unit lain
 
-### `TRANSFER_STOKS`
-| Atribut | Tipe | Keterangan |
-|---|---|---|
-| id | BIGINT PK | ID |
-| nomor_transfer | VARCHAR(60) UNIQUE | Nomor transfer |
-| unit_asal_id | BIGINT FK | Umumnya Tamanhati Store |
-| unit_tujuan_id | BIGINT FK | Unit penerima |
-| pembelian_id | BIGINT FK NULL | PO GU yang dipenuhi, bila transfer berasal dari PO internal |
-| tanggal_transfer | DATETIME | Tanggal/waktu pengiriman fisik Store |
-| status | ENUM('draft','disiapkan','dikirim','diterima_sebagian','diterima','batal') | Status transfer Store→GU |
-| dikirim_oleh | BIGINT FK NULL | Petugas asal |
-| diterima_oleh | BIGINT FK NULL | Petugas penerima fisik; pencatatan/penerimaan resmi GU dilakukan AdminGU |
-| dikirim_at | DATETIME NULL | Waktu kirim |
-| diterima_at | DATETIME NULL | Waktu terima |
-| catatan | TEXT NULL | Catatan |
-| UNIQUE(pembelian_id) | UNIQUE NULLABLE | Satu PO GU internal hanya memiliki satu dokumen transfer utama; penerimaan parsial dapat dicatat beberapa kali pada transfer tersebut |
+Pengiriman barang dari Store ke GU tidak menggunakan tabel transfer khusus. Transaksi dicatat sebagai `PENGELUARANS` milik Tamanhati Store dengan penerima berupa unit bisnis tujuan. Penerimaan di GU dicatat terpisah pada `PENERIMAANS` dengan referensi dokumen pengeluaran Store.
 
-### `DETAIL_TRANSFER_STOKS`
-| Atribut | Tipe | Keterangan |
-|---|---|---|
-| id | BIGINT PK | ID |
-| transfer_id | BIGINT FK | Header |
-| barang_id | BIGINT FK | Barang |
-| qty_dikirim | DECIMAL(18,4) | Qty kirim |
-| qty_diterima | DECIMAL(18,4) NULL | Qty diterima |
-| satuan_id | BIGINT FK | Satuan |
-| hpp_asal_snapshot | DECIMAL(20,6) NULL | HPP Store pada waktu barang dikirim; sumber nilai masuk GU |
-| catatan | TEXT NULL | Selisih/keterangan |
+Untuk mendukung relasi tersebut, `PENGELUARANS` memiliki `jenis_penerima`, `unit_tujuan_id`, dan `hpp_unit_snapshot`. Jika penerima adalah unit lain, `jenis_penerima='unit_bisnis'`, `unit_tujuan_id` wajib diisi, dan detail menyimpan barang, qty, satuan, HPP snapshot, serta nilai pengeluaran.
+
 
 ## 8.10 Kebutuhan khusus AdminGU: periode dan rekap
 
@@ -1135,7 +995,7 @@ Kolom laporan Stok Harian:
 | Field website | Sumber Excel | Perilaku |
 |---|---|---|
 | Date | `Date` | Tanggal aktual penerimaan |
-| Supplier / sumber transfer | `Supplier` / dokumen transfer | Pilih supplier atau referensi transfer Store |
+| Supplier / sumber pengeluaran Store | `Supplier` / dokumen pengeluaran Store | Pilih supplier atau dokumen pengeluaran Store |
 | PO Number | `PO Number` | Referensi PO yang disetujui |
 | Receive Number | `Receive Number` | Nomor penerimaan |
 | Part Number | `Part Number` | Dipetakan ke kode barang master |
@@ -1143,7 +1003,7 @@ Kolom laporan Stok Harian:
 | Qty Receipt | `Qty Receipt` | Qty pada dokumen sumber |
 | Qty Real | `Qty Real` | Qty yang digunakan dalam formula stok |
 | UM | `UM` | Satuan dari dokumen sumber |
-| Cost | `Cost` | Cost sumber; transfer internal memakai snapshot HPP Store |
+| Cost | `Cost` | Cost sumber; penerimaan dari Store memakai snapshot HPP Store |
 | Total Netto | `Total Netto` | Simpan nilai sumber dan validasi |
 | Qty Return | `Qty Return` | Simpan sesuai sumber; tidak dikurangkan lagi dari Qty Real saat ini |
 | User Create | `User Create` | Metadata sumber, bukan user login aktif |
@@ -1173,145 +1033,150 @@ Kolom laporan Stok Harian:
 
 | Menu/fungsi | Owner input | Tabel sumber/utama | Jenis halaman |
 |---|---|---|---|
-| Dashboard Global | Superadmin (konfigurasi) | Seluruh transaksi, stok, user | Read-only |
+| Dashboard Global | Superadmin | Seluruh transaksi, stok, user | Read-only |
 | Master Barang | AdminGU/Superadmin sesuai permission | `BARANGS`, `KATEGORI_BARANGS`, `SATUANS` | CRUD master |
-| USER/Divisi/Area | AdminGU | `DIVISI_PEMINTAS` | CRUD master |
-| PO GU | AdminGU / RecordingGU (batas tujuan berbeda) | `PEMBELIANS`, `DETAIL_PEMBELIANS` | Create/edit draft, submit, monitor |
-| Persetujuan PO GU | SVP | `PEMBELIANS`, `ACTIVITY_LOGS` | Approve/reject + note |
-| PO/pembelian Store | AdminStore | `PEMBELIANS` atau dokumen pembelian Store | CRUD sesuai status |
-| Penerimaan GU | AdminGU (pencatat); RecordingGU (pelaksana fisik) | `PENERIMAANS`, `DETAIL_PENERIMAANS` | Create/edit draft, post oleh AdminGU |
-| Penerimaan Store | AdminStore | `PENERIMAANS`, `DETAIL_PENERIMAANS` | Create/edit draft, post |
-| Pengeluaran GU | AdminGU (pencatat); RecordingGU (pelaksana fisik) | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Create/edit draft, post oleh AdminGU |
-| Pengeluaran Store | AdminStore | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Create/edit draft, post |
-| Transfer Store→GU | AdminStore untuk kirim; AdminGU untuk penerimaan GU | `TRANSFER_STOKS`, `DETAIL_TRANSFER_STOKS`, penerimaan GU tertaut | Fulfillment dua tahap |
-| Pengembalian GU | AdminGU input; RecordingGU memeriksa fisik | `PENGEMBALIANS`, `DETAIL_PENGEMBALIANS` | Draft; posting dikunci sampai kebijakan disahkan |
-| Stok Opname GU | AdminGU input; RecordingGU menghitung fisik | `STOK_OPNAMES`, `DETAIL_STOK_OPNAME` | Input hasil, review, approval adjustment |
+| Divisi/Area/Penerima | AdminGU | `DIVISI_PEMINTAS` | CRUD master |
+| Penerimaan GU | AdminGU; RecordingGU pelaksana fisik | `PENERIMAANS`, `DETAIL_PENERIMAANS` | Draft, validasi, post |
+| Penerimaan Store | AdminStore | `PENERIMAANS`, `DETAIL_PENERIMAANS` | Draft, validasi, post |
+| Pengeluaran GU | AdminGU; RecordingGU pelaksana fisik | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Draft, validasi, post |
+| Pengeluaran Store | AdminStore | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Draft, validasi, post |
+| Pengeluaran Store ke GU | AdminStore | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Pengeluaran Store dengan unit tujuan |
+| Pengembalian GU | AdminGU input; RecordingGU memeriksa fisik | `PENGEMBALIANS`, `DETAIL_PENGEMBALIANS` | Draft; posting sesuai kebijakan |
+| Stok Opname GU | AdminGU input; RecordingGU menghitung fisik | `STOK_OPNAMES`, `DETAIL_STOK_OPNAME` | Input hasil, review, adjustment berizin |
 | Stok Opname Store | AdminStore | `STOK_OPNAMES`, `DETAIL_STOK_OPNAME` | Input dan review Store |
 | Persediaan/HPP GU | Sistem dari transaksi AdminGU | `STOKS`, `MUTASI_STOKS`, `HPP_HISTORIES`, `SALDO_STOK_PERIODE` | Calculated/read-only |
+| Laporan Kebutuhan/Pengadaan | AdminGU | `REKOMENDASI_PENGADAANS`, `DETAIL_REKOMENDASI_PENGADAANS` | Generate, finalisasi, ekspor |
+| Referensi PR/PO eksternal | AdminGU/AdminStore sesuai unit | Field referensi pada rekomendasi/penerimaan | Metadata saja |
 | Rekap Pembelian/Pengeluaran | Sistem | Query dari detail transaksi posted | Report/read-only |
-| KWH | AdminGU | `KWH_RECORDS` | Input + calculated fields setelah formula disahkan |
-| Audit & Koreksi | Role dengan permission | `ACTIVITY_LOGS`, `MUTASI_STOKS` | Reversal/correction, bukan edit saldo langsung |
+| KWH | AdminGU | `KWH_RECORDS` | Input + calculated setelah formula disahkan |
+| Audit & Koreksi | Role dengan permission | `ACTIVITY_LOGS`, `MUTASI_STOKS` | Reversal/correction |
+
 
 # 10. Aturan Teknis dan Integritas Data
 
 1. Semua tabel transaksi memiliki foreign key dan indeks untuk `unit_bisnis_id`, tanggal, nomor dokumen, status, dan barang.
 2. Gunakan DB transaction saat posting agar header, detail, mutasi, saldo cache, dan histori HPP tersimpan atomik.
-3. `MUTASI_STOKS` adalah ledger kuantitas setiap sumber transaksi; `STOKS` adalah cache saldo terkini dan tidak boleh diedit langsung dari form; `SALDO_STOK_PERIODE` adalah snapshot periode. Untuk GU, nilai/HPP harian yang menjadi dasar valuasi disimpan pada `HPP_HISTORIES`; bila transaksi tanggal lampau berubah, sistem memperbarui snapshot nilai terdampak dengan versi kalkulasi baru dan audit trail.
-4. Draft tidak mengubah stok. Posting penerimaan/pengeluaran/transfer atau penyesuaian opname yang disetujui menghasilkan mutasi sesuai arah dan sumbernya.
-5. Mutasi berstatus posted tidak boleh dihapus permanen. Pembatalan/koreksi memakai reversal dan membuat jejak audit.
+3. `MUTASI_STOKS` adalah ledger pergerakan stok; `STOKS` adalah cache saldo terkini; `SALDO_STOK_PERIODE` adalah snapshot. Tidak boleh diedit manual sebagai sumber saldo terpisah.
+4. Draft tidak mengubah stok. Posting penerimaan/pengeluaran atau penyesuaian opname yang disetujui menghasilkan mutasi sesuai arah dan sumber.
+5. Mutasi posted tidak boleh dihapus permanen. Koreksi memakai reversal dan audit trail.
 6. Simpan `created_by`, `updated_by`, `dicatat_oleh`, `posted_by`, `posted_at`, `pelaksana_fisik_id` bila relevan, serta sumber bukti.
 7. Query transaksi dibatasi oleh role dan cakupan unit dari `USER_ROLES.unit_bisnis_id`. Tidak digunakan tabel `USER_UNIT_BISNIS`.
 8. HPP dan nilai persediaan menggunakan DECIMAL, bukan FLOAT.
-9. Detail pengeluaran menyimpan snapshot HPP harian yang dipakai; histori perhitungan per barang/tanggal disimpan pada `HPP_HISTORIES`. `MUTASI_STOKS` tetap mencatat kuantitas keluar/masuk yang bersumber dari transaksi posted.
+9. Detail pengeluaran menyimpan snapshot HPP yang dipakai; histori kalkulasi per barang/tanggal disimpan pada `HPP_HISTORIES`.
 10. Periode ditutup tidak boleh diedit; pembukaan kembali memerlukan permission khusus, alasan, dan audit log.
 11. `BARANGS.kode_barang` unik secara global; transaksi hanya memilih barang aktif.
-12. Kombinasi `unit_bisnis_id + barang_id + lokasi_penyimpanan_id` harus unik. Pada MySQL, strategi unique key untuk lokasi NULL harus dirancang agar tidak membuat saldo ganda.
-13. `DIVISI_PEMINTAS` dipilih sesuai flag `dapat_mengajukan` atau `dapat_menerima`.
-14. `DETAIL_PENGELUARANS.divisi_peminta_id` wajib diisi jika barang dikeluarkan untuk bagian/area internal; pengecualian memerlukan alasan.
+12. Kombinasi `unit_bisnis_id + barang_id + lokasi_penyimpanan_id` harus unik.
+13. `DIVISI_PEMINTAS` dipilih sesuai flag `dapat_menerima`.
+14. `DETAIL_PENGELUARANS.divisi_peminta_id` wajib diisi untuk pengeluaran ke bagian/area internal; pengeluaran ke unit bisnis menggunakan `unit_tujuan_id`.
 15. Posting pengeluaran mengunci saldo dan memeriksa saldo setelah agregasi transaksi tanggal terkait; stok negatif ditolak.
-16. Satu bukti sumber tidak boleh dicatat dua kali. Gunakan kombinasi nomor bukti, tanggal, unit, dan penerima/barang untuk peringatan duplikasi; nomor dokumen internal wajib unik.
-17. Transfer Store→GU menyimpan HPP Store pada waktu kirim dan menggunakannya sebagai nilai masuk GU. Mutasi keluar Store dan mutasi masuk GU terjadi pada tahap berbeda, masing-masing tepat satu kali.
-18. Untuk PO GU, `internal_store` wajib memiliki `unit_tujuan_id` dan mengosongkan `supplier_id`; `external_supplier` wajib memiliki `supplier_id` dan mengosongkan `unit_tujuan_id`.
-19. RecordingGU hanya dapat membuat PO GU ke `internal_store`; AdminGU boleh membuat kedua jenis PO.
-20. SVP harus merupakan approver untuk seluruh PO GU. Catatan keputusan wajib ada untuk status disetujui maupun ditolak.
-21. `PENERIMAANS` dengan `sumber_penerimaan='transfer_store'` wajib menautkan `transfer_id`; unit tujuan pada transfer harus sama dengan `PENERIMAANS.unit_bisnis_id`. `sumber_penerimaan='supplier'` wajib memiliki PO dan supplier yang sesuai. Sumber `lainnya` hanya aktif dengan permission khusus.
-22. `PENERIMAANS` untuk transfer GU harus tertaut dengan `TRANSFER_STOKS`; satu transfer tidak boleh mem-posting penerimaan GU dua kali untuk qty yang sama. Penerimaan parsial hanya boleh menambah qty yang belum pernah diterima, dan akumulasi qty diterima tidak boleh melebihi qty dikirim.
-23. Transfer yang merujuk PO harus memiliki `unit_asal_id` Tamanhati Store dan `unit_tujuan_id` Gudang Umum; `PEMBELIANS.unit_tujuan_id` harus sama dengan tujuan transfer.
-24. Penerimaan/pengeluaran GU hanya dapat dibuat dan diposting oleh AdminGU. Penerimaan/pengeluaran Store hanya dapat dibuat dan diposting oleh AdminStore.
-25. Rekap merupakan query dari transaksi posted dan tidak disimpan ulang sebagai data transaksi.
-26. HPP GU mengikuti daily bucket formula pada Bagian 6; jangan menerapkan moving average intraday.
-27. Data KWH tidak boleh menghitung nominal menggunakan tarif atau formula yang belum diverifikasi terhadap workbook.
+16. Satu bukti sumber tidak boleh dicatat dua kali. Gunakan kombinasi nomor bukti, tanggal, unit, penerima/barang untuk peringatan duplikasi.
+17. Pengeluaran Store ke GU menyimpan HPP Store saat pengeluaran. Mutasi keluar Store dan mutasi masuk GU terjadi pada dua transaksi berbeda, masing-masing tepat satu kali.
+18. `PENERIMAANS` dengan `sumber_penerimaan='store'` wajib menautkan `pengeluaran_store_id`; `unit_tujuan_id` dokumen pengeluaran harus sama dengan unit penerima GU.
+19. `PENERIMAANS` dengan `sumber_penerimaan='supplier'` wajib menyimpan supplier aktual. Nomor PR/PO eksternal bersifat metadata opsional dan tidak menjadi syarat posting WMS.
+20. Penerimaan GU dari Store tidak boleh dicatat dua kali untuk kuantitas yang sama. Penerimaan parsial hanya menambah qty yang belum pernah diterima.
+21. Penerimaan/pengeluaran GU hanya dapat dibuat dan diposting oleh AdminGU. Penerimaan/pengeluaran Store hanya dapat dibuat dan diposting oleh AdminStore.
+22. Rekap dan Laporan Kebutuhan merupakan hasil olahan transaksi dan saldo; bukan input transaksi stok.
+23. Finalisasi Laporan Kebutuhan tidak membuat PR/PO dan tidak mengubah stok.
+24. HPP GU mengikuti daily bucket formula pada Bagian 6; jangan menerapkan moving average intraday.
+25. Data KWH tidak boleh menghitung nominal menggunakan tarif atau formula yang belum diverifikasi terhadap workbook.
+
 
 # 11. Kebutuhan Fungsional Utama
 
 - **FR-01** Sistem menyediakan login dan pembatasan akses berbasis role serta unit bisnis.
 - **FR-02** Superadmin mengelola unit bisnis, user, role, permission, konfigurasi, dan audit.
 - **FR-03** Master barang global dipakai lintas unit; saldo dan HPP tetap terpisah per unit/lokasi.
-- **FR-04** AdminStore mengelola pembelian, penerimaan, persediaan, transfer keluar ke GU, pengeluaran, opname, dan laporan Store.
+- **FR-04** AdminStore mengelola penerimaan aktual, persediaan, pengeluaran termasuk pengeluaran ke GU, opname, dan laporan Store.
 - **FR-05** AdminGU menjadi satu-satunya pencatat dan poster transaksi workbook Gudang Umum.
-- **FR-06** RecordingGU menjalankan aktivitas fisik, menyerahkan bukti/hasil hitung ke AdminGU, memantau status, dan hanya dapat membuat PO GU ke Tamanhati Store.
-- **FR-07** AdminGU dapat membuat PO GU ke Tamanhati Store atau supplier eksternal.
-- **FR-08** Semua PO GU wajib melalui persetujuan SVP; note wajib untuk persetujuan dan penolakan.
-- **FR-09** Sistem membedakan pembuat/pencatat sistem dengan pelaksana fisik.
-- **FR-10** AdminGU dapat menginput seluruh data sumber pada MASTER BARANG, DATA USER, worksheet harian, dan KWH.
-- **FR-11** Penerimaan posted menambah stok satu kali; pengeluaran posted mengurangi stok satu kali.
-- **FR-12** Sistem menghasilkan kalkulasi stok/HPP harian sesuai formula Excel, termasuk perilaku SUMIFS/VLOOKUP baris pertama.
-- **FR-13** Saldo akhir suatu tanggal menjadi saldo awal tanggal berikutnya.
-- **FR-14** Koreksi tanggal lampau melakukan recalculation ke tanggal berikutnya dan mencatat audit trail.
-- **FR-15** AdminGU memperoleh rekap pembelian, rekap pengeluaran seluruh divisi/area, persediaan, HPP, selisih fisik, dan ekspor.
-- **FR-16** Laporan produksi menggunakan filter `kategori_penggunaan` dari transaksi pengeluaran yang sama, setelah kamus kategori disahkan.
-- **FR-17** Sistem mendukung stok opname dengan pemisahan pelaksana hitung fisik dan pencatat hasil.
-- **FR-18** Penyesuaian stok hasil opname harus mendapat persetujuan role dengan permission khusus sebelum mem-posting mutasi.
-- **FR-19** Sistem melarang stok negatif, termasuk ketika terdapat posting bersamaan.
-- **FR-20** Sistem menyimpan bukti sumber dan memperingatkan duplikasi dokumen.
-- **FR-21** Transfer Store→GU menyimpan HPP Store snapshot dan mencegah double posting penerimaan.
-- **FR-22** Modul pengembalian barang sisa tersedia sebagai pencatatan draft sampai kebijakan valuasi disahkan.
-- **FR-23** Modul KWH menyimpan data sumber dan mengaktifkan kalkulasi otomatis hanya setelah rumus/tarif diverifikasi.
-- **FR-24** Periode dapat ditutup dan hanya dapat dibuka kembali melalui permission dan audit khusus.
+- **FR-06** RecordingGU menjalankan aktivitas fisik, menyerahkan bukti/hasil hitung ke AdminGU, memantau stok, dan menyampaikan informasi kebutuhan.
+- **FR-07** Sistem tidak menyediakan role SVP, modul PR/PO, approval pengadaan, atau status approval.
+- **FR-08** AdminGU dapat menghasilkan Laporan Kebutuhan/Pengadaan dari stok, minimum stok, pemakaian, dan kebutuhan operasional.
+- **FR-09** Laporan kebutuhan dapat difinalisasi dan diekspor untuk diajukan melalui sistem perusahaan; finalisasi tidak mengubah stok.
+- **FR-10** WMS dapat menyimpan nomor PR/PO eksternal sebagai referensi metadata, tanpa mengelola prosesnya.
+- **FR-11** Sistem membedakan pencatat sistem dengan pelaksana fisik.
+- **FR-12** AdminGU dapat menginput seluruh data sumber MASTER BARANG, DATA USER, worksheet harian, dan KWH.
+- **FR-13** Penerimaan posted menambah stok satu kali; pengeluaran posted mengurangi stok satu kali.
+- **FR-14** Sistem menghasilkan kalkulasi stok/HPP harian sesuai formula Excel, termasuk perilaku SUMIFS/VLOOKUP baris pertama.
+- **FR-15** Saldo akhir suatu tanggal menjadi saldo awal tanggal berikutnya.
+- **FR-16** Koreksi tanggal lampau melakukan recalculation ke tanggal berikutnya dan mencatat audit trail.
+- **FR-17** AdminGU memperoleh rekap penerimaan, pengeluaran seluruh divisi/area, persediaan, HPP, selisih fisik, laporan kebutuhan dan ekspor.
+- **FR-18** Laporan produksi menggunakan filter `kategori_penggunaan` dari transaksi pengeluaran yang sama setelah kamus kategori disahkan.
+- **FR-19** Sistem mendukung stok opname dengan pemisahan pelaksana hitung fisik dan pencatat hasil.
+- **FR-20** Penyesuaian stok hasil opname harus mendapat permission khusus sebelum mem-posting mutasi.
+- **FR-21** Sistem melarang stok negatif, termasuk ketika terdapat posting bersamaan.
+- **FR-22** Sistem menyimpan bukti sumber dan memperingatkan duplikasi dokumen.
+- **FR-23** Pengeluaran Store ke GU dicatat sebagai pengeluaran Store; penerimaan GU dicatat terpisah dan ditautkan ke bukti pengeluaran Store.
+- **FR-24** Modul pengembalian barang sisa tersedia sebagai pencatatan draft sampai kebijakan valuasi disahkan.
+- **FR-25** Modul KWH menyimpan data sumber dan mengaktifkan kalkulasi otomatis hanya setelah rumus/tarif diverifikasi.
+- **FR-26** Periode dapat ditutup dan hanya dapat dibuka kembali melalui permission dan audit khusus.
 
 ## 11.1 Kriteria penerimaan / acceptance criteria
 
-1. User RecordingGU tidak melihat atau tidak dapat mengakses endpoint create/edit/post penerimaan, pengeluaran, pengembalian, atau stok opname GU.
-2. User AdminGU dapat membuat dan mem-posting semua transaksi GU yang menggantikan input workbook.
-3. User RecordingGU dapat membuat PO internal Store tetapi sistem menolak PO supplier eksternal dari role tersebut.
-4. User AdminGU dapat membuat PO internal Store dan supplier eksternal; setiap PO masuk ke antrean SVP.
-5. SVP tidak dapat menyetujui/menolak tanpa catatan keputusan.
-6. Draft penerimaan/pengeluaran tidak mengubah saldo; setelah posting hanya terbentuk satu mutasi per detail sumber.
-7. Bukti pengeluaran yang sudah pernah diinput memberi peringatan duplikasi saat AdminGU mencoba memasukkan ulang.
-8. Stok awal hari D+1 otomatis sama dengan stok akhir hari D.
-9. Seluruh pengeluaran pada tanggal yang sama memakai HPP harian yang sama sesuai formula Excel.
-10. Untuk kode barang dengan lebih dari satu Cost pada satu hari, hasil website menggunakan Cost dari baris pertama sesuai urutan sumber dan menampilkan peringatan.
-11. Koreksi transaksi tanggal lama dalam periode terbuka menghitung ulang seluruh tanggal setelahnya.
-12. Rekap per divisi/area dan per barang berasal dari satu sumber transaksi; tidak ada tabel input rekap terpisah.
-13. Pengiriman Store mengurangi stok Store sekali; posting penerimaan GU menambah stok GU sekali; tidak ada mutasi inbound ganda.
-14. Stok negatif ditolak meskipun ada dua transaksi pengeluaran yang diposting bersamaan.
-15. Hasil opname tidak mengubah stok sebelum ada persetujuan penyesuaian.
+1. Tidak ada menu, endpoint, tabel, atau permission SVP/approval PR/PO di WMS.
+2. RecordingGU tidak dapat create/edit/post transaksi stok GU.
+3. AdminGU dapat membuat dan mem-posting transaksi GU yang menggantikan input workbook.
+4. AdminGU dapat menghasilkan laporan kebutuhan dan mengekspor PDF/Excel.
+5. Finalisasi laporan kebutuhan tidak mengubah saldo dan tidak membuat PR/PO.
+6. Nomor PR/PO eksternal dapat disimpan sebagai referensi tanpa status approval internal WMS.
+7. Draft penerimaan/pengeluaran tidak mengubah saldo; posting hanya membentuk satu mutasi per detail sumber.
+8. Bukti pengeluaran yang sudah pernah diinput memberi peringatan duplikasi.
+9. Stok awal hari D+1 otomatis sama dengan stok akhir hari D.
+10. Seluruh pengeluaran pada tanggal yang sama memakai HPP harian sesuai formula Excel.
+11. Rekap per divisi/area dan per barang berasal dari satu sumber transaksi.
+12. Pengeluaran Store ke GU mengurangi stok Store sekali; penerimaan GU menambah stok GU sekali dengan referensi dokumen Store.
+13. Stok negatif ditolak meskipun ada posting bersamaan.
+14. Hasil opname tidak mengubah stok sebelum penyesuaian berizin.
+
 
 # 12. Keputusan Produk, Asumsi, dan Release Gates
 
-## 12.1 Keputusan yang menjadi baseline v0.7
+## 12.1 Keputusan baseline v0.8
 
-1. Semua pencatatan yang sekarang dilakukan pada workbook Gudang Umum dikerjakan di aplikasi oleh AdminGU.
-2. RecordingGU adalah pelaksana aktivitas fisik dan sumber bukti/hasil hitung, bukan pencatat transaksi stok GU di aplikasi.
-3. AdminGU dan RecordingGU sama-sama dapat membuat PO GU; RecordingGU hanya boleh memilih Tamanhati Store, sedangkan AdminGU boleh memilih Tamanhati Store atau supplier eksternal.
-4. Seluruh PO GU wajib disetujui SVP dengan catatan keputusan. Superadmin bukan approver default.
-5. `DATA USER` dimodelkan sebagai master divisi/bagian/area/penerima, bukan user login.
-6. `JENIS BARANG` adalah kategori barang. Kategori penggunaan seperti produksi/teknisi adalah konsep terpisah dan field aplikasi tambahan.
-7. Stok negatif dilarang.
-8. HPP GU mengikuti daily bucket dan formula `SUMIFS + VLOOKUP` workbook, termasuk Cost dari baris pertama yang cocok.
-9. `Qty Real` menambah stok; `Qty Return` disimpan dan tidak dikurangkan lagi pada formula workbook saat ini.
-10. HPP transfer Store→GU memakai HPP Store pada waktu pengiriman.
-11. Rekap pembelian dan pengeluaran adalah laporan/query dari transaksi posted, bukan transaksi input manual.
-12. Modul KWH tetap dipertahankan terpisah dari stok barang.
+1. WMS hanya memiliki empat role: SUPERADMIN, ADMINSTORE, RECORDINGGU, dan ADMINGU.
+2. Seluruh pencatatan workbook Gudang Umum dikerjakan di aplikasi oleh AdminGU.
+3. RecordingGU adalah pelaksana aktivitas fisik dan sumber bukti/hasil hitung, bukan pencatat transaksi stok GU.
+4. PR/PO dan approval pengadaan dilakukan pada sistem perusahaan, bukan WMS.
+5. AdminGU menghasilkan laporan stok/kebutuhan untuk menjadi dasar pengajuan PR melalui sistem perusahaan.
+6. WMS boleh menyimpan nomor PR/PO eksternal sebagai referensi, tanpa workflow status.
+7. Pengeluaran Store ke GU dicatat sebagai pengeluaran Store; penerimaan GU dicatat sebagai penerimaan GU dengan referensi bukti pengeluaran Store.
+8. Tidak ada tabel transfer khusus, tabel PO internal WMS, atau tabel approval SVP.
+9. `DATA USER` dimodelkan sebagai master divisi/bagian/area/penerima, bukan user login.
+10. `JENIS BARANG` berbeda dari kategori penggunaan seperti produksi/teknisi.
+11. Stok negatif dilarang.
+12. HPP GU mengikuti daily bucket dan formula `SUMIFS + VLOOKUP` workbook.
+13. `Qty Real` menambah stok; `Qty Return` disimpan dan tidak dikurangkan lagi pada formula workbook saat ini.
+14. Rekap pembelian dan pengeluaran adalah laporan/query dari transaksi posted.
+15. Modul KWH tetap terpisah dari stok barang.
 
-## 12.2 Release gates / keputusan yang wajib ditandatangani sebelum fitur terkait aktif
+## 12.2 Release gates / keputusan yang wajib disahkan
 
-| Gate | Topik | Rekomendasi produk | Status implementasi |
+| Gate | Topik | Rekomendasi | Status |
 |---|---|---|---|
-| RG-01 | Kategori penggunaan produksi/teknisi | Pakai field `kategori_penggunaan` terpisah dari `jenis_barang`; pemetaan dibuat dari bukti, bukan tebakan | Laporan produksi belum aktif sampai kamus nilai disetujui |
-| RG-02 | Retur barang sisa dari divisi | Barang layak kembali dengan HPP issue asal; barang rusak/karantina tidak tersedia | Boleh input draft; stock posting dikunci sampai disetujui |
-| RG-03 | Persetujuan penyesuaian opname | Tetapkan role approver yang berhak memberi permission `opname.adjust.approve` | Posting adjustment dikunci sampai approver dikonfigurasi |
-| RG-04 | HPP Store | Konfirmasi formula/metode HPP Store yang menjadi sumber HPP snapshot transfer | Transfer GU boleh dikembangkan setelah HPP sumber Store tersedia dan tervalidasi |
-| RG-05 | KWH | Mapping alamat sel, tarif, formula selisih, dan nominal dari sheet KWH | Simpan input yang terpetakan; kalkulasi otomatis menunggu verifikasi |
-| RG-06 | Penerimaan tanpa PO | Default ditolak; bila dibutuhkan, definisikan role/izin, alasan, dan batas penggunaan | Disabled by default |
+| RG-01 | Kategori penggunaan produksi/teknisi | Field terpisah dari jenis barang; klasifikasi berdasarkan bukti | Laporan khusus belum aktif sampai kamus disetujui |
+| RG-02 | Retur barang sisa | Barang layak kembali memakai HPP issue asal; barang rusak/karantina tidak tersedia | Posting dikunci sampai kebijakan disahkan |
+| RG-03 | Persetujuan penyesuaian opname | Tetapkan role yang memiliki permission `opname.adjust.approve` | Adjustment dikunci sampai approver dikonfigurasi |
+| RG-04 | HPP Store | Konfirmasi metode HPP Store untuk snapshot pengeluaran ke GU | Penerimaan GU memakai nilai snapshot tervalidasi |
+| RG-05 | KWH | Mapping sel, tarif, formula selisih, nominal | Kalkulasi otomatis menunggu verifikasi |
+| RG-06 | Referensi dokumen pengadaan | Tentukan apakah nomor PR/PO eksternal wajib dicatat di WMS | Metadata opsional sampai diputuskan |
 
 ## 12.3 Hal yang tidak boleh diputuskan developer sendiri
 
+- Menambahkan kembali role SVP atau workflow approval PR/PO ke WMS.
+- Membuat modul PR/PO internal WMS.
+- Mengubah pengeluaran Store ke GU menjadi tabel transfer terpisah tanpa keputusan bisnis baru.
 - Mengalihkan input transaksi GU dari AdminGU ke RecordingGU.
-- Mengizinkan RecordingGU membuat PO eksternal.
-- Menghapus persetujuan SVP pada PO GU.
-- Mengubah formula HPP GU menjadi moving average intraday atau `SUM(qty × cost)` per baris.
-- Mengurangkan `Qty Return` dari `Qty Real` tanpa keputusan bisnis baru.
+- Mengubah formula HPP GU tanpa persetujuan.
+- Mengurangkan `Qty Return` dari `Qty Real` tanpa keputusan bisnis.
 - Membuat kategori penggunaan dengan memanfaatkan `JENIS BARANG`.
-- Mem-posting retur atau penyesuaian opname tanpa kebijakan/approver yang disetujui.
-- Menganggap semua pembelian Store harus melalui SVP karena aturan SVP yang ada berlaku pada PO Gudang Umum.
+- Mem-posting retur atau penyesuaian opname tanpa kebijakan/permission yang disetujui.
+
 
 # 13. Tahapan Implementasi yang Disarankan
 
 **Tahap 0 — Validasi proses dan data**
 - Sahkan matriks role dan alur bukti fisik→input AdminGU.
 - Uji formula HPP pada sampel beberapa tanggal, termasuk barang dengan beberapa Cost pada hari yang sama.
-- Sahkan kamus `kategori_penggunaan`, aturan retur, approver opname, dan sumber HPP Store.
+- Sahkan kamus `kategori_penggunaan`, aturan retur, otorisasi opname, dan sumber HPP Store.
 - Mapping sheet KWH.
 
 **Tahap 1 — Fondasi aplikasi**
@@ -1323,16 +1188,18 @@ Kolom laporan Stok Harian:
 - Saldo awal, penerimaan, pengeluaran, ledger mutasi, kalkulasi harian HPP, carry-forward, kartu stok.
 - Penerapan larangan stok negatif dan DB locking.
 
-**Tahap 3 — PO dan integrasi Store→GU**
-- PO GU, persetujuan SVP, proses pemenuhan AdminStore, transfer, receipt GU.
-- HPP snapshot transfer dan pencegahan double posting.
+**Tahap 3 — Laporan kebutuhan dan pengeluaran Store ke GU**
+- Laporan Kebutuhan/Pengadaan berbasis stok minimum dan pemakaian.
+- Ekspor laporan untuk digunakan AdminGU pada sistem perusahaan.
+- Penyimpanan nomor PR/PO eksternal sebagai metadata bila diperlukan.
+- Pencatatan pengeluaran Store ke GU dan penerimaan GU yang merujuk bukti pengeluaran Store.
 
 **Tahap 4 — AdminGU workbook replacement**
 - Lembar Kerja Harian, stok fisik, rekap pembelian, rekap pengeluaran per barang/divisi, laporan dan ekspor.
 - KWH setelah formula disahkan.
 
 **Tahap 5 — Fitur lanjutan dan go-live**
-- Pengembalian barang, persetujuan penyesuaian opname, rekonsiliasi, migrasi data historis, UAT, dan cutover.
+- Pengembalian barang, otorisasi penyesuaian opname, rekonsiliasi, migrasi data historis, UAT, dan cutover.
 - Go-live tidak dilakukan sebelum hasil perhitungan HPP website cocok dengan sampel Excel yang disepakati.
 
 # 14. Kontrak Alur Layar agar Implementasi Tidak Ambigu
@@ -1354,22 +1221,26 @@ Tidak boleh ada input manual untuk nilai turunan seperti nama barang lookup, HPP
 
 | Status | Boleh edit? | Mengubah stok? | Aksi berikutnya |
 |---|---|---|---|
-| Draft | Ya, oleh owner transaksi | Tidak | Simpan, validasi, submit/post |
-| Diajukan (PO) | Tidak oleh pembuat | Tidak | SVP approve/reject |
-| Disetujui (PO) | Tidak untuk field utama | Tidak | Fulfillment oleh pihak tujuan |
-| Ditolak (PO) | Tidak; record final | Tidak | Gunakan `Buat Revisi` untuk menghasilkan PO draft baru yang mereferensikan PO sebelumnya melalui `revisi_dari_id` |
-| Posted (transaksi stok) | Tidak; koreksi via reversal | Ya, satu kali | Lihat detail/kartu stok |
+| Draft transaksi | Ya, oleh owner transaksi | Tidak | Simpan, validasi, posting |
+| Posted | Tidak; koreksi via reversal | Ya, satu kali | Lihat detail/kartu stok |
 | Reversed | Tidak | Efek posting dibalik melalui mutasi reversal | Buat transaksi pengganti bila diperlukan |
+| Draft rekomendasi kebutuhan | Ya, AdminGU | Tidak | Simpan atau finalisasi |
+| Final rekomendasi kebutuhan | Tidak; revisi melalui salinan baru | Tidak | Ekspor dan ajukan di sistem perusahaan |
 | Periode ditutup | Tidak | Tidak ada posting tanggal tersebut | Reopen berizin dan beralasan |
+
+Nomor PR/PO eksternal yang dicatat pada WMS tidak memiliki status workflow di WMS; status resminya tetap berada di sistem perusahaan.
 
 ## 14.3 Aturan tampilan berdasarkan role
 
-- AdminGU melihat seluruh transaksi GU, seluruh bagian/area penerima, dan seluruh rekap.
-- RecordingGU melihat monitoring operasional GU dan status PO, tetapi tidak melihat tombol CRUD transaksi stok GU.
-- AdminStore hanya mengelola data operasional Store serta PO internal GU yang harus dipenuhi.
-- SVP hanya melihat PO GU dalam lingkup persetujuan dan laporan ringkas yang diizinkan.
-- Superadmin memiliki akses konfigurasi/audit/global read sesuai permission; tidak otomatis dapat mem-posting atau menyetujui PO.
+- AdminGU melihat seluruh transaksi GU, seluruh bagian/area penerima, seluruh rekap, dan laporan kebutuhan.
+- RecordingGU melihat monitoring operasional GU dan tidak melihat tombol CRUD transaksi stok GU.
+- AdminStore hanya mengelola data operasional Store termasuk pengeluaran Store ke GU.
+- Superadmin memiliki akses konfigurasi/audit/global read sesuai permission; tidak otomatis mem-posting transaksi.
 
 ---
 
-**Catatan akhir v0.7:** Revisi ini mengunci ownership data GU pada AdminGU, memisahkan pelaksana fisik RecordingGU dari pencatat sistem, menetapkan batas PO per role, memperjelas satu-satunya pemicu mutasi stok adalah posting dokumen yang sah, dan menyatukan HPP ke kalkulasi harian sesuai workbook. Item pada RG-01 sampai RG-06 adalah keputusan pemilik proses yang harus disahkan sebelum fitur terkait diaktifkan.
+
+
+---
+
+**Catatan akhir v0.8:** WMS difokuskan pada digitalisasi pencatatan persediaan dan administrasi GU. Proses PR/PO dan approval tetap berada di sistem perusahaan. AdminGU menghasilkan laporan kebutuhan sebagai bahan pengajuan; pengeluaran Store ke GU tetap dicatat sebagai pengeluaran Store, sedangkan penerimaan aktual GU dicatat sebagai penerimaan. Formula HPP harian Excel dipertahankan sebagai baseline. Item RG-01 sampai RG-06 harus disahkan sebelum fitur terkait diaktifkan.

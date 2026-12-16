@@ -56,11 +56,7 @@ class PermintaanBarang extends Model
         return $this->belongsTo(User::class, 'dibuat_oleh');
     }
 
-    /**
-     * Generate Nomor PR otomatis sesuai format unit.
-     * Format: REQ-{KODE}-{DDMMYYYY}{RAND_3}-{SEQ_4}
-     * Contoh: REQ-SHT-30092026822-0001
-     */
+    
     public static function generateNomorPr(string $unitKode = 'SHT'): string
     {
         $code = self::resolveLokasiKode($unitKode);
@@ -88,9 +84,7 @@ class PermintaanBarang extends Model
         return "{$searchPrefix}{$randomDigits}-{$sequence}";
     }
 
-    /**
-     * Resolve singkatan 3 huruf kode unit gudang.
-     */
+    
     public static function resolveLokasiKode(string $kode): string
     {
         $normalized = strtoupper(preg_replace('/[^A-Z0-9]/', '', $kode));

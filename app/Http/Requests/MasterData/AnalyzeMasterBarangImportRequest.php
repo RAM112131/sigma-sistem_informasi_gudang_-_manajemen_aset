@@ -13,7 +13,7 @@ final class AnalyzeMasterBarangImportRequest extends MasterBarangImportRequest
         return PermissionAccess::allows($this->user(), 'barang.import');
     }
 
-    /** @return array<string, array<int, mixed>> */
+    
     public function rules(): array
     {
         return [

@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 abstract class MasterBarangImportRequest extends FormRequest
 {
-    /** @return array<string, string> */
+    
     public function messages(): array
     {
         return [

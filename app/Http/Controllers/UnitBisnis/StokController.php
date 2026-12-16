@@ -210,17 +210,13 @@ final class StokController extends Controller
         ]);
     }
 
-    /**
-     * Download Excel template for Import Data Awal Gudang Unit.
-     */
+    
     public function downloadImportTemplate(): BinaryFileResponse
     {
         return Excel::download(new UnitStockImportTemplateExport, 'template_import_stok_awal_unit.xlsx');
     }
 
-    /**
-     * Parse uploaded Excel/CSV file into analyzed grid rows for Import Data Awal.
-     */
+    
     public function parseImportExcel(ParseUnitStockExcelRequest $request): JsonResponse
     {
         $file = $request->file('file');
@@ -235,9 +231,7 @@ final class StokController extends Controller
         ]);
     }
 
-    /**
-     * Search warehouse & master catalog items via vector search for import grid autocomplete.
-     */
+    
     public function searchImportCatalog(SearchUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -253,9 +247,7 @@ final class StokController extends Controller
         ]);
     }
 
-    /**
-     * Analyze uploaded rows before inserting.
-     */
+    
     public function analyzeImport(AnalyzeUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -268,9 +260,7 @@ final class StokController extends Controller
         );
     }
 
-    /**
-     * Import validated rows into database.
-     */
+    
     public function processImport(ProcessUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -305,9 +295,7 @@ final class StokController extends Controller
         ]);
     }
 
-    /**
-     * Display Kartu Stok mutasi chronological for this item.
-     */
+    
     public function kartuStok(Request $request, Barang $barang): JsonResponse
     {
         $user = $request->user();

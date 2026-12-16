@@ -256,9 +256,9 @@
                         <h2>Kontrol Stok di Bawah Minimum</h2>
                     </div>
                     <a class="gu-stock-action gu-stock-action-header"
-                        href="{{ route('unit-bisnis.po.create') }}">Buat PO GU</a>
+                        href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">Ajukan Permintaan</a>
                 </div>
-                <p class="gu-card-description">Prioritas pengajuan PO ke Tamanhati Store atau supplier eksternal (wajib persetujuan SVP).</p>
+                <p class="gu-card-description">Prioritas pengajuan kebutuhan barang ke Tamanhati Store.</p>
 
                 <div class="gu-list gu-stock-list" role="region"
                     aria-label="Daftar stok di bawah minimum, gulir untuk melihat seluruh item" tabindex="0"

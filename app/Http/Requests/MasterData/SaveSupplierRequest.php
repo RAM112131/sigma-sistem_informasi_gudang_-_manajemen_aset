@@ -30,9 +30,7 @@ final class SaveSupplierRequest extends FormRequest
         }
     }
 
-    /**
-     * @return array<string, list<mixed>>
-     */
+    
     public function rules(): array
     {
         $supplier = $this->route('supplier');

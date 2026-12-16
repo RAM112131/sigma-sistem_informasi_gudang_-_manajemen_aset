@@ -26,9 +26,7 @@ final readonly class UserService
         private SemanticSearchService $semanticSearch,
     ) {}
 
-    /**
-     * @param  array{search?: string|null, role?: string|null, status?: string|null, per_page?: int|string|null}  $filters
-     */
+    
     public function paginate(array $filters): LengthAwarePaginator
     {
         $search = trim((string) ($filters['search'] ?? ''));
@@ -51,9 +49,7 @@ final readonly class UserService
             ->withQueryString();
     }
 
-    /**
-     * @return array{user: ?User, roles: Collection<int, Role>, unitBisnisList: Collection<int, UnitBisnis>, divisiList: Collection<int, DivisiPeminta>}
-     */
+    
     public function formData(?User $user = null): array
     {
         $user?->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
@@ -73,9 +69,7 @@ final readonly class UserService
         ];
     }
 
-    /**
-     * @return Collection<int, Role>
-     */
+    
     public function roleOptions(): Collection
     {
         return Role::query()
@@ -84,9 +78,7 @@ final readonly class UserService
             ->get(['id', 'name', 'guard_name']);
     }
 
-    /**
-     * @param  array{name: string, username: string, password: string, is_aktif: bool, roles: list<string>, unit_bisnis_id?: int|string|null}  $attributes
-     */
+    
     public function create(
         array $attributes,
         User $actor,
@@ -123,9 +115,7 @@ final readonly class UserService
         });
     }
 
-    /**
-     * @param  array{name: string, username: string, password?: ?string, is_aktif: bool, roles: list<string>, unit_bisnis_id?: int|string|null}  $attributes
-     */
+    
     public function update(
         User $user,
         array $attributes,
@@ -227,9 +217,7 @@ final readonly class UserService
         });
     }
 
-    /**
-     * @return array{name: string, username: string, is_aktif: bool, roles: list<string>, unit_bisnis: list<string>}
-     */
+    
     private function accessSnapshot(User $user): array
     {
         return [
@@ -258,9 +246,7 @@ final readonly class UserService
         return $user->hasAnyRole(self::SUPER_ADMIN_ROLE_NAMES);
     }
 
-    /**
-     * @param  list<string>  $roles
-     */
+    
     private function ensureCanManageSuperAdminAssignments(array $roles, User $actor, ?User $target = null): void
     {
         if ($this->isSuperAdmin($actor)) {
@@ -295,10 +281,7 @@ final readonly class UserService
             ->get(['id']);
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @return ?array{kategori_penggunaan: list<string>, divisi_peminta_ids: list<int>}
-     */
+    
     private function normalizeRecordingScopes(array $attributes): ?array
     {
         $roles = $attributes['roles'] ?? [];

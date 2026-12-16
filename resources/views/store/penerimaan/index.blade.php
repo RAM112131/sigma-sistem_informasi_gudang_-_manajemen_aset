@@ -859,7 +859,7 @@
     <div x-data="storePenerimaanApp()" @item-selected.window="handleItemSelected($event.detail)"
         @click.window="handleWindowClick($event)" @keydown.escape.window="closeBarangDropdown(); closeUnitDropdown()"
         @resize.window="refreshDropdownPosition(); refreshUnitDropdownPosition()">
-        {{-- Page Header --}}
+        
         <div class="page-header">
             <div>
                 <h1 class="page-title">Penerimaan Barang Hari Ini</h1>
@@ -1273,7 +1273,7 @@
         </div>
 
 
-        {{-- ═══════════════════════════════════════════ TAB 2: RIWAYAT PENERIMAAN BARANG ═══ --}}
+        
         <div x-show="currentTab === 'riwayat_penerimaan'" x-cloak>
             <div class="receipt-dashboard">
                 <div class="receipt-dashboard-heading">
@@ -1463,7 +1463,7 @@
             </div>
         </div>
 
-        {{-- Modal Detail Summary Penerimaan --}}
+        
         <div class="modal-backdrop" x-show="modalDetailOpen" x-cloak x-transition.opacity>
             <div class="modal-card receipt-detail-modal">
                 <div class="modal-header">
@@ -1568,7 +1568,7 @@
             </div>
         </div>
 
-        {{-- Include Reusable Quick-Add Modal Component --}}
+        
         @include('components.quick-add-modal', [
             'kategoriList' => $kategoriList ?? null,
             'satuanList' => $satuans ?? null,

@@ -16,9 +16,7 @@ final class StoreQuickAddKategoriRequest extends FormRequest
         return $user instanceof User && $user->can('kategori.create');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

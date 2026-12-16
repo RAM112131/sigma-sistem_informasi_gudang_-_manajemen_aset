@@ -4,19 +4,16 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' . $unit->nama . ' · Pencatatan pengeluaran (BPB) sesuai cakupan, pemeriksaan fisik, &amp; pengajuan PO Internal Store.'" :badge="$unit->nama">
+        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' . $unit->nama . ' · Pencatatan pengeluaran (BPB) sesuai cakupan, pemeriksaan fisik, &amp; pengembalian barang sisa.'" :badge="$unit->nama">
             <x-slot:actions>
                 <a href="{{ route('unit-bisnis.stok.index') }}" class="sigma-btn sigma-btn-secondary">
                     Cek Stok Unit
                 </a>
                 @can('recording_gu.pengeluaran.create')
-                    <a href="{{ route('unit-bisnis.recording-gu.pengeluaran.index') }}" class="sigma-btn sigma-btn-secondary">
+                    <a href="{{ route('unit-bisnis.recording-gu.pengeluaran.index') }}" class="sigma-btn sigma-btn-primary">
                         + Catat Pengeluaran (BPB)
                     </a>
                 @endcan
-                <a href="{{ route('unit-bisnis.po.create') }}" class="sigma-btn sigma-btn-primary">
-                    + Ajukan PO Internal Store
-                </a>
             </x-slot:actions>
         </x-ui.page-header>
 
@@ -25,28 +22,26 @@
                 hint="Lihat stok fisik &rarr;" />
             <x-ui.stat-card label="Stok di Bawah Minimum" :value="$lowStockCount" tone="warning" :href="route('unit-bisnis.stok.index', ['status' => 'kritis'])"
                 hint="Perlu perhatian &rarr;" />
-            <x-ui.stat-card label="PO Internal Store Terbaru" :value="$recentPos->count()" tone="success" :href="route('unit-bisnis.po.index')"
-                hint="Lihat daftar PO &rarr;" />
+            <x-ui.stat-card label="Pengiriman dari Store" :value="$incomingTransfers->count()" tone="success" :href="route('unit-bisnis.recording-gu.penerimaan.index')"
+                hint="Monitoring penerimaan &rarr;" />
         </div>
 
         <div class="sigma-grid-2">
-            <x-ui.card title="PO ke Internal Store" :flush="true">
-                <x-slot:headerActions>
-                    <a href="{{ route('unit-bisnis.po.index') }}" class="sigma-link">Lihat semua &rarr;</a>
-                </x-slot:headerActions>
-
-                @forelse ($recentPos as $po)
-                    <a href="{{ route('unit-bisnis.po.show', $po) }}" class="sigma-list-row">
-                        <div class="min-w-0">
-                            <p class="truncate font-bold">{{ $po->nomor_po }}</p>
-                            <p class="sigma-meta-line mt-1">{{ $po->tanggal?->format('d/m/Y') }} &middot;
-                                {{ $po->details_count }} item</p>
-                        </div>
-                        <x-ui.status-badge :status="$po->status" />
-                    </a>
-                @empty
-                    <x-ui.empty-state title="Belum ada PO Internal Store" />
-                @endforelse
+            <x-ui.card title="Aktivitas Pengeluaran & Pengembalian" :flush="true">
+                <div class="sigma-list-row">
+                    <div class="min-w-0">
+                        <p class="font-bold">Catat Pengeluaran (BPB)</p>
+                        <p class="sigma-meta-line mt-1">Pencatatan pemakaian barang oleh bagian/divisi.</p>
+                    </div>
+                    <a href="{{ route('unit-bisnis.recording-gu.pengeluaran.index') }}" class="sigma-link">Buka &rarr;</a>
+                </div>
+                <div class="sigma-list-row">
+                    <div class="min-w-0">
+                        <p class="font-bold">Pengembalian Fisik</p>
+                        <p class="sigma-meta-line mt-1">Pemeriksaan dan pencatatan barang sisa dari bagian.</p>
+                    </div>
+                    <a href="{{ route('unit-bisnis.recording-gu.pengembalian.index') }}" class="sigma-link">Buka &rarr;</a>
+                </div>
             </x-ui.card>
 
             <x-ui.card title="Pengiriman dari Store" :flush="true">

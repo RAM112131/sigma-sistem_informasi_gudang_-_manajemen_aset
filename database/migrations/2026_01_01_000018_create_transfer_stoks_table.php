@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('unit_asal_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->foreignId('unit_tujuan_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->date('tanggal');
-            $table->string('status', 32)->default('draft'); // draft | disiapkan | dikirim | diterima_sebagian | diterima | batal
+            $table->string('status', 32)->default('draft'); 
             $table->string('supir_pengantar', 120)->nullable();
             $table->text('catatan')->nullable();
             $table->foreignId('dibuat_oleh')->nullable()->constrained('users')->nullOnDelete();

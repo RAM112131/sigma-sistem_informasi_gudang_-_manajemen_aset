@@ -502,7 +502,7 @@
             display: none !important;
         }
 
-        /* Sheet selector pills */
+        
         .sheet-pill {
             padding: 6px 14px;
             border-radius: 100px;
@@ -690,7 +690,7 @@
             }
         }
 
-        /* Horizontal scrollable sheet selector container */
+        
         .sheets-scroll-container {
             display: flex;
             gap: 8px;

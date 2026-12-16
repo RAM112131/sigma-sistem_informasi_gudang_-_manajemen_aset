@@ -47,6 +47,39 @@
         ];
     }
 
+    foreach ($internalIssues ?? collect() as $issue) {
+        $iItems = $issue->details ?? collect();
+        $iNomor = $issue->nomor_pengeluaran;
+        $iWaktu = $issue->tanggal_pengeluaran ?? $issue->created_at;
+
+        $docsJsonMap[$iNomor] = [
+            'nomorKeluar' => $iNomor,
+            'waktu' => $iWaktu ? \Carbon\Carbon::parse($iWaktu)->translatedFormat('d F Y') : '—',
+            'nomorPr' => null,
+            'isLangsung' => true,
+            'showKepada' => true,
+            'petugas' => $issue->pencatat?->name ?? 'Admin Store',
+            'tujuan' => 'Internal Store',
+            'pemohon' => 'Internal / Karyawan',
+            'catatan' => (string) ($issue->catatan ?? ''),
+            'totalJenis' => $iItems->count(),
+            'totalQty' => (float) $iItems->sum('qty'),
+            'items' => $iItems
+                ->values()
+                ->map(static function ($it, $idx): array {
+                    return [
+                        'no' => $idx + 1,
+                        'kode' => $it->barang?->kode ?? '—',
+                        'nama' => $it->barang?->nama ?? '—',
+                        'kategori' => $it->barang?->kategori?->nama ?? '—',
+                        'satuan' => $it->barang?->satuan?->nama ?? '—',
+                        'qty' => (float) $it->qty,
+                    ];
+                })
+                ->all(),
+        ];
+    }
+
     if (isset($printDoc) && $printDoc) {
         $docsJsonMap[$printDoc['nomorKeluar']] = $printDoc;
     }
@@ -106,7 +139,7 @@
 
         @include('store.pengeluaran.partials.tabs')
 
-        {{-- Search & Filter --}}
+        
         <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results" :search-value="$search"
             placeholder="Cari no. dokumen, barang, kode, req, pemohon..." aria-label="Cari histori pengeluaran"
             :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])" :hidden="['tab' => 'histori']">
@@ -129,7 +162,7 @@
         </x-search.filter-bar>
 
         <div id="store-pengeluaran-results">
-            {{-- Summary --}}
+            
             <div class="expense-history-summary" role="status">
                 Menampilkan <strong>{{ $paginatedDocs->firstItem() ?? 0 }}–{{ $paginatedDocs->lastItem() ?? 0 }}</strong>
                 dari <strong>{{ $paginatedDocs->total() }}</strong> dokumen pengeluaran
@@ -284,6 +317,48 @@
             @if ($paginatedDocs->hasPages())
                 <div class="mt-4">
                     {{ $paginatedDocs->links() }}
+                </div>
+            @endif
+
+            @if (($internalIssues ?? collect())->isNotEmpty())
+                <div class="expense-history-summary mt-6" role="status">
+                    Pengeluaran Internal / Karyawan Store (<strong>{{ $internalIssues->count() }}</strong> dokumen terbaru)
+                </div>
+                <div class="expense-history-list">
+                    @foreach ($internalIssues as $issue)
+                        @php
+                            $iNomor = $issue->nomor_pengeluaran;
+                            $iItems = $issue->details ?? collect();
+                            $iWaktu = $issue->tanggal_pengeluaran ?? $issue->created_at;
+                        @endphp
+                        <article class="card expense-history-card">
+                            <div class="expense-history-card-header">
+                                <div>
+                                    <h2 class="expense-history-document">
+                                        <span class="expense-history-document-number">{{ $iNomor }}</span>
+                                        <span class="expense-history-direct">Internal Store</span>
+                                        <span class="expense-history-header-meta">
+                                            <span>Petugas: <strong>{{ $issue->pencatat?->name ?? 'Admin Store' }}</strong></span>
+                                        </span>
+                                    </h2>
+                                    <div class="expense-history-card-meta">
+                                        <span>{{ $iWaktu ? \Carbon\Carbon::parse($iWaktu)->translatedFormat('d M Y') : '—' }}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{{ $issue->catatan ?? '—' }}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>{{ $iItems->count() }} item</span>
+                                    </div>
+                                </div>
+                                <div class="expense-history-card-actions">
+                                    <span class="expense-history-badge expense-history-badge-received">Posted</span>
+                                    <button type="button" class="btn btn-outline expense-history-print"
+                                        @click="printSuratJalan(@js($iNomor))">
+                                        Cetak Surat Jalan
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
                 </div>
             @endif
         </div>

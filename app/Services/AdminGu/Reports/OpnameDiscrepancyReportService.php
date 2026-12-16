@@ -18,10 +18,7 @@ class OpnameDiscrepancyReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @param  array{category_id?: int|string|null, search?: string|null}  $filters
-     * @return array<string, mixed>
-     */
+    
     public function report(string $period, array $filters, bool $paginate = false): array
     {
         return $this->cache->remember($period, 'selisih', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -134,9 +131,7 @@ class OpnameDiscrepancyReportService
         });
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     private function formatOpnameItem(object $row): array
     {
         return [
@@ -152,9 +147,7 @@ class OpnameDiscrepancyReportService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     private function formatDamagedItem(object $row): array
     {
         return [
@@ -172,9 +165,7 @@ class OpnameDiscrepancyReportService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
+    
     private function applyItemFilters(Builder $query, array $filters, string $barangAlias): void
     {
         if (! empty($filters['category_id'])) {

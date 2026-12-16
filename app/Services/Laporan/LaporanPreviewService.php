@@ -11,16 +11,7 @@ final class LaporanPreviewService
 {
     private const BATAS_PREVIEW = 50;
 
-    /**
-     * @return array{
-     *     judul: string,
-     *     subjudul: string,
-     *     kolom: array<int, string>,
-     *     baris: array<int, array<int, mixed>>,
-     *     jumlah_data: int,
-     *     batas_preview: int
-     * }
-     */
+    
     public function preview(
         string $jenis,
         string $periode,

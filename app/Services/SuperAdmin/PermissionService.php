@@ -20,9 +20,7 @@ final readonly class PermissionService
         private ActivityLogService $activityLogService,
     ) {}
 
-    /**
-     * @return array{created: list<string>, total: int, assigned_to_super_admin: int}
-     */
+    
     public function synchronizeDefinitions(
         ?User $actor = null,
         ?string $ipAddress = null,
@@ -84,9 +82,7 @@ final readonly class PermissionService
         });
     }
 
-    /**
-     * @return list<string>
-     */
+    
     public function discoveredPermissionNames(): array
     {
         return collect([
@@ -102,9 +98,7 @@ final readonly class PermissionService
             ->all();
     }
 
-    /**
-     * @return array<string, array{label: string, navigation_group: ?string, permissions: list<array{id: int|string|null, name: string, action: string, action_label: string, action_group: string, roles_count: int, users_count: int, discovered: bool, exists: bool}>}>
-     */
+    
     public function groupedPermissions(): array
     {
         $discoveredNames = $this->discoveredPermissionNames();
@@ -169,9 +163,7 @@ final readonly class PermissionService
         return $groups;
     }
 
-    /**
-     * @return array{string, string}
-     */
+    
     private function splitPermission(string $name): array
     {
         $separator = strrpos($name, '.');

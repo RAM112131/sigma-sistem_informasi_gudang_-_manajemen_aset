@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Set up writable directories in /tmp (Vercel filesystem is read-only except /tmp)
+
 $storagePath = '/tmp/storage';
 if (! is_dir('/tmp/bootstrap/cache') || ! is_dir($storagePath.'/logs')) {
     $directories = [
@@ -23,7 +23,7 @@ if (! is_dir('/tmp/bootstrap/cache') || ! is_dir($storagePath.'/logs')) {
     }
 }
 
-// Override cache/storage paths to writable /tmp locations
+
 $envVars = [
     'LARAVEL_STORAGE_PATH' => $storagePath,
     'VIEW_COMPILED_PATH' => $storagePath.'/framework/views',
@@ -40,7 +40,7 @@ foreach ($envVars as $key => $value) {
     $_SERVER[$key] = $value;
 }
 
-// Register a global error handler to catch fatal errors before Laravel boots
+
 set_error_handler(function (int $errno, string $errstr, string $errfile, int $errline): bool {
     if ($errno & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR)) {
         http_response_code(500);
@@ -53,11 +53,11 @@ set_error_handler(function (int $errno, string $errstr, string $errfile, int $er
     return false;
 });
 
-// Register a shutdown function to catch fatal errors that bypass set_error_handler
+
 register_shutdown_function(function (): void {
     $error = error_get_last();
     if ($error && ($error['type'] & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR))) {
-        // Only output if headers not sent yet (i.e. Laravel didn't handle it)
+
         if (! headers_sent()) {
             http_response_code(500);
             header('Content-Type: text/plain; charset=UTF-8');
@@ -97,7 +97,7 @@ try {
         try {
             app('db')->disconnect();
         } catch (Throwable) {
-            // Ignore disconnect errors during shutdown
+
         }
     }
 }

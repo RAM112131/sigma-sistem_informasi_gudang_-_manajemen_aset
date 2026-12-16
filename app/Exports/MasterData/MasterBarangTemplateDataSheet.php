@@ -33,7 +33,7 @@ final class MasterBarangTemplateDataSheet implements FromArray, WithColumnWidths
         return 'A3';
     }
 
-    /** @return array<string, float> */
+    
     public function columnWidths(): array
     {
         return [
@@ -44,7 +44,7 @@ final class MasterBarangTemplateDataSheet implements FromArray, WithColumnWidths
         ];
     }
 
-    /** @return array<int, array<string, mixed>> */
+    
     public function styles(Worksheet $sheet): array
     {
         return [
@@ -61,7 +61,7 @@ final class MasterBarangTemplateDataSheet implements FromArray, WithColumnWidths
         ];
     }
 
-    /** @return array<string, callable> */
+    
     public function registerEvents(): array
     {
         return [

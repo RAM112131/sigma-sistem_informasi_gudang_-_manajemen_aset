@@ -11,12 +11,10 @@ use Illuminate\Support\Facades\Request;
 
 trait Loggable
 {
-    /**
-     * Boot the trait.
-     */
+    
     protected static function bootLoggable(): void
     {
-        // Listen to model events
+
         static::created(function ($model) {
             static::logActivity($model, 'created');
         });
@@ -30,26 +28,22 @@ trait Loggable
         });
     }
 
-    /**
-     * Log an activity for the model.
-     *
-     * @param  mixed  $model
-     */
+    
     protected static function logActivity($model, string $action): void
     {
-        // Determine the causer (authenticated user) if any — null in CLI/queue context
+
         $causer = Auth::user();
         $causerType = $causer !== null ? get_class($causer) : null;
         $causerId = $causer?->id;
 
-        // Get IP address and user agent
+
         $ipAddress = Request::ip();
         $userAgent = Request::header('User-Agent');
 
-        // Determine description based on action and model
+
         $description = static::getDescriptionForAction($action, $model);
 
-        // Get changes (only for updated), stripping hidden/sensitive fields
+
         $changes = null;
         if ($action === 'updated' && $model instanceof Model) {
             $changes = [
@@ -58,7 +52,7 @@ trait Loggable
             ];
         }
 
-        // Create audit log entry
+
         AuditLog::create([
             'causer_type' => $causerType,
             'causer_id' => $causerId,
@@ -72,22 +66,13 @@ trait Loggable
         ]);
     }
 
-    /**
-     * Strip model's hidden fields from an attribute array before storing.
-     *
-     * @param  array<string, mixed>  $attributes
-     * @return array<string, mixed>
-     */
+    
     private static function sanitizeAttributes(Model $model, array $attributes): array
     {
         return array_diff_key($attributes, array_flip($model->getHidden()));
     }
 
-    /**
-     * Return a human‑readable description for the action/model.
-     *
-     * @param  mixed  $model
-     */
+    
     protected static function getDescriptionForAction(string $action, $model): string
     {
         $modelClass = class_basename($model);

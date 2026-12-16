@@ -35,9 +35,7 @@ final class Penerimaan extends Model
         'file_bukti_path',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

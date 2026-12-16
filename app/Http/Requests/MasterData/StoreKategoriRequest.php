@@ -17,9 +17,7 @@ final class StoreKategoriRequest extends FormRequest
             : 'kategori.update');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [
@@ -34,9 +32,7 @@ final class StoreKategoriRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

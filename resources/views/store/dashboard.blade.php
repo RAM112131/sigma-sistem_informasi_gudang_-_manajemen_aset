@@ -56,7 +56,7 @@
                         <path d="M13 2v6h6M8 13h8M8 17h5" />
                     </svg>
                 </span>
-                <span class="store-kpi-tag tag-amber">DISETUJUI SVP</span>
+                <span class="store-kpi-tag tag-amber">MENUNGGU PROSES</span>
             </article>
 
             <article class="store-kpi store-kpi-transit">
@@ -92,8 +92,8 @@
             <article class="store-panel">
                 <header class="store-panel-header">
                     <div>
-                        <h2>PO GU Disetujui SVP</h2>
-                        <p>PO Gudang Umum yang telah disetujui SVP dan menunggu transfer dari Store.</p>
+                        <h2>Permintaan Barang Unit</h2>
+                        <p>Permintaan barang dari Gudang Umum yang menunggu transfer dari Store.</p>
                     </div>
                     <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}" class="store-panel-action">
                         Lihat Semua <span aria-hidden="true">→</span>
@@ -108,8 +108,8 @@
                                 <path d="M13 2v6h6M8 13h8M8 17h5" />
                             </svg>
                         </span>
-                        <strong>Belum ada PO GU baru</strong>
-                        <span>PO GU yang disetujui SVP akan muncul di sini.</span>
+                        <strong>Belum ada permintaan barang baru</strong>
+                        <span>Permintaan barang dari unit akan muncul di sini.</span>
                     </div>
                 @else
                     <div class="store-table-wrap">

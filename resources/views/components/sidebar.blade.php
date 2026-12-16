@@ -1,5 +1,5 @@
 <aside id="app-navigation" class="app-sidebar" :class="{ 'show': sidebarOpen }" x-cloak>
-    {{-- Sidebar Header --}}
+    
     <div class="sidebar-header">
         <a href="{{ route('welcome') }}" class="sidebar-brand">
             <svg style="width: 26px; height: 26px;" width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"
@@ -130,7 +130,7 @@
         @endforeach
     </nav>
 
-    {{-- Sidebar Footer --}}
+    
     <div class="sidebar-footer">
         <div class="user-profile-widget">
             <div class="user-avatar">

@@ -14,9 +14,7 @@ final class SearchBarangPermintaanRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'barang.read');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

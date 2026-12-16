@@ -16,9 +16,7 @@ final class KategoriController extends Controller
         private readonly KategoriService $kategoriService,
     ) {}
 
-    /**
-     * Redirect the legacy category route to the combined master data page.
-     */
+    
     public function index(): RedirectResponse
     {
         return redirect()->route('master.barang.index', ['tab' => 'kategori']);

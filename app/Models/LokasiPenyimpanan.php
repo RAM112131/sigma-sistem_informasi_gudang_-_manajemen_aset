@@ -18,9 +18,7 @@ class LokasiPenyimpanan extends Model
 
     protected $table = 'lokasi_penyimpanan';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'unit_bisnis_id',
         'kode',
@@ -29,9 +27,7 @@ class LokasiPenyimpanan extends Model
         'is_aktif',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

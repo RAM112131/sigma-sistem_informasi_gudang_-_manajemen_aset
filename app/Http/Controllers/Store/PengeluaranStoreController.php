@@ -63,6 +63,7 @@ final class PengeluaranStoreController extends Controller
 
             $paginatedDocs = $historiData['paginatedDocs'];
             $allTransfers = $historiData['allTransfers'];
+            $internalIssues = $historiData['internalIssues'];
 
             return view('store.pengeluaran.histori', compact(
                 'tab',
@@ -74,6 +75,7 @@ final class PengeluaranStoreController extends Controller
                 'countSiapProses',
                 'paginatedDocs',
                 'allTransfers',
+                'internalIssues',
                 'printDoc',
                 'canCreatePengeluaran'
             ));
@@ -101,9 +103,7 @@ final class PengeluaranStoreController extends Controller
         ]);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
+    
     private function renderPermintaanTab(array $filters, bool $canCreatePengeluaran): View
     {
         $status = $filters['status'] ?? '';
@@ -159,6 +159,7 @@ final class PengeluaranStoreController extends Controller
             'nomor_req_langsung' => ['nullable', 'string', 'max:60'],
             'unit_peminta_teks' => ['nullable', 'string', 'max:150'],
             'pemohon' => ['required', 'string', 'max:150'],
+            'petugas' => ['nullable', 'string', 'max:150'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
@@ -168,6 +169,7 @@ final class PengeluaranStoreController extends Controller
         $nomorKeluar = $this->pengeluaranService->createInternalIssue($validated, (int) Auth::id());
 
         return redirect()->route('store.pengeluaran.index', ['tab' => 'histori'])
-            ->with('success', "Pengeluaran internal Store {$nomorKeluar} berhasil dicatat.");
+            ->with('success', "Pengeluaran internal Store {$nomorKeluar} berhasil dicatat.")
+            ->with('print_sj', $nomorKeluar);
     }
 }

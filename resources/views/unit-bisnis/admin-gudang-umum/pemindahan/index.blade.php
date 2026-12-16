@@ -38,7 +38,7 @@
         @if (isset($v07Transfers) && $v07Transfers->isNotEmpty())
             <x-ui.card title="Transfer Stok Store (PO Internal Store Disetujui SVP)"
                 subtitle="Penerimaan resmi Admin GU memakai HPP snapshot dari Tamanhati Store." :flush="true">
-                {{-- Mobile Cards --}}
+                
                 <div class="sigma-mobile-list">
                     @foreach ($v07Transfers as $trf)
                         <div class="sigma-mobile-item sigma-stack-sm">
@@ -63,7 +63,7 @@
                     @endforeach
                 </div>
 
-                {{-- Desktop Table --}}
+                
                 <div class="sigma-desktop-table">
                     <table class="sigma-table">
                         <thead>
@@ -113,7 +113,7 @@
         @endunless
 
         <x-ui.card :flush="true">
-            {{-- Mobile Card List --}}
+            
             <div class="sigma-mobile-list">
                 @forelse ($transfers as $transfer)
                     @php
@@ -142,7 +142,7 @@
                 @endforelse
             </div>
 
-            {{-- Desktop Table --}}
+            
             <div class="sigma-desktop-table">
                 <table class="sigma-table">
                     <thead>

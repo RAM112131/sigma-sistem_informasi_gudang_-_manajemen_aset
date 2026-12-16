@@ -35,7 +35,7 @@ final class UpdateMasterBarangRequest extends FormRequest
         $this->merge($merged);
     }
 
-    /** @return array<string, array<int, mixed>> */
+    
     public function rules(): array
     {
         return [
@@ -57,7 +57,7 @@ final class UpdateMasterBarangRequest extends FormRequest
         ];
     }
 
-    /** @return array<string, string> */
+    
     public function messages(): array
     {
         return [
@@ -67,7 +67,7 @@ final class UpdateMasterBarangRequest extends FormRequest
         ];
     }
 
-    /** @return list<callable(Validator): void> */
+    
     public function after(): array
     {
         return [

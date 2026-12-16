@@ -14,9 +14,7 @@ final class ProsesPermintaanStoreRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_pengeluaran.create', 'store.distribusi']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

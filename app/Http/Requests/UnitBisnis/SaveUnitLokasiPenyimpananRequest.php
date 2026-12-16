@@ -14,9 +14,7 @@ final class SaveUnitLokasiPenyimpananRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['admin_gu.stok.update', 'admin_gu.stok.import']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

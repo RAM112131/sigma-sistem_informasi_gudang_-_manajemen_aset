@@ -22,9 +22,7 @@ final class StorePenerimaanHarianRequest extends FormRequest
             && Gate::forUser($this->user())->allows('create', [Penerimaan::class, 'unit_bisnis']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [
@@ -52,9 +50,7 @@ final class StorePenerimaanHarianRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return list<callable(Validator): void>
-     */
+    
     public function after(): array
     {
         return [

@@ -103,7 +103,7 @@
         @endif
 
         <x-ui.card :flush="true">
-            {{-- Mobile Card List --}}
+            
             <div class="sigma-mobile-list">
                 @forelse ($pengeluarans as $bpb)
                     <div class="sigma-mobile-item sigma-stack-sm">
@@ -133,7 +133,7 @@
                 @endforelse
             </div>
 
-            {{-- Desktop Table --}}
+            
             <div class="sigma-desktop-table">
                 <table class="sigma-table">
                     <thead>

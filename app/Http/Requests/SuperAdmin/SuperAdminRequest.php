@@ -30,9 +30,7 @@ abstract class SuperAdminRequest extends FormRequest
         return $permissions !== [] && $user->canAny($permissions);
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function attributes(): array
     {
         return [
@@ -59,9 +57,7 @@ abstract class SuperAdminRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

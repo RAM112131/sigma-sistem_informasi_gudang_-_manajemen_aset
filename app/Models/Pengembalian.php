@@ -31,9 +31,7 @@ final class Pengembalian extends Model
         'catatan',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

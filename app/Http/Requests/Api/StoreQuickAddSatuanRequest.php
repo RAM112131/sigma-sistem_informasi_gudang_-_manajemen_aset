@@ -16,9 +16,7 @@ final class StoreQuickAddSatuanRequest extends FormRequest
         return $user instanceof User && $user->can('satuan.create');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

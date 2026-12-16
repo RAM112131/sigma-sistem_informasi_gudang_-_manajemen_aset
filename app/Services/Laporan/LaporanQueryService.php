@@ -27,11 +27,7 @@ class LaporanQueryService
         return $awalBulan->isSameMonth($bulanIni) ? now()->day : $awalBulan->daysInMonth;
     }
 
-    /**
-     * Get each active item's balance at the end of a calendar day.
-     *
-     * @return Collection<int, object{barang: Barang, saldo: int, di_bawah_minimum: bool}>
-     */
+    
     public function stokPerTanggal(
         string $periode,
         int $tanggal,
@@ -69,11 +65,7 @@ class LaporanQueryService
             );
     }
 
-    /**
-     * Return a bounded set of stock rows and the exact number of matching rows.
-     *
-     * @return array{baris: array<int, object>, jumlah_data: int}
-     */
+    
     public function stokPerTanggalPreview(
         string $periode,
         int $tanggal,
@@ -136,9 +128,7 @@ class LaporanQueryService
         ];
     }
 
-    /**
-     * Build a query-backed stock sheet so Excel can fetch rows in bounded chunks.
-     */
+    
     public function stokPerTanggalQuery(
         string $periode,
         int $tanggal,
@@ -182,9 +172,7 @@ class LaporanQueryService
         return $query;
     }
 
-    /**
-     * @return array<int|string, int|string>
-     */
+    
     private function saldoPerBarang(Carbon $tanggalCutoff): array
     {
         $cacheKey = sprintf(
@@ -277,11 +265,7 @@ class LaporanQueryService
         return $this->penerimaanRows($periode, $tanggal, ['Tunai', 'Transfer']);
     }
 
-    /**
-     * Build a single, flat query for detailed receipts and legacy header-only receipts.
-     *
-     * @param  array<int, string>|null  $metodePembayaran
-     */
+    
     private function penerimaanRows(
         string $periode,
         int $tanggal,
@@ -315,9 +299,7 @@ class LaporanQueryService
             ->orderBy('detail.id');
     }
 
-    /**
-     * @return array{Carbon, Carbon}
-     */
+    
     private function batasHari(string $periode, int $tanggal): array
     {
         $awalBulan = Carbon::parse($periode.'-01')->startOfMonth();

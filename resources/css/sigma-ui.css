@@ -1,9 +1,6 @@
-/* ==========================================================================
-   SIGMA Pure CSS Enterprise Design System (Mobile-First, Zero Tailwind)
-   Palette: Primary #145C54 | Dark #0f4740 | Accent #C97A2B | Base #F7F6F3
-   ========================================================================== */
 
-/* Utility & Accessibility Foundations (used across existing views without Tailwind) */
+
+
 .sr-only {
     position: absolute;
     width: 1px;
@@ -43,7 +40,7 @@
     flex-shrink: 0;
 }
 
-/* Header & Mobile Bottom Bar */
+
 .sigma-unit-pill {
     display: none;
     align-items: center;
@@ -217,7 +214,7 @@
     }
 }
 
-/* Stack & Grid Systems */
+
 .sigma-stack {
     display: grid;
     gap: 20px;
@@ -280,7 +277,7 @@
     }
 }
 
-/* Page Header */
+
 .sigma-page-header {
     display: flex;
     flex-direction: column;
@@ -364,7 +361,7 @@
     gap: 8px;
 }
 
-/* KPI Stat Cards */
+
 .sigma-stat-card {
     display: block;
     padding: 16px;
@@ -446,7 +443,7 @@ a.sigma-stat-card:hover {
     }
 }
 
-/* Card Component */
+
 .sigma-card {
     overflow: hidden;
     border: 1px solid var(--surface-border);
@@ -509,7 +506,7 @@ a.sigma-stat-card:hover {
     background: rgba(247, 246, 243, 0.45);
 }
 
-/* Badges */
+
 .sigma-badge {
     display: inline-flex;
     align-items: center;
@@ -542,7 +539,7 @@ a.sigma-stat-card:hover {
     color: #a6332c;
 }
 
-/* Detail Metadata Grid */
+
 .sigma-detail-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -592,7 +589,7 @@ a.sigma-stat-card:hover {
     overflow-wrap: anywhere;
 }
 
-/* Alerts & Empty States */
+
 .sigma-alert {
     padding: 14px 16px;
     border-radius: var(--radius-lg);
@@ -665,7 +662,7 @@ a.sigma-stat-card:hover {
     color: var(--text-muted);
 }
 
-/* Mobile Card Lists vs Desktop Tables */
+
 .sigma-mobile-list {
     display: grid;
 }
@@ -779,7 +776,7 @@ a.sigma-list-row:hover {
     background: rgba(247, 246, 243, 0.65);
 }
 
-/* Tabs */
+
 .sigma-tabs {
     display: flex;
     gap: 8px;
@@ -812,7 +809,7 @@ a.sigma-list-row:hover {
     color: #ffffff;
 }
 
-/* Buttons & Form Inputs */
+
 .sigma-btn {
     display: inline-flex;
     align-items: center;
@@ -1074,7 +1071,7 @@ a.sigma-list-row:hover {
     }
 }
 
-/* Lightweight compatibility helpers for existing page templates (reports, supplier, pemindahan, opname) */
+
 .hidden { display: none; }
 .block { display: block; }
 .inline-flex { display: inline-flex; }

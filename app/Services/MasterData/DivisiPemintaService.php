@@ -20,16 +20,7 @@ final class DivisiPemintaService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @return array{
-     *     areas: LengthAwarePaginator,
-     *     orphanedAreaNames: Collection<int, object>,
-     *     orphanedAreaCount: int,
-     *     areaMonthLabel: string,
-     *     areaPeriods: Collection<int, array{value: string, label: string}>,
-     *     selectedAreaPeriod: string
-     * }
-     */
+    
     public function getPageData(
         string $search = '',
         ?string $selectedPeriod = null,
@@ -214,9 +205,7 @@ final class DivisiPemintaService
             ->withQueryString();
     }
 
-    /**
-     * @return array{names: Collection<int, object>, count: int}
-     */
+    
     private function orphanedAreaSummary(string $monthStart, string $monthEnd): array
     {
         return [
@@ -227,6 +216,6 @@ final class DivisiPemintaService
 
     private function linkLegacyTransactions(DivisiPeminta $area): void
     {
-        // Divisi penerima sekarang ditautkan langsung lewat detail_pengeluarans.divisi_peminta_id.
+
     }
 }

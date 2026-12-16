@@ -12,9 +12,7 @@ final class ColumnMappedRowsImport implements Import, WithChunkReading, WithMult
 {
     private readonly ColumnMappedRowsSheetImport $sheetImport;
 
-    /**
-     * @param  array<string, int>  $mapping
-     */
+    
     public function __construct(
         int $sheetIndex,
         int $headingRow,
@@ -44,9 +42,7 @@ final class ColumnMappedRowsImport implements Import, WithChunkReading, WithMult
         return $this->chunkSize;
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
+    
     public function rows(): array
     {
         return $this->sheetImport->rows();

@@ -1,4 +1,4 @@
-{{-- Reusable Quick-Add Inline Modal Component for Barang, Kategori, & Satuan --}}
+
 @php
     $canCreateKategori = auth()->user()?->can('kategori.create') ?? false;
     $canCreateSatuan = auth()->user()?->can('satuan.create') ?? false;
@@ -25,7 +25,7 @@
 @endphp
 <div x-data='quickAddModal(@json($quickAddConfig))' @open-quick-add.window="handleOpen($event.detail)">
 
-    {{-- Modal Utama Quick-Add Barang --}}
+    
     <div class="modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity>
         <div class="modal-card wide-modal">
             <div class="modal-header">
@@ -50,7 +50,7 @@
                         placeholder="Misal: Plastik Vacuum 20x30cm 100s" required>
                 </div>
 
-                {{-- Warning Box: Real-Time Semantic Similarity Check --}}
+                
                 <template x-if="hasSimilar">
                     <div class="quick-add-similar-box">
                         <div class="quick-add-similar-title">
@@ -189,7 +189,7 @@
         </div>
     </div>
 
-    {{-- Sub-Modal Inline: Tambah Kategori --}}
+    
     @if ($canCreateKategori)
         <div class="modal-backdrop quick-add-submodal-backdrop" x-show="openAddKategori" x-cloak>
             <div class="modal-card quick-add-submodal-card">
@@ -221,7 +221,7 @@
         </div>
     @endif
 
-    {{-- Sub-Modal Inline: Tambah Satuan --}}
+    
     <div class="modal-backdrop quick-add-submodal-backdrop" x-show="openAddSatuan" x-cloak>
         <div class="modal-card quick-add-submodal-card">
             <div class="modal-header">

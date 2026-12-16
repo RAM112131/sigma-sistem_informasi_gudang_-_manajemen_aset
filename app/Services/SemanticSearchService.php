@@ -21,10 +21,7 @@ final class SemanticSearchService
 {
     private const int DEFAULT_SUGGEST_LIMIT = 8;
 
-    /**
-     * @param  Builder<Model>  $query
-     * @return Builder<Model>
-     */
+    
     public function apply(Builder $query, string $table, string $search, string $inputKey = 'q'): Builder
     {
         $target = $this->targetConfig($table);
@@ -78,16 +75,7 @@ final class SemanticSearchService
         return $query->whereVectorSimilarTo($column, $embedding);
     }
 
-    /**
-     * Centralized driver-aware text filter for QueryBuilder and custom Eloquent queries.
-     *
-     * @template TBuilder of Builder<Model>|QueryBuilder
-     *
-     * @param  TBuilder  $query
-     * @param  list<string>  $columns
-     * @param  array<string, list<string>>  $relations
-     * @return TBuilder
-     */
+    
     public function applyTextSearchColumns(
         Builder|QueryBuilder $query,
         string $search,
@@ -229,15 +217,11 @@ final class SemanticSearchService
         );
     }
 
-    /**
-     * Live suggestions for any registered table.
-     *
-     * @return list<array{id: int, primary: string, secondary: string}>
-     */
+    
     public function suggest(string $table, string $query, int $limit = self::DEFAULT_SUGGEST_LIMIT): array
     {
         $target = $this->targetConfig($table);
-        /** @var class-string<Model> $modelClass */
+        
         $modelClass = $target['model'];
 
         $builder = $modelClass::query();
@@ -305,11 +289,7 @@ final class SemanticSearchService
         })->all();
     }
 
-    /**
-     * Queue missing embeddings for all registered vector targets.
-     *
-     * @return array{queued: int, skipped: list<string>}
-     */
+    
     public function reindex(int $chunkSize = 100): array
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
@@ -331,7 +311,7 @@ final class SemanticSearchService
                 continue;
             }
 
-            /** @var class-string<Model> $modelClass */
+            
             $modelClass = $config['model'];
             $relations = $config['eager'] ?? [];
 
@@ -353,9 +333,7 @@ final class SemanticSearchService
         return ['queued' => $queued, 'skipped' => $skipped];
     }
 
-    /**
-     * @return array{mode?: string, model: class-string<Model>, columns: list<string>, relations?: array<string, list<string>>, eager?: list<string>}
-     */
+    
     private function targetConfig(string $table): array
     {
         $targets = config('semantic_search.targets', []);
@@ -367,11 +345,7 @@ final class SemanticSearchService
         return $targets[$table];
     }
 
-    /**
-     * @param  Builder<Model>  $query
-     * @param  array{columns: list<string>, relations?: array<string, list<string>>}  $target
-     * @return Builder<Model>
-     */
+    
     private function applyTextSearch(Builder $query, array $target, string $search): Builder
     {
         return $this->applyTextSearchColumns(

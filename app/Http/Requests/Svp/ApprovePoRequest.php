@@ -19,9 +19,7 @@ final class ApprovePoRequest extends FormRequest
             && Gate::forUser($this->user())->allows('approve', $pembelian);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [
@@ -29,9 +27,7 @@ final class ApprovePoRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

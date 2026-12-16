@@ -33,9 +33,7 @@ final readonly class RoleService
         return $roles;
     }
 
-    /**
-     * @return array{role: ?Role, permissionGroups: array, protected: bool}
-     */
+    
     public function formData(?Role $role = null): array
     {
         $role?->loadMissing('permissions');
@@ -58,9 +56,7 @@ final readonly class RoleService
         ];
     }
 
-    /**
-     * @param  array{name: string, description?: ?string, permissions?: list<string>}  $attributes
-     */
+    
     public function create(array $attributes, User $actor, ?string $ipAddress, ?string $userAgent): Role
     {
         return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): Role {
@@ -93,9 +89,7 @@ final readonly class RoleService
         });
     }
 
-    /**
-     * @param  array{name?: string, description?: ?string, permissions?: list<string>}  $attributes
-     */
+    
     public function update(
         Role $role,
         array $attributes,
@@ -191,10 +185,7 @@ final readonly class RoleService
         });
     }
 
-    /**
-     * @param  list<string>  $names
-     * @return Collection<int, Permission>
-     */
+    
     private function permissionsFromNames(array $names): Collection
     {
         return Permission::query()

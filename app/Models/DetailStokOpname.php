@@ -26,9 +26,7 @@ final class DetailStokOpname extends Model
         'status_tindak_lanjut',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

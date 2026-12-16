@@ -15,9 +15,7 @@ final class SaldoStokPeriode extends Model
 
     protected $table = 'saldo_stok_periode';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'periode_stok_id',
         'unit_bisnis_id',
@@ -36,9 +34,7 @@ final class SaldoStokPeriode extends Model
         'status',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

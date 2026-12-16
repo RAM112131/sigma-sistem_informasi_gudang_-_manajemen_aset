@@ -35,9 +35,7 @@ final readonly class SupplierService
             ->withQueryString();
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
+    
     public function create(array $attributes): Supplier
     {
         return DB::transaction(static fn (): Supplier => Supplier::query()->create([
@@ -51,9 +49,7 @@ final readonly class SupplierService
         ]));
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
+    
     public function update(Supplier $supplier, array $attributes): Supplier
     {
         return DB::transaction(static function () use ($supplier, $attributes): Supplier {

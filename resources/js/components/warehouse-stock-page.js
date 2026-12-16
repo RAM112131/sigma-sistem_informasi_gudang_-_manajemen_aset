@@ -6,7 +6,7 @@ export function createWarehouseStockPage(config = {}) {
   return {
     currentTab: config.currentTab || 'stok_saat_ini',
 
-    // Stock card / mutation history modal
+
     stockHistoryOpen: false,
     stockHistoryLoading: false,
     stockHistoryError: '',
@@ -17,7 +17,7 @@ export function createWarehouseStockPage(config = {}) {
     stockHistoryController: null,
     stockHistoryReturnFocus: null,
 
-    // Initial stock modal
+
     initialStockModalOpen: Boolean(config.initialStockModalOpen),
     initialStockForm: {
       barang_id: String(initialForm.barang_id ?? ''),
@@ -29,7 +29,7 @@ export function createWarehouseStockPage(config = {}) {
       catatan: String(initialForm.catatan ?? ''),
     },
 
-    // Edit parameter / lokasi modal
+
     stockEditOpen: false,
     stockEditTrigger: null,
     stockEditForm: {
@@ -45,7 +45,7 @@ export function createWarehouseStockPage(config = {}) {
       harga_satuan: '',
     },
 
-    // Delete modal (Unit Bisnis)
+
     stockDeleteOpen: false,
     stockDeleteTrigger: null,
     stockDeleteForm: {
@@ -53,7 +53,7 @@ export function createWarehouseStockPage(config = {}) {
       name: '',
     },
 
-    // Rack / Lokasi CRUD modal
+
     rackModalOpen: false,
     rackForm: {
       mode: 'create',

@@ -14,9 +14,7 @@ final class ToggleDivisiPemintaRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'area.update');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

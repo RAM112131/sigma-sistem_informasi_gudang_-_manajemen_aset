@@ -1,4 +1,4 @@
-{{-- ═══════════════════════════════════════════ TAB 1: STOK REAL-TIME STORE ═══ --}}
+
 <div id="store-stock-panel-current" role="tabpanel" aria-labelledby="store-stock-tab-current"
     x-show="currentTab === 'stok_saat_ini'">
     <section class="store-stock-metrics" aria-label="Ringkasan stok gudang store">
@@ -115,7 +115,7 @@
                     barang</span>
             </header>
 
-            {{-- Desktop Table --}}
+            
             <div class="table-responsive store-stock-desktop-table">
                 <table class="data-table store-stock-realtime-table">
                     <thead>
@@ -206,7 +206,7 @@
                 </table>
             </div>
 
-            {{-- Mobile Card List --}}
+            
             <div class="store-stock-mobile-list" aria-label="Daftar stok gudang versi mobile">
                 @forelse($barangs as $item)
                     @php

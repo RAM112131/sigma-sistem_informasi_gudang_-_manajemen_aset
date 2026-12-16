@@ -22,13 +22,7 @@ return [
     'cache_ttl' => (int) env('AI_EMBEDDINGS_CACHE_TTL', 86400),
     'distance_threshold' => (float) env('AI_EMBEDDINGS_DISTANCE_THRESHOLD', 0.65),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Registered Search Targets
-    |--------------------------------------------------------------------------
-    | Single source of truth for semantic vector search, unified text search,
-    | live suggestions, and artisan reindexing across all modules.
-    */
+    
     'targets' => [
         'users' => [
             'mode' => 'vector',

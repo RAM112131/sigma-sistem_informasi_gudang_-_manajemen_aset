@@ -31,10 +31,7 @@ final class MasterBarangService
         private readonly ?SupplierService $supplierService = null,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
-     */
+    
     public function getPageData(array $filters, ?User $user): array
     {
         $canImportMasterBarang = $user !== null && PermissionAccess::allows($user, 'barang.import');
@@ -199,13 +196,7 @@ final class MasterBarangService
         ];
     }
 
-    /**
-     * @return array{
-     *     masterBarangs: LengthAwarePaginator,
-     *     kategoriList: Collection<int, KategoriBarang>,
-     *     satuanList: Collection<int, Satuan>
-     * }
-     */
+    
     public function getListingData(
         string $search = '',
         string|int|null $kategoriId = null,
@@ -277,9 +268,7 @@ final class MasterBarangService
         ];
     }
 
-    /**
-     * @return array{totalMasterBarang: int, unregisteredMasterBarang: int}
-     */
+    
     public function getSummaryData(): array
     {
         return Cache::remember('master_barang:summary', 60, static function (): array {
@@ -319,9 +308,7 @@ final class MasterBarangService
             ->forceDelete();
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
+    
     public function create(array $attributes, ?UploadedFile $photo = null): Barang
     {
         $attributes['foto_path'] = $photo?->store('barang_foto', 'public')
@@ -356,9 +343,7 @@ final class MasterBarangService
         return $created;
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
+    
     public function update(Barang $barang, array $attributes): Barang
     {
         $updated = DB::transaction(function () use ($barang, $attributes): Barang {
@@ -384,9 +369,7 @@ final class MasterBarangService
         return $updated;
     }
 
-    /**
-     * @param  list<int|string>  $unitBisnisIds
-     */
+    
     private function syncUnitBisnisAccess(Barang $barang, array $unitBisnisIds): void
     {
         $targetUnitIds = array_values(array_unique(array_map('intval', $unitBisnisIds)));
@@ -490,9 +473,7 @@ final class MasterBarangService
         });
     }
 
-    /**
-     * @param  list<int>  $barangIds
-     */
+    
     private function hasOperationalTransactions(array $barangIds): bool
     {
         if (Stok::query()->whereIn('barang_id', $barangIds)->where('qty', '!=', 0)->exists()) {
@@ -519,87 +500,43 @@ final class MasterBarangService
         return false;
     }
 
-    /**
-     * @return array{stream: resource, total: int}
-     */
+    
     public function readExcel(UploadedFile $file): array
     {
         return $this->importService()->readExcel($file);
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
-     */
+    
     public function analyzeRows(array $rows): array
     {
         return $this->importService()->analyzeRows($rows);
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<int|string>  $unitBisnisIds
-     * @return array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, registered_warehouse_count: int}
-     */
+    
     public function confirmRows(array $rows, array $unitBisnisIds = []): array
     {
         return $this->importService()->confirmRows($rows, $unitBisnisIds, $this);
     }
 
-    /**
-     * @param  list<int|string>  $unitBisnisIds
-     * @return array{
-     *     token: string,
-     *     file_name: string,
-     *     unit_bisnis_ids: list<int>,
-     *     rows: list<array<string, mixed>>,
-     *     summary: array<string, int>
-     * }
-     */
+    
     public function previewImportExcel(UploadedFile $file, int $userId, array $unitBisnisIds = []): array
     {
         return $this->importService()->previewExcel($file, $userId, $unitBisnisIds);
     }
 
-    /**
-     * @return array{
-     *     token: string,
-     *     file_name: string,
-     *     unit_bisnis_ids: list<int>,
-     *     rows: list<array<string, mixed>>,
-     *     summary: array<string, int>
-     * }|null
-     */
+    
     public function getImportPreview(string $token, int $userId): ?array
     {
         return $this->importService()->getPreview($token, $userId);
     }
 
-    /**
-     * @param  list<int|string>|null  $unitBisnisIds
-     * @return array{
-     *     rows: list<array<string, mixed>>,
-     *     success_count: int,
-     *     skipped_count: int,
-     *     skipped_problem_count: int,
-     *     registered_warehouse_count: int
-     * }
-     */
+    
     public function confirmImportPreview(string $token, int $userId, ?array $unitBisnisIds = null): array
     {
         return $this->importService()->confirmPreview($token, $userId, $unitBisnisIds, $this);
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<int|string>  $unitBisnisIds
-     * @return array{
-     *     blocked: bool,
-     *     message?: string,
-     *     preview_token?: string,
-     *     result?: array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, skipped_registered_count: int, registered_warehouse_count: int}
-     * }
-     */
+    
     public function submitImportGridRows(
         array $rows,
         int $userId,

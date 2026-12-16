@@ -52,7 +52,7 @@
             </div>
         @endif
 
-        {{-- Tab Navigation --}}
+        
         <nav class="store-stock-tabs" role="tablist" aria-label="Bagian stok gudang">
             @if ($canReadStoreStok)
                 <button id="store-stock-tab-current" type="button" class="btn" role="tab"
@@ -72,7 +72,7 @@
             @endif
         </nav>
 
-        {{-- Action Toolbar (di bawah menu tab sebelah kanan, sesuai Master Data) --}}
+        
         @if ($canCreateStoreStok || $canImportStoreStok)
             <div class="store-stock-create-toolbar">
                 <template x-if="currentTab === 'import_data_awal'">
@@ -129,9 +129,9 @@
 
         @include('store.stok._modals')
 
-        {{-- ═══════════════════════════════════════════ TAB 2: IMPORT STOK AWAL ═══ --}}
+        
         @if ($canImportStoreStok)
             @include('store.stok._tab-import')
         @endif
-    </div>{{-- end main tab wrapper --}}
+    </div>
 @endsection

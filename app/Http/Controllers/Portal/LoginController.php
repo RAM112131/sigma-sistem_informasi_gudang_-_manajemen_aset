@@ -20,9 +20,7 @@ final class LoginController extends Controller
         private readonly MenuService $menuService,
     ) {}
 
-    /**
-     * Display the login view.
-     */
+    
     public function create(): View|RedirectResponse
     {
         if (Auth::check()) {
@@ -39,9 +37,7 @@ final class LoginController extends Controller
         ]);
     }
 
-    /**
-     * Handle an incoming authentication request.
-     */
+    
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
@@ -54,7 +50,7 @@ final class LoginController extends Controller
             session(['user_logged_in_id' => $user->id]);
             $user->loadMissing('roles');
 
-            // Defer audit log insertion to terminate event so redirect is immediate
+
             app()->terminating(function () use ($user, $request): void {
                 try {
                     AuditLog::create([
@@ -68,7 +64,7 @@ final class LoginController extends Controller
                         'user_agent' => $request->header('User-Agent'),
                     ]);
                 } catch (\Throwable) {
-                    // Silently ignore audit log failures during termination
+
                 }
             });
         }
@@ -89,9 +85,7 @@ final class LoginController extends Controller
         return $dashboard === null ? route('pending-access') : route($dashboard);
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
+    
     public function destroy(Request $request): RedirectResponse
     {
         $user = Auth::user();
@@ -115,7 +109,7 @@ final class LoginController extends Controller
                         'user_agent' => $request->header('User-Agent'),
                     ]);
                 } catch (\Throwable) {
-                    // Silently ignore audit log failures during termination
+
                 }
             });
         }

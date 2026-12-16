@@ -16,9 +16,7 @@ class Stok extends Model
 
     protected $table = 'stoks';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'unit_bisnis_id',
         'barang_id',
@@ -31,9 +29,7 @@ class Stok extends Model
         'is_aktif',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

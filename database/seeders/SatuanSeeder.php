@@ -9,9 +9,7 @@ use Illuminate\Database\Seeder;
 
 class SatuanSeeder extends Seeder
 {
-    /**
-     * Run the database seeds for Satuan (Units of Measure).
-     */
+    
     public function run(): void
     {
         $satuans = [

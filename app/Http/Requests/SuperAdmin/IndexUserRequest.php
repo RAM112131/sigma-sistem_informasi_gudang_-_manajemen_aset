@@ -8,9 +8,7 @@ use Illuminate\Validation\Rule;
 
 final class IndexUserRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

@@ -14,14 +14,10 @@ class AuditLog extends Model
 {
     use HasSemanticSearch;
 
-    /**
-     * The table associated with the model.
-     */
+    
     protected $table = 'audit_logs';
 
-    /**
-     * The attributes that are mass assignable.
-     */
+    
     protected $fillable = [
         'causer_type',
         'causer_id',
@@ -35,17 +31,13 @@ class AuditLog extends Model
         'changes',
     ];
 
-    /**
-     * Get the causer (user) that performed the action.
-     */
+    
     public function causer(): MorphTo
     {
         return $this->morphTo();
     }
 
-    /**
-     * Get the subject (model) that was acted upon.
-     */
+    
     public function subject(): MorphTo
     {
         return $this->morphTo();
@@ -69,11 +61,7 @@ class AuditLog extends Model
         ]));
     }
 
-    /**
-     * Cast the changes attribute to an array.
-     *
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [
@@ -81,9 +69,7 @@ class AuditLog extends Model
         ];
     }
 
-    /**
-     * Ensure proper JSON decoding even if the stored value is double-encoded or raw string.
-     */
+    
     protected function changes(): Attribute
     {
         return Attribute::get(static function (mixed $value): mixed {
@@ -102,10 +88,7 @@ class AuditLog extends Model
         });
     }
 
-    /**
-     * Get a plain attribute (not a relationship).
-     * Override to ensure the accessor for changes is always called.
-     */
+    
     public function getAttribute($key)
     {
         if ($key === 'changes' && method_exists($this, 'getChangesAttribute')) {

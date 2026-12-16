@@ -18,13 +18,7 @@ class KategoriService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @return array{
-     *     kategoris: LengthAwarePaginator,
-     *     categoryDrawer: ?KategoriBarang,
-     *     categoryBarang: ?LengthAwarePaginator
-     * }
-     */
+    
     public function getListingData(
         string $search = '',
         ?string $status = null,
@@ -77,7 +71,7 @@ class KategoriService
         ];
     }
 
-    /** @param array<string, mixed> $attributes */
+    
     public function create(array $attributes): KategoriBarang
     {
         return DB::transaction(static fn (): KategoriBarang => KategoriBarang::create([
@@ -87,7 +81,7 @@ class KategoriService
         ]));
     }
 
-    /** @param array<string, mixed> $attributes */
+    
     public function update(KategoriBarang $kategori, array $attributes): KategoriBarang
     {
         return DB::transaction(static function () use ($kategori, $attributes): KategoriBarang {

@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class MasterBarangImportService
 {
-    /** @return array{stream: resource, total: int} */
+    
     public function readExcel(UploadedFile $file): array
     {
         $filePath = $file->getPathname();
@@ -71,9 +71,7 @@ final class MasterBarangImportService
         }
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
+    
     public function readExcelRows(UploadedFile $file): array
     {
         $parsed = $this->readExcel($file);
@@ -103,16 +101,7 @@ final class MasterBarangImportService
         return $rows;
     }
 
-    /**
-     * @param  list<int|string>  $unitBisnisIds
-     * @return array{
-     *     token: string,
-     *     file_name: string,
-     *     unit_bisnis_ids: list<int>,
-     *     rows: list<array<string, mixed>>,
-     *     summary: array<string, int>
-     * }
-     */
+    
     public function previewExcel(UploadedFile $file, int $userId, array $unitBisnisIds = []): array
     {
         $rows = $this->readExcelRows($file);
@@ -137,15 +126,7 @@ final class MasterBarangImportService
         return $payload;
     }
 
-    /**
-     * @return array{
-     *     token: string,
-     *     file_name: string,
-     *     unit_bisnis_ids: list<int>,
-     *     rows: list<array<string, mixed>>,
-     *     summary: array<string, int>
-     * }|null
-     */
+    
     public function getPreview(string $token, int $userId): ?array
     {
         $cached = $this->previewCacheStore()->get($this->previewCacheKey($userId, $token));
@@ -153,16 +134,7 @@ final class MasterBarangImportService
         return is_array($cached) ? $cached : null;
     }
 
-    /**
-     * @param  list<int|string>|null  $unitBisnisIds
-     * @return array{
-     *     rows: list<array<string, mixed>>,
-     *     success_count: int,
-     *     skipped_count: int,
-     *     skipped_problem_count: int,
-     *     registered_warehouse_count: int
-     * }
-     */
+    
     public function confirmPreview(
         string $token,
         int $userId,
@@ -202,17 +174,7 @@ final class MasterBarangImportService
         ];
     }
 
-    /**
-     * @param  list<int|string>  $unitBisnisIds
-     * @param  array{rows: list<array<string, mixed>>, summary: array<string, int>}  $analysis
-     * @return array{
-     *     token: string,
-     *     file_name: string,
-     *     unit_bisnis_ids: list<int>,
-     *     rows: list<array<string, mixed>>,
-     *     summary: array<string, int>
-     * }
-     */
+    
     public function storeAnalyzedPreview(
         array $analysis,
         int $userId,
@@ -247,16 +209,7 @@ final class MasterBarangImportService
         $this->previewCacheStore()->forget($this->previewCacheKey($userId, $token));
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<int|string>  $unitBisnisIds
-     * @return array{
-     *     blocked: bool,
-     *     message?: string,
-     *     preview_token?: string,
-     *     result?: array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, skipped_registered_count: int, registered_warehouse_count: int}
-     * }
-     */
+    
     public function confirmGridRows(
         array $rows,
         int $userId,
@@ -317,11 +270,7 @@ final class MasterBarangImportService
         ];
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<string>  $scopes
-     * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
-     */
+    
     public function analyzeRows(array $rows, array $scopes = ['unit_bisnis']): array
     {
         $analysisByScope = collect($scopes)
@@ -389,11 +338,7 @@ final class MasterBarangImportService
         return ['rows' => $results, 'summary' => $summary];
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @param  list<int|string>  $unitBisnisIds
-     * @return array{rows: list<array<string, mixed>>, success_count: int, skipped_count: int, registered_warehouse_count: int}
-     */
+    
     public function confirmRows(
         array $rows,
         array $unitBisnisIds = [],
@@ -560,10 +505,7 @@ final class MasterBarangImportService
         ];
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
-     */
+    
     private function analyzeRowsForScope(array $rows, string $scope): array
     {
         $normalizedRows = $this->normalizeRows($rows);
@@ -804,9 +746,7 @@ final class MasterBarangImportService
         return ['rows' => $results, 'summary' => $summary];
     }
 
-    /**
-     * @param  array<string, KategoriBarang>  $createdCategories
-     */
+    
     private function resolveImportCategory(string $name, array &$createdCategories): KategoriBarang
     {
         $normalizedName = $this->normalizeName($name);
@@ -834,9 +774,7 @@ final class MasterBarangImportService
         ]);
     }
 
-    /**
-     * @param  array<string, Satuan>  $createdUnits
-     */
+    
     private function resolveImportUnit(string $name, string $code, array &$createdUnits): Satuan
     {
         $normalizedCode = mb_strtolower(trim($code));
@@ -883,18 +821,13 @@ final class MasterBarangImportService
         ]);
     }
 
-    /**
-     * @return array{kode: string, nama: string}
-     */
+    
     private function normalizeImportUnit(string $value): array
     {
         return SatuanService::normalizeInput($value);
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $rows
-     * @return list<array{line: int, kode_barang: string, nama_barang: string, kategori: string, satuan: string, deskripsi: string}>
-     */
+    
     private function normalizeRows(array $rows): array
     {
         return array_map(static fn (array $row, int $index): array => [
@@ -907,10 +840,7 @@ final class MasterBarangImportService
         ], array_values($rows), array_keys($rows));
     }
 
-    /**
-     * @param  array{line: int, kode_barang: string, nama_barang: string, kategori: string, satuan: string, deskripsi: string}  $row
-     * @return list<string>
-     */
+    
     private function validateIdentityRow(array $row): array
     {
         if ($this->isBlank($row)) {
@@ -932,10 +862,7 @@ final class MasterBarangImportService
         return array_values($validator->errors()->all());
     }
 
-    /**
-     * @param  array{line: int, kode_barang: string, nama_barang: string, kategori: string, satuan: string, deskripsi: string}  $row
-     * @return list<string>
-     */
+    
     private function validateDetailsRow(array $row): array
     {
         $messages = [
@@ -955,7 +882,7 @@ final class MasterBarangImportService
         return array_values($validator->errors()->all());
     }
 
-    /** @param array<string, mixed> $row */
+    
     private function isBlank(array $row): bool
     {
         return collect($row)

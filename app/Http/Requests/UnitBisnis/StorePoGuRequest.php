@@ -24,9 +24,7 @@ final class StorePoGuRequest extends FormRequest
             ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [
@@ -52,9 +50,7 @@ final class StorePoGuRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return list<callable(Validator): void>
-     */
+    
     public function after(): array
     {
         return [

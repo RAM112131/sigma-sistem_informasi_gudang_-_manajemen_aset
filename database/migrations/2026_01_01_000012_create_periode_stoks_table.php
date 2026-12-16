@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('kode_periode', 20);
             $table->date('tanggal_mulai');
             $table->date('tanggal_selesai');
-            $table->string('status', 20)->default('aktif'); // draft | aktif | ditutup
+            $table->string('status', 20)->default('aktif'); 
             $table->foreignId('dibuka_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('ditutup_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('ditutup_at')->nullable();

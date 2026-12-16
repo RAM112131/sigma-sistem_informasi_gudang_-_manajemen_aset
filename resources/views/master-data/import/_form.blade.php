@@ -52,7 +52,7 @@
         @endforeach
     </datalist>
 
-    {{-- KARTU GABUNGAN: Opsi 1 (Unggah File Excel) + Opsi 2 (Tempel dari Excel) + Akses Unit Bisnis --}}
+    
     <section class="mbi-card" aria-label="Pilih cara input Master Barang">
         <div class="mbi-methods-grid">
             <div class="mbi-dropzone" :class="{ 'is-dragging': draggingFile }" @dragover.prevent="draggingFile = true"
@@ -140,7 +140,7 @@
         @endif
     </section>
 
-    {{-- TABEL DATA --}}
+    
     <section class="mbi-card" aria-labelledby="paste-heading">
         <div class="mbi-filter-chips" role="tablist" aria-label="Filter status baris">
             <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"

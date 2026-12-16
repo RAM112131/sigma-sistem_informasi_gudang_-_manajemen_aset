@@ -1,5 +1,5 @@
 <script>
-    // Accessible responsive navigation.
+
     const menuToggle = document.querySelector('.menu-toggle');
     const primaryNavigation = document.querySelector('#primary-navigation');
 
@@ -18,7 +18,7 @@
         menuToggle.setAttribute('aria-label', isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
     });
 
-    // Smooth anchor navigation and close the mobile menu after selecting a destination.
+
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
         link.addEventListener('click', (event) => {
             const target = document.querySelector(link.getAttribute('href'));
@@ -34,7 +34,7 @@
         });
     });
 
-    // Close the mobile menu when clicking outside it or pressing Escape.
+
     document.addEventListener('click', (event) => {
         if (!menuToggle || !primaryNavigation) return;
         if (!menuToggle.contains(event.target) && !primaryNavigation.contains(event.target)) closeMenu();
@@ -49,7 +49,7 @@
         if (window.innerWidth > 700) closeMenu();
     });
 
-    // Reveal content as it enters the viewport; content stays visible without JS.
+
     const revealItems = document.querySelectorAll('.module-card, .workflow-step');
     if ('IntersectionObserver' in window) {
         revealItems.forEach((item) => item.classList.add('reveal-ready'));

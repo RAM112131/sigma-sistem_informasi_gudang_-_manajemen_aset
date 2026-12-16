@@ -83,7 +83,7 @@
             </div>
         @endif
 
-        {{-- Tab Navigation --}}
+        
         <nav class="physical-stock-tabs" role="tablist" aria-label="Bagian stok gudang unit">
             @if ($canReadStok)
                 <button id="unit-stock-tab-current" type="button" class="btn" role="tab"
@@ -103,7 +103,7 @@
             @endif
         </nav>
 
-        {{-- Action Toolbar --}}
+        
         @if ($canManageLokasi)
             <div class="physical-stock-create-toolbar">
                 <template x-if="currentTab === 'import_data_awal'">

@@ -36,19 +36,7 @@ final readonly class StockImportService
         private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    /**
-     * Load active warehouse items and global master items for instant 0ms client-side autocomplete.
-     *
-     * @return array<int, array{
-     *     kode_barang: string,
-     *     nama_barang: string,
-     *     kategori: string,
-     *     satuan: string,
-     *     satuan_nama: string,
-     *     source: string,
-     *     stok_awal_exists: bool
-     * }>
-     */
+    
     public function getCatalogSnapshot(string $scope = 'store'): array
     {
         $barangResults = Barang::query()
@@ -86,20 +74,7 @@ final readonly class StockImportService
         return array_values($merged);
     }
 
-    /**
-     * Search active warehouse items and global master items using semantic vector search
-     * (with automatic text fallback) for import grid autocomplete.
-     *
-     * @return array<int, array{
-     *     kode_barang: string,
-     *     nama_barang: string,
-     *     kategori: string,
-     *     satuan: string,
-     *     satuan_nama: string,
-     *     source: string,
-     *     stok_awal_exists: bool
-     * }>
-     */
+    
     public function searchCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
     {
         $trimmed = trim($search);
@@ -162,10 +137,7 @@ final readonly class StockImportService
         return array_slice($items, 0, $limit);
     }
 
-    /**
-     * @param  array<string, int|string>  $mapping
-     * @return array{rows: array<int, array<string, mixed>>, summary: array<string, int>}
-     */
+    
     public function analyzeImportFile(
         UploadedFile $file,
         int $sheetIndex,
@@ -197,12 +169,7 @@ final readonly class StockImportService
         return $this->analyzeImportRows($rows, $scope);
     }
 
-    /**
-     * Process bounded chunks so each transaction has a predictable scope.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
-     */
+    
     public function importRowsInChunks(
         array $rows,
         string $scope,
@@ -224,13 +191,7 @@ final readonly class StockImportService
         return $result;
     }
 
-    /**
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array{
-     *     rows: array<int, array<string, mixed>>,
-     *     summary: array{total:int, ok:int, new:int, registered:int, duplicate:int, skip:int, error:int, already_exists:int, new_barang:int}
-     * }
-     */
+    
     public function analyzeImportRows(array $rows, string $scope = 'store'): array
     {
         $results = [];
@@ -535,12 +496,7 @@ final readonly class StockImportService
         ];
     }
 
-    /**
-     * Process validated import rows in a transaction.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
-     */
+    
     public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -830,11 +786,7 @@ final readonly class StockImportService
         });
     }
 
-    /**
-     * Parse an uploaded Excel/CSV file into grid-ready row arrays.
-     *
-     * @return array{rows: list<array<string, string>>}
-     */
+    
     public function parseExcelRows(UploadedFile $file): array
     {
         $path = $file->getPathname();
@@ -920,11 +872,7 @@ final readonly class StockImportService
         return ['rows' => $mapped];
     }
 
-    /**
-     * Read Store initial stock rows from an uploaded Excel/CSV file using Laravel Excel.
-     *
-     * @return list<array<string, string>>
-     */
+    
     public function readStoreExcelRows(UploadedFile $file): array
     {
         return $this->readRowsViaSheetImport(
@@ -934,11 +882,7 @@ final readonly class StockImportService
         );
     }
 
-    /**
-     * Read Unit Bisnis initial stock rows from an uploaded Excel/CSV file using Laravel Excel.
-     *
-     * @return list<array<string, string>>
-     */
+    
     public function readUnitExcelRows(UploadedFile $file): array
     {
         return $this->readRowsViaSheetImport(
@@ -948,10 +892,7 @@ final readonly class StockImportService
         );
     }
 
-    /**
-     * @param  callable(resource, string): object  $importFactory
-     * @return list<array<string, string>>
-     */
+    
     private function readRowsViaSheetImport(UploadedFile $file, string $expectedSheetName, callable $importFactory): array
     {
         $sheetName = $this->resolveImportSheetName($file, $expectedSheetName);

@@ -15,9 +15,7 @@ trait ResolvesMasterBarangUnitBisnis
         return $user instanceof User && $user->hasAnyRole(['Super Admin', 'super_admin']);
     }
 
-    /**
-     * @return list<int>
-     */
+    
     protected function assignedUnitBisnisIds(): array
     {
         $user = $this->user();
@@ -35,9 +33,7 @@ trait ResolvesMasterBarangUnitBisnis
             ->all();
     }
 
-    /**
-     * @return list<int>
-     */
+    
     protected function resolvedUnitBisnisIdsInput(): array
     {
         if (! $this->isSuperAdminActor()) {

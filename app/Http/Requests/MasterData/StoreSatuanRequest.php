@@ -19,12 +19,10 @@ final class StoreSatuanRequest extends FormRequest
             : 'satuan.update');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
-        /** @var Satuan|null $satuan */
+        
         $satuan = $this->route('satuan');
         $codeRules = ['required', 'string', 'max:20'];
 
@@ -48,9 +46,7 @@ final class StoreSatuanRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

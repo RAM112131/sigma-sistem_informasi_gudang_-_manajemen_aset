@@ -29,9 +29,7 @@ final class ReportFilterRequest extends FormRequest
         ]);
     }
 
-    /**
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    
     public function rules(): array
     {
         return [

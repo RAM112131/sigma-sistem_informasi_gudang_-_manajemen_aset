@@ -15,9 +15,7 @@ final class UpdateRoleRequest extends SuperAdminRequest
         $this->merge(['name' => trim((string) $this->input('name'))]);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         $role = $this->route('role');
@@ -44,9 +42,7 @@ final class UpdateRoleRequest extends SuperAdminRequest
         ];
     }
 
-    /**
-     * @return array<int, callable>
-     */
+    
     public function after(): array
     {
         return [

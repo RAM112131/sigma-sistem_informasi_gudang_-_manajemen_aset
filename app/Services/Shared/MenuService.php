@@ -9,9 +9,7 @@ use App\Support\Authorization\PermissionAccess;
 
 final class MenuService
 {
-    /**
-     * @return array<int, array{key: string, label: string, route: string, permission: string, permissions: list<string>, group: string, group_label: string, icon: string}>
-     */
+    
     public function visibleFor(User $user): array
     {
         $user->loadMissing(['permissions', 'roles.permissions']);
@@ -40,9 +38,7 @@ final class MenuService
             ->all();
     }
 
-    /**
-     * @return list<string>
-     */
+    
     public function permissionNames(): array
     {
         return collect($this->definitions())
@@ -53,9 +49,7 @@ final class MenuService
             ->all();
     }
 
-    /**
-     * @return array<string, array{label: string, group_label: string}>
-     */
+    
     public function moduleMetadata(): array
     {
         $metadata = [];
@@ -75,7 +69,7 @@ final class MenuService
         $menus = collect($this->visibleFor($user))->keyBy('key');
         $preferredKeys = $user->hasAnyRole(['Super Admin', 'super_admin'])
             ? ['admin.dashboard']
-            : ['svp.dashboard', 'store.dashboard', 'unit.admin.dashboard', 'unit.recording.dashboard', 'admin.dashboard'];
+            : ['store.dashboard', 'unit.admin.dashboard', 'unit.recording.dashboard', 'admin.dashboard'];
 
         foreach ($preferredKeys as $key) {
             if (isset($menus[$key])) {
@@ -86,21 +80,7 @@ final class MenuService
         return $menus->first()['route'] ?? null;
     }
 
-    /**
-     * Single source of truth for application menus and their permissions.
-     *
-     * @return list<array{
-     *     key: string,
-     *     label: string,
-     *     route_name: string,
-     *     module_key: string,
-     *     group_key: string,
-     *     group_label: string,
-     *     icon: string,
-     *     navigation_permission: string,
-     *     permissions: list<string>
-     * }>
-     */
+    
     public function definitions(): array
     {
         return [
@@ -113,8 +93,6 @@ final class MenuService
 
             ['key' => 'master.barang', 'label' => 'Master Data', 'route_name' => 'master.barang.index', 'module_key' => 'barang', 'group_key' => 'master', 'group_label' => 'Master Data & Katalog', 'icon' => 'box', 'navigation_permission' => 'barang.read', 'permissions' => ['barang.read', 'barang.create', 'barang.update', 'barang.delete', 'barang.import', 'kategori.read', 'kategori.create', 'kategori.update', 'kategori.delete', 'satuan.read', 'satuan.create', 'satuan.update', 'satuan.delete', 'area.read', 'area.create', 'area.update', 'area.delete', 'supplier.read', 'supplier.create', 'supplier.update', 'supplier.delete']],
 
-            ['key' => 'svp.dashboard', 'label' => 'Dashboard SVP', 'route_name' => 'svp.dashboard', 'module_key' => 'svp', 'group_key' => 'svp', 'group_label' => 'SVP & Approval', 'icon' => 'dashboard', 'navigation_permission' => 'svp.dashboard', 'permissions' => ['svp.dashboard']],
-            ['key' => 'svp.po', 'label' => 'Approval PO GU', 'route_name' => 'svp.po.index', 'module_key' => 'svp_po', 'group_key' => 'svp', 'group_label' => 'SVP & Approval', 'icon' => 'checklist', 'navigation_permission' => 'svp.po.read', 'permissions' => ['svp.po.read', 'svp.po.approve']],
 
             ['key' => 'store.dashboard', 'label' => 'Dashboard Store', 'route_name' => 'store.dashboard', 'module_key' => 'store', 'group_key' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'dashboard', 'navigation_permission' => 'store.dashboard', 'permissions' => ['store.dashboard']],
             ['key' => 'store.stok', 'label' => 'Stok Gudang Store', 'route_name' => 'store.stok.index', 'module_key' => 'store_stok', 'group_key' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'layers', 'navigation_permission' => 'store_stok.read', 'permissions' => ['store_stok.read', 'store_stok.create']],
@@ -124,7 +102,7 @@ final class MenuService
 
             ['key' => 'unit.admin.dashboard', 'label' => 'Dashboard Admin GU', 'route_name' => 'unit-bisnis.admin-gu.dashboard', 'module_key' => 'admin_gu', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'dashboard', 'navigation_permission' => 'admin_gu.dashboard', 'permissions' => ['admin_gu.dashboard']],
             ['key' => 'unit.admin.lembar_kerja', 'label' => 'Lembar Kerja & Rekonsiliasi', 'route_name' => 'unit-bisnis.admin-gu.lembar-kerja.index', 'module_key' => 'admin_gu.lembar_kerja', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'clipboard-check', 'navigation_permission' => 'admin_gu.lembar_kerja.read', 'permissions' => ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create']],
-            ['key' => 'unit.admin.po', 'label' => 'PO Gudang Umum', 'route_name' => 'unit-bisnis.po.index', 'module_key' => 'admin_gu.po', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'receipt', 'navigation_permission' => 'admin_gu.po.read', 'permissions' => ['admin_gu.po.read', 'admin_gu.po.create']],
+            ['key' => 'unit.admin.permintaan', 'label' => 'Permintaan ke Store', 'route_name' => 'unit-bisnis.admin-gu.permintaan.index', 'module_key' => 'admin_gu.permintaan_barang', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'receipt', 'navigation_permission' => 'admin_gu.permintaan_barang.read', 'permissions' => ['admin_gu.permintaan_barang.read', 'admin_gu.permintaan_barang.create']],
             ['key' => 'unit.admin.stok', 'label' => 'Stok Unit', 'route_name' => 'unit-bisnis.stok.index', 'module_key' => 'admin_gu.stok', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'box', 'navigation_permission' => 'admin_gu.stok.read', 'permissions' => ['admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.export', 'admin_gu.stok.update', 'admin_gu.stok.delete']],
             ['key' => 'unit.admin.transfer', 'label' => 'Penerimaan Transfer Store', 'route_name' => 'unit-bisnis.admin-gu.pemindahan.index', 'module_key' => 'admin_gu.pemindahan', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'arrows', 'navigation_permission' => 'admin_gu.pemindahan.read', 'permissions' => ['admin_gu.pemindahan.read']],
             ['key' => 'unit.opname', 'label' => 'Stok Opname', 'route_name' => 'unit-bisnis.admin-gu.stok-opname.index', 'module_key' => 'admin_gu.stok_opname', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'clipboard-check', 'navigation_permission' => 'admin_gu.stok_opname.read', 'permissions' => ['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update']],
@@ -134,7 +112,6 @@ final class MenuService
 
             ['key' => 'unit.recording.dashboard', 'label' => 'Dashboard Recording GU', 'route_name' => 'unit-bisnis.recording-gu.dashboard', 'module_key' => 'recording_gu', 'group_key' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'dashboard', 'navigation_permission' => 'recording_gu.dashboard', 'permissions' => ['recording_gu.dashboard']],
             ['key' => 'unit.recording.stok', 'label' => 'Stok Unit (Lihat)', 'route_name' => 'unit-bisnis.stok.index', 'module_key' => 'recording_gu.stok', 'group_key' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'box', 'navigation_permission' => 'recording_gu.stok.read', 'permissions' => ['recording_gu.stok.read']],
-            ['key' => 'unit.recording.po', 'label' => 'PO Internal Store', 'route_name' => 'unit-bisnis.po.index', 'module_key' => 'recording_gu.po', 'group_key' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'receipt', 'navigation_permission' => 'recording_gu.po.read', 'permissions' => ['recording_gu.po.read', 'recording_gu.po.create']],
             ['key' => 'unit.penerimaan', 'label' => 'Monitoring Penerimaan', 'route_name' => 'unit-bisnis.recording-gu.penerimaan.index', 'module_key' => 'recording_gu.penerimaan', 'group_key' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'receipt', 'navigation_permission' => 'recording_gu.penerimaan.read', 'permissions' => ['recording_gu.penerimaan.read']],
             ['key' => 'unit.pengeluaran', 'label' => 'Catat Pengeluaran (BPB)', 'route_name' => 'unit-bisnis.recording-gu.pengeluaran.index', 'module_key' => 'recording_gu.pengeluaran', 'group_key' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'truck', 'navigation_permission' => 'recording_gu.pengeluaran.read', 'permissions' => ['recording_gu.pengeluaran.read', 'recording_gu.pengeluaran.create']],
             ['key' => 'unit.recording.pengembalian', 'label' => 'Pengembalian Fisik', 'route_name' => 'unit-bisnis.recording-gu.pengembalian.index', 'module_key' => 'recording_gu.pengembalian', 'group_key' => 'recording_gu', 'group_label' => 'Recording Gudang Umum', 'icon' => 'history', 'navigation_permission' => 'recording_gu.pengembalian.read', 'permissions' => ['recording_gu.pengembalian.read', 'recording_gu.pengembalian.create']],

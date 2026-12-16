@@ -39,16 +39,7 @@ final class StokService
         private readonly ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
-     * @return array{
-     *     barangs: LengthAwarePaginator,
-     *     kategoriList: \Illuminate\Database\Eloquent\Collection,
-     *     satuanList: \Illuminate\Database\Eloquent\Collection,
-     *     lokasiList: \Illuminate\Database\Eloquent\Collection,
-     *     activeUnit: ?UnitBisnis
-     * }
-     */
+    
     public function getListingData(array $filters, string $scope = 'store', int $perPage = 15, ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -93,9 +84,7 @@ final class StokService
         ];
     }
 
-    /**
-     * @return array{total_barang: int, stok_menipis: int, stok_habis: int}
-     */
+    
     public function getStockSummary(string $scope = 'store', ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -162,15 +151,7 @@ final class StokService
         });
     }
 
-    /**
-     * @return array{
-     *     barang: Barang,
-     *     stok: ?Stok,
-     *     kategoriList: \Illuminate\Database\Eloquent\Collection,
-     *     satuanList: \Illuminate\Database\Eloquent\Collection,
-     *     lokasiList: \Illuminate\Database\Eloquent\Collection
-     * }
-     */
+    
     public function getEditPageData(Barang $barang, ?int $unitBisnisId = null): array
     {
         $scope = $this->inferScopeForUnitId($unitBisnisId);
@@ -204,9 +185,7 @@ final class StokService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
+    
     public function updateUnitBarang(Barang $barang, array $attributes, ?int $unitBisnisId = null, ?int $userId = null): void
     {
         $scope = $this->inferScopeForUnitId($unitBisnisId);
@@ -306,9 +285,7 @@ final class StokService
         self::clearWarehouseCache($scope, $unit?->id);
     }
 
-    /**
-     * @return array<string, array<int, string>>
-     */
+    
     private function pendingUnitTransactions(Barang $barang): array
     {
         $barangId = (int) $barang->getKey();
@@ -353,9 +330,7 @@ final class StokService
         return array_filter($transactions, static fn (array $references): bool => $references !== []);
     }
 
-    /**
-     * @return array<int, string>
-     */
+    
     private function transactionReferences(QueryBuilder $query, string $column): array
     {
         return $query
@@ -368,10 +343,7 @@ final class StokService
             ->all();
     }
 
-    /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
-     * @return Collection<int, array<string, mixed>>
-     */
+    
     public function getExportRows(array $filters, string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -404,10 +376,7 @@ final class StokService
         )->values();
     }
 
-    /**
-     * @param  array{awal: Collection<int|string, float>, masuk: Collection<int|string, float>, keluar: Collection<int|string, float>}  $stokTotals
-     * @return array{model: Barang, stok_aktual: float, total_masuk: float, total_keluar: float, total_stok_awal: float, status_text: string, badge: string}
-     */
+    
     private function presentStockItem(Barang $barang, array $stokTotals): array
     {
         $totalStokAwal = (float) ($stokTotals['awal'][$barang->id] ?? 0);
@@ -432,9 +401,7 @@ final class StokService
         ];
     }
 
-    /**
-     * @param  array{model: Barang, stok_aktual: float, total_masuk: float, total_keluar: float, total_stok_awal: float, status_text: string, badge: string}  $item
-     */
+    
     private function matchesStatus(array $item, string $status): bool
     {
         return match ($status) {
@@ -447,9 +414,7 @@ final class StokService
         };
     }
 
-    /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null}  $filters
-     */
+    
     private function listingQuery(array $filters, string $scope = 'store'): Builder
     {
         $searchKey = $filters['search_key'] ?? 'search';
@@ -469,10 +434,7 @@ final class StokService
         return $query;
     }
 
-    /**
-     * @param  array<string, int|string>  $mapping
-     * @return array{rows: array<int, array<string, mixed>>, summary: array<string, int>}
-     */
+    
     public function analyzeImportFile(
         UploadedFile $file,
         int $sheetIndex,
@@ -483,12 +445,7 @@ final class StokService
         return $this->importService()->analyzeImportFile($file, $sheetIndex, $headingRow, $mapping, $scope);
     }
 
-    /**
-     * Process bounded chunks so each transaction has a predictable scope.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
-     */
+    
     public function importRowsInChunks(
         array $rows,
         string $scope,
@@ -519,13 +476,7 @@ final class StokService
         return $this->stockImportService ?? new StockImportService($this->masterBarangService);
     }
 
-    /**
-     * Return aggregated stock components for a set of warehouse items.
-     * A cutoff date limits each movement to its effective date.
-     *
-     * @param  Collection<int, int>|array<int, int>  $barangIds
-     * @return array{awal: Collection<int|string, float>, masuk: Collection<int|string, float>, keluar: Collection<int|string, float>}
-     */
+    
     public function totals(Collection|array $barangIds, string $scope = 'store', ?Carbon $cutoff = null): array
     {
         $ids = collect($barangIds)->filter()->values();
@@ -628,9 +579,7 @@ final class StokService
         return compact('awal', 'masuk', 'keluar');
     }
 
-    /**
-     * @return array{awal:float, masuk:float, keluar:float, saldo:float}
-     */
+    
     public function saldo(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): array
     {
         $resolvedScope = $scope ?? ($barang->scope ?: 'store');
@@ -673,11 +622,7 @@ final class StokService
         ];
     }
 
-    /**
-     * Build chronological mutations and cumulative balances for a Store or Unit Bisnis item.
-     *
-     * @return Collection<int, array<string, mixed>>
-     */
+    
     public function mutations(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): Collection
     {
         $resolvedScope = $scope ?? ($barang->scope ?: 'store');
@@ -829,13 +774,7 @@ final class StokService
             });
     }
 
-    /**
-     * @return array{
-     *     barang: array{nama: string, kode: string, kategori: string, satuan: string, minimum_stok: int, harga_satuan: float},
-     *     gudang: string,
-     *     mutasi: Collection<int, array<string, mixed>>
-     * }
-     */
+    
     public function getStockCardData(Barang $barang, string $scope = 'store', ?int $unitBisnisId = null): array
     {
         abort_unless($barang->is_aktif, 404);
@@ -870,9 +809,7 @@ final class StokService
         ];
     }
 
-    /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
-     */
+    
     private function paginateFromStoks(UnitBisnis $unit, array $filters, string $scope, int $perPage): LengthAwarePaginator
     {
         $paginated = $this->buildStokListingQuery($unit, $filters, $scope)
@@ -888,9 +825,7 @@ final class StokService
         );
     }
 
-    /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string, lokasi_id?: string|int|null}  $filters
-     */
+    
     private function buildStokListingQuery(UnitBisnis $unit, array $filters, string $scope): Builder
     {
         $searchKey = $filters['search_key'] ?? 'search';
@@ -952,10 +887,7 @@ final class StokService
         return $query;
     }
 
-    /**
-     * @param  \Illuminate\Database\Eloquent\Collection<int, Barang>  $collection
-     * @return Collection<int, array<string, mixed>>
-     */
+    
     private function presentStokCollection(UnitBisnis $unit, Collection $collection, string $scope): Collection
     {
         $visibleBarangIds = $collection->pluck('id')->filter()->values();
@@ -1041,9 +973,7 @@ final class StokService
         })->values();
     }
 
-    /**
-     * @param  array{search?: ?string, q?: ?string, search_key?: string, kategori_id?: string|int|null, status?: ?string}  $filters
-     */
+    
     private function paginateLegacyBarangs(array $filters, string $scope, int $perPage): LengthAwarePaginator
     {
         $query = $this->listingQuery($filters, $scope);
@@ -1111,19 +1041,7 @@ final class StokService
             ->resolve(null, $scope, $unitBisnisId);
     }
 
-    /**
-     * Load active warehouse & master catalog items for instant 0ms import autocomplete.
-     *
-     * @return array<int, array{
-     *     kode_barang: string,
-     *     nama_barang: string,
-     *     kategori: string,
-     *     satuan: string,
-     *     satuan_nama: string,
-     *     source: string,
-     *     stok_awal_exists: bool
-     * }>
-     */
+    
     public function getImportCatalogItems(string $scope = 'store'): array
     {
         return Cache::remember(
@@ -1133,63 +1051,37 @@ final class StokService
         );
     }
 
-    /**
-     * Search active warehouse & master catalog items for import autocomplete using vector search.
-     *
-     * @return array<int, array{
-     *     kode_barang: string,
-     *     nama_barang: string,
-     *     kategori: string,
-     *     satuan: string,
-     *     satuan_nama: string,
-     *     source: string,
-     *     stok_awal_exists: bool
-     * }>
-     */
+    
     public function searchImportCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
     {
         return $this->importService()->searchCatalog($scope, $search, $field, $limit);
     }
 
-    /**
-     * @return list<array<string, string>>
-     */
+    
     public function readStoreImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->readStoreExcelRows($file);
     }
 
-    /**
-     * @return list<array<string, string>>
-     */
+    
     public function readUnitImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->readUnitExcelRows($file);
     }
 
-    /**
-     * @return array{rows: list<array<string, string>>}
-     */
+    
     public function parseImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->parseExcelRows($file);
     }
 
-    /**
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array{
-     *     rows: array<int, array<string, mixed>>,
-     *     summary: array{total:int, ok:int, duplicate:int, skip:int, error:int, new_barang:int}
-     * }
-     */
+    
     public function analyzeImportRows(array $rows, string $scope = 'store'): array
     {
         return $this->importService()->analyzeImportRows($rows, $scope);
     }
 
-    /**
-     * @return Collection<int, Barang>
-     */
+    
     public function getAvailableBarangsForInitialStock(string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
         return Barang::query()
@@ -1205,12 +1097,7 @@ final class StokService
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan', 'scope']);
     }
 
-    /**
-     * Process validated import rows in a transaction. Intended to be called by a queue job.
-     *
-     * @param  array<int, array<string, mixed>>  $rows
-     * @return array{success_count:int, created_count:int, skipped_count:int, error_rows:array<int, array<string, mixed>>}
-     */
+    
     public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array
     {
         return $this->importService()->importRows($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unitBisnisId);

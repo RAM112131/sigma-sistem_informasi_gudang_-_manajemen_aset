@@ -30,9 +30,7 @@ class Barang extends Model
         'is_aktif',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [
@@ -120,9 +118,7 @@ class Barang extends Model
         ]));
     }
 
-    /**
-     * Scope to filter barang by operational module ('store' or 'unit_bisnis').
-     */
+    
     public function scopeForScope(Builder $query, string $scope): Builder
     {
         return $query->where('scope', $scope);

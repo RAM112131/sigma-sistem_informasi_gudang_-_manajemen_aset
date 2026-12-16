@@ -14,9 +14,7 @@ final class SearchUnitStockImportRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'admin_gu.stok.import');
     }
 
-    /**
-     * @return array<string, list<string>>
-     */
+    
     public function rules(): array
     {
         return [

@@ -16,9 +16,7 @@ final class StoreQuickAddBarangRequest extends FormRequest
         return $user instanceof User && $user->can('barang.create');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

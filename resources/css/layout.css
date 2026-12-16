@@ -61,7 +61,7 @@ ul {
     background-color: var(--brand-accent);
 }
 
-/* Strict SVG dimensions to prevent icon overflow */
+
 svg.icon-inline {
     display: inline-block;
     vertical-align: middle;
@@ -111,13 +111,13 @@ svg[width="24"] {
     min-height: 24px !important;
 }
 
-/* Layout Shell */
+
 .app-shell {
     display: flex;
     min-height: 100vh;
 }
 
-/* Sidebar Drawer System */
+
 .app-sidebar {
     position: fixed;
     top: 0;
@@ -371,7 +371,7 @@ svg[width="24"] {
     }
 }
 
-/* Universal Toolbar & Filter System */
+
 .toolbar {
     display: flex;
     align-items: center;
@@ -453,7 +453,7 @@ svg[width="24"] {
     box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.12);
 }
 
-/* Pagination Styling */
+
 nav[role="navigation"] svg {
     width: 16px !important;
     height: 16px !important;
@@ -493,7 +493,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     font-weight: 700;
 }
 
-/* Page Header Bar */
+
 .page-header {
     display: flex;
     align-items: center;
@@ -517,7 +517,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     margin: 4px 0 0;
 }
 
-/* Buttons */
+
 .btn {
     display: inline-flex;
     align-items: center;
@@ -596,7 +596,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     font-size: 1rem;
 }
 
-/* Cards & Containers */
+
 .card {
     background: var(--surface-card);
     border-radius: var(--radius-lg);
@@ -622,7 +622,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     margin: 0;
 }
 
-/* Status Badges */
+
 .badge {
     display: inline-flex;
     align-items: center;
@@ -660,7 +660,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     color: var(--brand-primary);
 }
 
-/* Data Table */
+
 .table-responsive {
     overflow-x: auto;
     border-radius: var(--radius);
@@ -702,7 +702,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     background-color: rgba(247, 246, 243, 0.6);
 }
 
-/* Flash Alert Messages */
+
 .alert-toast {
     display: flex;
     align-items: flex-start;
@@ -725,7 +725,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     color: var(--status-critical);
 }
 
-/* Global Modal Backdrop & Card System */
+
 [x-cloak] {
     display: none !important;
 }
@@ -822,7 +822,7 @@ nav[role="navigation"] span[aria-current="page"] span {
     flex-shrink: 0;
 }
 
-/* Global Form Control System */
+
 .form-group {
     margin-bottom: 18px;
     display: flex;
@@ -876,7 +876,7 @@ select.form-control {
 }
 
 
-/* Warehouse Management System Styles */
+
 .warehouse-page {
     --warehouse-primary: #145c54;
     --warehouse-primary-dark: #00433d;

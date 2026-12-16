@@ -14,9 +14,7 @@ final class ParseUnitStockExcelRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'admin_gu.stok.import');
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [

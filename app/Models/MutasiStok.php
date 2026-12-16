@@ -33,9 +33,7 @@ class MutasiStok extends Model
 
     protected $table = 'mutasi_stoks';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'unit_bisnis_id',
         'barang_id',
@@ -58,9 +56,7 @@ class MutasiStok extends Model
         'status',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

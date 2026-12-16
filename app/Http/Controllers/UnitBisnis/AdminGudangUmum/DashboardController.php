@@ -18,9 +18,7 @@ final class DashboardController extends Controller
         private readonly AdminGudangUmumService $adminService,
     ) {}
 
-    /**
-     * Display the managerial dashboard for Admin Gudang Umum.
-     */
+    
     public function __invoke(Request $request): View|JsonResponse
     {
         $user = $request->user();

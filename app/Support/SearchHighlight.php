@@ -6,12 +6,7 @@ namespace App\Support;
 
 final class SearchHighlight
 {
-    /**
-     * Split a value into plain and matching segments so Blade can render the
-     * matches with <mark> without ever injecting unescaped HTML.
-     *
-     * @return list<array{text: string, match: bool}>
-     */
+    
     public static function segments(string $value, string $query): array
     {
         $query = trim($query);

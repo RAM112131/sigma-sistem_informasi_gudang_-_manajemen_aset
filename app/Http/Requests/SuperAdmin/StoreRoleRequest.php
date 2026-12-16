@@ -14,9 +14,7 @@ final class StoreRoleRequest extends SuperAdminRequest
         $this->merge(['name' => trim((string) $this->input('name'))]);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [
@@ -38,9 +36,7 @@ final class StoreRoleRequest extends SuperAdminRequest
         ];
     }
 
-    /**
-     * @return array<int, callable>
-     */
+    
     public function after(): array
     {
         return [

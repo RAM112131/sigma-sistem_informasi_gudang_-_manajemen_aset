@@ -16,8 +16,8 @@ return new class extends Migration
             $table->foreignId('barang_id')->constrained('barangs')->cascadeOnDelete();
             $table->foreignId('lokasi_id')->nullable()->constrained('lokasi_penyimpanan')->nullOnDelete();
             $table->date('tanggal');
-            $table->string('jenis_mutasi', 50); // saldo_awal | penerimaan | pengeluaran | pengembalian | retur_pembelian | transfer_masuk | transfer_keluar | penyesuaian_opname
-            $table->string('arah', 20)->default('masuk'); // masuk | keluar | penyesuaian
+            $table->string('jenis_mutasi', 50); 
+            $table->string('arah', 20)->default('masuk'); 
             $table->decimal('qty_perubahan', 18, 4);
             $table->decimal('harga_satuan', 20, 6)->nullable();
             $table->decimal('nilai_mutasi', 20, 4)->nullable();
@@ -30,7 +30,7 @@ return new class extends Migration
             $table->text('keterangan')->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('posted_at')->nullable();
-            $table->string('status', 20)->default('posted'); // draft | posted | reversed
+            $table->string('status', 20)->default('posted'); 
             $table->timestamps();
 
             $table->index(['unit_bisnis_id', 'barang_id', 'tanggal'], 'mutasi_stoks_unit_barang_tanggal_idx');

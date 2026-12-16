@@ -1,5 +1,5 @@
 <style>
-    /* ---------- Responsive refinement ---------- */
+    
     .menu-toggle {
         display: none;
         width: 43px;
@@ -581,7 +581,7 @@
 </style>
 
 <style>
-    /* Mobile workflow: center each downward connector both horizontally and in the vertical gap. */
+    
     @media (max-width: 760px) {
         .workflow-steps {
             row-gap: 56px;
@@ -593,7 +593,7 @@
             right: auto;
             top: auto;
             bottom: -41.5px;
-            /* centers a 28px connector inside the 56px gap */
+            
             z-index: 4;
             width: 28px;
             height: 28px;
@@ -603,7 +603,7 @@
             place-items: center;
         }
 
-        /* Rotate only the arrow glyph, not the circular connector. */
+        
         .workflow-step:not(:last-child) .step-connector svg {
             width: 16px;
             height: 16px;
@@ -617,11 +617,7 @@
 </style>
 
 <style>
-    /* ================================================================
-     MOBILE UX PASS
-     Larger readable type, comfortable controls, balanced card spacing.
-     These rules intentionally override the earlier layout refinements.
-     ================================================================ */
+    
     @media (min-width: 701px) and (max-width: 900px) {
         .hero-description {
             font-size: 14px;
@@ -1230,11 +1226,7 @@
     }
 
 
-    /* ================================================================
-     FINAL MOBILE-FIRST REFINEMENT
-     Prevent decorative overlap, improve reading rhythm and touch UX.
-     Desktop layout remains unchanged.
-     ================================================================ */
+    
     @media (max-width: 700px) {
         html {
             scroll-padding-top: 76px;
@@ -1247,7 +1239,7 @@
             overflow-x: clip;
         }
 
-        /* Header: compact brand + predictable menu button */
+        
         .site-header {
             top: 12px;
         }
@@ -1301,7 +1293,7 @@
             font-size: 13px;
         }
 
-        /* Hero: remove oversized desktop decorative circles that crossed the text. */
+        
         .hero {
             min-height: 0;
             padding: 104px 0 30px;
@@ -1446,7 +1438,7 @@
             bottom: 1px;
         }
 
-        /* Module section: single-column cards with comfortable scan pattern. */
+        
         .modules-section {
             padding: 30px 0 36px;
         }
@@ -1543,7 +1535,7 @@
             height: 13px;
         }
 
-        /* Workflow: readable cards and arrows centered in the actual gap. */
+        
         .workflow-section {
             padding: 0 0 30px;
         }
@@ -1641,7 +1633,7 @@
             display: none;
         }
 
-        /* Footer stacks cleanly and keeps links easy to tap. */
+        
         .site-footer {
             min-height: 0;
             padding: 25px 0 20px;
@@ -1792,9 +1784,7 @@
 
 
 
-    /* ================================================================
-     MOBILE VISUAL POLISH — preserve SIGMA's original visual identity
-     ================================================================ */
+    
     @media (max-width: 700px) {
         .hero {
             background:
@@ -1995,7 +1985,7 @@
     }
 
 
-    /* SIGMA HERO COLOR FIELD — bespoke layered gradients, shared by desktop and mobile. */
+    
     .hero {
         background:
             radial-gradient(ellipse 42% 72% at 5% 22%, rgba(190, 226, 214, .62) 0%, rgba(190, 226, 214, .18) 48%, transparent 78%),
@@ -2121,12 +2111,12 @@
     }
 
 
-    /* SIGMA signature: five ordered organic ribbons anchored to the left edge. */
+    
     .hero {
         isolation: isolate;
     }
 
-    /* Remove the previous broad center-spreading ornaments; the left SVG now owns this motif. */
+    
     .hero-inner::before,
     .hero-inner::after,
     .hero::after {
@@ -2190,7 +2180,7 @@
             opacity: .98;
         }
 
-        /* Keep the colored bands close to the left edge; the headline stays clear. */
+        
         .hero-left-ribbons path:nth-child(1) {
             opacity: .88;
         }
@@ -2547,7 +2537,7 @@
         }
     }
 
-    /* Compact sleek footer */
+    
     .site-footer {
         min-height: 0 !important;
         padding: 18px 0 14px !important;
@@ -2561,7 +2551,7 @@
         margin: 11px 0 9px !important;
     }
 
-    /* Full-bleed hero image to the right edge, top, and bottom (Full size ke samping kanan, ke atas, dan ke bawah) */
+    
     .hero {
         position: relative;
         overflow: hidden;

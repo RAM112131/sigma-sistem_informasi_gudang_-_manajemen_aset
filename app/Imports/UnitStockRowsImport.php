@@ -13,13 +13,13 @@ final class UnitStockRowsImport implements Import, WithMultipleSheets
 
     private readonly UnitStockRowsSheetImport $dataSheet;
 
-    /** @param resource $stream */
+    
     public function __construct(mixed $stream, private readonly string $sheetName)
     {
         $this->dataSheet = new UnitStockRowsSheetImport($stream);
     }
 
-    /** @return array<string, Import> */
+    
     public function sheets(): array
     {
         return [$this->sheetName => $this->dataSheet];

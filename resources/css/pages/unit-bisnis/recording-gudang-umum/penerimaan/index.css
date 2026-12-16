@@ -463,7 +463,7 @@
             line-height: 1.5;
         }
 
-        /* Section Pemilihan Permintaan Store */
+        
         .receipt-store-picker-card {
             margin-bottom: 16px;
             padding: 18px 20px;
@@ -1744,7 +1744,7 @@
             backdrop-filter: blur(8px);
         }
 
-        /* Tambah ruang di bawah panel agar konten tidak tertutup footer fixed */
+        
         .receipt-direct-panel,
         .receipt-store-panel {
             padding-bottom: 72px;

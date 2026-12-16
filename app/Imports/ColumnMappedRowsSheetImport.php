@@ -17,16 +17,12 @@ class ColumnMappedRowsSheetImport implements ToCollection, WithChunkReading, Wit
 {
     use RemembersChunkOffset;
 
-    /**
-     * @var list<array<string, mixed>>
-     */
+    
     private array $rows = [];
 
     private bool $headerValidated = false;
 
-    /**
-     * @param  array<string, int>  $mapping
-     */
+    
     public function __construct(
         private readonly int $headingRow,
         private readonly array $mapping,
@@ -88,17 +84,13 @@ class ColumnMappedRowsSheetImport implements ToCollection, WithChunkReading, Wit
         return Coordinate::stringFromColumnIndex(max($this->mapping ?: [0]) + 1);
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
+    
     public function rows(): array
     {
         return $this->rows;
     }
 
-    /**
-     * @param  array<int, mixed>  $cells
-     */
+    
     private function validateHeader(array $cells): void
     {
         if ($this->headerValidated) {

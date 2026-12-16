@@ -8,9 +8,7 @@ use Illuminate\Validation\Rule;
 
 final class RestoreDatabaseRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [
@@ -28,9 +26,7 @@ final class RestoreDatabaseRequest extends SuperAdminRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function attributes(): array
     {
         return [
@@ -40,9 +36,7 @@ final class RestoreDatabaseRequest extends SuperAdminRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

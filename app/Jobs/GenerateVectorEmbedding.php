@@ -35,9 +35,7 @@ class GenerateVectorEmbedding implements ShouldQueue
         $this->model->saveQuietly();
     }
 
-    /**
-     * @return array<int, int>
-     */
+    
     public function backoff(): array
     {
         return [10, 30, 60];

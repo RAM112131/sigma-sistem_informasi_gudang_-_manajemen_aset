@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 final class LandingModuleCatalog
 {
-    /**
-     * @return array<int, array{nama: string, deskripsi: string, ikon: string, route: string}>
-     */
+    
     public function activeModules(): array
     {
         return array_values(array_filter(
@@ -19,9 +17,7 @@ final class LandingModuleCatalog
         ));
     }
 
-    /**
-     * @return array<int, array{nama: string, deskripsi: string, ikon: string, route: string}>
-     */
+    
     private function modules(): array
     {
         return [

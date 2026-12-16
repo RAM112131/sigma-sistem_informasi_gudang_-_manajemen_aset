@@ -1,4 +1,4 @@
-{{-- ═══════════════════════════════════════════ MODAL 1: KARTU STOK ═══ --}}
+
 <div x-show="stockHistoryOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
     @click.self="closeStockHistory()" @keydown.escape.window="if (stockHistoryOpen) closeStockHistory()">
     <section x-show="stockHistoryOpen" x-transition class="stock-card-modal" role="dialog" aria-modal="true"
@@ -87,7 +87,7 @@
 </div>
 
 @if ($canDeleteStok)
-    {{-- ═══════════════════════════════════════════ MODAL 2: HAPUS BARANG ═══ --}}
+    
     <div id="stock-delete-confirm-modal" x-show="stockDeleteOpen" x-cloak x-transition.opacity
         class="stock-card-backdrop" role="presentation" @click.self="closeStockDelete()"
         @keydown.escape.window="if (stockDeleteOpen) closeStockDelete()">
@@ -138,7 +138,7 @@
             ($errors->has('minimum_stok') || $errors->has('harga_satuan') || $errors->has('lokasi_id'));
         $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
     @endphp
-    {{-- ═══════════════════════════════════════════ MODAL 3: EDIT PARAMETER STOK UNIT ═══ --}}
+    
     <div x-show="stockEditOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
         @click.self="closeStockEdit()" @keydown.escape.window="if (stockEditOpen) closeStockEdit()"
         @if ($stockEditOldId) data-id="{{ $stockEditOldId }}"
@@ -223,7 +223,7 @@
 @endif
 
 @if ($canImportStok)
-    {{-- ═══════════════════════════════════════════ MODAL 4: TAMBAH STOK AWAL UNIT ═══ --}}
+    
     <div x-show="initialStockModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
         @click.self="closeInitialStockModal()"
         @keydown.escape.window="if (initialStockModalOpen) closeInitialStockModal()">
@@ -321,7 +321,7 @@
 @endif
 
 @if ($canManageLokasi)
-    {{-- ═══════════════════════════════════════════ MODAL 5: CRUD LOKASI / RAK UNIT ═══ --}}
+    
     <div x-show="rackModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
         @click.self="closeRackModal()" @keydown.escape.window="if (rackModalOpen) closeRackModal()">
         <section class="stock-card-modal stock-edit-modal" role="dialog" aria-modal="true"

@@ -33,9 +33,7 @@ final class DetailPenerimaan extends Model
         'source_row_number',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

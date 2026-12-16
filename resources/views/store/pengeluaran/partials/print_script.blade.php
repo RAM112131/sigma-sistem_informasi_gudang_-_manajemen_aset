@@ -1,15 +1,15 @@
-{{-- Container cetak surat jalan — hanya muncul saat browser print, disembunyikan di layar --}}
+
 <div id="sigma-printable-surat-jalan" aria-hidden="true"></div>
 
 <style>
-    /* Di layar, container cetak tidak terlihat */
+    
     @media screen {
-        #sigma-printable-surat-jalan {
+
             display: none !important;
         }
     }
 
-    /* Saat mencetak (window.print()) */
+    
     @media print {
 
         html,
@@ -23,14 +23,14 @@
             overflow: visible !important;
         }
 
-        /* Sembunyikan semua elemen body kecuali container surat jalan */
+        
         body>*:not(#sigma-printable-surat-jalan) {
             display: none !important;
             visibility: hidden !important;
         }
 
-        /* Tampilkan container surat jalan penuh di lembar cetak */
-        #sigma-printable-surat-jalan {
+        
+
             display: block !important;
             visibility: visible !important;
             position: static !important;
@@ -46,34 +46,34 @@
             box-sizing: border-box !important;
         }
 
-        #sigma-printable-surat-jalan * {
+
             visibility: visible !important;
             box-sizing: border-box !important;
             color: #000000 !important;
         }
 
-        #sigma-printable-surat-jalan table {
+
             display: table !important;
             width: 100% !important;
             border-collapse: collapse !important;
             margin-bottom: 12pt !important;
         }
 
-        #sigma-printable-surat-jalan thead {
+
             display: table-header-group !important;
         }
 
-        #sigma-printable-surat-jalan tbody {
+
             display: table-row-group !important;
         }
 
-        #sigma-printable-surat-jalan tr {
+
             display: table-row !important;
             page-break-inside: avoid !important;
         }
 
-        #sigma-printable-surat-jalan th,
-        #sigma-printable-surat-jalan td {
+
+
             display: table-cell !important;
         }
 
@@ -88,10 +88,7 @@
     (function() {
         window._sigmaActiveDoc = null;
 
-        /**
-         * Pastikan container surat jalan adalah direct child dari document.body,
-         * supaya CSS `body > *:not(#sigma-printable-surat-jalan)` bekerja benar saat print.
-         */
+        
         function ensureContainerInBody() {
             const el = document.getElementById('sigma-printable-surat-jalan');
             if (el && el.parentElement !== document.body) {
@@ -123,9 +120,9 @@
             ensureContainerInBody();
         }
 
-        // =========================================================================
-        // BUILD HTML SURAT JALAN — dipanggil dengan objek doc dinamis
-        // =========================================================================
+
+
+
         window.buildSuratJalanHtml = function(doc) {
             if (!doc) {
                 return '';
@@ -177,7 +174,7 @@
             const totalJenis = doc.totalJenis || (doc.items ? doc.items.length : 0);
 
             return ''
-                // HEADER
+
                 +
                 '<table style="margin-bottom:14pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
@@ -194,7 +191,7 @@
                 '</tr>' +
                 '</table>'
 
-                // DARI & KEPADA
+
                 +
                 '<table style="margin-bottom:14pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
@@ -209,7 +206,7 @@
                 '</tr>' +
                 '</table>'
 
-                // TABEL BARANG
+
                 +
                 '<table style="font-size:8.5pt;margin-bottom:12pt;width:100%;border-collapse:collapse;">' +
                 '<thead>' +
@@ -225,7 +222,7 @@
                 '<tbody>' + rows + '</tbody>' +
                 '</table>'
 
-                // FOOTER — catatan + total
+
                 +
                 '<table style="margin-bottom:20pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
@@ -237,7 +234,7 @@
                 '</tr>' +
                 '</table>'
 
-                // TANDA TANGAN
+
                 +
                 '<table style="margin-top:14pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
@@ -255,9 +252,9 @@
                 '</table>';
         };
 
-        // =========================================================================
-        // CETAK LANGSUNG — isi container lalu window.print()
-        // =========================================================================
+
+
+
         window.printSuratJalanDirect = function(doc) {
             if (!doc) {
                 return;
@@ -269,7 +266,7 @@
                 container.innerHTML = window.buildSuratJalanHtml(doc);
             }
 
-            // Beri waktu browser me-render konten sebelum print dialog dibuka
+
             setTimeout(function() {
                 window.focus();
                 window.print();

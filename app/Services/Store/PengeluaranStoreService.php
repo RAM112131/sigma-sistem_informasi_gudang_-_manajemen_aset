@@ -39,10 +39,7 @@ final readonly class PengeluaranStoreService
         return PermissionAccess::allows($user, ['store_pengeluaran.create', 'store_transfer.create']);
     }
 
-    /**
-     * @param  Collection<int, DetailPembelian>  $details
-     * @return Collection<int, DetailPembelian>
-     */
+    
     public function withAvailableStock(Collection $details): Collection
     {
         $availableStock = $this->availableStock($details->pluck('barang_id'));
@@ -54,10 +51,7 @@ final readonly class PengeluaranStoreService
         });
     }
 
-    /**
-     * @param  Collection<int, int|string>|array<int, int|string>  $barangIds
-     * @return Collection<int|string, int>
-     */
+    
     public function availableStock(Collection|array $barangIds): Collection
     {
         $ids = collect($barangIds)->unique()->filter()->values();
@@ -89,9 +83,7 @@ final readonly class PengeluaranStoreService
         });
     }
 
-    /**
-     * @return array{countMenunggu: int, countSiapProses: int}
-     */
+    
     public function getNoticeCounters(): array
     {
         $countMenunggu = Pembelian::query()
@@ -107,9 +99,7 @@ final readonly class PengeluaranStoreService
         return compact('countMenunggu', 'countSiapProses');
     }
 
-    /**
-     * @param  array{status?: ?string, search?: ?string}  $filters
-     */
+    
     public function getPermintaanListing(array $filters, int $perPage = 15): LengthAwarePaginator
     {
         $status = strtoupper(trim((string) ($filters['status'] ?? '')));
@@ -149,16 +139,7 @@ final readonly class PengeluaranStoreService
         return $paginator;
     }
 
-    /**
-     * @return array{
-     *     activePermintaan: ?Pembelian,
-     *     allocationDetails: Collection<int, DetailPembelian>,
-     *     unitUsers: Collection<int, User>,
-     *     approvedPermintaans: Collection<int, Pembelian>,
-     *     nomorKeluar: string,
-     *     nomorReqLangsung: string
-     * }
-     */
+    
     public function getPemindahanFormData(?int $permintaanId): array
     {
         $approvedPermintaans = Pembelian::query()
@@ -206,10 +187,7 @@ final readonly class PengeluaranStoreService
         ];
     }
 
-    /**
-     * @param  array{search?: ?string, tgl_awal?: ?string, tgl_akhir?: ?string, status?: ?string}  $filters
-     * @return array{paginatedDocs: LengthAwarePaginator, allTransfers: Collection}
-     */
+    
     public function getHistoriDocuments(array $filters, int $perPage = 15): array
     {
         $search = trim($filters['search'] ?? '');
@@ -256,12 +234,36 @@ final readonly class PengeluaranStoreService
 
         $allTransfers = $paginatedDocs->getCollection()->keyBy('nomor_sj');
 
-        return compact('paginatedDocs', 'allTransfers');
+        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+        $internalIssues = $storeUnit instanceof UnitBisnis
+            ? Pengeluaran::query()
+                ->with([
+                    'pencatat:id,name',
+                    'details.barang:id,kode,nama,satuan_id,kategori_id',
+                    'details.barang.satuan:id,nama',
+                    'details.barang.kategori:id,nama',
+                ])
+                ->where('unit_bisnis_id', $storeUnit->id)
+                ->where('sumber_pencatatan', 'internal_store')
+                ->when(! empty($tglAwal), static fn ($q) => $q->whereDate('tanggal_pengeluaran', '>=', $tglAwal))
+                ->when(! empty($tglAkhir), static fn ($q) => $q->whereDate('tanggal_pengeluaran', '<=', $tglAkhir))
+                ->when($search !== '', static function ($q) use ($search): void {
+                    $term = '%'.$search.'%';
+                    $q->where(static function ($inner) use ($term): void {
+                        $inner->where('nomor_pengeluaran', 'like', $term)
+                            ->orWhere('catatan', 'like', $term);
+                    });
+                })
+                ->orderByDesc('tanggal_pengeluaran')
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get()
+            : collect();
+
+        return compact('paginatedDocs', 'allTransfers', 'internalIssues');
     }
 
-    /**
-     * @return Collection<int, array<string, mixed>>
-     */
+    
     public function searchBarang(string $term, int $limit = 20): Collection
     {
         $query = Barang::query()
@@ -287,13 +289,7 @@ final readonly class PengeluaranStoreService
         ]);
     }
 
-    /**
-     * Memproses PO GU (internal_store) yang sudah disetujui SVP menjadi TransferStok.
-     *
-     * @param  array<string|int, float|int>  $qtyDialokasikan
-     *
-     * @throws ValidationException
-     */
+    
     public function allocateRequest(
         Pembelian $pembelian,
         array $qtyDialokasikan,
@@ -372,13 +368,7 @@ final readonly class PengeluaranStoreService
         return $nomorKeluar;
     }
 
-    /**
-     * Pengeluaran internal / karyawan Store (non-unit bisnis) pada tab "Tanpa Permintaan".
-     *
-     * @param  array<string, mixed>  $validated
-     *
-     * @throws ValidationException
-     */
+    
     public function createInternalIssue(array $validated, ?int $userId = null): string
     {
         $nomorKeluar = ! empty($validated['nomor_keluar'])
@@ -422,7 +412,9 @@ final readonly class PengeluaranStoreService
                     ->lockForUpdate()
                     ->first();
 
-                $saldo = (float) ($stok?->qty ?? 0);
+                $saldo = $stok instanceof Stok
+                    ? (float) $stok->qty
+                    : (float) ($this->availableStock([$barang->id])[$barang->id] ?? 0);
                 if ($saldo < $qty) {
                     throw ValidationException::withMessages([
                         'items' => "Stok Store tidak mencukupi untuk {$barang->nama} (tersedia {$saldo}, diminta {$qty}).",
@@ -467,9 +459,7 @@ final readonly class PengeluaranStoreService
         return $nomorKeluar;
     }
 
-    /**
-     * @return array<string, mixed>|null
-     */
+    
     public function getPrintDocument(string $sjTarget): ?array
     {
         $transfer = TransferStok::query()
@@ -484,29 +474,64 @@ final readonly class PengeluaranStoreService
             ])
             ->first();
 
-        if (! $transfer instanceof TransferStok) {
+        if ($transfer instanceof TransferStok) {
+            return [
+                'nomorKeluar' => $transfer->nomor_sj,
+                'waktu' => ($transfer->dikirim_at ?? $transfer->created_at)?->translatedFormat('d F Y') ?? '—',
+                'nomorPr' => $transfer->pembelian?->nomor_po,
+                'isLangsung' => $transfer->pembelian === null,
+                'showKepada' => true,
+                'petugas' => $transfer->pengirim?->name ?? 'Admin Store',
+                'tujuan' => $transfer->unitTujuan?->nama ?? 'Unit Bisnis',
+                'pemohon' => '—',
+                'catatan' => $transfer->catatan ?? '',
+                'totalJenis' => $transfer->details->count(),
+                'totalQty' => (int) $transfer->details->sum('qty_dikirim'),
+                'items' => $transfer->details->values()->map(static fn (DetailTransferStok $it, int $idx): array => [
+                    'no' => $idx + 1,
+                    'kode' => $it->barang?->kode ?? '—',
+                    'nama' => $it->barang?->nama ?? '—',
+                    'kategori' => $it->barang?->kategori?->nama ?? '—',
+                    'satuan' => $it->barang?->satuan?->nama ?? '—',
+                    'qty' => (int) $it->qty_dikirim,
+                ])->all(),
+            ];
+        }
+
+        $issue = Pengeluaran::query()
+            ->where('nomor_pengeluaran', 'LIKE', $sjTarget.'%')
+            ->with([
+                'unitBisnis:id,nama',
+                'pencatat:id,name',
+                'details.barang:id,kode,nama,satuan_id,kategori_id',
+                'details.barang.satuan:id,nama',
+                'details.barang.kategori:id,nama',
+            ])
+            ->first();
+
+        if (! $issue instanceof Pengeluaran) {
             return null;
         }
 
         return [
-            'nomorKeluar' => $transfer->nomor_sj,
-            'waktu' => ($transfer->dikirim_at ?? $transfer->created_at)?->translatedFormat('d F Y') ?? '—',
-            'nomorPr' => $transfer->pembelian?->nomor_po,
-            'isLangsung' => $transfer->pembelian === null,
+            'nomorKeluar' => $issue->nomor_pengeluaran,
+            'waktu' => ($issue->tanggal_pengeluaran ?? $issue->created_at)?->translatedFormat('d F Y') ?? '—',
+            'nomorPr' => null,
+            'isLangsung' => true,
             'showKepada' => true,
-            'petugas' => $transfer->pengirim?->name ?? 'Admin Store',
-            'tujuan' => $transfer->unitTujuan?->nama ?? 'Unit Bisnis',
-            'pemohon' => '—',
-            'catatan' => $transfer->catatan ?? '',
-            'totalJenis' => $transfer->details->count(),
-            'totalQty' => (int) $transfer->details->sum('qty_dikirim'),
-            'items' => $transfer->details->values()->map(static fn (DetailTransferStok $it, int $idx): array => [
+            'petugas' => $issue->pencatat?->name ?? 'Admin Store',
+            'tujuan' => $issue->unitBisnis?->nama ?? 'Internal Store',
+            'pemohon' => 'Internal / Karyawan',
+            'catatan' => $issue->catatan ?? '',
+            'totalJenis' => $issue->details->count(),
+            'totalQty' => (float) $issue->details->sum('qty'),
+            'items' => $issue->details->values()->map(static fn (DetailPengeluaran $it, int $idx): array => [
                 'no' => $idx + 1,
                 'kode' => $it->barang?->kode ?? '—',
                 'nama' => $it->barang?->nama ?? '—',
                 'kategori' => $it->barang?->kategori?->nama ?? '—',
                 'satuan' => $it->barang?->satuan?->nama ?? '—',
-                'qty' => (int) $it->qty_dikirim,
+                'qty' => (float) $it->qty,
             ])->all(),
         ];
     }

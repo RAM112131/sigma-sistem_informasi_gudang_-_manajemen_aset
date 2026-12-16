@@ -88,9 +88,7 @@ final class UnitBisnisContextResolver
             ->first();
     }
 
-    /**
-     * @return list<int>
-     */
+    
     public function assignedUnitIds(User $user): array
     {
         $ids = [];

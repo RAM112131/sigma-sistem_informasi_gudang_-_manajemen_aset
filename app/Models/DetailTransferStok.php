@@ -14,9 +14,7 @@ final class DetailTransferStok extends Model
 
     protected $table = 'detail_transfer_stoks';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'transfer_stok_id',
         'barang_id',
@@ -27,9 +25,7 @@ final class DetailTransferStok extends Model
         'catatan',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

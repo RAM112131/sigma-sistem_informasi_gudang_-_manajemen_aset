@@ -53,14 +53,14 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         'note' => 'catatan',
     ];
 
-    /** @var array<string, int> */
+    
     private array $columnIndexes = [];
 
     private int $rowCount = 0;
 
     private ?int $headerRowIndex = null;
 
-    /** @param resource $stream */
+    
     public function __construct(private readonly mixed $stream)
     {
         if (! is_resource($stream)) {
@@ -136,10 +136,7 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         return $this->rowCount;
     }
 
-    /**
-     * @param  array<int|string, mixed>  $cells
-     * @return array<string, int>
-     */
+    
     private function headerIndexes(array $cells): array
     {
         $indexes = [];

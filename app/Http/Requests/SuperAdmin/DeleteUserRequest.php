@@ -6,9 +6,7 @@ namespace App\Http\Requests\SuperAdmin;
 
 final class DeleteUserRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [];

@@ -14,9 +14,7 @@ final class FilterPenerimaanStoreRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_penerimaan.read', 'store.read', 'store.penerimaan']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

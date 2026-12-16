@@ -17,7 +17,7 @@ return new class extends Migration
             $table->decimal('qty_dikembalikan', 18, 4);
             $table->decimal('qty_layak_pakai', 18, 4)->default(0);
             $table->decimal('qty_rusak', 18, 4)->default(0);
-            $table->string('kondisi', 32)->default('layak'); // layak | rusak | karantina | campuran
+            $table->string('kondisi', 32)->default('layak'); 
             $table->decimal('nilai_unit_referensi', 20, 6)->nullable();
             $table->text('catatan')->nullable();
             $table->timestamps();

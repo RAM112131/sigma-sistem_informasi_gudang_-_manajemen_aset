@@ -17,18 +17,7 @@ final class DashboardStoreService
         private readonly StokService $stokService,
     ) {}
 
-    /**
-     * @return array{
-     *     stokKritis: Collection,
-     *     jumlahStokKritis: int,
-     *     permintaanBelumDiproses: Collection,
-     *     jumlahPermintaanBelumDiproses: int,
-     *     pemindahanBerjalan: Collection,
-     *     jumlahPemindahanBerjalan: int,
-     *     totalPenerimaanHariIni: int,
-     *     totalPemindahanHariIni: int
-     * }
-     */
+    
     public function getDashboardData(): array
     {
         $todayStart = today();

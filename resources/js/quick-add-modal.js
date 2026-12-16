@@ -4,7 +4,7 @@ export function createQuickAddModal(config = {}) {
         openAddKategori: false,
         openAddSatuan: false,
 
-        // Form fields
+
         namaBarang: '',
         kodeBarang: '',
         kategoriId: '',
@@ -16,13 +16,13 @@ export function createQuickAddModal(config = {}) {
         minimumStok: 10,
         deskripsiBarang: '',
 
-        // Inline Kategori & Satuan fields
+
         newKategoriNama: '',
         newSatuanKode: '',
         newSatuanNama: '',
         unitAliases: config.unitAliases || {},
 
-        // Real-time Semantic Similarity Duplicate Check
+
         similarItems: [],
         hasSimilar: false,
         ignoreWarning: false,
@@ -34,7 +34,7 @@ export function createQuickAddModal(config = {}) {
         satuanCreating: false,
         errorMessage: '',
 
-        // Options & endpoints
+
         kategoris: Array.isArray(config.kategoris) ? config.kategoris : [],
         satuans: Array.isArray(config.satuans) ? config.satuans : [],
         quickAddUrls: {

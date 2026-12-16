@@ -15,13 +15,13 @@ return new class extends Migration
             $table->string('nomor_pengeluaran', 60)->unique();
             $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->date('tanggal_pengeluaran');
-            $table->string('sumber_pencatatan', 32)->default('dokumen_internal'); // bukti_kertas | dokumen_internal | impor_excel
+            $table->string('sumber_pencatatan', 32)->default('dokumen_internal'); 
             $table->string('nomor_bukti_asal', 80)->nullable();
             $table->date('tanggal_bukti_asal')->nullable();
             $table->foreignId('pelaksana_fisik_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('file_bukti_path')->nullable();
             $table->text('catatan')->nullable();
-            $table->string('status', 20)->default('draft'); // draft | posted | reversed
+            $table->string('status', 20)->default('draft'); 
             $table->foreignId('dicatat_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('posted_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('posted_at')->nullable();

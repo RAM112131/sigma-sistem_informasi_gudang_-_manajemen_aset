@@ -34,9 +34,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
         $this->merge(['source_groups' => $sourceGroups]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(
         PenerimaanStoreService $penerimaanService,
     ): array {
@@ -97,9 +95,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
         return array_merge($rules, $penerimaanService->conditionalValidationRules($sourceGroups));
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

@@ -21,11 +21,7 @@ final readonly class QuickAddService
         private SatuanService $satuanService,
     ) {}
 
-    /**
-     * Find up to 5 active items in the given warehouse matching the query name.
-     *
-     * @return array<int, array{id: int, kode: string, nama: string, kategori: string, satuan: string}>
-     */
+    
     public function findSimilarItems(string $scope, string $name): array
     {
         $trimmedName = trim($name);
@@ -60,30 +56,7 @@ final readonly class QuickAddService
         ])->all();
     }
 
-    /**
-     * Validate active category/unit references, ensure MasterBarang exists, and register local Barang.
-     *
-     * @param  array{
-     *     nama: string,
-     *     kode?: ?string,
-     *     kategori_id: int|string,
-     *     satuan_id: int|string,
-     *     minimum_stok?: int|string|null,
-     *     deskripsi?: ?string
-     * }  $validated
-     * @return array{
-     *     id: int,
-     *     kode: string,
-     *     nama: string,
-     *     kategori_id: int,
-     *     kategori_nama: ?string,
-     *     satuan_id: int,
-     *     satuan_nama: ?string,
-     *     minimum_stok: int
-     * }
-     *
-     * @throws ValidationException
-     */
+    
     public function registerBarang(string $scope, array $validated): array
     {
         $kategori = KategoriBarang::query()
@@ -170,9 +143,7 @@ final readonly class QuickAddService
         });
     }
 
-    /**
-     * @throws ValidationException
-     */
+    
     public function findOrCreateSatuan(string $kode, ?string $nama = null): Satuan
     {
         $normalized = SatuanService::normalizeInput($kode);

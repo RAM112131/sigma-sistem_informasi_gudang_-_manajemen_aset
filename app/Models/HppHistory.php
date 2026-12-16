@@ -15,9 +15,7 @@ final class HppHistory extends Model
 
     protected $table = 'hpp_histories';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'unit_bisnis_id',
         'barang_id',
@@ -43,9 +41,7 @@ final class HppHistory extends Model
         'calculated_at',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

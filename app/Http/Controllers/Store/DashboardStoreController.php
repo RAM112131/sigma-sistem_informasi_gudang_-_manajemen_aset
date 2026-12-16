@@ -16,9 +16,7 @@ final class DashboardStoreController extends Controller
         private readonly DashboardStoreService $dashboardService,
     ) {}
 
-    /**
-     * Display Dashboard Gudang Store (Armada / Holding).
-     */
+    
     public function __invoke(Request $request): View
     {
         $user = $request->user();

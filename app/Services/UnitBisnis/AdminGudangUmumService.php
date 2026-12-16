@@ -34,35 +34,7 @@ final class AdminGudangUmumService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @return array{
-     *     stats: array{
-     *         pending_receipt_count: int,
-     *         low_stock_count: int,
-     *         active_sku_count: int,
-     *         minimum_configured_sku_count: int,
-     *         received_today_count: int,
-     *         estimated_inventory_value: ?float,
-     *         unpriced_sku_count: int
-     *     },
-     *     verificationQueue: array<int, array{document: string, type: string, source: string, task: string}>,
-     *     lowStockItems: array<int, array{kode: string, nama: string, stok_aktual: float, minimum_stok: int, satuan: ?string}>,
-     *     chartData: array{
-     *         movements: array{
-     *             labels: array<int, string>,
-     *             incoming: array<int, int>,
-     *             outgoing: array<int, int>,
-     *             incoming_total: int,
-     *             outgoing_total: int,
-     *             average_outgoing_transactions_per_day: float,
-     *             incoming_ratio: ?float,
-     *             has_data: bool
-     *         },
-     *         divisions: array{labels: array<int, string>, values: array<int, int>, has_data: bool}
-     *     },
-     *     verificationHistory: array<int, array{occurred_at: string, reference: string, type: string, impact: string, status: string}>
-     * }
-     */
+    
     public function getDashboardData(
         string $chartStartDate,
         string $chartEndDate,
@@ -145,9 +117,7 @@ final class AdminGudangUmumService
         });
     }
 
-    /**
-     * @return array<int, array{document: string, type: string, source: string, task: string}>
-     */
+    
     private function getVerificationQueue(): array
     {
         $queue = collect();
@@ -190,21 +160,7 @@ final class AdminGudangUmumService
             ->all();
     }
 
-    /**
-     * @return array{
-     *     movements: array{
-     *         labels: array<int, string>,
-     *         incoming: array<int, int>,
-     *         outgoing: array<int, int>,
-     *         incoming_total: int,
-     *         outgoing_total: int,
-     *         average_outgoing_transactions_per_day: float,
-     *         incoming_ratio: ?float,
-     *         has_data: bool
-     *     },
-     *     divisions: array{labels: array<int, string>, values: array<int, int>, has_data: bool}
-     * }
-     */
+    
     private function getDashboardChartData(
         string $startDate,
         string $endDate,
@@ -297,9 +253,7 @@ final class AdminGudangUmumService
         ];
     }
 
-    /**
-     * @return array<int, array{occurred_at: string, reference: string, type: string, impact: string, status: string}>
-     */
+    
     private function getDashboardVerificationHistory(): array
     {
         $history = collect();
@@ -355,17 +309,7 @@ final class AdminGudangUmumService
         return rtrim(rtrim(number_format($quantity, 3, ',', '.'), '0'), ',');
     }
 
-    /**
-     * @param  array{status?: ?string, search?: ?string}  $filters
-     * @return array{
-     *     permintaans: LengthAwarePaginator,
-     *     barangs: EloquentCollection<int, Barang>,
-     *     stokStoreTersedia: Collection<int|string, int>,
-     *     status: string,
-     *     search: string,
-     *     nextNomorPr: string
-     * }
-     */
+    
     public function getPermintaanPageData(array $filters): array
     {
         $status = $filters['status'] ?? '';
@@ -405,9 +349,7 @@ final class AdminGudangUmumService
         return compact('permintaans', 'barangs', 'stokStoreTersedia', 'status', 'search', 'nextNomorPr');
     }
 
-    /**
-     * @return Collection<int, array{id: int, kode: string, nama: string, kategori: ?string, satuan: ?string, stok_tersedia: int}>
-     */
+    
     public function searchPermintaanBarang(string $search): Collection
     {
         return $this->pengeluaranStoreService->searchBarang(
@@ -416,9 +358,7 @@ final class AdminGudangUmumService
         );
     }
 
-    /**
-     * @param  array{catatan?: ?string, items: array<int, array{barang_id: int, qty_diminta: int, catatan?: ?string}>}  $validated
-     */
+    
     public function createPermintaanBarang(User $user, array $validated): PermintaanBarang
     {
         $barangIds = collect($validated['items'])->pluck('barang_id')->unique()->values();
@@ -490,9 +430,7 @@ final class AdminGudangUmumService
             ->withQueryString();
     }
 
-    /**
-     * @return array{gudang: ?UnitBisnis, transfers: LengthAwarePaginator, v07Transfers: Collection<int, TransferStok>, status: string}
-     */
+    
     public function getTransferPageData(?string $status, ?UnitBisnis $unit = null): array
     {
         $status ??= 'dikirim';

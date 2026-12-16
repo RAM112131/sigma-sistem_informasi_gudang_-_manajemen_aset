@@ -7,12 +7,7 @@ namespace App\Http\Requests\UnitBisnis\AdminGudangUmum;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 
-/**
- * Note: This request is NOT injected into the controller directly because
- * DashboardController needs soft-fail validation (fall back to defaults on
- * invalid input rather than redirect with errors). The rules are referenced
- * here for documentation and can be used via manual Validator::make().
- */
+
 final class FilterAdminDashboardRequest extends FormRequest
 {
     public function authorize(): bool
@@ -20,9 +15,7 @@ final class FilterAdminDashboardRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'admin_gu.dashboard');
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [
@@ -32,9 +25,7 @@ final class FilterAdminDashboardRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     public function messages(): array
     {
         return [

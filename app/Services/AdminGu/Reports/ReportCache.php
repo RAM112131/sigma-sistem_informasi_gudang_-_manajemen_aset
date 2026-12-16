@@ -14,10 +14,7 @@ class ReportCache
 {
     private const string CACHE_VERSION = 'v2';
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array<string, mixed>
-     */
+    
     public function remember(string $period, string $tab, int $warehouseId, array $filters, Closure $callback): array
     {
         ksort($filters);

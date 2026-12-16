@@ -14,9 +14,7 @@ final class DetailPembelian extends Model
 
     protected $table = 'detail_pembelians';
 
-    /**
-     * @var list<string>
-     */
+    
     protected $fillable = [
         'pembelian_id',
         'barang_id',
@@ -28,9 +26,7 @@ final class DetailPembelian extends Model
         'catatan',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

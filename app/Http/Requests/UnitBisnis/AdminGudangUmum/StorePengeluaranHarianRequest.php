@@ -21,9 +21,7 @@ final class StorePengeluaranHarianRequest extends FormRequest
             && Gate::forUser($this->user())->allows('create', Pengeluaran::class);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function rules(): array
     {
         return [
@@ -48,11 +46,7 @@ final class StorePengeluaranHarianRequest extends FormRequest
         ];
     }
 
-    /**
-     * PRD v0.7 Sec 10.14: divisi/area penerima wajib diisi kecuali ada catatan/alasan pengecualian.
-     *
-     * @return list<callable(Validator): void>
-     */
+    
     public function after(): array
     {
         return [

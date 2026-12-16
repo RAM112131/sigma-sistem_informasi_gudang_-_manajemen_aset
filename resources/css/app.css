@@ -423,7 +423,7 @@
     }
 }
 
-/* Quick-Add Modal Component */
+
 .quick-add-subtitle {
     font-size: .8rem;
     color: var(--text-muted);
@@ -610,7 +610,7 @@
     }
 }
 
-/* Super Admin Delete Confirmation Modal */
+
 .sa-confirm-modal-backdrop {
     position: fixed;
     z-index: 1000;

@@ -14,9 +14,7 @@ final class TolakPermintaanStoreRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_pengeluaran.update', 'store.distribusi']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

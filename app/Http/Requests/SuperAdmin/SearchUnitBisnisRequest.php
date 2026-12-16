@@ -13,9 +13,7 @@ final class SearchUnitBisnisRequest extends SuperAdminRequest
         ]);
     }
 
-    /**
-     * @return array<string, list<mixed>>
-     */
+    
     public function rules(): array
     {
         return [

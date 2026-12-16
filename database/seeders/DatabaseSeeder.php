@@ -13,12 +13,10 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database in modular sequence.
-     */
+    
     public function run(): void
     {
-        // Role permissions must exist before users receive assignments.
+
         $this->call([
             RolePermissionSeeder::class,
             UnitBisnisMasterSeeder::class,

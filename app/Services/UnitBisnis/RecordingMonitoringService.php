@@ -21,11 +21,7 @@ use InvalidArgumentException;
 
 final class RecordingMonitoringService
 {
-    /**
-     * Monitoring dashboard data for Recording GU (strictly qty/status only, no Rupiah/HPP).
-     *
-     * @return array<string, mixed>
-     */
+    
     public function getDashboardData(UnitBisnis $unit): array
     {
         $totalItems = Stok::query()->where('unit_bisnis_id', $unit->id)->count();
@@ -117,9 +113,7 @@ final class RecordingMonitoringService
             ->paginate(15);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     public function getPengeluaranFormData(UnitBisnis $unit, User $user): array
     {
         $allowedDivisiIds = $user->allowedRecordingDivisiIds();
@@ -158,9 +152,7 @@ final class RecordingMonitoringService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $validated
-     */
+    
     public function recordPengeluaranByRecording(UnitBisnis $unit, User $recordingUser, array $validated): Pengeluaran
     {
         $allowedDivisiIds = $recordingUser->allowedRecordingDivisiIds();

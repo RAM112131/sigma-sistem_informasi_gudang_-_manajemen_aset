@@ -41,10 +41,7 @@ final readonly class StokOpnamePolicy
             && $this->unitResolver->userCanAccessUnit($user, (int) $opname->unit_bisnis_id);
     }
 
-    /**
-     * PRD v0.7 Sec 5.8 & RG-03:
-     * Opname stock adjustment requires explicit 'opname.adjust.approve' permission.
-     */
+    
     public function approveAdjustment(User $user, ?StokOpname $opname = null): bool
     {
         if (! $user->checkPermissionTo('opname.adjust.approve', 'web')) {

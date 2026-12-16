@@ -26,9 +26,7 @@ final class DetailPengeluaran extends Model
         'nilai_pengeluaran',
     ];
 
-    /**
-     * @return array<string, string>
-     */
+    
     protected function casts(): array
     {
         return [

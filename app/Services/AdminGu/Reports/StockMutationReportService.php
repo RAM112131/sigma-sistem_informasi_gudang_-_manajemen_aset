@@ -26,10 +26,7 @@ class StockMutationReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @param  array{category_id?: int|string|null, search?: string|null, page?: int}  $filters
-     * @return array<string, mixed>
-     */
+    
     public function report(string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'mutasi', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -205,9 +202,7 @@ class StockMutationReportService
             ->groupBy('barang_id');
     }
 
-    /**
-     * @param  array{category_id?: int|string|null, search?: string|null}  $filters
-     */
+    
     private function applyItemFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['category_id'])) {

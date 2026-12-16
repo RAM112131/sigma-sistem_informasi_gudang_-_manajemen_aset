@@ -20,7 +20,7 @@ class RolePermissionSeeder extends Seeder
 
         $allPermissions = $permissionService->discoveredPermissionNames();
 
-        foreach (['Super Admin', 'SVP', 'Admin Gudang Store', 'Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {
+        foreach (['Super Admin', 'Admin Gudang Store', 'Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {
             Role::findOrCreate($roleName, 'web');
         }
         $superAdminRoles = Role::query()
@@ -30,7 +30,6 @@ class RolePermissionSeeder extends Seeder
 
         $superAdminAssignablePermissions = collect($allPermissions)
             ->reject(static fn (string $permission): bool => in_array($permission, [
-                'svp.po.approve',
                 'opname.adjust.approve',
                 'penerimaan.without_po',
                 'pengembalian.post',

@@ -29,19 +29,7 @@ final readonly class PenerimaanStoreService
         private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    /**
-     * Prepare listing, options, and filter values for the Store Penerimaan index page.
-     *
-     * @param  array{
-     *     search?: ?string,
-     *     supplier?: ?string,
-     *     date_from?: ?string,
-     *     date_to?: ?string
-     * }  $filters
-     * @return array<string, mixed>
-     *
-     * @throws ValidationException
-     */
+    
     public function getListingData(array $filters, int $perPage = 20): array
     {
         $supplier = trim($filters['supplier'] ?? '');
@@ -152,15 +140,7 @@ final readonly class PenerimaanStoreService
         ];
     }
 
-    /**
-     * Persist goods receipt headers and line items into database.
-     *
-     * @param  array<string, mixed>  $validated
-     * @param  array<int, array<string, mixed>>  $sourceGroups
-     * @return array{numbers: array<int, string>, item_count: int}
-     *
-     * @throws ValidationException
-     */
+    
     public function createReceipts(
         array $validated,
         array $sourceGroups,
@@ -319,12 +299,7 @@ final readonly class PenerimaanStoreService
         });
     }
 
-    /**
-     * Normalize raw request input arrays into structured source groups.
-     *
-     * @param  Request|array<string, mixed>  $input
-     * @return array<int, array<string, mixed>>
-     */
+    
     public function normalizeSourceGroups(
         Request|array $input,
         bool $tanpaSj = false,
@@ -374,12 +349,7 @@ final readonly class PenerimaanStoreService
         ]];
     }
 
-    /**
-     * Filter out duplicate barang IDs inside one supplier group.
-     *
-     * @param  array<int, array<string, mixed>>  $items
-     * @return array<int, string>
-     */
+    
     public function duplicateBarangIds(array $items): array
     {
         $counts = [];
@@ -397,12 +367,7 @@ final readonly class PenerimaanStoreService
         );
     }
 
-    /**
-     * Build receipt validation rules that depend on item condition and supplier grouping.
-     *
-     * @param  array<int, array<string, mixed>>  $sourceGroups
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function conditionalValidationRules(array $sourceGroups): array
     {
         $rules = [];
@@ -461,12 +426,7 @@ final readonly class PenerimaanStoreService
         return $rules;
     }
 
-    /**
-     * Keep only fields accepted by the receipt workflow before persistence.
-     *
-     * @param  array<string, mixed>  $validated
-     * @return array<int, array<string, mixed>>
-     */
+    
     public function sanitizeSourceGroups(bool $tanpaSj, array $validated): array
     {
         return array_map(function (array $group) use ($tanpaSj, $validated): array {
@@ -508,14 +468,7 @@ final readonly class PenerimaanStoreService
         return 'RCV-STR-'.$date->format('dmY');
     }
 
-    /**
-     * @param  array<int, object{nomor_penerimaan: string, sumber_supplier: ?string}>  $existingReceipts
-     * @return array{
-     *     supplierPrefixes: array<string, string>,
-     *     nextSequence: int,
-     *     usedTokens: array<int, string>
-     * }
-     */
+    
     public function receiptNumberOptions(array $existingReceipts, Carbon $date): array
     {
         $datePrefix = $this->receiptNumberDatePrefix($date);
@@ -555,13 +508,7 @@ final readonly class PenerimaanStoreService
         ];
     }
 
-    /**
-     * @param  array<int, array<string, mixed>>  $sourceGroups
-     * @param  array<int, object{nomor_penerimaan: string, sumber_supplier: ?string}>  $existingReceipts
-     * @return array<string, string>
-     *
-     * @throws ValidationException
-     */
+    
     public function validateReceiptPrefixesForGroups(array $sourceGroups, array $existingReceipts, Carbon $date): array
     {
         $datePrefix = $this->receiptNumberDatePrefix($date);

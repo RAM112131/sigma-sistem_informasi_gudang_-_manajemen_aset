@@ -8,9 +8,7 @@ use Illuminate\Validation\Validator;
 
 final class IndexActivityLogRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [
@@ -21,9 +19,7 @@ final class IndexActivityLogRequest extends SuperAdminRequest
         ];
     }
 
-    /**
-     * @return array<int, callable>
-     */
+    
     public function after(): array
     {
         return [

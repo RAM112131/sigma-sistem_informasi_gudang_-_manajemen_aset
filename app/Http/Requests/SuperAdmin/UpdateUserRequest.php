@@ -10,9 +10,7 @@ use Illuminate\Validation\Rules\Password;
 
 final class UpdateUserRequest extends SuperAdminRequest
 {
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         $user = $this->route('user');

@@ -17,7 +17,6 @@ class UserSeeder extends Seeder
 {
     private const SEEDED_ROLE_NAMES = [
         'Super Admin',
-        'SVP',
         'Admin Gudang Store',
         'Admin Gudang Umum',
         'Recording Gudang Umum',
@@ -41,7 +40,7 @@ class UserSeeder extends Seeder
 
     private function seedOperationalUsers(): void
     {
-        // 1. Admin Gudang Store (Tamanhati Store)
+
         $storeUnit = UnitBisnis::query()->where('nama', 'Tamanhati Store')->first();
         $sukahatiUnit = UnitBisnis::query()->where('nama', 'Sukahati')->first();
 
@@ -57,7 +56,7 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $storeUnit->id]);
         }
 
-        // 2. Admin Gudang Umum (RPA Sukahati)
+
         $adminGU = User::withTrashed()->updateOrCreate(
             ['username' => 'admingu'],
             ['name' => 'Admin GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
@@ -70,7 +69,7 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
         }
 
-        // 3. Recording Gudang Umum (RPA Sukahati)
+
         $recordingGU = User::withTrashed()->updateOrCreate(
             ['username' => 'recordinggu'],
             ['name' => 'Recording GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
@@ -83,20 +82,8 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
         }
 
-        // 4. SVP (Lintas Unit Bisnis / PO GU Approval)
-        $svp = User::withTrashed()->updateOrCreate(
-            ['username' => 'svp'],
-            ['name' => 'SVP Operasional', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
-        );
-        $svpRole = Role::findByName('SVP', 'web');
-        $svpRole->syncPermissions(collect([
-            'svp.dashboard',
-            'svp.po.read',
-            'svp.po.approve',
-        ])->map(static fn (string $perm): Permission => Permission::findOrCreate($perm, 'web'))->all());
-        $svp->syncRoles([$svpRole]);
 
-        // Ensure local demo operational roles have their PRD v0.7 permissions
+
         $rolePermissions = [
             'Admin Gudang Store' => [
                 'store.dashboard',
@@ -110,7 +97,7 @@ class UserSeeder extends Seeder
             'Admin Gudang Umum' => [
                 'admin_gu.dashboard',
                 'admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create',
-                'admin_gu.po.read', 'admin_gu.po.create',
+                'admin_gu.permintaan_barang.read', 'admin_gu.permintaan_barang.create',
                 'admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.export', 'admin_gu.stok.update', 'admin_gu.stok.delete',
                 'admin_gu.pemindahan.read',
                 'admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update',
@@ -124,7 +111,6 @@ class UserSeeder extends Seeder
             'Recording Gudang Umum' => [
                 'recording_gu.dashboard',
                 'recording_gu.stok.read',
-                'recording_gu.po.read', 'recording_gu.po.create',
                 'recording_gu.penerimaan.read',
                 'recording_gu.pengeluaran.read', 'recording_gu.pengeluaran.create',
                 'recording_gu.pengembalian.read', 'recording_gu.pengembalian.create',
@@ -139,9 +125,7 @@ class UserSeeder extends Seeder
         }
     }
 
-    /**
-     * @return array{username: string, password: string, name: string}
-     */
+    
     private function superAdminConfiguration(): array
     {
         $username = trim((string) config('super_admin.username'));
@@ -194,9 +178,7 @@ class UserSeeder extends Seeder
         ];
     }
 
-    /**
-     * @param  array{username: string, password: string, name: string}  $configuration
-     */
+    
     private function seedSuperAdmin(array $configuration): void
     {
         $username = $configuration['username'];

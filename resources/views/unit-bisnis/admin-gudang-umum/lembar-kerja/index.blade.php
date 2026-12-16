@@ -52,11 +52,11 @@
             </button>
         </div>
 
-        {{-- TAB 1: DAILY BUCKET HPP --}}
+        
         <div x-show="tab === 'hpp'" x-cloak>
             <x-ui.card :title="'Snapshot HPP Harian (' . \Illuminate\Support\Carbon::parse($tanggal)->format('d/m/Y') . ')'"
                 subtitle="Agregasi penerimaan (SUMIFS), cost pertama (VLOOKUP), dan rata-rata harian" :flush="true">
-                {{-- Mobile Card List --}}
+                
                 <div class="sigma-mobile-list">
                     @forelse ($hppHistories as $row)
                         <div class="sigma-mobile-item sigma-stack-sm">
@@ -95,7 +95,7 @@
                     @endforelse
                 </div>
 
-                {{-- Desktop Table --}}
+                
                 <div class="sigma-desktop-table">
                     <table class="sigma-table">
                         <thead>
@@ -147,7 +147,7 @@
             </x-ui.card>
         </div>
 
-        {{-- TAB 2: PENERIMAAN HARIAN & TRANSFER STORE --}}
+        
         <div x-show="tab === 'penerimaan'" x-cloak class="sigma-stack">
             @if ($pendingTransfers->isNotEmpty())
                 <div class="sigma-transfer-box">
@@ -334,7 +334,7 @@
             </x-ui.card>
         </div>
 
-        {{-- TAB 3: PENGELUARAN HARIAN & REKONSILIASI RECORDING --}}
+        
         <div x-show="tab === 'pengeluaran'" x-cloak class="sigma-stack">
             @if ($pendingPengeluarans->isNotEmpty())
                 <x-ui.card title="Meja Rekonsiliasi Pengeluaran Recording &amp; Draft"
@@ -533,7 +533,7 @@
             </x-ui.card>
         </div>
 
-        {{-- TAB 4: KWH --}}
+        
         <div x-show="tab === 'kwh'" x-cloak class="sigma-grid-2">
             <x-ui.card title="Catat Meter KWH Harian">
                 <form method="POST" action="{{ route('unit-bisnis.admin-gu.lembar-kerja.kwh.store') }}"

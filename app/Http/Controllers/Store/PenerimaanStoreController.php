@@ -18,9 +18,7 @@ final class PenerimaanStoreController extends Controller
         private readonly PenerimaanStoreService $penerimaanService,
     ) {}
 
-    /**
-     * Display listing & input form for Penerimaan Barang Supplier (Gudang Store).
-     */
+    
     public function index(FilterPenerimaanStoreRequest $request): View
     {
         $activeTab = $request->query('tab');
@@ -47,9 +45,7 @@ final class PenerimaanStoreController extends Controller
         ]));
     }
 
-    /**
-     * Store a daily goods receipt document that may contain multiple source groups.
-     */
+    
     public function store(StorePenerimaanStoreRequest $request): RedirectResponse
     {
         $tanpaSj = $request->boolean('tanpa_surat_jalan');

@@ -30,7 +30,7 @@ final class StoreMasterBarangRequest extends FormRequest
         ]);
     }
 
-    /** @return array<string, array<int, mixed>> */
+    
     public function rules(): array
     {
         return [
@@ -49,7 +49,7 @@ final class StoreMasterBarangRequest extends FormRequest
         ];
     }
 
-    /** @return array<string, string> */
+    
     public function messages(): array
     {
         return [
@@ -59,7 +59,7 @@ final class StoreMasterBarangRequest extends FormRequest
         ];
     }
 
-    /** @return list<callable(Validator): void> */
+    
     public function after(): array
     {
         return [

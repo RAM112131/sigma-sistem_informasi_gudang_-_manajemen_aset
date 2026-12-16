@@ -26,7 +26,7 @@ return new class extends Migration
             $table->decimal('qty_akhir', 18, 4)->default(0);
             $table->decimal('hpp_akhir', 20, 6)->default(0);
             $table->decimal('nilai_akhir', 20, 4)->default(0);
-            $table->string('status', 20)->default('draft'); // draft | closed
+            $table->string('status', 20)->default('draft'); 
             $table->timestamps();
 
             $table->unique(['periode_stok_id', 'barang_id', 'lokasi_id'], 'saldo_periode_barang_lokasi_unique');

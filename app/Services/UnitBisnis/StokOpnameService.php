@@ -39,9 +39,7 @@ final class StokOpnameService
         return now()->startOfMonth()->format('Y-m');
     }
 
-    /**
-     * @return array<int, string>
-     */
+    
     public function availablePeriods(): array
     {
         $currentMonth = now()->startOfMonth();
@@ -54,10 +52,7 @@ final class StokOpnameService
             ->all();
     }
 
-    /**
-     * @param  array{gudang_id?: int|string|null, periode?: string|null, status?: string|null, q?: string|null, per_page?: int|string|null}  $filters
-     * @return array<string, mixed>
-     */
+    
     public function getPageData(array $filters): array
     {
         $periode = $filters['periode'] ?? self::defaultPeriod();
@@ -176,9 +171,7 @@ final class StokOpnameService
         ];
     }
 
-    /**
-     * @return array{drafts: LengthAwarePaginator}
-     */
+    
     public function getDraftsPageData(): array
     {
         $drafts = StokOpname::query()
@@ -195,9 +188,7 @@ final class StokOpnameService
         return ['drafts' => $drafts];
     }
 
-    /**
-     * @param  array<int, array{barang_id: int, qty_fisik?: numeric-string|int|float|null, catatan?: string|null}>  $items
-     */
+    
     public function saveDraft(
         User $user,
         string $periode,
@@ -222,9 +213,7 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    /**
-     * @param  array<int, array{barang_id: int, qty_fisik?: numeric-string|int|float|null, catatan?: string|null}>  $items
-     */
+    
     public function apply(User $user, string $periode, array $items): StokOpname
     {
         $periodStart = $this->periodStart($periode);
@@ -399,9 +388,7 @@ final class StokOpnameService
         return $opname;
     }
 
-    /**
-     * @param  array<int, array{barang_id: int, qty_fisik?: numeric-string|int|float|null, catatan?: string|null}>  $items
-     */
+    
     private function saveItems(
         StokOpname $opname,
         array $items,
@@ -465,9 +452,7 @@ final class StokOpnameService
         }
     }
 
-    /**
-     * @param  array{awal: Collection<int|string, float>, masuk: Collection<int|string, float>, keluar: Collection<int|string, float>}  $totals
-     */
+    
     private function balanceFor(int|string $barangId, array $totals): float
     {
         return round(max(
@@ -478,9 +463,7 @@ final class StokOpnameService
         ), 3);
     }
 
-    /**
-     * @return array<string, int|float>
-     */
+    
     private function metrics(?StokOpname $opname): array
     {
         if ($opname === null) {
@@ -525,9 +508,7 @@ final class StokOpnameService
         ];
     }
 
-    /**
-     * @return array<string, int|float>
-     */
+    
     private function emptyMetrics(): array
     {
         return [
@@ -556,9 +537,7 @@ final class StokOpnameService
         };
     }
 
-    /**
-     * @return array<string, string>
-     */
+    
     private function periodOptionLabels(): array
     {
         return collect($this->availablePeriods())

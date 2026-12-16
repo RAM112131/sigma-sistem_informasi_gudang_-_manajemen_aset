@@ -107,9 +107,7 @@ final class PengembalianController extends Controller
             ->with('success', "Pengembalian {$header->nomor_pengembalian} berhasil dicatat sebagai {$header->status} (menunggu release gate posting stok).");
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     private function sharedPageData(int $unitId): array
     {
         $pengembalians = Pengembalian::query()

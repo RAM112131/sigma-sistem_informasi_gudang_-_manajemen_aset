@@ -17,10 +17,7 @@ final readonly class ActivityLogService
 {
     public function __construct(private SemanticSearchService $semanticSearch) {}
 
-    /**
-     * @param  array<string, mixed>  $before
-     * @param  array<string, mixed>  $after
-     */
+    
     public function recordAccessChange(
         User $actor,
         string $action,
@@ -44,10 +41,7 @@ final readonly class ActivityLogService
         ]);
     }
 
-    /**
-     * @param  array{date_from?: string|null, date_to?: string|null, action?: string|null, search?: string|null}  $filters
-     * @return array{logs: LengthAwarePaginator, actions: Collection<int, string>}
-     */
+    
     public function getListingData(array $filters): array
     {
         $actions = AuditLog::query()
@@ -69,10 +63,7 @@ final readonly class ActivityLogService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return Builder<AuditLog>
-     */
+    
     private function filteredLogs(array $filters): Builder
     {
         $query = AuditLog::query()->select([

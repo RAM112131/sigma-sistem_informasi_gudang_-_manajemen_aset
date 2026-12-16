@@ -14,9 +14,7 @@ final class FilterStokStoreRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_stok.read', 'store.read']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [

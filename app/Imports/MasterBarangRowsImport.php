@@ -13,13 +13,13 @@ final class MasterBarangRowsImport implements Import, WithMultipleSheets
 
     private readonly MasterBarangRowsSheetImport $dataSheet;
 
-    /** @param resource $stream */
+    
     public function __construct(mixed $stream, private readonly string $sheetName)
     {
         $this->dataSheet = new MasterBarangRowsSheetImport($stream);
     }
 
-    /** @return array<string, Import> */
+    
     public function sheets(): array
     {
         return [$this->sheetName => $this->dataSheet];

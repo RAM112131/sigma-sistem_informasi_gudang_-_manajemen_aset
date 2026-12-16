@@ -21,9 +21,7 @@ final class IndexStokOpnameRequest extends FormRequest
             && PermissionAccess::allows($user, 'admin_gu.stok_opname.read');
     }
 
-    /**
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    
     public function rules(StokOpnameService $service): array
     {
         return [

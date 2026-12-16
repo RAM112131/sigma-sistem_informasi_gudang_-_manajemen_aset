@@ -103,9 +103,7 @@ final class StokOpnameController extends Controller
         return $user;
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
+    
     private function redirectToIndex(StokOpname $opname, array $filters): RedirectResponse
     {
         return redirect()->route('unit-bisnis.admin-gu.stok-opname.index', array_filter([

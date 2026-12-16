@@ -15,9 +15,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths, WithEvents, WithFreezePane, WithStyles, WithTitle
 {
-    /**
-     * @return list<list<string>>
-     */
+    
     public function array(): array
     {
         return [
@@ -36,9 +34,7 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
         return 'A3';
     }
 
-    /**
-     * @return array<string, float>
-     */
+    
     public function columnWidths(): array
     {
         return [
@@ -54,9 +50,7 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
         ];
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
+    
     public function styles(Worksheet $sheet): array
     {
         return [
@@ -73,9 +67,7 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
         ];
     }
 
-    /**
-     * @return array<string, callable>
-     */
+    
     public function registerEvents(): array
     {
         return [

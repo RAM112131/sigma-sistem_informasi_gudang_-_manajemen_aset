@@ -31,7 +31,7 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
         return 'A3';
     }
 
-    /** @return array<string, float> */
+    
     public function columnWidths(): array
     {
         return [
@@ -46,7 +46,7 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
         ];
     }
 
-    /** @return array<int, array<string, mixed>> */
+    
     public function styles(Worksheet $sheet): array
     {
         return [

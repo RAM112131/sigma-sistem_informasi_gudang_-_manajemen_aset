@@ -18,10 +18,7 @@ class InboundSourceReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    /**
-     * @param  array{category_id?: int|string|null, search?: string|null, source_type?: string|null, page?: int}  $filters
-     * @return array<string, mixed>
-     */
+    
     public function report(string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'pemasukan', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -78,9 +75,7 @@ class InboundSourceReportService
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
+    
     private function sourceQuery(string $start, string $end, array $filters, string $sumber): Builder
     {
         $sourceType = $sumber === 'transfer_store' ? 'store_transfer' : 'direct_purchase';
@@ -113,9 +108,7 @@ class InboundSourceReportService
             ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'tr.nomor_sj', 'po.nomor_po', 'h.catatan');
     }
 
-    /**
-     * @return array{document_count: int, total_value: float}
-     */
+    
     private function summarize(Builder $receipts): array
     {
         $summary = DB::query()
@@ -130,9 +123,7 @@ class InboundSourceReportService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    
     private function formatDocument(object $document): array
     {
         return [
@@ -148,9 +139,7 @@ class InboundSourceReportService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
+    
     private function applyDetailFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['category_id'])) {

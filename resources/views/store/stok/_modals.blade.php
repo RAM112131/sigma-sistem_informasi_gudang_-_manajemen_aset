@@ -1,4 +1,4 @@
-{{-- ═══════════════════════════════════════════ MODAL 1: KARTU STOK ═══ --}}
+
 <div x-cloak x-show="stockHistoryOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
     @click.self="closeStockHistory()" @keydown.escape.window="if (stockHistoryOpen) closeStockHistory()">
     <section x-show="stockHistoryOpen" x-transition class="store-stock-modal" role="dialog" aria-modal="true"
@@ -85,7 +85,7 @@
 </div>
 
 @if ($canCreateStoreStok)
-    {{-- ═══════════════════════════════════════════ MODAL 2: TAMBAH STOK AWAL ═══ --}}
+    
     <div x-cloak x-show="initialStockModalOpen" x-transition.opacity class="store-stock-modal-backdrop"
         role="presentation" @click.self="closeInitialStockModal()"
         @keydown.escape.window="if (initialStockModalOpen) closeInitialStockModal()">
@@ -182,7 +182,7 @@
         </section>
     </div>
 
-    {{-- ═══════════════════════════════════════════ MODAL 3: EDIT STOK & RAK STORE ═══ --}}
+    
     <div x-cloak x-show="stockEditOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
         @click.self="closeStockEdit()" @keydown.escape.window="if (stockEditOpen) closeStockEdit()">
         <section x-show="stockEditOpen" x-transition class="store-stock-modal store-stock-modal-sm" role="dialog"
@@ -240,7 +240,7 @@
         </section>
     </div>
 
-    {{-- ═══════════════════════════════════════════ MODAL 4: CRUD RAK PENYIMPANAN ═══ --}}
+    
     <div x-cloak x-show="rackModalOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
         @click.self="closeRackModal()" @keydown.escape.window="if (rackModalOpen) closeRackModal()">
         <section x-show="rackModalOpen" x-transition class="store-stock-modal store-stock-modal-sm" role="dialog"

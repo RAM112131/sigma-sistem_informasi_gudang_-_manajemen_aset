@@ -1,4 +1,4 @@
-{{-- ═══════════════════════════════════════════ TAB 2: LOKASI PENYIMPANAN (RAK) UNIT ═══ --}}
+
 <div id="unit-stock-panel-lokasi" role="tabpanel" aria-labelledby="unit-stock-tab-lokasi"
     x-show="currentTab === 'lokasi_penyimpanan'" x-cloak>
     <section class="physical-stock-table-card" aria-labelledby="unit-rack-title">

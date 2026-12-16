@@ -10,9 +10,7 @@ use Illuminate\View\View;
 
 final class LaporanStoreController extends Controller
 {
-    /**
-     * Display the monthly export menu for Store reports.
-     */
+    
     public function index(Request $request): View
     {
         $periodeDefault = now()->format('Y-m');

@@ -14,7 +14,7 @@ final class ImportStoreStockExcelRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_stok.create', 'stok_awal.import']);
     }
 
-    /** @return array<string, array<int, mixed>> */
+    
     public function rules(): array
     {
         return [
@@ -22,7 +22,7 @@ final class ImportStoreStockExcelRequest extends FormRequest
         ];
     }
 
-    /** @return array<string, string> */
+    
     public function messages(): array
     {
         return [

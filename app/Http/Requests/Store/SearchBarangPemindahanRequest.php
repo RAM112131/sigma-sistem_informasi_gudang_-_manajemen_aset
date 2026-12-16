@@ -14,9 +14,7 @@ final class SearchBarangPemindahanRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_pengeluaran.read', 'store.distribusi']);
     }
 
-    /**
-     * @return array<string, array<int, mixed>>
-     */
+    
     public function rules(): array
     {
         return [
