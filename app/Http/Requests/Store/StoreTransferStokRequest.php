@@ -56,7 +56,7 @@ final class StoreTransferStokRequest extends FormRequest
                 }
 
                 if ($pembelian->tujuan_type !== 'internal_store' || ! in_array($pembelian->status, ['DISETUJUI', 'SEBAGIAN_DITERIMA'], true)) {
-                    $validator->errors()->add('pembelian_id', 'Transfer dari PO hanya dapat dibuat untuk PO Internal Store yang sudah disetujui SVP.');
+                    $validator->errors()->add('pembelian_id', 'Transfer hanya dapat dibuat untuk referensi internal Store yang sudah disetujui atau diproses.');
                 }
             },
         ];

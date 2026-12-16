@@ -9,9 +9,9 @@ use App\Models\User;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\PermissionRegistrar;
 
 final readonly class UnitBisnisService
 {
@@ -20,14 +20,13 @@ final readonly class UnitBisnisService
         private ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
     public function paginate(array $filters): LengthAwarePaginator
     {
         $search = trim((string) ($filters['search'] ?? ''));
         $status = trim((string) ($filters['status'] ?? ''));
 
         $query = UnitBisnis::query()
-            ->select(['id', 'nama', 'alamat', 'keterangan', 'is_aktif', 'updated_at'])
+            ->select(['id', 'kode', 'nama', 'jenis', 'alamat', 'keterangan', 'is_aktif', 'updated_at'])
             ->withCount('users')
             ->when($status === 'active', static fn (Builder $query): Builder => $query->where('is_aktif', true))
             ->when($status === 'inactive', static fn (Builder $query): Builder => $query->where('is_aktif', false));
@@ -42,16 +41,21 @@ final readonly class UnitBisnisService
             ->withQueryString();
     }
 
-    
     public function formData(?UnitBisnis $unitBisnis = null): array
     {
         $assignedUserIds = $unitBisnis !== null
-            ? $unitBisnis->users()->pluck('users.id')->map(static fn ($id): int => (int) $id)->all()
+            ? DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->where('unit_bisnis_id', $unitBisnis->id)
+                ->distinct()
+                ->pluck('model_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
             : [];
 
         $users = User::query()
             ->select(['id', 'name', 'username', 'is_aktif'])
-            ->with('roles:id,name')
+            ->with('roles:id,name,guard_name')
             ->where('is_aktif', true)
             ->orderBy('name')
             ->get();
@@ -63,7 +67,6 @@ final readonly class UnitBisnisService
         ];
     }
 
-    
     public function create(
         array $attributes,
         User $actor,
@@ -72,14 +75,16 @@ final readonly class UnitBisnisService
     ): UnitBisnis {
         return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): UnitBisnis {
             $unitBisnis = UnitBisnis::query()->create([
-                'nama' => trim($attributes['nama']),
+                'kode' => strtoupper(trim((string) $attributes['kode'])),
+                'nama' => trim((string) $attributes['nama']),
+                'jenis' => (string) ($attributes['jenis'] ?? 'gudang_umum'),
                 'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
             ]);
 
             $userIds = array_values(array_unique(array_map('intval', $attributes['user_ids'] ?? [])));
-            $unitBisnis->users()->sync($userIds);
+            $this->syncUnitUsers($unitBisnis, $userIds);
 
             $this->activityLogService->recordAccessChange(
                 $actor,
@@ -87,7 +92,9 @@ final readonly class UnitBisnisService
                 $unitBisnis,
                 [],
                 [
+                    'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
+                    'jenis' => $unitBisnis->jenis,
                     'is_aktif' => $unitBisnis->is_aktif,
                     'user_ids' => $userIds,
                 ],
@@ -100,7 +107,6 @@ final readonly class UnitBisnisService
         });
     }
 
-    
     public function update(
         UnitBisnis $unitBisnis,
         array $attributes,
@@ -109,21 +115,33 @@ final readonly class UnitBisnisService
         ?string $userAgent = null,
     ): UnitBisnis {
         return DB::transaction(function () use ($unitBisnis, $attributes, $actor, $ipAddress, $userAgent): UnitBisnis {
+            $beforeUserIds = DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->where('unit_bisnis_id', $unitBisnis->id)
+                ->distinct()
+                ->pluck('model_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
             $before = [
+                'kode' => $unitBisnis->kode,
                 'nama' => $unitBisnis->nama,
+                'jenis' => $unitBisnis->jenis,
                 'is_aktif' => $unitBisnis->is_aktif,
-                'user_ids' => $unitBisnis->users()->pluck('users.id')->map(static fn ($id): int => (int) $id)->all(),
+                'user_ids' => $beforeUserIds,
             ];
 
             $unitBisnis->update([
-                'nama' => trim($attributes['nama']),
+                'kode' => strtoupper(trim((string) $attributes['kode'])),
+                'nama' => trim((string) $attributes['nama']),
+                'jenis' => (string) ($attributes['jenis'] ?? $unitBisnis->jenis ?? 'gudang_umum'),
                 'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
             ]);
 
             $userIds = array_values(array_unique(array_map('intval', $attributes['user_ids'] ?? [])));
-            $unitBisnis->users()->sync($userIds);
+            $this->syncUnitUsers($unitBisnis, $userIds);
 
             $this->activityLogService->recordAccessChange(
                 $actor,
@@ -131,7 +149,9 @@ final readonly class UnitBisnisService
                 $unitBisnis,
                 $before,
                 [
+                    'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
+                    'jenis' => $unitBisnis->jenis,
                     'is_aktif' => $unitBisnis->is_aktif,
                     'user_ids' => $userIds,
                 ],
@@ -151,7 +171,12 @@ final readonly class UnitBisnisService
         ?string $userAgent = null,
     ): string {
         return DB::transaction(function () use ($unitBisnis, $actor, $ipAddress, $userAgent): string {
-            if ($unitBisnis->users()->exists()) {
+            $hasAssignedUsers = DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->where('unit_bisnis_id', $unitBisnis->id)
+                ->exists();
+
+            if ($hasAssignedUsers) {
                 throw ValidationException::withMessages([
                     'unit_bisnis' => 'Unit bisnis masih memiliki pengguna yang ditempatkan. Lepaskan penempatan pengguna terlebih dahulu atau nonaktifkan unit bisnis.',
                 ]);
@@ -159,6 +184,7 @@ final readonly class UnitBisnisService
 
             $name = $unitBisnis->nama;
             $before = [
+                'kode' => $unitBisnis->kode,
                 'nama' => $unitBisnis->nama,
                 'is_aktif' => $unitBisnis->is_aktif,
             ];
@@ -178,5 +204,48 @@ final readonly class UnitBisnisService
 
             return $name;
         });
+    }
+
+    /**
+     * Update unit_bisnis_id on existing role assignments in model_has_roles
+     * without stripping or duplicating the user's assigned Spatie roles.
+     *
+     * @param  array<int, int>  $userIds
+     */
+    private function syncUnitUsers(UnitBisnis $unitBisnis, array $userIds): void
+    {
+        $unassignQuery = DB::table('model_has_roles')
+            ->where('model_type', User::class)
+            ->where('unit_bisnis_id', $unitBisnis->id);
+
+        if ($userIds !== []) {
+            $unassignQuery->whereNotIn('model_id', $userIds);
+        }
+
+        $unassignQuery->update(['unit_bisnis_id' => null]);
+
+        if ($userIds !== []) {
+            $usersWithRoles = DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->whereIn('model_id', $userIds)
+                ->distinct()
+                ->pluck('model_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $usersWithoutRoles = array_values(array_diff($userIds, $usersWithRoles));
+            if ($usersWithoutRoles !== []) {
+                throw ValidationException::withMessages([
+                    'user_ids' => 'Pengguna yang dipilih harus memiliki role terlebih dahulu sebelum ditempatkan ke unit bisnis.',
+                ]);
+            }
+
+            DB::table('model_has_roles')
+                ->where('model_type', User::class)
+                ->whereIn('model_id', $userIds)
+                ->update(['unit_bisnis_id' => $unitBisnis->id]);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

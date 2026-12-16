@@ -82,7 +82,7 @@
             <div class="form-group">
                 <label class="form-label" for="unit_bisnis_id">Penempatan Unit Bisnis</label>
                 <select class="form-control" id="unit_bisnis_id" name="unit_bisnis_id">
-                    <option value="">Global / Lintas Unit (Super Admin / SVP)</option>
+                    <option value="">Global / Lintas Unit (Super Admin)</option>
                     @foreach ($unitBisnisList as $unit)
                         <option value="{{ $unit->id }}" @selected((string) $selectedUnitId === (string) $unit->id)>
                             {{ $unit->kode }} — {{ $unit->nama }}

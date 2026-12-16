@@ -466,6 +466,9 @@ Route::middleware('auth')->group(function () {
             ->middleware('permission:satuan.delete')
             ->name('satuan.destroy');
 
+        Route::get('/area', static fn () => redirect()->route('master.barang.index', ['tab' => 'area']))
+            ->middleware('permission:area.read|area.create|area.update|area.delete')
+            ->name('area.index');
         Route::post('/area', [DivisiPemintaController::class, 'store'])
             ->middleware('permission:area.create')
             ->name('area.store');
@@ -476,6 +479,9 @@ Route::middleware('auth')->group(function () {
             ->middleware('permission:area.update')
             ->name('area.toggle');
 
+        Route::get('/supplier', static fn () => redirect()->route('master.barang.index', ['tab' => 'supplier']))
+            ->middleware('permission:supplier.read|supplier.create|supplier.update|supplier.delete')
+            ->name('supplier.index');
         Route::post('/supplier', [SupplierController::class, 'store'])
             ->middleware('permission:supplier.create')
             ->name('supplier.store');

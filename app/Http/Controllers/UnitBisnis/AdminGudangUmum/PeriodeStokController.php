@@ -12,6 +12,7 @@ use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 final class PeriodeStokController extends Controller
@@ -57,9 +58,17 @@ final class PeriodeStokController extends Controller
         abort_if($user === null || $unit === null, 403);
 
         $validated = $request->validate([
-            'kode_periode' => ['required', 'string', 'max:40'],
+            'kode_periode' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('periode_stoks', 'kode_periode')->where('unit_bisnis_id', $unit->id),
+            ],
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+        ], [
+            'kode_periode.max' => 'Kode periode maksimal 20 karakter.',
+            'kode_periode.unique' => 'Kode periode sudah terdaftar untuk unit bisnis ini.',
         ]);
 
         PeriodeStok::query()->create([

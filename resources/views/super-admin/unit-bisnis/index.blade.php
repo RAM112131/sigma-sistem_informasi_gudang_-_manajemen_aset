@@ -67,9 +67,7 @@
                                             </span>
                                             <span>
                                                 <strong>{{ $unit->nama }}</strong>
-                                                @if ($unit->alamat)
-                                                    <small>{{ $unit->alamat }}</small>
-                                                @endif
+                                                <small>{{ $unit->kode }} &middot; {{ $unit->jenis === 'store' ? 'Store' : 'Gudang Umum' }}@if ($unit->alamat) &middot; {{ $unit->alamat }}@endif</small>
                                             </span>
                                         </div>
                                     </td>

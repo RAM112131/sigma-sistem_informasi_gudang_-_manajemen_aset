@@ -9,14 +9,30 @@ use Illuminate\Validation\Rule;
 
 final class UpdateUnitBisnisRequest extends SuperAdminRequest
 {
-    
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('kode')) {
+            $this->merge([
+                'kode' => strtoupper(trim((string) $this->input('kode'))),
+            ]);
+        }
+
+        if ($this->has('nama')) {
+            $this->merge([
+                'nama' => trim((string) $this->input('nama')),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         $unitBisnis = $this->route('unitBisnis');
         $unitId = $unitBisnis instanceof UnitBisnis ? $unitBisnis->getKey() : $unitBisnis;
 
         return [
-            'nama' => ['required', 'string', 'max:255', Rule::unique('unit_bisnis', 'nama')->ignore($unitId)->whereNull('deleted_at')],
+            'kode' => ['required', 'string', 'max:30', 'alpha_dash', Rule::unique('unit_bisnis', 'kode')->ignore($unitId)->whereNull('deleted_at')],
+            'nama' => ['required', 'string', 'max:150', Rule::unique('unit_bisnis', 'nama')->ignore($unitId)->whereNull('deleted_at')],
+            'jenis' => ['required', 'string', Rule::in(['store', 'gudang_umum'])],
             'alamat' => ['nullable', 'string', 'max:1000'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
             'is_aktif' => ['required', 'boolean'],

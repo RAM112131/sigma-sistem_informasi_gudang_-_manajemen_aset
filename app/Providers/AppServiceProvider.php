@@ -93,7 +93,7 @@ class AppServiceProvider extends ServiceProvider
             if ($user instanceof User) {
                 $user->loadMissing(['permissions', 'roles.permissions', 'unitBisnis:id,kode,nama,jenis']);
                 $activeUnit = $user->unitBisnis->first();
-                $activeUnitLabel = $activeUnit?->nama ?? ($user->hasAnyRole(['SVP', 'Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
+                $activeUnitLabel = $activeUnit?->nama ?? ($user->hasAnyRole(['Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
 
                 $view->with([
                     'visibleMenus' => app(MenuService::class)->visibleFor($user),
