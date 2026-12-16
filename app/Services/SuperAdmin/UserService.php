@@ -6,12 +6,12 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\UnitBisnis;
 use App\Models\User;
-use App\Services\Shared\RoleUnitScopeResolver;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -24,17 +24,20 @@ final readonly class UserService
         private ActivityLogService $activityLogService,
         private PermissionRegistrar $permissionRegistrar,
         private SemanticSearchService $semanticSearch,
-        private RoleUnitScopeResolver $roleUnitScopeResolver,
     ) {}
 
-    
     public function paginate(array $filters): LengthAwarePaginator
     {
         $search = trim((string) ($filters['search'] ?? ''));
+        $userColumns = ['id', 'name', 'username', 'is_aktif', 'created_at'];
+
+        if (Schema::hasColumn('users', 'recording_scopes')) {
+            $userColumns[] = 'recording_scopes';
+        }
 
         $query = $this->semanticSearch->apply(
             User::query()
-                ->select(['id', 'name', 'username', 'is_aktif', 'recording_scopes', 'created_at'])
+                ->select($userColumns)
                 ->with(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']),
             'users',
             $search,
@@ -50,29 +53,20 @@ final readonly class UserService
             ->withQueryString();
     }
 
-    
     public function formData(?User $user = null): array
     {
         $user?->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
-        $roles = $this->roleOptions();
-        $unitBisnisList = UnitBisnis::query()
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama']);
 
         return [
             'user' => $user,
-            'roles' => $roles,
-            'rolesByUnit' => $unitBisnisList->mapWithKeys(
-                fn (UnitBisnis $unit): array => [
-                    $unit->id => $this->roleUnitScopeResolver->rolesForUnit($roles, $unit),
-                ],
-            ),
-            'unitBisnisList' => $unitBisnisList,
+            'roles' => $this->roleOptions(),
+            'unitBisnisList' => UnitBisnis::query()
+                ->where('is_aktif', true)
+                ->orderBy('nama')
+                ->get(['id', 'kode', 'nama']),
         ];
     }
 
-    
     public function roleOptions(): Collection
     {
         return Role::query()
@@ -81,7 +75,6 @@ final readonly class UserService
             ->get(['id', 'name', 'guard_name']);
     }
 
-    
     public function create(
         array $attributes,
         User $actor,
@@ -120,7 +113,6 @@ final readonly class UserService
         });
     }
 
-    
     public function update(
         User $user,
         array $attributes,
@@ -152,7 +144,10 @@ final readonly class UserService
             $user->name = trim($attributes['name']);
             $user->username = trim($attributes['username']);
             $user->is_aktif = $attributes['is_aktif'];
-            $user->recording_scopes = $this->normalizeRecordingScopes($attributes);
+
+            if (Schema::hasColumn('users', 'recording_scopes')) {
+                $user->recording_scopes = $this->normalizeRecordingScopes($attributes);
+            }
 
             if (($attributes['password'] ?? '') !== '') {
                 $user->password = $attributes['password'];
@@ -225,7 +220,6 @@ final readonly class UserService
         });
     }
 
-    
     private function accessSnapshot(User $user): array
     {
         $unitsById = $user->unitBisnis->keyBy('id');
@@ -276,12 +270,12 @@ final readonly class UserService
         $allUnitIds = [];
 
         foreach ($roles as $role) {
-            $unitIds = $unitAssignments[$role->id] ?? [];
+            $unitIdsForRole = $unitAssignments[$role->id] ?? [];
             $isGlobalRole = in_array($role->name, self::SUPER_ADMIN_ROLE_NAMES, true);
             $field = "unit_bisnis_by_role.{$role->id}";
 
             if ($isGlobalRole) {
-                if ($unitIds !== []) {
+                if ($unitIdsForRole !== []) {
                     throw ValidationException::withMessages([
                         $field => 'Role Super Admin memiliki cakupan global untuk seluruh unit bisnis.',
                     ]);
@@ -292,40 +286,34 @@ final readonly class UserService
                 continue;
             }
 
-            if (! is_array($unitIds) || count($unitIds) !== 1) {
+            if (! is_array($unitIdsForRole) || count($unitIdsForRole) !== 1) {
                 throw ValidationException::withMessages([
                     $field => 'Pilih tepat satu unit untuk setiap role. Tambahkan role lain untuk mengakses unit berbeda.',
                 ]);
             }
 
-            $unitId = (int) $unitIds[0];
+            $unitId = filter_var($unitIdsForRole[0], FILTER_VALIDATE_INT);
+            if ($unitId === false) {
+                throw ValidationException::withMessages([
+                    "{$field}.0" => 'Pilih unit bisnis yang valid.',
+                ]);
+            }
+
             $assignments[$role->id] = $unitId;
             $allUnitIds[] = $unitId;
         }
 
-        $activeUnitsById = UnitBisnis::query()
+        $activeUnitIds = UnitBisnis::query()
             ->where('is_aktif', true)
             ->whereIn('id', array_values(array_unique($allUnitIds)))
-            ->get(['id', 'nama'])
-            ->keyBy('id');
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
 
         foreach ($assignments as $roleId => $unitId) {
-            if ($unitId === null) {
-                continue;
-            }
-
-            $unit = $activeUnitsById->get($unitId);
-            $role = $roles->firstWhere('id', $roleId);
-
-            if (! $unit instanceof UnitBisnis || ! $role instanceof Role) {
+            if ($unitId !== null && ! in_array($unitId, $activeUnitIds, true)) {
                 throw ValidationException::withMessages([
                     "unit_bisnis_by_role.{$roleId}.0" => 'Unit yang dipilih tidak aktif atau tidak ditemukan.',
-                ]);
-            }
-
-            if (! $this->roleUnitScopeResolver->allows($role->name, $unit)) {
-                throw ValidationException::withMessages([
-                    "unit_bisnis_by_role.{$roleId}.0" => "Unit {$unit->nama} tidak sesuai dengan cakupan role {$role->name}.",
                 ]);
             }
         }
@@ -353,7 +341,6 @@ final readonly class UserService
         return $user->hasAnyRole(self::SUPER_ADMIN_ROLE_NAMES);
     }
 
-    
     private function ensureCanManageSuperAdminAssignments(array $roles, User $actor, ?User $target = null): void
     {
         if ($this->isSuperAdmin($actor)) {
@@ -388,7 +375,6 @@ final readonly class UserService
             ->get(['id']);
     }
 
-    
     private function normalizeRecordingScopes(array $attributes): ?array
     {
         $roles = $attributes['roles'] ?? [];

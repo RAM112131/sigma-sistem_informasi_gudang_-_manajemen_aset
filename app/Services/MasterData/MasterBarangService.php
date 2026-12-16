@@ -12,9 +12,7 @@ use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\SemanticSearchService;
 use App\Support\Authorization\PermissionAccess;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -31,7 +29,6 @@ final class MasterBarangService
         private readonly ?SupplierService $supplierService = null,
     ) {}
 
-    
     public function getPageData(array $filters, ?User $user): array
     {
         $canImportMasterBarang = $user !== null && PermissionAccess::allows($user, 'barang.import');
@@ -59,6 +56,7 @@ final class MasterBarangService
             ? $user->unitBisnis()
                 ->where('is_aktif', true)
                 ->orderBy('nama')
+                ->distinct()
                 ->pluck('nama')
                 ->values()
                 ->all()
@@ -196,7 +194,6 @@ final class MasterBarangService
         ];
     }
 
-    
     public function getListingData(
         string $search = '',
         string|int|null $kategoriId = null,
@@ -268,7 +265,6 @@ final class MasterBarangService
         ];
     }
 
-    
     public function getSummaryData(): array
     {
         return Cache::remember('master_barang:summary', 60, static function (): array {
@@ -308,7 +304,6 @@ final class MasterBarangService
             ->forceDelete();
     }
 
-    
     public function create(array $attributes, ?UploadedFile $photo = null): Barang
     {
         $attributes['foto_path'] = $photo?->store('barang_foto', 'public')
@@ -343,7 +338,6 @@ final class MasterBarangService
         return $created;
     }
 
-    
     public function update(Barang $barang, array $attributes): Barang
     {
         $updated = DB::transaction(function () use ($barang, $attributes): Barang {
@@ -369,7 +363,6 @@ final class MasterBarangService
         return $updated;
     }
 
-    
     private function syncUnitBisnisAccess(Barang $barang, array $unitBisnisIds): void
     {
         $targetUnitIds = array_values(array_unique(array_map('intval', $unitBisnisIds)));
@@ -473,7 +466,6 @@ final class MasterBarangService
         });
     }
 
-    
     private function hasOperationalTransactions(array $barangIds): bool
     {
         if (Stok::query()->whereIn('barang_id', $barangIds)->where('qty', '!=', 0)->exists()) {
@@ -500,43 +492,36 @@ final class MasterBarangService
         return false;
     }
 
-    
     public function readExcel(UploadedFile $file): array
     {
         return $this->importService()->readExcel($file);
     }
 
-    
     public function analyzeRows(array $rows): array
     {
         return $this->importService()->analyzeRows($rows);
     }
 
-    
     public function confirmRows(array $rows, array $unitBisnisIds = []): array
     {
         return $this->importService()->confirmRows($rows, $unitBisnisIds, $this);
     }
 
-    
     public function previewImportExcel(UploadedFile $file, int $userId, array $unitBisnisIds = []): array
     {
         return $this->importService()->previewExcel($file, $userId, $unitBisnisIds);
     }
 
-    
     public function getImportPreview(string $token, int $userId): ?array
     {
         return $this->importService()->getPreview($token, $userId);
     }
 
-    
     public function confirmImportPreview(string $token, int $userId, ?array $unitBisnisIds = null): array
     {
         return $this->importService()->confirmPreview($token, $userId, $unitBisnisIds, $this);
     }
 
-    
     public function submitImportGridRows(
         array $rows,
         int $userId,

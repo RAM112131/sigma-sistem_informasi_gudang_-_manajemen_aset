@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\SuperAdmin;
 
 use App\Models\User;
-use App\Models\UnitBisnis;
-use App\Services\Shared\RoleUnitScopeResolver;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
-use Illuminate\Validation\Validator;
-use Spatie\Permission\Models\Role;
 
 abstract class SuperAdminRequest extends FormRequest
 {
@@ -65,83 +61,6 @@ abstract class SuperAdminRequest extends FormRequest
             'backup_file' => 'file cadangan',
             'confirmation' => 'teks konfirmasi',
         ];
-    }
-
-    protected function validateRoleUnitAssignments(Validator $validator): void
-    {
-        if ($validator->errors()->has('roles')) {
-            return;
-        }
-
-        $roleNames = array_values(array_unique(array_map('strval', (array) $this->input('roles', []))));
-        $roles = Role::query()
-            ->where('guard_name', 'web')
-            ->whereIn('name', $roleNames)
-            ->get(['id', 'name']);
-
-        if ($roles->count() !== count($roleNames)) {
-            return;
-        }
-
-        $assignments = (array) $this->input('unit_bisnis_by_role', []);
-        $roleIds = $roles->pluck('id')->map(static fn (int $id): string => (string) $id)->all();
-        $submittedUnitIds = collect($assignments)
-            ->flatten()
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->unique()
-            ->values();
-        $unitsById = $submittedUnitIds->isEmpty()
-            ? collect()
-            : UnitBisnis::query()
-                ->where('is_aktif', true)
-                ->whereIn('id', $submittedUnitIds)
-                ->get(['id', 'nama'])
-                ->keyBy('id');
-        $roleUnitScopeResolver = app(RoleUnitScopeResolver::class);
-
-        foreach (array_keys($assignments) as $roleId) {
-            if (! in_array((string) $roleId, $roleIds, true)) {
-                $validator->errors()->add(
-                    'unit_bisnis_by_role',
-                    'Penempatan unit hanya dapat diisi untuk role yang dipilih.',
-                );
-
-                return;
-            }
-        }
-
-        foreach ($roles as $role) {
-            $roleUnitIds = $assignments[$role->id] ?? [];
-            $field = "unit_bisnis_by_role.{$role->id}";
-            $isGlobalRole = in_array($role->name, ['Super Admin', 'super_admin'], true);
-
-            if (! is_array($roleUnitIds)) {
-                $validator->errors()->add(
-                    $field,
-                    'Pilih unit bisnis menggunakan daftar centang.',
-                );
-
-                continue;
-            }
-
-            if ($isGlobalRole && $roleUnitIds !== []) {
-                $validator->errors()->add($field, 'Role Super Admin memiliki cakupan global untuk seluruh unit bisnis.');
-            } elseif (! $isGlobalRole && count($roleUnitIds) !== 1) {
-                $validator->errors()->add(
-                    $field,
-                    'Pilih tepat satu unit untuk setiap role. Tambahkan role lain untuk mengakses unit berbeda.',
-                );
-            } elseif (! $isGlobalRole) {
-                $unit = $unitsById->get((int) $roleUnitIds[0]);
-
-                if ($unit instanceof UnitBisnis && ! $roleUnitScopeResolver->allows($role->name, $unit)) {
-                    $validator->errors()->add(
-                        "{$field}.0",
-                        "Unit {$unit->nama} tidak sesuai dengan cakupan role {$role->name}.",
-                    );
-                }
-            }
-        }
     }
 
     public function messages(): array

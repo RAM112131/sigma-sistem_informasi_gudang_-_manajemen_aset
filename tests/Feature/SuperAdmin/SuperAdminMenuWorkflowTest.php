@@ -123,6 +123,31 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_user_form_selects_one_unit_for_each_selected_role(): void
+    {
+        $actor = $this->createUserWithPermissions(['admin.users.create']);
+        $firstRole = Role::findOrCreate('Form Role Satu', 'web');
+        $secondRole = Role::findOrCreate('Form Role Dua', 'web');
+        $this->createUnitBisnis('FORM-UNIT-ONE', 'Unit Form Satu');
+        $this->createUnitBisnis('FORM-UNIT-TWO', 'Unit Form Dua');
+
+        $response = $this->actingAs($actor)
+            ->get(route('admin.users.create'))
+            ->assertOk();
+
+        $content = $response->getContent();
+        $this->assertSame(2, substr_count($content, "name=\"unit_bisnis_by_role[{$firstRole->id}][]\""));
+        $this->assertSame(2, substr_count($content, "name=\"unit_bisnis_by_role[{$secondRole->id}][]\""));
+        $this->assertSame(
+            2,
+            preg_match_all('/type="radio"\s+name="unit_bisnis_by_role\['.$firstRole->id.'\]\[\]"/', $content),
+        );
+        $this->assertSame(
+            2,
+            preg_match_all('/type="radio"\s+name="unit_bisnis_by_role\['.$secondRole->id.'\]\[\]"/', $content),
+        );
+    }
+
     public function test_create_request_rejects_multiple_units_for_one_role_without_a_schema_change(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
@@ -208,110 +233,33 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_create_request_rejects_roles_assigned_to_the_wrong_unit_scope(): void
+    public function test_two_roles_can_share_one_business_unit_for_a_user(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
-        $role = Role::findOrCreate('Admin Gudang Store', 'web');
-        $unit = $this->createUnitBisnis('TEST-GU-SCOPE', 'Sukahati');
-        $storeUnit = $this->createUnitBisnis('TEST-STORE-SCOPE', 'Tamanhati Store');
-
-        $this->actingAs($actor)
-            ->from(route('admin.users.create'))
-            ->post(route('admin.users.store'), [
-                'name' => 'Store pada Unit GU',
-                'username' => 'store_pada_unit_gu',
-                'password' => 'Password123',
-                'password_confirmation' => 'Password123',
-                'is_aktif' => true,
-                'roles' => [$role->name],
-                'unit_bisnis_by_role' => [
-                    $role->id => [$unit->id],
-                ],
-            ])
-            ->assertRedirect(route('admin.users.create'))
-            ->assertSessionHasErrors("unit_bisnis_by_role.{$role->id}.0");
-
-        $this->assertDatabaseMissing('users', ['username' => 'store_pada_unit_gu']);
+        $firstRole = Role::findOrCreate('Shared Unit First Role', 'web');
+        $secondRole = Role::findOrCreate('Shared Unit Second Role', 'web');
+        $unit = $this->createUnitBisnis('SHARED-ROLE-UNIT', 'Unit Bersama Role');
 
         $this->actingAs($actor)
             ->post(route('admin.users.store'), [
-                'name' => 'Store pada Unit Store',
-                'username' => 'store_pada_unit_store',
+                'name' => 'Operator Satu Unit Dua Role',
+                'username' => 'operator_satu_unit_dua_role',
                 'password' => 'Password123',
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
-                'roles' => [$role->name],
+                'roles' => [$firstRole->name, $secondRole->name],
                 'unit_bisnis_by_role' => [
-                    $role->id => [$storeUnit->id],
+                    $firstRole->id => [$unit->id],
+                    $secondRole->id => [$unit->id],
                 ],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
-        $user = User::query()->where('username', 'store_pada_unit_store')->firstOrFail();
-        $this->assertDatabaseHas('model_has_roles', [
-            'role_id' => $role->id,
-            'model_id' => $user->id,
-            'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $storeUnit->id,
-        ]);
-
-        $adminGuRole = Role::findOrCreate('Admin Gudang Umum', 'web');
-        $this->actingAs($actor)
-            ->from(route('admin.users.create'))
-            ->post(route('admin.users.store'), [
-                'name' => 'Admin GU pada Unit Store',
-                'username' => 'admin_gu_pada_unit_store',
-                'password' => 'Password123',
-                'password_confirmation' => 'Password123',
-                'is_aktif' => true,
-                'roles' => [$adminGuRole->name],
-                'unit_bisnis_by_role' => [
-                    $adminGuRole->id => [$storeUnit->id],
-                ],
-            ])
-            ->assertRedirect(route('admin.users.create'))
-            ->assertSessionHasErrors("unit_bisnis_by_role.{$adminGuRole->id}.0");
-
-        $this->assertDatabaseMissing('users', ['username' => 'admin_gu_pada_unit_store']);
-    }
-
-    public function test_create_request_assigns_multiple_gu_roles_to_the_same_unit_once_in_the_form(): void
-    {
-        $actor = $this->createUserWithPermissions(['admin.users.create', 'admin.users.update']);
-        $adminRole = Role::findOrCreate('Admin Gudang Umum', 'web');
-        $recordingRole = Role::findOrCreate('Recording Gudang Umum', 'web');
-        $unit = $this->createUnitBisnis('TEST-GU-SHARED', 'Sukahati');
-
-        $this->actingAs($actor)
-            ->post(route('admin.users.store'), [
-                'name' => 'Petugas GU Bersama',
-                'username' => 'petugas_gu_bersama',
-                'password' => 'Password123',
-                'password_confirmation' => 'Password123',
-                'is_aktif' => true,
-                'roles' => [$adminRole->name, $recordingRole->name],
-                'unit_bisnis_by_role' => [
-                    $adminRole->id => [$unit->id],
-                    $recordingRole->id => [$unit->id],
-                ],
-            ])
-            ->assertRedirectToRoute('admin.users.index');
-
-        $user = User::query()->where('username', 'petugas_gu_bersama')->firstOrFail();
-        $this->assertSame(
-            2,
-            DB::table('model_has_roles')
-                ->where('model_type', $user->getMorphClass())
-                ->where('model_id', $user->getKey())
-                ->where('unit_bisnis_id', $unit->id)
-                ->count(),
-        );
-
-        $response = $this->actingAs($actor)->get(route('admin.users.edit', $user))->assertOk();
-        $this->assertSame(
-            1,
-            substr_count($response->getContent(), 'data-unit-business-id="'.$unit->id.'"'),
-        );
+        $user = User::query()->where('username', 'operator_satu_unit_dua_role')->firstOrFail();
+        $this->assertSame(2, DB::table('model_has_roles')
+            ->where('model_type', $user->getMorphClass())
+            ->where('model_id', $user->id)
+            ->count());
     }
 
     public function test_global_super_admin_assignment_does_not_require_a_business_unit(): void
@@ -344,8 +292,46 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $this->actingAs($actor)
             ->get(route('admin.users.edit', $user))
             ->assertOk()
-            ->assertSee("value=\"{$firstUnit->id}\" checked disabled", false)
-            ->assertSee("value=\"{$secondUnit->id}\" checked disabled", false);
+            ->assertSee("id=\"global-unit-{$superAdminRole->id}-{$firstUnit->id}\"", false)
+            ->assertSee("id=\"global-unit-{$superAdminRole->id}-{$secondUnit->id}\"", false)
+            ->assertSee('Cakupan global — seluruh unit bisnis');
+    }
+
+    public function test_super_admin_can_have_a_scoped_role_assignment(): void
+    {
+        $actor = $this->createUserWithPermissions(['admin.users.create']);
+        $superAdminRole = Role::findOrCreate('Super Admin', 'web');
+        $scopedRole = Role::findOrCreate('Global Scope Test Operator', 'web');
+        $actor->assignRole($superAdminRole);
+        $firstUnit = $this->createUnitBisnis('GLOBAL-SCOPE-ONE', 'Global Scope Satu');
+
+        $this->actingAs($actor)
+            ->post(route('admin.users.store'), [
+                'name' => 'Admin Global Operasional',
+                'username' => 'admin_global_operasional',
+                'password' => 'Password123',
+                'password_confirmation' => 'Password123',
+                'is_aktif' => true,
+                'roles' => [$superAdminRole->name, $scopedRole->name],
+                'unit_bisnis_by_role' => [
+                    $scopedRole->id => [$firstUnit->id],
+                ],
+            ])
+            ->assertRedirectToRoute('admin.users.index');
+
+        $user = User::query()->where('username', 'admin_global_operasional')->firstOrFail();
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $superAdminRole->id,
+            'model_id' => $user->id,
+            'model_type' => $user->getMorphClass(),
+            'unit_bisnis_id' => null,
+        ]);
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $scopedRole->id,
+            'model_id' => $user->id,
+            'model_type' => $user->getMorphClass(),
+            'unit_bisnis_id' => $firstUnit->id,
+        ]);
     }
 
     public function test_read_request_shows_users_in_the_admin_list(): void
@@ -365,7 +351,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->get(route('admin.users.index'))
             ->assertOk()
             ->assertSee($target->username)
-            ->assertSee('Operational List User — TEST-USER-LIST — Unit Daftar Pengguna');
+            ->assertSeeText('Operational List User — TEST-USER-LIST — Unit Daftar Pengguna');
     }
 
     public function test_update_request_changes_a_user_account(): void
