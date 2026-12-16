@@ -119,7 +119,7 @@ class User extends Authenticatable
 
         $this->loadMissing(['roles:id,name']);
 
-        $roles = $this->roles->pluck('name')->filter()->values();
+        $roles = $this->roles->pluck('name')->filter()->unique()->values();
         if ($roles->isNotEmpty()) {
             $text .= ' Role: '.$roles->join(', ').'.';
         }

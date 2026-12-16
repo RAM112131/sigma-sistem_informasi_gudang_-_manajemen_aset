@@ -96,17 +96,26 @@ abstract class SuperAdminRequest extends FormRequest
         }
 
         foreach ($roles as $role) {
-            $unitId = $assignments[$role->id] ?? null;
+            $unitIds = $assignments[$role->id] ?? [];
             $field = "unit_bisnis_by_role.{$role->id}";
             $isGlobalRole = in_array($role->name, ['Super Admin', 'super_admin'], true);
 
-            if ($isGlobalRole && $unitId !== null && $unitId !== '') {
+            if (! is_array($unitIds)) {
                 $validator->errors()->add(
                     $field,
-                    'Role Super Admin memiliki cakupan global dan tidak ditempatkan pada unit tertentu.',
+                    'Pilih unit bisnis menggunakan daftar centang.',
                 );
-            } elseif (! $isGlobalRole && ($unitId === null || $unitId === '')) {
-                $validator->errors()->add($field, 'Pilih minimal satu unit bisnis untuk role ini.');
+
+                continue;
+            }
+
+            if ($isGlobalRole && $unitIds !== []) {
+                $validator->errors()->add($field, 'Role Super Admin memiliki cakupan global untuk seluruh unit bisnis.');
+            } elseif (! $isGlobalRole && count($unitIds) !== 1) {
+                $validator->errors()->add(
+                    $field,
+                    'Pilih tepat satu unit untuk setiap role. Tambahkan role lain untuk mengakses unit berbeda.',
+                );
             }
         }
     }

@@ -267,14 +267,14 @@ final readonly class UserService
         $allUnitIds = [];
 
         foreach ($roles as $role) {
-            $unitId = $unitAssignments[$role->id] ?? null;
+            $unitIds = $unitAssignments[$role->id] ?? [];
             $isGlobalRole = in_array($role->name, self::SUPER_ADMIN_ROLE_NAMES, true);
             $field = "unit_bisnis_by_role.{$role->id}";
 
             if ($isGlobalRole) {
-                if ($unitId !== null && $unitId !== '') {
+                if ($unitIds !== []) {
                     throw ValidationException::withMessages([
-                        $field => 'Role Super Admin memiliki cakupan global dan tidak ditempatkan pada unit tertentu.',
+                        $field => 'Role Super Admin memiliki cakupan global untuk seluruh unit bisnis.',
                     ]);
                 }
 
@@ -283,14 +283,15 @@ final readonly class UserService
                 continue;
             }
 
-            if (is_array($unitId) || $unitId === null || $unitId === '') {
+            if (! is_array($unitIds) || count($unitIds) !== 1) {
                 throw ValidationException::withMessages([
-                    $field => 'Pilih minimal satu unit bisnis untuk role ini.',
+                    $field => 'Pilih tepat satu unit untuk setiap role. Tambahkan role lain untuk mengakses unit berbeda.',
                 ]);
             }
 
-            $assignments[$role->id] = (int) $unitId;
-            $allUnitIds[] = (int) $unitId;
+            $unitId = (int) $unitIds[0];
+            $assignments[$role->id] = $unitId;
+            $allUnitIds[] = $unitId;
         }
 
         $activeUnitIds = UnitBisnis::query()
@@ -303,7 +304,7 @@ final readonly class UserService
         foreach ($assignments as $roleId => $unitId) {
             if ($unitId !== null && ! in_array($unitId, $activeUnitIds, true)) {
                 throw ValidationException::withMessages([
-                    "unit_bisnis_by_role.{$roleId}" => 'Unit yang dipilih tidak aktif atau tidak ditemukan.',
+                    "unit_bisnis_by_role.{$roleId}.0" => 'Unit yang dipilih tidak aktif atau tidak ditemukan.',
                 ]);
             }
         }

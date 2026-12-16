@@ -250,7 +250,7 @@ final class SemanticSearchService
                 return [
                     'id' => (int) $item->id,
                     'primary' => $item->name,
-                    'secondary' => trim($item->username.' · '.$item->roles->pluck('name')->join(', '), ' ·'),
+                    'secondary' => trim($item->username.' · '.$item->roles->pluck('name')->unique()->join(', '), ' ·'),
                 ];
             }
 

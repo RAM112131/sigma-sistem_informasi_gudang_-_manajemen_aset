@@ -103,7 +103,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'is_aktif' => true,
                 'roles' => [$role->name],
                 'unit_bisnis_by_role' => [
-                    $role->id => $unit->id,
+                    $role->id => [$unit->id],
                 ],
             ])
             ->assertRedirectToRoute('admin.users.index');
@@ -123,7 +123,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_create_request_rejects_multiple_units_for_one_role(): void
+    public function test_create_request_rejects_multiple_units_for_one_role_without_a_schema_change(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
         $role = Role::findOrCreate('Multi Unit Operator', 'web');
@@ -170,11 +170,51 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => 'operator_tanpa_unit']);
     }
 
+    public function test_create_request_assigns_multiple_units_through_different_roles(): void
+    {
+        $actor = $this->createUserWithPermissions(['admin.users.create']);
+        $firstRole = Role::findOrCreate('Multi Unit First Role', 'web');
+        $secondRole = Role::findOrCreate('Multi Unit Second Role', 'web');
+        $firstUnit = $this->createUnitBisnis('MULTI-ROLE-UNIT-ONE', 'Gudang Multi Role Satu');
+        $secondUnit = $this->createUnitBisnis('MULTI-ROLE-UNIT-TWO', 'Gudang Multi Role Dua');
+
+        $this->actingAs($actor)
+            ->post(route('admin.users.store'), [
+                'name' => 'Operator Dua Unit',
+                'username' => 'operator_dua_unit',
+                'password' => 'Password123',
+                'password_confirmation' => 'Password123',
+                'is_aktif' => true,
+                'roles' => [$firstRole->name, $secondRole->name],
+                'unit_bisnis_by_role' => [
+                    $firstRole->id => [$firstUnit->id],
+                    $secondRole->id => [$secondUnit->id],
+                ],
+            ])
+            ->assertRedirectToRoute('admin.users.index');
+
+        $user = User::query()->where('username', 'operator_dua_unit')->firstOrFail();
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $firstRole->id,
+            'model_id' => $user->id,
+            'model_type' => $user->getMorphClass(),
+            'unit_bisnis_id' => $firstUnit->id,
+        ]);
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $secondRole->id,
+            'model_id' => $user->id,
+            'model_type' => $user->getMorphClass(),
+            'unit_bisnis_id' => $secondUnit->id,
+        ]);
+    }
+
     public function test_global_super_admin_assignment_does_not_require_a_business_unit(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
         $superAdminRole = Role::findOrCreate('Super Admin', 'web');
         $actor->assignRole($superAdminRole);
+        $firstUnit = $this->createUnitBisnis('GLOBAL-UNIT-ONE', 'Unit Global Satu');
+        $secondUnit = $this->createUnitBisnis('GLOBAL-UNIT-TWO', 'Unit Global Dua');
 
         $this->actingAs($actor)
             ->post(route('admin.users.store'), [
@@ -194,6 +234,12 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'model_type' => $user->getMorphClass(),
             'unit_bisnis_id' => null,
         ]);
+
+        $this->actingAs($actor)
+            ->get(route('admin.users.edit', $user))
+            ->assertOk()
+            ->assertSee("value=\"{$firstUnit->id}\" checked disabled", false)
+            ->assertSee("value=\"{$secondUnit->id}\" checked disabled", false);
     }
 
     public function test_read_request_shows_users_in_the_admin_list(): void
@@ -236,8 +282,8 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'is_aktif' => true,
                 'roles' => [$role->name, $secondRole->name],
                 'unit_bisnis_by_role' => [
-                    $role->id => $unit->id,
-                    $secondRole->id => $secondUnit->id,
+                    $role->id => [$unit->id],
+                    $secondRole->id => [$secondUnit->id],
                 ],
             ])
             ->assertRedirectToRoute('admin.users.index');

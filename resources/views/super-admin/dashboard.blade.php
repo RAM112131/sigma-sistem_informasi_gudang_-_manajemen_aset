@@ -193,7 +193,7 @@
                                     </span>
                                     <span class="sa-dashboard-list-copy">
                                         <strong>{{ $user->name }}</strong>
-                                        <small>{{ $user->roles->pluck('name')->join(', ') ?: 'Belum ada role' }}</small>
+                                        <small>{{ $user->roles->pluck('name')->unique()->join(', ') ?: 'Belum ada role' }}</small>
                                     </span>
                                     <span class="sa-dashboard-status {{ $user->is_aktif ? 'is-active' : 'is-inactive' }}">
                                         {{ $user->is_aktif ? 'Aktif' : 'Nonaktif' }}

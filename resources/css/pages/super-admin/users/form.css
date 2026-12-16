@@ -49,7 +49,29 @@
     accent-color: var(--brand-primary);
 }
 
-.sa-user-role-unit:disabled {
+.sa-user-role-units {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 8px;
+}
+
+.sa-user-unit-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.sa-user-unit-choice input {
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    accent-color: var(--brand-primary);
+}
+
+.sa-user-unit-choice input:disabled {
     opacity: .58;
 }
 

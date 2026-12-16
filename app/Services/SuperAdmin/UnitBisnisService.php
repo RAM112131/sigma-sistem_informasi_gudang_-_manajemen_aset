@@ -26,7 +26,10 @@ final readonly class UnitBisnisService
 
         $query = UnitBisnis::query()
             ->select(['id', 'kode', 'nama', 'keterangan', 'is_aktif', 'updated_at'])
-            ->withCount('users')
+            ->withCount([
+                'users as users_count' => static fn (Builder $query): Builder => $query
+                    ->select(DB::raw('COUNT(DISTINCT users.id)')),
+            ])
             ->when($status === 'active', static fn (Builder $query): Builder => $query->where('is_aktif', true))
             ->when($status === 'inactive', static fn (Builder $query): Builder => $query->where('is_aktif', false));
 
