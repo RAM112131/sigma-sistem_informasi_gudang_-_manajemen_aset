@@ -61,11 +61,6 @@ final readonly class UserService
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'kode', 'nama']),
-            'divisiList' => DivisiPeminta::query()
-                ->with('unitBisnis:id,nama')
-                ->where('is_aktif', true)
-                ->orderBy('nama')
-                ->get(['id', 'unit_bisnis_id', 'kode', 'nama']),
         ];
     }
 
@@ -93,7 +88,6 @@ final readonly class UserService
                 'username' => trim($attributes['username']),
                 'password' => $attributes['password'],
                 'is_aktif' => $attributes['is_aktif'],
-                'recording_scopes' => $this->normalizeRecordingScopes($attributes),
             ]);
             $user->syncRoles($attributes['roles']);
             $this->syncRoleUnitBisnis($user, $attributes['unit_bisnis_id'] ?? null);
