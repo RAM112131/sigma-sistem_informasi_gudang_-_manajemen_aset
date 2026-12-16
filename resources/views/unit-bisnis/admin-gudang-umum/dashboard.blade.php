@@ -124,13 +124,13 @@
                             </label>
                         </div>
                     </form>
-                    @endif
                 </div>
                 <div class="gu-chart-filter-error" role="alert" data-chart-filter-error
                     @if ($chartRange['errors'] === []) hidden @endif>
                     @if ($chartRange['errors'] !== [])
                         Rentang tanggal tidak valid. Filter direset ke 7 hari terakhir.
                         {{ implode(' ', $chartRange['errors']) }}
+                    @endif
                 </div>
                 <p class="gu-chart-filter-status" role="status" aria-live="polite" data-chart-filter-status hidden></p>
                 <div class="gu-chart-frame gu-chart-frame-wide" data-movement-chart-panel

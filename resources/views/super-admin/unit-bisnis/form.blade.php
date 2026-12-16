@@ -6,13 +6,12 @@
     @php
         $isEditing = $unitBisnis !== null;
         $selectedUserIds = collect(old('user_ids', $assignedUserIds))->map(static fn($id): int => (int) $id)->all();
-        $selectedJenis = (string) old('jenis', $unitBisnis?->jenis ?? 'gudang_umum');
     @endphp
 
     <header class="page-header">
         <div>
             <h1 class="page-title">{{ $isEditing ? 'Ubah Unit Bisnis' : 'Tambah Unit Bisnis' }}</h1>
-            <p class="page-subtitle">Atur identitas unit bisnis, kode, jenis operasional, status aktif, dan penempatan pengguna.</p>
+            <p class="page-subtitle">Atur identitas unit bisnis, kode, status aktif, dan penempatan pengguna.</p>
         </div>
         @can('admin.unit-bisnis.read')
             <a class="btn btn-outline" href="{{ route('admin.unit-bisnis.index') }}">Kembali</a>
@@ -26,7 +25,7 @@
             @method('PUT')
         @endif
 
-        <div class="sigma-grid-2">
+        <div class="sigma-grid-3">
             <div class="form-group">
                 <label class="form-label" for="kode">Kode Unit Bisnis <span class="text-red-700">*</span></label>
                 <input class="form-control" id="kode" name="kode" maxlength="30"
@@ -47,17 +46,6 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="jenis">Jenis Unit Bisnis <span class="text-red-700">*</span></label>
-                <select class="form-control" id="jenis" name="jenis" required>
-                    <option value="store" @selected($selectedJenis === 'store')>Store (Tamanhati Store)</option>
-                    <option value="gudang_umum" @selected($selectedJenis === 'gudang_umum')>Gudang Umum (Unit Bisnis)</option>
-                </select>
-                @error('jenis')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="form-group">
                 <label class="form-label" for="is_aktif">Status Operasional</label>
                 <select class="form-control" id="is_aktif" name="is_aktif" required>
                     <option value="1" @selected((string) old('is_aktif', (int) ($unitBisnis?->is_aktif ?? true)) === '1')>Aktif</option>
@@ -67,15 +55,6 @@
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror
             </div>
-        </div>
-
-        <div class="form-group">
-            <label class="form-label" for="alamat">Alamat</label>
-            <input class="form-control" id="alamat" name="alamat" value="{{ old('alamat', $unitBisnis?->alamat) }}"
-                placeholder="Alamat lokasi unit bisnis (opsional)">
-            @error('alamat')
-                <p class="text-sm text-red-700">{{ $message }}</p>
-            @enderror
         </div>
 
         <div class="form-group">

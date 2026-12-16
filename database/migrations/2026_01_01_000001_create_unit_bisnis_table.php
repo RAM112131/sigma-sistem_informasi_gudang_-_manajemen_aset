@@ -14,14 +14,12 @@ return new class extends Migration
             $table->id();
             $table->string('kode', 30)->unique();
             $table->string('nama', 150);
-            $table->string('jenis', 50)->default('gudang_umum');
-            $table->text('alamat')->nullable();
             $table->text('keterangan')->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['is_aktif', 'jenis']);
+            $table->index('is_aktif');
         });
     }
 

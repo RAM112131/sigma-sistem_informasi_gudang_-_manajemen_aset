@@ -15,11 +15,11 @@ use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\PengeluaranStoreService;
 use App\Services\Store\StokService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -31,10 +31,10 @@ final class AdminGudangUmumService
     public function __construct(
         private readonly PengeluaranStoreService $pengeluaranStoreService,
         private readonly StokService $stokService,
+        private readonly UnitBisnisContextResolver $unitResolver,
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
     public function getDashboardData(
         string $chartStartDate,
         string $chartEndDate,
@@ -117,7 +117,6 @@ final class AdminGudangUmumService
         });
     }
 
-    
     private function getVerificationQueue(): array
     {
         $queue = collect();
@@ -160,7 +159,6 @@ final class AdminGudangUmumService
             ->all();
     }
 
-    
     private function getDashboardChartData(
         string $startDate,
         string $endDate,
@@ -253,7 +251,6 @@ final class AdminGudangUmumService
         ];
     }
 
-    
     private function getDashboardVerificationHistory(): array
     {
         $history = collect();
@@ -309,7 +306,6 @@ final class AdminGudangUmumService
         return rtrim(rtrim(number_format($quantity, 3, ',', '.'), '0'), ',');
     }
 
-    
     public function getPermintaanPageData(array $filters): array
     {
         $status = $filters['status'] ?? '';
@@ -349,7 +345,6 @@ final class AdminGudangUmumService
         return compact('permintaans', 'barangs', 'stokStoreTersedia', 'status', 'search', 'nextNomorPr');
     }
 
-    
     public function searchPermintaanBarang(string $search): Collection
     {
         return $this->pengeluaranStoreService->searchBarang(
@@ -358,9 +353,15 @@ final class AdminGudangUmumService
         );
     }
 
-    
     public function createPermintaanBarang(User $user, array $validated): PermintaanBarang
     {
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        if (! $unit instanceof UnitBisnis) {
+            throw ValidationException::withMessages([
+                'unit_bisnis' => 'Unit bisnis aktif tidak ditemukan untuk pengguna ini.',
+            ]);
+        }
+
         $barangIds = collect($validated['items'])->pluck('barang_id')->unique()->values();
         $barangs = Barang::query()
             ->where('is_aktif', true)
@@ -382,13 +383,11 @@ final class AdminGudangUmumService
             $nomorPr = PermintaanBarang::generateNomorPr('UNIT');
         }
 
-        return DB::transaction(function () use ($validated, $user, $nomorPr): PermintaanBarang {
-            $unit = UnitBisnis::query()->whereRaw("LOWER(nama) NOT LIKE '%store%'")->orderBy('id')->first()
-                ?? UnitBisnis::query()->orderBy('id')->firstOrFail();
-
+        return DB::transaction(function () use ($validated, $user, $nomorPr, $unit): PermintaanBarang {
             $permintaan = PermintaanBarang::create([
                 'nomor_permintaan' => $nomorPr,
                 'unit_bisnis_id' => $unit->id,
+                'divisi_peminta_id' => $validated['divisi_peminta_id'] ?? null,
                 'tanggal_permintaan' => now(),
                 'jenis_permintaan' => 'kebutuhan_internal',
                 'alasan' => $validated['catatan'] ?? null,
@@ -430,7 +429,6 @@ final class AdminGudangUmumService
             ->withQueryString();
     }
 
-    
     public function getTransferPageData(?string $status, ?UnitBisnis $unit = null): array
     {
         $status ??= 'dikirim';

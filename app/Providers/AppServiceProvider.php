@@ -91,7 +91,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['layouts.app', 'components.sidebar', 'components.header', 'components.mobile-bottom-nav'], function (ViewInstance $view): void {
             $user = Auth::user();
             if ($user instanceof User) {
-                $user->loadMissing(['permissions', 'roles.permissions', 'unitBisnis:id,kode,nama,jenis']);
+                $user->loadMissing(['permissions', 'roles.permissions', 'unitBisnis:id,kode,nama']);
                 $activeUnit = $user->unitBisnis->first();
                 $activeUnitLabel = $activeUnit?->nama ?? ($user->hasAnyRole(['Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
 

@@ -26,7 +26,7 @@ final readonly class UnitBisnisService
         $status = trim((string) ($filters['status'] ?? ''));
 
         $query = UnitBisnis::query()
-            ->select(['id', 'kode', 'nama', 'jenis', 'alamat', 'keterangan', 'is_aktif', 'updated_at'])
+            ->select(['id', 'kode', 'nama', 'keterangan', 'is_aktif', 'updated_at'])
             ->withCount('users')
             ->when($status === 'active', static fn (Builder $query): Builder => $query->where('is_aktif', true))
             ->when($status === 'inactive', static fn (Builder $query): Builder => $query->where('is_aktif', false));
@@ -77,8 +77,6 @@ final readonly class UnitBisnisService
             $unitBisnis = UnitBisnis::query()->create([
                 'kode' => strtoupper(trim((string) $attributes['kode'])),
                 'nama' => trim((string) $attributes['nama']),
-                'jenis' => (string) ($attributes['jenis'] ?? 'gudang_umum'),
-                'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
             ]);
@@ -94,7 +92,6 @@ final readonly class UnitBisnisService
                 [
                     'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
-                    'jenis' => $unitBisnis->jenis,
                     'is_aktif' => $unitBisnis->is_aktif,
                     'user_ids' => $userIds,
                 ],
@@ -126,7 +123,6 @@ final readonly class UnitBisnisService
             $before = [
                 'kode' => $unitBisnis->kode,
                 'nama' => $unitBisnis->nama,
-                'jenis' => $unitBisnis->jenis,
                 'is_aktif' => $unitBisnis->is_aktif,
                 'user_ids' => $beforeUserIds,
             ];
@@ -134,8 +130,6 @@ final readonly class UnitBisnisService
             $unitBisnis->update([
                 'kode' => strtoupper(trim((string) $attributes['kode'])),
                 'nama' => trim((string) $attributes['nama']),
-                'jenis' => (string) ($attributes['jenis'] ?? $unitBisnis->jenis ?? 'gudang_umum'),
-                'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
             ]);
@@ -151,7 +145,6 @@ final readonly class UnitBisnisService
                 [
                     'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
-                    'jenis' => $unitBisnis->jenis,
                     'is_aktif' => $unitBisnis->is_aktif,
                     'user_ids' => $userIds,
                 ],

@@ -36,7 +36,7 @@
 
             <x-search.filter-bar :action="route('admin.unit-bisnis.index')" target="#sa-unit-bisnis-results"
                 sync-targets="#sa-unit-bisnis-panel-heading" :search-value="$filters['search'] ?? ''"
-                placeholder="Cari nama atau alamat unit bisnis..." aria-label="Cari unit bisnis" :reset-url="route('admin.unit-bisnis.index')"
+                placeholder="Cari kode atau nama unit bisnis..." aria-label="Cari unit bisnis" :reset-url="route('admin.unit-bisnis.index')"
                 :suggest-endpoint="route('admin.unit-bisnis.search')" :suggest-min-length="1">
                 <label class="sr-only" for="unit-status-filter">Filter status</label>
                 <select id="unit-status-filter" name="status" data-filter-label="Status" aria-label="Filter status">
@@ -67,7 +67,7 @@
                                             </span>
                                             <span>
                                                 <strong>{{ $unit->nama }}</strong>
-                                                <small>{{ $unit->kode }} &middot; {{ $unit->jenis === 'store' ? 'Store' : 'Gudang Umum' }}@if ($unit->alamat) &middot; {{ $unit->alamat }}@endif</small>
+                                                <small>{{ $unit->kode }}</small>
                                             </span>
                                         </div>
                                     </td>

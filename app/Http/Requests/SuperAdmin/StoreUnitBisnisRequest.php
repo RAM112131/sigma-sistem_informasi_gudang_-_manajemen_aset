@@ -28,8 +28,6 @@ final class StoreUnitBisnisRequest extends SuperAdminRequest
         return [
             'kode' => ['required', 'string', 'max:30', 'alpha_dash', Rule::unique('unit_bisnis', 'kode')->whereNull('deleted_at')],
             'nama' => ['required', 'string', 'max:150', Rule::unique('unit_bisnis', 'nama')->whereNull('deleted_at')],
-            'jenis' => ['required', 'string', Rule::in(['store', 'gudang_umum'])],
-            'alamat' => ['nullable', 'string', 'max:1000'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
             'is_aktif' => ['required', 'boolean'],
             'user_ids' => ['nullable', 'array'],

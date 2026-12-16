@@ -37,8 +37,6 @@ abstract class SuperAdminRequest extends FormRequest
             'name' => 'nama',
             'kode' => 'kode unit bisnis',
             'nama' => 'nama unit bisnis',
-            'jenis' => 'jenis unit bisnis',
-            'alamat' => 'alamat',
             'keterangan' => 'keterangan',
             'user_ids' => 'penempatan pengguna',
             'user_ids.*' => 'pengguna',

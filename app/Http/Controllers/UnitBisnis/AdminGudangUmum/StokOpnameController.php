@@ -22,18 +22,17 @@ final class StokOpnameController extends Controller
 
     public function index(IndexStokOpnameRequest $request): View
     {
-        $this->user($request);
+        $user = $this->user($request);
         $filters = $request->validated();
         $filters['periode'] ??= StokOpnameService::defaultPeriod();
-        $pageData = $this->service->getPageData($filters);
+        $pageData = $this->service->getPageData($filters, $user);
 
         return view('unit-bisnis.admin-gudang-umum.stok-opname.index', $pageData);
     }
 
     public function drafts(IndexStokOpnameRequest $request): View
     {
-        $this->user($request);
-        $pageData = $this->service->getDraftsPageData();
+        $pageData = $this->service->getDraftsPageData($this->user($request));
 
         return view('unit-bisnis.admin-gudang-umum.stok-opname.drafts', $pageData);
     }
@@ -72,7 +71,7 @@ final class StokOpnameController extends Controller
         $this->user($request);
         $filters = $request->validated();
         $periode = $filters['periode'] ?? StokOpnameService::defaultPeriod();
-        $this->service->resetDraft($periode);
+        $this->service->resetDraft($periode, $this->user($request));
 
         return redirect()->route('unit-bisnis.admin-gu.stok-opname.index', [
             'periode' => $periode,
@@ -88,7 +87,7 @@ final class StokOpnameController extends Controller
         $this->user($request);
         $filters = $request->validated();
         $periode = $filters['periode'] ?? StokOpnameService::defaultPeriod();
-        $opname = $this->service->appliedOpname($periode)->load('postedBy');
+        $opname = $this->service->appliedOpname($periode, $this->user($request))->load('postedBy');
 
         return Pdf::loadView('unit-bisnis.admin-gudang-umum.stok-opname.pdf', compact('opname'))
             ->setPaper('a4', 'landscape')
@@ -103,7 +102,6 @@ final class StokOpnameController extends Controller
         return $user;
     }
 
-    
     private function redirectToIndex(StokOpname $opname, array $filters): RedirectResponse
     {
         return redirect()->route('unit-bisnis.admin-gu.stok-opname.index', array_filter([

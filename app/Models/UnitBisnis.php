@@ -23,8 +23,6 @@ class UnitBisnis extends Model
     protected $fillable = [
         'kode',
         'nama',
-        'jenis',
-        'alamat',
         'keterangan',
         'is_aktif',
     ];
@@ -141,8 +139,8 @@ class UnitBisnis extends Model
     public function getSemanticText(): string
     {
         return implode(' ', array_filter([
+            $this->kode,
             $this->nama,
-            $this->alamat,
             $this->keterangan,
         ]));
     }

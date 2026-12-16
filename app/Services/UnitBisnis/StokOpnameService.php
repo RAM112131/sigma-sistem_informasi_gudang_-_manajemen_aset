@@ -12,12 +12,11 @@ use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\StokService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -29,6 +28,7 @@ final class StokOpnameService
 
     public function __construct(
         private readonly StokService $stokService,
+        private readonly UnitBisnisContextResolver $unitResolver,
         private readonly ?SemanticSearchService $semanticSearch = null,
         private readonly ?StockLedgerService $stockLedgerService = null,
         private readonly ?DailyHppCalculationService $dailyHppService = null,
@@ -39,7 +39,6 @@ final class StokOpnameService
         return now()->startOfMonth()->format('Y-m');
     }
 
-    
     public function availablePeriods(): array
     {
         $currentMonth = now()->startOfMonth();
@@ -52,13 +51,14 @@ final class StokOpnameService
             ->all();
     }
 
-    
-    public function getPageData(array $filters): array
+    public function getPageData(array $filters, User $user): array
     {
+        $unit = $this->unitFor($user);
         $periode = $filters['periode'] ?? self::defaultPeriod();
         $periodStart = $this->periodStart($periode);
 
         $opname = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->id)
             ->where('periode', $periodStart->toDateString())
             ->first();
 
@@ -171,15 +171,16 @@ final class StokOpnameService
         ];
     }
 
-    
-    public function getDraftsPageData(): array
+    public function getDraftsPageData(User $user): array
     {
+        $unit = $this->unitFor($user);
         $drafts = StokOpname::query()
             ->withCount([
                 'details',
                 'details as counted_details_count' => static fn (Builder $query): Builder => $query
                     ->whereNotNull('qty_fisik'),
             ])
+            ->where('unit_bisnis_id', $unit->id)
             ->where('status', 'draft')
             ->orderByDesc('periode')
             ->orderByDesc('updated_at')
@@ -188,7 +189,6 @@ final class StokOpnameService
         return ['drafts' => $drafts];
     }
 
-    
     public function saveDraft(
         User $user,
         string $periode,
@@ -196,12 +196,13 @@ final class StokOpnameService
         ?int $snapshotBarangId = null,
     ): StokOpname {
         $periodStart = $this->periodStart($periode);
+        $unit = $this->unitFor($user);
 
-        return DB::transaction(function () use ($user, $periodStart, $items, $snapshotBarangId): StokOpname {
+        return DB::transaction(function () use ($user, $unit, $periodStart, $items, $snapshotBarangId): StokOpname {
             if (DB::connection()->getDriverName() === 'pgsql') {
                 DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
             }
-            $opname = $this->draftFor($periodStart, (int) $user->getKey());
+            $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $systemBalances = [];
             if ($snapshotBarangId !== null) {
                 $stockTotals = $this->stokService->totals([$snapshotBarangId], 'unit_bisnis');
@@ -213,16 +214,16 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    
     public function apply(User $user, string $periode, array $items): StokOpname
     {
         $periodStart = $this->periodStart($periode);
+        $unit = $this->unitFor($user);
 
-        return DB::transaction(function () use ($user, $periodStart, $items): StokOpname {
+        return DB::transaction(function () use ($user, $unit, $periodStart, $items): StokOpname {
             if (DB::connection()->getDriverName() === 'pgsql') {
                 DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
             }
-            $opname = $this->draftFor($periodStart, (int) $user->getKey());
+            $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $this->saveItems($opname, $items);
 
             if ($opname->details()
@@ -290,12 +291,14 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    public function resetDraft(string $periode): void
+    public function resetDraft(string $periode, User $user): void
     {
         $periodStart = $this->periodStart($periode);
+        $unit = $this->unitFor($user);
 
-        DB::transaction(function () use ($periodStart): void {
+        DB::transaction(function () use ($periodStart, $unit): void {
             $opname = StokOpname::query()
+                ->where('unit_bisnis_id', $unit->id)
                 ->where('periode', $periodStart->toDateString())
                 ->lockForUpdate()
                 ->first();
@@ -313,11 +316,13 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    public function appliedOpname(string $periode): StokOpname
+    public function appliedOpname(string $periode, User $user): StokOpname
     {
         $periodStart = $this->periodStart($periode);
+        $unit = $this->unitFor($user);
         $opname = StokOpname::query()
             ->with(['unitBisnis:id,nama', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama'])
+            ->where('unit_bisnis_id', $unit->id)
             ->where('periode', $periodStart->toDateString())
             ->whereIn('status', ['disetujui', 'selesai'])
             ->first();
@@ -334,9 +339,10 @@ final class StokOpnameService
         return Carbon::createFromFormat('Y-m-d', $periode.'-01')->startOfDay();
     }
 
-    private function draftFor(Carbon $periodStart, int $userId): StokOpname
+    private function draftFor(Carbon $periodStart, UnitBisnis $unit, int $userId): StokOpname
     {
         $opname = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->id)
             ->where('periode', $periodStart->toDateString())
             ->lockForUpdate()
             ->first();
@@ -353,9 +359,6 @@ final class StokOpnameService
             ->orderBy('id')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
         $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis');
-
-        $unit = UnitBisnis::query()->whereRaw("LOWER(nama) NOT LIKE '%store%'")->orderBy('id')->first()
-            ?? UnitBisnis::query()->orderBy('id')->firstOrFail();
 
         $opname = StokOpname::query()->create([
             'nomor_opname' => 'SO-'.$periodStart->format('Ym').'-'.strtoupper(substr(bin2hex(random_bytes(2)), 0, 4)),
@@ -388,7 +391,19 @@ final class StokOpnameService
         return $opname;
     }
 
-    
+    private function unitFor(User $user): UnitBisnis
+    {
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+
+        if (! $unit instanceof UnitBisnis) {
+            throw ValidationException::withMessages([
+                'unit_bisnis' => 'Unit bisnis aktif tidak ditemukan untuk pengguna ini.',
+            ]);
+        }
+
+        return $unit;
+    }
+
     private function saveItems(
         StokOpname $opname,
         array $items,
@@ -452,7 +467,6 @@ final class StokOpnameService
         }
     }
 
-    
     private function balanceFor(int|string $barangId, array $totals): float
     {
         return round(max(
@@ -463,7 +477,6 @@ final class StokOpnameService
         ), 3);
     }
 
-    
     private function metrics(?StokOpname $opname): array
     {
         if ($opname === null) {
@@ -508,7 +521,6 @@ final class StokOpnameService
         ];
     }
 
-    
     private function emptyMetrics(): array
     {
         return [
@@ -537,7 +549,6 @@ final class StokOpnameService
         };
     }
 
-    
     private function periodOptionLabels(): array
     {
         return collect($this->availablePeriods())

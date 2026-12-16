@@ -49,7 +49,7 @@ class UnitBisnisSeeder extends Seeder
         $sukahatiUnit = UnitBisnis::query()->where('kode', 'SKH')->first()
             ?? UnitBisnis::query()->firstOrCreate(
                 ['kode' => 'SKH'],
-                ['nama' => 'Sukahati', 'jenis' => 'gudang_umum', 'alamat' => 'Unit Bisnis Sukahati', 'is_aktif' => true]
+                ['nama' => 'Sukahati', 'is_aktif' => true]
             );
 
         PeriodeStok::query()->firstOrCreate(
