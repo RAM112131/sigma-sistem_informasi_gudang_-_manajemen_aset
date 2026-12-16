@@ -18,6 +18,36 @@ final class PengembalianControllerTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
+    public function test_read_request_shows_only_returns_for_the_assigned_unit(): void
+    {
+        $assignedUnit = $this->createUnitBisnis('TEST-RETURN-READ', 'Gudang Return Terpilih');
+        $otherUnit = $this->createUnitBisnis('TEST-RETURN-OTHER', 'Gudang Return Lain');
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.pengembalian.read'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $assignedUnit,
+        );
+        $visibleReturn = Pengembalian::query()->create([
+            'nomor_pengembalian' => 'RET-READ-VISIBLE',
+            'unit_bisnis_id' => $assignedUnit->id,
+            'tanggal_pengembalian' => '2026-12-16',
+            'dicatat_oleh' => $user->id,
+            'status' => 'draft',
+        ]);
+        Pengembalian::query()->create([
+            'nomor_pengembalian' => 'RET-READ-HIDDEN',
+            'unit_bisnis_id' => $otherUnit->id,
+            'tanggal_pengembalian' => '2026-12-16',
+            'dicatat_oleh' => $user->id,
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.pengembalian.index'))
+            ->assertOk()
+            ->assertViewHas('pengembalians', fn ($returns): bool => $returns->getCollection()->modelKeys() === [$visibleReturn->id]);
+    }
+
     public function test_admin_gu_return_is_saved_as_a_draft_without_posting_stock(): void
     {
         $unit = $this->createUnitBisnis();

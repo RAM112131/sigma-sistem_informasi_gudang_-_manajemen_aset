@@ -39,7 +39,6 @@ final class StokService
         private readonly ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    
     public function getListingData(array $filters, string $scope = 'store', int $perPage = 15, ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -84,7 +83,6 @@ final class StokService
         ];
     }
 
-    
     public function getStockSummary(string $scope = 'store', ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -151,7 +149,6 @@ final class StokService
         });
     }
 
-    
     public function getEditPageData(Barang $barang, ?int $unitBisnisId = null): array
     {
         $scope = $this->inferScopeForUnitId($unitBisnisId);
@@ -185,7 +182,6 @@ final class StokService
         ];
     }
 
-    
     public function updateUnitBarang(Barang $barang, array $attributes, ?int $unitBisnisId = null, ?int $userId = null): void
     {
         $scope = $this->inferScopeForUnitId($unitBisnisId);
@@ -285,7 +281,6 @@ final class StokService
         self::clearWarehouseCache($scope, $unit?->id);
     }
 
-    
     private function pendingUnitTransactions(Barang $barang): array
     {
         $barangId = (int) $barang->getKey();
@@ -330,7 +325,6 @@ final class StokService
         return array_filter($transactions, static fn (array $references): bool => $references !== []);
     }
 
-    
     private function transactionReferences(QueryBuilder $query, string $column): array
     {
         return $query
@@ -343,7 +337,6 @@ final class StokService
             ->all();
     }
 
-    
     public function getExportRows(array $filters, string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -376,7 +369,6 @@ final class StokService
         )->values();
     }
 
-    
     private function presentStockItem(Barang $barang, array $stokTotals): array
     {
         $totalStokAwal = (float) ($stokTotals['awal'][$barang->id] ?? 0);
@@ -401,7 +393,6 @@ final class StokService
         ];
     }
 
-    
     private function matchesStatus(array $item, string $status): bool
     {
         return match ($status) {
@@ -414,7 +405,6 @@ final class StokService
         };
     }
 
-    
     private function listingQuery(array $filters, string $scope = 'store'): Builder
     {
         $searchKey = $filters['search_key'] ?? 'search';
@@ -434,7 +424,6 @@ final class StokService
         return $query;
     }
 
-    
     public function analyzeImportFile(
         UploadedFile $file,
         int $sheetIndex,
@@ -445,7 +434,6 @@ final class StokService
         return $this->importService()->analyzeImportFile($file, $sheetIndex, $headingRow, $mapping, $scope);
     }
 
-    
     public function importRowsInChunks(
         array $rows,
         string $scope,
@@ -476,9 +464,12 @@ final class StokService
         return $this->stockImportService ?? new StockImportService($this->masterBarangService);
     }
 
-    
-    public function totals(Collection|array $barangIds, string $scope = 'store', ?Carbon $cutoff = null): array
-    {
+    public function totals(
+        Collection|array $barangIds,
+        string $scope = 'store',
+        ?Carbon $cutoff = null,
+        ?int $unitBisnisId = null,
+    ): array {
         $ids = collect($barangIds)->filter()->values();
         $cutoffAt = $cutoff?->copy()->endOfDay();
 
@@ -488,12 +479,22 @@ final class StokService
 
         $sources = [
             DB::table('mutasi_stoks')
+                ->join('unit_bisnis AS initial_units', 'initial_units.id', '=', 'mutasi_stoks.unit_bisnis_id')
                 ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
                 ->whereIn('barang_id', $ids)
+                ->when(
+                    $scope === 'store',
+                    static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw("LOWER(initial_units.nama) LIKE '%store%'"),
+                    static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw("LOWER(initial_units.nama) NOT LIKE '%store%'"),
+                )
+                ->when(
+                    $unitBisnisId !== null,
+                    static fn (QueryBuilder $query): QueryBuilder => $query->where('mutasi_stoks.unit_bisnis_id', $unitBisnisId),
+                )
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('tanggal', '<=', $cutoffAt->toDateString()))
-                ->select('barang_id')
-                ->selectRaw('SUM(qty_perubahan) AS awal, CAST(NULL AS NUMERIC) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
-                ->groupBy('barang_id'),
+                ->select('mutasi_stoks.barang_id')
+                ->selectRaw('SUM(mutasi_stoks.qty_perubahan) AS awal, CAST(NULL AS NUMERIC) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
+                ->groupBy('mutasi_stoks.barang_id'),
         ];
 
         if ($scope === 'store') {
@@ -525,6 +526,10 @@ final class StokService
                 ->whereRaw("LOWER(ub.nama) NOT LIKE '%store%'")
                 ->where('headers.status', 'posted')
                 ->whereIn('details.barang_id', $ids)
+                ->when(
+                    $unitBisnisId !== null,
+                    static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.unit_bisnis_id', $unitBisnisId),
+                )
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_penerimaan', '<=', $cutoffAt->toDateString()))
                 ->select('details.barang_id')
                 ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(details.qty_real) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
@@ -533,6 +538,10 @@ final class StokService
                 ->join('pengeluarans AS headers', 'headers.id', '=', 'details.pengeluaran_id')
                 ->where('headers.status', 'posted')
                 ->whereIn('details.barang_id', $ids)
+                ->when(
+                    $unitBisnisId !== null,
+                    static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.unit_bisnis_id', $unitBisnisId),
+                )
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_pengeluaran', '<=', $cutoffAt->toDateString()))
                 ->select('details.barang_id')
                 ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(details.qty) AS keluar')
@@ -541,6 +550,10 @@ final class StokService
                 ->join('stok_opnames AS headers', 'headers.id', '=', 'details.stok_opname_id')
                 ->whereIn('headers.status', ['disetujui', 'selesai'])
                 ->whereIn('details.barang_id', $ids)
+                ->when(
+                    $unitBisnisId !== null,
+                    static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.unit_bisnis_id', $unitBisnisId),
+                )
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
                     'DATE(headers.tanggal_opname) <= ?',
                     [$cutoffAt->toDateString()],
@@ -579,7 +592,6 @@ final class StokService
         return compact('awal', 'masuk', 'keluar');
     }
 
-    
     public function saldo(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): array
     {
         $resolvedScope = $scope ?? ($barang->scope ?: 'store');
@@ -622,7 +634,6 @@ final class StokService
         ];
     }
 
-    
     public function mutations(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): Collection
     {
         $resolvedScope = $scope ?? ($barang->scope ?: 'store');
@@ -774,7 +785,6 @@ final class StokService
             });
     }
 
-    
     public function getStockCardData(Barang $barang, string $scope = 'store', ?int $unitBisnisId = null): array
     {
         abort_unless($barang->is_aktif, 404);
@@ -809,7 +819,6 @@ final class StokService
         ];
     }
 
-    
     private function paginateFromStoks(UnitBisnis $unit, array $filters, string $scope, int $perPage): LengthAwarePaginator
     {
         $paginated = $this->buildStokListingQuery($unit, $filters, $scope)
@@ -825,7 +834,6 @@ final class StokService
         );
     }
 
-    
     private function buildStokListingQuery(UnitBisnis $unit, array $filters, string $scope): Builder
     {
         $searchKey = $filters['search_key'] ?? 'search';
@@ -887,7 +895,6 @@ final class StokService
         return $query;
     }
 
-    
     private function presentStokCollection(UnitBisnis $unit, Collection $collection, string $scope): Collection
     {
         $visibleBarangIds = $collection->pluck('id')->filter()->values();
@@ -973,7 +980,6 @@ final class StokService
         })->values();
     }
 
-    
     private function paginateLegacyBarangs(array $filters, string $scope, int $perPage): LengthAwarePaginator
     {
         $query = $this->listingQuery($filters, $scope);
@@ -1041,7 +1047,6 @@ final class StokService
             ->resolve(null, $scope, $unitBisnisId);
     }
 
-    
     public function getImportCatalogItems(string $scope = 'store'): array
     {
         return Cache::remember(
@@ -1051,37 +1056,31 @@ final class StokService
         );
     }
 
-    
     public function searchImportCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
     {
         return $this->importService()->searchCatalog($scope, $search, $field, $limit);
     }
 
-    
     public function readStoreImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->readStoreExcelRows($file);
     }
 
-    
     public function readUnitImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->readUnitExcelRows($file);
     }
 
-    
     public function parseImportExcelRows(UploadedFile $file): array
     {
         return $this->importService()->parseExcelRows($file);
     }
 
-    
     public function analyzeImportRows(array $rows, string $scope = 'store'): array
     {
         return $this->importService()->analyzeImportRows($rows, $scope);
     }
 
-    
     public function getAvailableBarangsForInitialStock(string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
         return Barang::query()
@@ -1097,7 +1096,6 @@ final class StokService
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan', 'scope']);
     }
 
-    
     public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array
     {
         return $this->importService()->importRows($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unitBisnisId);

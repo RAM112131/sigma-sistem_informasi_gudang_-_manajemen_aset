@@ -19,7 +19,6 @@ class UnitBisnis extends Model
 
     protected $table = 'unit_bisnis';
 
-    
     protected $fillable = [
         'kode',
         'nama',
@@ -27,7 +26,6 @@ class UnitBisnis extends Model
         'is_aktif',
     ];
 
-    
     protected function casts(): array
     {
         return [

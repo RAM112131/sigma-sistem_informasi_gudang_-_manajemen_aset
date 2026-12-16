@@ -306,12 +306,20 @@ final class AdminGudangUmumService
         return rtrim(rtrim(number_format($quantity, 3, ',', '.'), '0'), ',');
     }
 
-    public function getPermintaanPageData(array $filters): array
+    public function getPermintaanPageData(array $filters, User $user): array
     {
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        if (! $unit instanceof UnitBisnis) {
+            throw ValidationException::withMessages([
+                'unit_bisnis' => 'Unit bisnis aktif tidak ditemukan untuk pengguna ini.',
+            ]);
+        }
+
         $status = $filters['status'] ?? '';
         $search = trim($filters['search'] ?? '');
 
         $query = PermintaanBarang::query()
+            ->where('unit_bisnis_id', $unit->id)
             ->with([
                 'unitBisnis:id,nama',
                 'details' => fn ($details) => $details

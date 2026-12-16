@@ -21,7 +21,25 @@ final class StokOpnameControllerTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_opname_draft_keeps_stock_unchanged_and_approved_adjustment_is_posted_to_the_assigned_unit(): void
+    public function test_read_request_lists_only_drafts_for_the_assigned_unit(): void
+    {
+        $assignedUnit = $this->createUnitBisnis('TEST-OPNAME-READ', 'Gudang Opname Terpilih');
+        $otherUnit = $this->createUnitBisnis('TEST-OPNAME-OTHER', 'Gudang Opname Lain');
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.stok_opname.read'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $assignedUnit,
+        );
+        $visibleDraft = $this->createDraftOpname($assignedUnit->id, $user->id, 'SO-READ-VISIBLE');
+        $this->createDraftOpname($otherUnit->id, $user->id, 'SO-READ-HIDDEN');
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.stok-opname.drafts'))
+            ->assertOk()
+            ->assertViewHas('drafts', fn ($drafts): bool => $drafts->getCollection()->modelKeys() === [$visibleDraft->id]);
+    }
+
+    public function test_create_request_saves_an_opname_draft_without_changing_stock(): void
     {
         $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');
         $assignedUnit = $this->createUnitBisnis('TEST-GU-2', 'Gudang Umum Dua');
@@ -40,8 +58,6 @@ final class StokOpnameControllerTest extends TestCase
             [
                 'admin_gu.stok_opname.read',
                 'admin_gu.stok_opname.create',
-                'admin_gu.stok_opname.update',
-                'opname.adjust.approve',
             ],
             roleName: 'Admin Gudang Umum',
             unitBisnis: $assignedUnit,
@@ -110,14 +126,57 @@ final class StokOpnameControllerTest extends TestCase
             'qty_fisik' => 12,
             'selisih_qty' => 2,
         ]);
+    }
+
+    public function test_apply_request_posts_an_approved_opname_adjustment(): void
+    {
+        $unit = $this->createUnitBisnis('TEST-GU-APPLY', 'Gudang Umum Opname');
+        $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan Opname']);
+        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'scope' => 'unit_bisnis',
+            'kategori_id' => $kategori->id,
+            'satuan_id' => $satuan->id,
+            'kode' => 'OPNAME-APPLY-001',
+            'nama' => 'Lampu',
+            'harga_satuan' => 100,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            [
+                'admin_gu.stok_opname.create',
+                'admin_gu.stok_opname.update',
+                'opname.adjust.approve',
+            ],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $unit,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+
+        app(StockLedgerService::class)->recordInitialStock(
+            unit: $unit,
+            barang: $barang,
+            qty: 10,
+            hargaAwal: 100,
+            tanggalAcuan: '2026-12-01',
+            userId: $user->id,
+        );
+
+        $payload = [
+            'periode' => '2026-12',
+            'items' => [[
+                'barang_id' => $barang->id,
+                'qty_fisik' => 12,
+                'catatan' => 'Selisih hasil hitung fisik',
+            ]],
+        ];
         $this->actingAs($user)
-            ->get(route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => '2026-12']))
-            ->assertOk()
-            ->assertViewHas('opname', fn (StokOpname $visibleOpname): bool => $visibleOpname->is($opname));
-        $this->actingAs($user)
-            ->get(route('unit-bisnis.admin-gu.stok-opname.drafts'))
-            ->assertOk()
-            ->assertViewHas('drafts', fn ($drafts): bool => $drafts->getCollection()->modelKeys() === [$opname->id]);
+            ->post(route('unit-bisnis.admin-gu.stok-opname.draft'), $payload)
+            ->assertRedirect(route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => '2026-12']));
+        $opname = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('periode', '2026-12-01')
+            ->firstOrFail();
 
         $this->actingAs($user)
             ->post(route('unit-bisnis.admin-gu.stok-opname.apply'), $payload)
@@ -126,16 +185,29 @@ final class StokOpnameControllerTest extends TestCase
 
         $this->assertSame('selesai', $opname->fresh()->status);
         $this->assertSame('12.0000', Stok::query()
-            ->where('unit_bisnis_id', $assignedUnit->id)
+            ->where('unit_bisnis_id', $unit->id)
             ->where('barang_id', $barang->id)
             ->value('qty'));
         $this->assertSame(2, MutasiStok::query()
-            ->where('unit_bisnis_id', $assignedUnit->id)
+            ->where('unit_bisnis_id', $unit->id)
             ->where('barang_id', $barang->id)
             ->count());
         $this->assertSame('disesuaikan', DetailStokOpname::query()
             ->where('stok_opname_id', $opname->id)
             ->where('barang_id', $barang->id)
             ->value('status_tindak_lanjut'));
+    }
+
+    private function createDraftOpname(int $unitBisnisId, int $userId, string $number): StokOpname
+    {
+        return StokOpname::query()->create([
+            'nomor_opname' => $number,
+            'unit_bisnis_id' => $unitBisnisId,
+            'tanggal_opname' => '2026-12-16',
+            'periode' => '2026-12-01',
+            'jenis_opname' => 'periodik',
+            'status' => 'draft',
+            'dicatat_oleh' => $userId,
+        ]);
     }
 }

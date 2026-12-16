@@ -120,7 +120,7 @@ final class StokOpnameService
                 || ($opname->status === 'draft' && $barang->opname_qty_fisik === null))
             ->modelKeys();
         $liveStockTotals = $liveBalanceIds !== []
-            ? $this->stokService->totals($liveBalanceIds, 'unit_bisnis')
+            ? $this->stokService->totals($liveBalanceIds, 'unit_bisnis', unitBisnisId: $unit->id)
             : ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
 
         $items->through(function (Barang $barang) use ($opname, $liveStockTotals): array {
@@ -205,7 +205,7 @@ final class StokOpnameService
             $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $systemBalances = [];
             if ($snapshotBarangId !== null) {
-                $stockTotals = $this->stokService->totals([$snapshotBarangId], 'unit_bisnis');
+                $stockTotals = $this->stokService->totals([$snapshotBarangId], 'unit_bisnis', unitBisnisId: $unit->id);
                 $systemBalances[$snapshotBarangId] = $this->balanceFor($snapshotBarangId, $stockTotals);
             }
             $this->saveItems($opname, $items, $snapshotBarangId, $systemBalances);
@@ -358,7 +358,7 @@ final class StokOpnameService
             ->where('is_aktif', true)
             ->orderBy('id')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
-        $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis');
+        $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis', unitBisnisId: $unit->id);
 
         $opname = StokOpname::query()->create([
             'nomor_opname' => 'SO-'.$periodStart->format('Ym').'-'.strtoupper(substr(bin2hex(random_bytes(2)), 0, 4)),

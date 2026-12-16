@@ -29,7 +29,7 @@ final class PermintaanBarangController extends Controller
         $filters = $request->validated();
 
         return view('unit-bisnis.admin-gudang-umum.permintaan.index', [
-            ...$this->adminService->getPermintaanPageData($filters),
+            ...$this->adminService->getPermintaanPageData($filters, $user),
             'canCreate' => PermissionAccess::allows($user, 'admin_gu.permintaan_barang.create'),
         ]);
     }

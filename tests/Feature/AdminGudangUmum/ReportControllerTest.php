@@ -13,11 +13,11 @@ final class ReportControllerTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_report_menu_renders_and_exports_the_selected_month_to_excel(): void
+    public function test_read_request_renders_the_selected_month_report(): void
     {
         $unit = $this->createUnitBisnis();
         $user = $this->createUserWithPermissions(
-            ['admin_gu.laporan.read', 'admin_gu.laporan.export'],
+            ['admin_gu.laporan.read'],
             roleName: 'Admin Gudang Umum',
             unitBisnis: $unit,
         );
@@ -25,6 +25,16 @@ final class ReportControllerTest extends TestCase
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.laporan.index', ['period' => '2026-12']))
             ->assertOk();
+    }
+
+    public function test_export_request_downloads_the_selected_month_to_excel(): void
+    {
+        $unit = $this->createUnitBisnis();
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.laporan.read', 'admin_gu.laporan.export'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $unit,
+        );
 
         $response = $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.laporan.export-excel', [

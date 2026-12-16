@@ -15,9 +15,9 @@ final class KategoriControllerTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_category_can_be_created_updated_and_deleted_from_master_data_menu(): void
+    public function test_create_request_adds_a_category_to_master_data(): void
     {
-        $user = $this->createUserWithPermissions(['kategori.create', 'kategori.update', 'kategori.delete']);
+        $user = $this->createUserWithPermissions(['kategori.create']);
 
         $this->actingAs($user)
             ->post(route('master.kategori.store'), ['nama' => 'Alat', 'deskripsi' => 'Kategori awal'])
@@ -25,20 +25,58 @@ final class KategoriControllerTest extends TestCase
 
         $category = KategoriBarang::query()->where('nama', 'Alat')->firstOrFail();
         $this->assertDatabaseHas('kategori_barangs', ['id' => $category->id, 'deskripsi' => 'Kategori awal']);
+    }
 
-        $this->put(route('master.kategori.update', $category), [
-            'nama' => 'Peralatan',
-            'deskripsi' => 'Kategori diperbarui',
-            'is_aktif' => true,
-        ])->assertRedirect(route('master.barang.index', ['tab' => 'kategori']));
+    public function test_read_request_shows_a_category_in_its_master_data_tab(): void
+    {
+        $category = KategoriBarang::query()->create(['nama' => 'Kategori Baca']);
+        $user = $this->createUserWithPermissions(['kategori.read']);
+
+        $this->actingAs($user)
+            ->get(route('master.barang.index', ['tab' => 'kategori']))
+            ->assertOk()
+            ->assertSee($category->nama);
+    }
+
+    public function test_update_request_changes_category_details(): void
+    {
+        $category = KategoriBarang::query()->create(['nama' => 'Alat']);
+        $user = $this->createUserWithPermissions(['kategori.update']);
+
+        $this->actingAs($user)
+            ->put(route('master.kategori.update', $category), [
+                'nama' => 'Peralatan',
+                'deskripsi' => 'Kategori diperbarui',
+                'is_aktif' => true,
+            ])
+            ->assertRedirect(route('master.barang.index', ['tab' => 'kategori']));
 
         $this->assertDatabaseHas('kategori_barangs', [
             'id' => $category->id,
             'nama' => 'Peralatan',
             'deskripsi' => 'Kategori diperbarui',
         ]);
+    }
 
-        $this->delete(route('master.kategori.destroy', $category))
+    public function test_toggle_request_deactivates_a_category(): void
+    {
+        $category = KategoriBarang::query()->create(['nama' => 'Kategori Status', 'is_aktif' => true]);
+        $user = $this->createUserWithPermissions(['kategori.update']);
+
+        $this->actingAs($user)
+            ->patch(route('master.kategori.toggle', $category))
+            ->assertRedirect(route('master.barang.index', ['tab' => 'kategori']));
+
+        $this->assertDatabaseHas('kategori_barangs', ['id' => $category->id, 'is_aktif' => false]);
+    }
+
+    public function test_delete_request_soft_deletes_a_category(): void
+    {
+        $category = KategoriBarang::query()->create(['nama' => 'Kategori Hapus']);
+        $user = $this->createUserWithPermissions(['kategori.delete']);
+
+        $this->actingAs($user)
+            ->delete(route('master.kategori.destroy', $category))
             ->assertRedirect(route('master.barang.index', ['tab' => 'kategori']));
 
         $this->assertSoftDeleted($category);

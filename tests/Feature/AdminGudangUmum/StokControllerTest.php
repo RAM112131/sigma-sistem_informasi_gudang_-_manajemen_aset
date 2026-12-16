@@ -81,6 +81,55 @@ final class StokControllerTest extends TestCase
             ->value('minimum_stok'));
     }
 
+    public function test_delete_request_deactivates_stock_only_for_the_assigned_unit(): void
+    {
+        $assignedUnit = $this->createUnitBisnis('TEST-GU-DELETE', 'Gudang Umum Hapus');
+        $otherUnit = $this->createUnitBisnis('TEST-GU-KEEP', 'Gudang Umum Tetap');
+        $kategori = KategoriBarang::query()->create(['nama' => 'Kategori Penghapusan']);
+        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'scope' => 'unit_bisnis',
+            'kategori_id' => $kategori->id,
+            'satuan_id' => $satuan->id,
+            'kode' => 'STOCK-GU-DELETE-001',
+            'nama' => 'Barang Tetap Global',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $assignedUnit->id,
+            'barang_id' => $barang->id,
+            'qty' => 0,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $otherUnit->id,
+            'barang_id' => $barang->id,
+            'qty' => 0,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.stok.delete'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $assignedUnit,
+        );
+
+        $this->actingAs($user)
+            ->delete(route('unit-bisnis.stok.destroy', $barang))
+            ->assertRedirect(route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini']));
+
+        $this->assertDatabaseHas('stoks', [
+            'unit_bisnis_id' => $assignedUnit->id,
+            'barang_id' => $barang->id,
+            'is_aktif' => false,
+        ]);
+        $this->assertDatabaseHas('stoks', [
+            'unit_bisnis_id' => $otherUnit->id,
+            'barang_id' => $barang->id,
+            'is_aktif' => true,
+        ]);
+        $this->assertModelExists($barang);
+    }
+
     public function test_initial_stock_is_recorded_once_in_the_unit_balance_and_ledger(): void
     {
         $unit = $this->createUnitBisnis();

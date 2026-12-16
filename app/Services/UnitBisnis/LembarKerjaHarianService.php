@@ -32,7 +32,6 @@ final class LembarKerjaHarianService
         private readonly DailyHppCalculationService $dailyHppService,
     ) {}
 
-    
     public function getWorkspaceData(UnitBisnis $unit, string $tanggal): array
     {
         $hppHistories = HppHistory::query()
@@ -113,7 +112,6 @@ final class LembarKerjaHarianService
         );
     }
 
-    
     public function recordPenerimaanHarian(UnitBisnis $unit, User $adminGu, array $validated): Penerimaan
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_penerimaan'])->toDateString();
@@ -202,7 +200,6 @@ final class LembarKerjaHarianService
         });
     }
 
-    
     public function receiveTransferFromStore(
         UnitBisnis $unit,
         User $adminGu,
@@ -333,7 +330,6 @@ final class LembarKerjaHarianService
         });
     }
 
-    
     public function recordPengeluaranHarian(UnitBisnis $unit, User $adminGu, array $validated): Pengeluaran
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_pengeluaran'])->toDateString();
@@ -463,7 +459,6 @@ final class LembarKerjaHarianService
         });
     }
 
-    
     public function reconcileAndPostPengeluaran(
         UnitBisnis $unit,
         User $adminGu,
@@ -553,7 +548,6 @@ final class LembarKerjaHarianService
         });
     }
 
-    
     public function recordKwh(UnitBisnis $unit, User $adminGu, array $validated): KwhRecord
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_catat'])->toDateString();
@@ -621,7 +615,6 @@ final class LembarKerjaHarianService
         }
     }
 
-    
     private function syncPembelianFulfillment(int $pembelianId, Collection $receiptDetails): void
     {
         $pembelian = Pembelian::query()
@@ -635,7 +628,7 @@ final class LembarKerjaHarianService
         }
 
         foreach ($receiptDetails as $receiptDetail) {
-            
+
             $poDetail = $pembelian->details->firstWhere('barang_id', $receiptDetail->barang_id);
             if ($poDetail instanceof DetailPembelian) {
                 $poDetail->update([

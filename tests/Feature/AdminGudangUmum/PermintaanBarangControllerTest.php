@@ -20,9 +20,9 @@ final class PermintaanBarangControllerTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_request_menu_saves_details_and_uses_the_users_assigned_unit_and_division(): void
+    public function test_create_request_saves_details_to_the_users_assigned_unit_and_division(): void
     {
-        $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');
+        $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');
         $assignedUnit = $this->createUnitBisnis('TEST-GU-2', 'Gudang Umum Dua');
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
@@ -42,8 +42,15 @@ final class PermintaanBarangControllerTest extends TestCase
             'dapat_menerima' => true,
             'is_aktif' => true,
         ]);
+        PermintaanBarang::query()->create([
+            'nomor_permintaan' => 'REQ-OTHER-001',
+            'unit_bisnis_id' => $otherUnit->id,
+            'tanggal_permintaan' => now(),
+            'jenis_permintaan' => 'kebutuhan_internal',
+            'status' => 'diajukan',
+        ]);
         $user = $this->createUserWithPermissions(
-            ['admin_gu.permintaan_barang.create'],
+            ['admin_gu.permintaan_barang.read', 'admin_gu.permintaan_barang.create'],
             roleName: 'Admin Gudang Umum',
             unitBisnis: $assignedUnit,
         );
@@ -73,6 +80,37 @@ final class PermintaanBarangControllerTest extends TestCase
             'catatan' => 'Untuk pemeliharaan',
         ]);
         $this->assertSame(1, DetailPermintaan::query()->where('permintaan_id', $request->id)->count());
+
+    }
+
+    public function test_read_request_lists_only_requests_for_the_assigned_unit(): void
+    {
+        $otherUnit = $this->createUnitBisnis('TEST-REQ-OTHER', 'Gudang Umum Lain');
+        $assignedUnit = $this->createUnitBisnis('TEST-REQ-ASSIGNED', 'Gudang Umum Saya');
+        $visibleRequest = PermintaanBarang::query()->create([
+            'nomor_permintaan' => 'REQ-READ-VISIBLE',
+            'unit_bisnis_id' => $assignedUnit->id,
+            'tanggal_permintaan' => now(),
+            'jenis_permintaan' => 'kebutuhan_internal',
+            'status' => 'diajukan',
+        ]);
+        PermintaanBarang::query()->create([
+            'nomor_permintaan' => 'REQ-READ-HIDDEN',
+            'unit_bisnis_id' => $otherUnit->id,
+            'tanggal_permintaan' => now(),
+            'jenis_permintaan' => 'kebutuhan_internal',
+            'status' => 'diajukan',
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.permintaan_barang.read'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $assignedUnit,
+        );
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.permintaan.index'))
+            ->assertOk()
+            ->assertViewHas('permintaans', fn ($requests): bool => $requests->getCollection()->modelKeys() === [$visibleRequest->id]);
     }
 
     public function test_user_without_request_permission_cannot_submit_a_request(): void

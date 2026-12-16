@@ -45,6 +45,13 @@ abstract class TestCase extends BaseTestCase
                         $query,
                     ) ?? $query;
                 }
+                if (str_contains($query, 'from "kwh_records"')) {
+                    $query = preg_replace(
+                        '/"tanggal_catat"\s*=\s*\?/i',
+                        'date("tanggal_catat") = ?',
+                        $query,
+                    ) ?? $query;
+                }
             });
         }
         $pdo->sqliteCreateFunction(

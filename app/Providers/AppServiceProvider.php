@@ -37,7 +37,6 @@ use Illuminate\View\View as ViewInstance;
 
 class AppServiceProvider extends ServiceProvider
 {
-    
     public function register(): void
     {
         Gate::before(static function ($user, string $ability, array $arguments = []): ?bool {
@@ -45,11 +44,9 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
-
             if ($arguments !== []) {
                 return null;
             }
-
 
             if (in_array($ability, PermissionAccess::NO_SUPER_ADMIN_BYPASS_PERMISSIONS, true)) {
                 return null;
@@ -59,7 +56,6 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    
     public function boot(): void
     {
         Gate::policy(DivisiPeminta::class, DivisiPemintaPolicy::class);
@@ -82,11 +78,9 @@ class AppServiceProvider extends ServiceProvider
         Vite::useScriptTagAttributes(['data-turbo-track' => 'reload']);
         Vite::useStyleTagAttributes(['data-turbo-track' => 'reload']);
 
-
         if (! $this->app->runningInConsole() && request()->header('X-Forwarded-Proto') === 'https') {
             URL::forceScheme('https');
         }
-
 
         View::composer(['layouts.app', 'components.sidebar', 'components.header', 'components.mobile-bottom-nav'], function (ViewInstance $view): void {
             $user = Auth::user();
@@ -108,7 +102,6 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    
     private function useDirectConnectionForSchemaCommand(string $command): void
     {
         if (! $this->isSchemaCommand($command)) {
