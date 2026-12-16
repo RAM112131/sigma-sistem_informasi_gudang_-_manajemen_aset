@@ -824,24 +824,24 @@ nav[role="navigation"] span[aria-current="page"] span {
 
 
 .form-group {
-    margin-bottom: 18px;
+    margin-bottom: 12px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
 }
 
 .form-label {
-    font-size: .85rem;
+    font-size: .82rem;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .form-control {
     width: 100%;
-    height: 42px;
-    padding: 8px 14px;
+    height: 36px;
+    padding: 6px 11px;
     font-family: var(--font-body);
-    font-size: .9rem;
+    font-size: .85rem;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius);
     background: #FFFFFF;
@@ -851,8 +851,8 @@ nav[role="navigation"] span[aria-current="page"] span {
 
 textarea.form-control {
     height: auto !important;
-    min-height: 80px;
-    padding: 10px 14px;
+    min-height: 68px;
+    padding: 8px 11px;
     resize: vertical;
 }
 
