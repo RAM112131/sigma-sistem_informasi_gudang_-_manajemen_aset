@@ -30,8 +30,6 @@ final class StoreUnitBisnisRequest extends SuperAdminRequest
             'nama' => ['required', 'string', 'max:150', Rule::unique('unit_bisnis', 'nama')->whereNull('deleted_at')],
             'keterangan' => ['nullable', 'string', 'max:1000'],
             'is_aktif' => ['required', 'boolean'],
-            'user_ids' => ['nullable', 'array'],
-            'user_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')->whereNull('deleted_at')],
         ];
     }
 }

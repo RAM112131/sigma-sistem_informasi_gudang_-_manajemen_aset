@@ -5,13 +5,12 @@
 @section('content')
     @php
         $isEditing = $unitBisnis !== null;
-        $selectedUserIds = collect(old('user_ids', $assignedUserIds))->map(static fn($id): int => (int) $id)->all();
     @endphp
 
     <header class="page-header">
         <div>
             <h1 class="page-title">{{ $isEditing ? 'Ubah Unit Bisnis' : 'Tambah Unit Bisnis' }}</h1>
-            <p class="page-subtitle">Atur identitas unit bisnis, kode, status aktif, dan penempatan pengguna.</p>
+            <p class="page-subtitle">Atur kode, nama, status operasional, dan keterangan unit bisnis.</p>
         </div>
         @can('admin.unit-bisnis.read')
             <a class="btn btn-outline" href="{{ route('admin.unit-bisnis.index') }}">Kembali</a>
@@ -65,37 +64,6 @@
                 <p class="text-sm text-red-700">{{ $message }}</p>
             @enderror
         </div>
-
-        <fieldset class="mb-6">
-            <legend class="mb-2 text-base font-bold">Penempatan Pengguna</legend>
-            <p class="sigma-meta-line mb-3">Pilih pengguna (yang sudah memiliki role) untuk bertugas pada unit bisnis ini.</p>
-            @error('user_ids')
-                <p class="mb-2 text-sm text-red-700">{{ $message }}</p>
-            @enderror
-            @error('user_ids.*')
-                <p class="mb-2 text-sm text-red-700">{{ $message }}</p>
-            @enderror
-            <div class="sigma-grid-3">
-                @forelse ($users as $user)
-                    <label class="sigma-list-row" style="border: 1px solid var(--surface-border); border-radius: var(--radius); cursor: pointer;">
-                        <input type="checkbox" name="user_ids[]" value="{{ $user->id }}" @checked(in_array((int) $user->id, $selectedUserIds, true))>
-                        <span class="min-w-0">
-                            <span class="block font-semibold">{{ $user->name }}</span>
-                            <span class="sigma-meta-line block">
-                                {{ $user->username }}
-                                @if ($user->roles->isNotEmpty())
-                                    &middot; {{ $user->roles->pluck('name')->join(', ') }}
-                                @else
-                                    &middot; Belum ada role
-                                @endif
-                            </span>
-                        </span>
-                    </label>
-                @empty
-                    <p class="sigma-meta-line">Belum ada pengguna aktif yang tersedia.</p>
-                @endforelse
-            </div>
-        </fieldset>
 
         <div class="sigma-actions-row">
             <button class="btn btn-primary"

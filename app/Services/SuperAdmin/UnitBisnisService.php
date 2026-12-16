@@ -11,7 +11,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Spatie\Permission\PermissionRegistrar;
 
 final readonly class UnitBisnisService
 {
@@ -43,27 +42,8 @@ final readonly class UnitBisnisService
 
     public function formData(?UnitBisnis $unitBisnis = null): array
     {
-        $assignedUserIds = $unitBisnis !== null
-            ? DB::table('model_has_roles')
-                ->where('model_type', User::class)
-                ->where('unit_bisnis_id', $unitBisnis->id)
-                ->distinct()
-                ->pluck('model_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all()
-            : [];
-
-        $users = User::query()
-            ->select(['id', 'name', 'username', 'is_aktif'])
-            ->with('roles:id,name,guard_name')
-            ->where('is_aktif', true)
-            ->orderBy('name')
-            ->get();
-
         return [
             'unitBisnis' => $unitBisnis,
-            'users' => $users,
-            'assignedUserIds' => $assignedUserIds,
         ];
     }
 
@@ -81,9 +61,6 @@ final readonly class UnitBisnisService
                 'is_aktif' => (bool) $attributes['is_aktif'],
             ]);
 
-            $userIds = array_values(array_unique(array_map('intval', $attributes['user_ids'] ?? [])));
-            $this->syncUnitUsers($unitBisnis, $userIds);
-
             $this->activityLogService->recordAccessChange(
                 $actor,
                 'CREATE_UNIT_BISNIS',
@@ -93,7 +70,6 @@ final readonly class UnitBisnisService
                     'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
                     'is_aktif' => $unitBisnis->is_aktif,
-                    'user_ids' => $userIds,
                 ],
                 $ipAddress,
                 $userAgent,
@@ -112,19 +88,10 @@ final readonly class UnitBisnisService
         ?string $userAgent = null,
     ): UnitBisnis {
         return DB::transaction(function () use ($unitBisnis, $attributes, $actor, $ipAddress, $userAgent): UnitBisnis {
-            $beforeUserIds = DB::table('model_has_roles')
-                ->where('model_type', User::class)
-                ->where('unit_bisnis_id', $unitBisnis->id)
-                ->distinct()
-                ->pluck('model_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
             $before = [
                 'kode' => $unitBisnis->kode,
                 'nama' => $unitBisnis->nama,
                 'is_aktif' => $unitBisnis->is_aktif,
-                'user_ids' => $beforeUserIds,
             ];
 
             $unitBisnis->update([
@@ -133,9 +100,6 @@ final readonly class UnitBisnisService
                 'keterangan' => isset($attributes['keterangan']) ? trim((string) $attributes['keterangan']) : null,
                 'is_aktif' => (bool) $attributes['is_aktif'],
             ]);
-
-            $userIds = array_values(array_unique(array_map('intval', $attributes['user_ids'] ?? [])));
-            $this->syncUnitUsers($unitBisnis, $userIds);
 
             $this->activityLogService->recordAccessChange(
                 $actor,
@@ -146,7 +110,6 @@ final readonly class UnitBisnisService
                     'kode' => $unitBisnis->kode,
                     'nama' => $unitBisnis->nama,
                     'is_aktif' => $unitBisnis->is_aktif,
-                    'user_ids' => $userIds,
                 ],
                 $ipAddress,
                 $userAgent,
@@ -171,7 +134,7 @@ final readonly class UnitBisnisService
 
             if ($hasAssignedUsers) {
                 throw ValidationException::withMessages([
-                    'unit_bisnis' => 'Unit bisnis masih memiliki pengguna yang ditempatkan. Lepaskan penempatan pengguna terlebih dahulu atau nonaktifkan unit bisnis.',
+                    'unit_bisnis' => 'Unit bisnis masih memiliki pengguna yang ditempatkan. Pindahkan pengguna melalui menu Pengguna terlebih dahulu atau nonaktifkan unit bisnis.',
                 ]);
             }
 
@@ -197,48 +160,5 @@ final readonly class UnitBisnisService
 
             return $name;
         });
-    }
-
-    /**
-     * Update unit_bisnis_id on existing role assignments in model_has_roles
-     * without stripping or duplicating the user's assigned Spatie roles.
-     *
-     * @param  array<int, int>  $userIds
-     */
-    private function syncUnitUsers(UnitBisnis $unitBisnis, array $userIds): void
-    {
-        $unassignQuery = DB::table('model_has_roles')
-            ->where('model_type', User::class)
-            ->where('unit_bisnis_id', $unitBisnis->id);
-
-        if ($userIds !== []) {
-            $unassignQuery->whereNotIn('model_id', $userIds);
-        }
-
-        $unassignQuery->update(['unit_bisnis_id' => null]);
-
-        if ($userIds !== []) {
-            $usersWithRoles = DB::table('model_has_roles')
-                ->where('model_type', User::class)
-                ->whereIn('model_id', $userIds)
-                ->distinct()
-                ->pluck('model_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            $usersWithoutRoles = array_values(array_diff($userIds, $usersWithRoles));
-            if ($usersWithoutRoles !== []) {
-                throw ValidationException::withMessages([
-                    'user_ids' => 'Pengguna yang dipilih harus memiliki role terlebih dahulu sebelum ditempatkan ke unit bisnis.',
-                ]);
-            }
-
-            DB::table('model_has_roles')
-                ->where('model_type', User::class)
-                ->whereIn('model_id', $userIds)
-                ->update(['unit_bisnis_id' => $unitBisnis->id]);
-        }
-
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
