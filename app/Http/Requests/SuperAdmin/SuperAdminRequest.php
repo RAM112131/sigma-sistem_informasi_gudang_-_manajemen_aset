@@ -45,6 +45,7 @@ abstract class SuperAdminRequest extends FormRequest
             'is_aktif' => 'status akun',
             'roles' => 'role',
             'roles.*' => 'role',
+            'unit_bisnis_by_role.*' => 'unit bisnis untuk role',
             'description' => 'keterangan',
             'permissions' => 'izin akses',
             'permissions.*' => 'izin akses',

@@ -92,16 +92,27 @@
                                     <td>
                                         <div class="sa-users-badges">
                                             @forelse ($user->roles as $role)
-                                                <span class="sa-users-role">@include('components.search-highlight', [
-                                                    'value' => $role->name,
-                                                    'query' => $filters['search'] ?? '',
-                                                ])</span>
+                                                @php
+                                                    $roleUnit = $user->unitBisnis->firstWhere(
+                                                        'id',
+                                                        (int) $role->pivot->unit_bisnis_id,
+                                                    );
+                                                    $isGlobalRole = in_array(
+                                                        $role->name,
+                                                        ['Super Admin', 'super_admin'],
+                                                        true,
+                                                    );
+                                                @endphp
+                                                <span class="sa-users-role">
+                                                    @include('components.search-highlight', [
+                                                        'value' => $role->name,
+                                                        'query' => $filters['search'] ?? '',
+                                                    ])
+                                                    — {{ $roleUnit?->kode ? $roleUnit->kode . ' — ' . $roleUnit->nama : ($isGlobalRole ? 'Global' : 'Unit belum ditetapkan') }}
+                                                </span>
                                             @empty
                                                 <span class="sa-users-empty">Belum ada role</span>
                                             @endforelse
-                                            @foreach ($user->unitBisnis->unique('id') as $unit)
-                                                <span class="sa-users-role">{{ $unit->kode }} — {{ $unit->nama }}</span>
-                                            @endforeach
                                             @foreach ($user->allowedRecordingKategoriPenggunaan() as $katScope)
                                                 <span class="sa-users-role">Cakupan: {{ ucfirst($katScope) }}</span>
                                             @endforeach

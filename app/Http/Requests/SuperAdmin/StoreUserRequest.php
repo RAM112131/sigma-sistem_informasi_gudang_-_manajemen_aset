@@ -9,7 +9,6 @@ use Illuminate\Validation\Rules\Password;
 
 final class StoreUserRequest extends SuperAdminRequest
 {
-    
     public function rules(): array
     {
         return [
@@ -17,13 +16,18 @@ final class StoreUserRequest extends SuperAdminRequest
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
             'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
             'is_aktif' => ['required', 'boolean'],
-            'unit_bisnis_id' => ['nullable', 'integer', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => [
                 'required',
                 'string',
                 'distinct',
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
+            ],
+            'unit_bisnis_by_role' => ['nullable', 'array'],
+            'unit_bisnis_by_role.*' => [
+                'nullable',
+                'integer',
+                Rule::exists('unit_bisnis', 'id')->where('is_aktif', true),
             ],
         ];
     }

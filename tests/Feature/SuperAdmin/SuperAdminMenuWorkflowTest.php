@@ -8,6 +8,7 @@ use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Feature\Concerns\CreatesMenuUsers;
@@ -89,7 +90,8 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $actor = $this->createUserWithPermissions([
             'admin.users.create',
         ]);
-        Role::findOrCreate('Operational Menu User', 'web');
+        $role = Role::findOrCreate('Operational Menu User', 'web');
+        $unit = $this->createUnitBisnis('TEST-USER-CREATE', 'Unit Pengguna Baru');
 
         $this->actingAs($actor)
             ->post(route('admin.users.store'), [
@@ -99,6 +101,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
                 'roles' => ['Operational Menu User'],
+                'unit_bisnis_by_role' => [$role->id => $unit->id],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -109,23 +112,42 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'is_aktif' => true,
         ]);
         $this->assertSame(true, $user->hasRole('Operational Menu User'));
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $role->id,
+            'model_id' => $user->id,
+            'model_type' => $user->getMorphClass(),
+            'unit_bisnis_id' => $unit->id,
+        ]);
     }
 
     public function test_read_request_shows_users_in_the_admin_list(): void
     {
         $target = User::factory()->create(['name' => 'Operator Terdaftar', 'username' => 'operator_terdaftar']);
+        $role = Role::findOrCreate('Operational List User', 'web');
+        $unit = $this->createUnitBisnis('TEST-USER-LIST', 'Unit Daftar Pengguna');
+        $target->assignRole($role);
+        DB::table('model_has_roles')
+            ->where('model_type', $target->getMorphClass())
+            ->where('model_id', $target->getKey())
+            ->where('role_id', $role->getKey())
+            ->update(['unit_bisnis_id' => $unit->getKey()]);
         $actor = $this->createUserWithPermissions(['admin.users.read']);
 
         $this->actingAs($actor)
             ->get(route('admin.users.index'))
             ->assertOk()
-            ->assertSee($target->username);
+            ->assertSee($target->username)
+            ->assertSee('Operational List User')
+            ->assertSee('TEST-USER-LIST — Unit Daftar Pengguna');
     }
 
     public function test_update_request_changes_a_user_account(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.update']);
         $role = Role::findOrCreate('Operational Menu User', 'web');
+        $secondRole = Role::findOrCreate('Another Operational Menu User', 'web');
+        $unit = $this->createUnitBisnis('TEST-USER-UPDATE', 'Unit Pengguna Diperbarui');
+        $secondUnit = $this->createUnitBisnis('TEST-USER-UPDATE-2', 'Unit Pengguna Kedua');
         $target = User::factory()->create([
             'name' => 'Operator Lama',
             'username' => 'operator_update',
@@ -137,7 +159,11 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'name' => 'Operator Diperbarui',
                 'username' => 'operator_update',
                 'is_aktif' => true,
-                'roles' => ['Operational Menu User'],
+                'roles' => ['Operational Menu User', 'Another Operational Menu User'],
+                'unit_bisnis_by_role' => [
+                    $role->id => $unit->id,
+                    $secondRole->id => $secondUnit->id,
+                ],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -145,6 +171,39 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'id' => $target->id,
             'name' => 'Operator Diperbarui',
         ]);
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $role->id,
+            'model_id' => $target->id,
+            'model_type' => $target->getMorphClass(),
+            'unit_bisnis_id' => $unit->id,
+        ]);
+        $this->assertDatabaseHas('model_has_roles', [
+            'role_id' => $secondRole->id,
+            'model_id' => $target->id,
+            'model_type' => $target->getMorphClass(),
+            'unit_bisnis_id' => $secondUnit->id,
+        ]);
+    }
+
+    public function test_create_request_requires_a_business_unit_for_non_global_roles(): void
+    {
+        $actor = $this->createUserWithPermissions(['admin.users.create']);
+        $role = Role::findOrCreate('Operational Unit Required', 'web');
+
+        $this->actingAs($actor)
+            ->from(route('admin.users.create'))
+            ->post(route('admin.users.store'), [
+                'name' => 'Operator Tanpa Unit',
+                'username' => 'operator_tanpa_unit',
+                'password' => 'Password123',
+                'password_confirmation' => 'Password123',
+                'is_aktif' => true,
+                'roles' => ['Operational Unit Required'],
+            ])
+            ->assertRedirect(route('admin.users.create'))
+            ->assertSessionHasErrors('unit_bisnis_by_role.'.$role->id);
+
+        $this->assertDatabaseMissing('users', ['username' => 'operator_tanpa_unit']);
     }
 
     public function test_delete_request_soft_deletes_a_user_account(): void

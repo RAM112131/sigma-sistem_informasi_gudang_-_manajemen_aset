@@ -1,0 +1,81 @@
+.sa-user-role-assignments {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 24px;
+    padding: 0;
+    border: 0;
+}
+
+.sa-user-role-assignments-help {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.sa-user-role-assignment-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.sa-user-role-assignment {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(220px, 0.8fr);
+    align-items: center;
+    gap: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-card);
+}
+
+.sa-user-role-choice {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-primary);
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.sa-user-role-choice input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--brand-primary);
+}
+
+.sa-user-role-unit {
+    min-width: 0;
+}
+
+.sa-user-role-unit .form-control {
+    margin: 0;
+}
+
+.sa-user-global-scope {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.sa-user-role-assignment-error {
+    margin: 5px 0 0;
+    color: var(--status-critical);
+    font-size: 12px;
+}
+
+@media (max-width: 640px) {
+    .sa-user-role-assignment {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .sa-user-role-unit {
+        padding-left: 27px;
+    }
+}
