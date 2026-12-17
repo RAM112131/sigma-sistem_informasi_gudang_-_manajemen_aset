@@ -82,7 +82,32 @@
         </div>
 
         <fieldset class="sa-user-role-assignments" x-data="{
-            selectedRoles: @js($selectedRoles)
+            selectedRoles: @js($selectedRoles),
+            selectedUnitIds: @js($selectedUnitIds),
+            unitOpen: false,
+            unitOptions: @js($unitBisnisList->map(static fn ($unit): array => [
+                'id' => (string) $unit->id,
+                'label' => $unit->kode.' — '.$unit->nama,
+            ])->values()->all()),
+            toggleUnit(unitId, checked) {
+                if (checked) {
+                    if (!this.selectedUnitIds.includes(unitId)) {
+                        this.selectedUnitIds.push(unitId);
+                    }
+                    return;
+                }
+                this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
+            },
+            unitSummary() {
+                if (this.selectedUnitIds.length === 0) {
+                    return 'Pilih unit bisnis';
+                }
+                if (this.selectedUnitIds.length === 1) {
+                    const unit = this.unitOptions.find((item) => item.id === this.selectedUnitIds[0]);
+                    return unit ? unit.label : '1 unit dipilih';
+                }
+                return this.selectedUnitIds.length + ' unit dipilih';
+            }
         }">
             <legend class="form-label">Role dan unit bisnis <span class="text-red-700">*</span></legend>
             <p class="sa-user-role-assignments-help">
@@ -109,18 +134,33 @@
 
             <div class="sa-user-unit-selection">
                 <label class="form-label" for="unit_bisnis_ids">Unit bisnis</label>
-                <select class="form-control sa-user-unit-select" id="unit_bisnis_ids"
-                    name="unit_bisnis_ids[]" multiple size="5"
-                    :disabled="selectedRoles.includes('Super Admin') || selectedRoles.includes('super_admin')">
-                    @foreach ($unitBisnisList as $unit)
-                        <option value="{{ $unit->id }}"
-                            @selected(in_array((string) $unit->id, $selectedUnitIds, true))>
-                            {{ $unit->kode }} — {{ $unit->nama }}
-                        </option>
-                    @endforeach
-                </select>
+                <div class="sa-user-unit-multiselect"
+                    @click.outside="unitOpen = false"
+                    @keydown.escape.window="unitOpen = false">
+                    <button class="form-control sa-user-unit-trigger" id="unit_bisnis_ids"
+                        type="button" @click="unitOpen = !unitOpen"
+                        :disabled="selectedRoles.includes('Super Admin') || selectedRoles.includes('super_admin')"
+                        :aria-expanded="unitOpen">
+                        <span x-text="unitSummary()"></span>
+                        <span class="sa-user-unit-chevron" aria-hidden="true">⌄</span>
+                    </button>
+                    <div class="sa-user-unit-menu" x-show="unitOpen" x-cloak x-transition>
+                        @foreach ($unitBisnisList as $unit)
+                            <label class="sa-user-unit-choice" for="user-unit-{{ $unit->id }}">
+                                <input id="user-unit-{{ $unit->id }}" type="checkbox"
+                                    value="{{ $unit->id }}"
+                                    @checked(in_array((string) $unit->id, $selectedUnitIds, true))
+                                    @change="toggleUnit(@js((string) $unit->id), $event.target.checked)">
+                                <span>{{ $unit->kode }} — {{ $unit->nama }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <template x-for="unitId in selectedUnitIds" :key="unitId">
+                        <input type="hidden" name="unit_bisnis_ids[]" :value="unitId">
+                    </template>
+                </div>
                 <p class="sa-user-role-assignments-help">
-                    Tekan Ctrl/Cmd atau Shift untuk memilih satu atau beberapa unit bisnis.
+                    Klik tombol untuk memilih satu atau beberapa unit bisnis.
                 </p>
                 @if ($isSuperAdminSelected)
                     <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>

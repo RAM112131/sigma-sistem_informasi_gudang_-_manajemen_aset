@@ -128,8 +128,65 @@
     border-top: 1px solid var(--surface-border);
 }
 
-.sa-user-unit-select {
-    min-height: 132px;
+.sa-user-unit-multiselect {
+    position: relative;
+}
+
+.sa-user-unit-trigger {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+}
+
+.sa-user-unit-trigger:disabled {
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.sa-user-unit-chevron {
+    margin-left: 10px;
+    color: var(--text-muted);
+    font-size: 16px;
+}
+
+.sa-user-unit-menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 7px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    box-shadow: 0 10px 24px rgba(16, 24, 40, .12);
+}
+
+.sa-user-unit-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 5px 7px;
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.sa-user-unit-choice:hover {
+    background: var(--surface-base);
+}
+
+.sa-user-unit-choice input {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    accent-color: var(--brand-primary);
 }
 
 .sa-user-form-actions {
