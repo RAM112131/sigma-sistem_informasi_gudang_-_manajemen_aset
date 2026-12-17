@@ -311,21 +311,7 @@ final readonly class UserService
             ]);
         }
 
-        DB::table('model_has_roles')
-            ->where('model_type', $user->getMorphClass())
-            ->where('model_id', $user->getKey())
-            ->delete();
-
-        $rows = [];
-        foreach ($roles as $role) {
-            $rows[] = [
-                'role_id' => $role->id,
-                'model_type' => $user->getMorphClass(),
-                'model_id' => $user->getKey(),
-            ];
-        }
-
-        DB::table('model_has_roles')->insert($rows);
+        $user->syncRoles($roles);
     }
 
     private function normalizeUnitIdsForRoles(array $roleNames, array $unitIds): array

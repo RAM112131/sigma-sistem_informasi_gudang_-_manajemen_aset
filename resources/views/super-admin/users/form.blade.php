@@ -135,7 +135,6 @@
                         @foreach ($unitBisnisList as $unit)
                             <label class="sa-user-unit-choice" for="user-unit-{{ $unit->id }}">
                                 <input id="user-unit-{{ $unit->id }}" type="checkbox"
-                                    name="unit_bisnis_ids[]"
                                     value="{{ $unit->id }}"
                                     @checked(in_array((string) $unit->id, $selectedUnitIds, true))
                                     @change="toggleUnit(@js((string) $unit->id), $event.target.checked)">
@@ -143,6 +142,9 @@
                             </label>
                         @endforeach
                     </div>
+                    <template x-for="unitId in selectedUnitIds" :key="unitId">
+                        <input type="hidden" name="unit_bisnis_ids[]" :value="unitId">
+                    </template>
                 </div>
                 @if ($isSuperAdminSelected)
                     <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>
