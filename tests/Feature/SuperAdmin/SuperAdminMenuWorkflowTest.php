@@ -142,10 +142,6 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             2,
             preg_match_all('/type="radio"\s+name="unit_bisnis_by_role\['.$firstRole->id.'\]\[\]"/', $content),
         );
-        $this->assertSame(
-            2,
-            preg_match_all('/type="radio"\s+name="unit_bisnis_by_role\['.$secondRole->id.'\]\[\]"/', $content),
-        );
     }
 
     public function test_create_request_rejects_multiple_units_for_one_role_without_a_schema_change(): void

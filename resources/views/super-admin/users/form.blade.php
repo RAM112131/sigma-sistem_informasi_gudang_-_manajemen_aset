@@ -117,17 +117,6 @@
                         <div class="sa-user-role-details">
                             @if ($isGlobalRole)
                                 <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>
-                                <div class="sa-user-role-units">
-                                    @foreach ($unitBisnisList as $unit)
-                                        <label class="sa-user-unit-choice"
-                                            for="global-unit-{{ $role->id }}-{{ $unit->id }}">
-                                            <input id="global-unit-{{ $role->id }}-{{ $unit->id }}" type="checkbox"
-                                                value="{{ $unit->id }}" @checked($isRoleSelected) disabled
-                                                :checked="selectedRoles.includes(@js($role->name))">
-                                            <span>{{ $unit->kode }} — {{ $unit->nama }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
                             @else
                                 <p class="sa-user-role-units-label">Unit bisnis untuk role ini</p>
                                 <div class="sa-user-role-units">
