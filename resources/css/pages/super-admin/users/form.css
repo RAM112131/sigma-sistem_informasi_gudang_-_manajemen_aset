@@ -123,9 +123,8 @@
 .sa-user-unit-selection {
     display: grid;
     gap: 6px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--surface-border);
+    min-width: 0;
+    margin: 0;
 }
 
 .sa-user-unit-multiselect {

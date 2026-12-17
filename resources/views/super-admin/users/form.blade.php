@@ -33,6 +33,34 @@
     </header>
 
     <form class="card sa-user-form" method="POST"
+        x-data="{
+            selectedRoles: @js($selectedRoles),
+            selectedUnitIds: @js($selectedUnitIds),
+            unitOpen: false,
+            unitOptions: @js($unitBisnisList->map(static fn ($unit): array => [
+                'id' => (string) $unit->id,
+                'label' => $unit->kode.' — '.$unit->nama,
+            ])->values()->all()),
+            toggleUnit(unitId, checked) {
+                if (checked) {
+                    if (!this.selectedUnitIds.includes(unitId)) {
+                        this.selectedUnitIds.push(unitId);
+                    }
+                    return;
+                }
+                this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
+            },
+            unitSummary() {
+                if (this.selectedUnitIds.length === 0) {
+                    return 'Pilih unit bisnis';
+                }
+                if (this.selectedUnitIds.length === 1) {
+                    const unit = this.unitOptions.find((item) => item.id === this.selectedUnitIds[0]);
+                    return unit ? unit.label : '1 unit dipilih';
+                }
+                return this.selectedUnitIds.length + ' unit dipilih';
+            }
+        }"
         action="{{ $isEditing ? route('admin.users.update', $user) : route('admin.users.store') }}">
         @csrf
         @if ($isEditing)
@@ -79,60 +107,7 @@
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror
             </div>
-        </div>
-
-        <fieldset class="sa-user-role-assignments" x-data="{
-            selectedRoles: @js($selectedRoles),
-            selectedUnitIds: @js($selectedUnitIds),
-            unitOpen: false,
-            unitOptions: @js($unitBisnisList->map(static fn ($unit): array => [
-                'id' => (string) $unit->id,
-                'label' => $unit->kode.' — '.$unit->nama,
-            ])->values()->all()),
-            toggleUnit(unitId, checked) {
-                if (checked) {
-                    if (!this.selectedUnitIds.includes(unitId)) {
-                        this.selectedUnitIds.push(unitId);
-                    }
-                    return;
-                }
-                this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
-            },
-            unitSummary() {
-                if (this.selectedUnitIds.length === 0) {
-                    return 'Pilih unit bisnis';
-                }
-                if (this.selectedUnitIds.length === 1) {
-                    const unit = this.unitOptions.find((item) => item.id === this.selectedUnitIds[0]);
-                    return unit ? unit.label : '1 unit dipilih';
-                }
-                return this.selectedUnitIds.length + ' unit dipilih';
-            }
-        }">
-            <legend class="form-label">Role dan unit bisnis <span class="text-red-700">*</span></legend>
-            <p class="sa-user-role-assignments-help">
-                Pilih role pengguna, lalu pilih satu atau beberapa unit bisnis yang dapat diakses.
-                Super Admin otomatis memiliki akses global.
-            </p>
-            @error('roles')
-                <p class="sa-user-role-assignment-error">{{ $message }}</p>
-            @enderror
-            <div class="sa-user-role-assignment-list">
-                @foreach ($roles as $role)
-                    @php
-                        $isRoleSelected = in_array($role->name, $selectedRoles, true);
-                    @endphp
-                    <section class="sa-user-role-assignment">
-                        <label class="sa-user-role-choice" for="role-{{ $role->id }}">
-                            <input id="role-{{ $role->id }}" type="checkbox" name="roles[]"
-                                value="{{ $role->name }}" @checked($isRoleSelected) x-model="selectedRoles">
-                            <span>{{ $role->name }}</span>
-                        </label>
-                    </section>
-                @endforeach
-            </div>
-
-            <div class="sa-user-unit-selection">
+            <div class="form-group sa-user-unit-selection">
                 <label class="form-label" for="unit_bisnis_ids">Unit bisnis</label>
                 <div class="sa-user-unit-multiselect"
                     @click.outside="unitOpen = false"
@@ -159,9 +134,6 @@
                         <input type="hidden" name="unit_bisnis_ids[]" :value="unitId">
                     </template>
                 </div>
-                <p class="sa-user-role-assignments-help">
-                    Klik tombol untuk memilih satu atau beberapa unit bisnis.
-                </p>
                 @if ($isSuperAdminSelected)
                     <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>
                 @endif
@@ -170,6 +142,30 @@
                 @enderror
                 @foreach ($errors->get('unit_bisnis_ids.*') as $message)
                     <p class="sa-user-role-assignment-error">{{ $message }}</p>
+                @endforeach
+            </div>
+        </div>
+
+        <fieldset class="sa-user-role-assignments">
+            <legend class="form-label">Role pengguna <span class="text-red-700">*</span></legend>
+            <p class="sa-user-role-assignments-help">
+                Pilih satu atau beberapa role untuk pengguna.
+            </p>
+            @error('roles')
+                <p class="sa-user-role-assignment-error">{{ $message }}</p>
+            @enderror
+            <div class="sa-user-role-assignment-list">
+                @foreach ($roles as $role)
+                    @php
+                        $isRoleSelected = in_array($role->name, $selectedRoles, true);
+                    @endphp
+                    <section class="sa-user-role-assignment">
+                        <label class="sa-user-role-choice" for="role-{{ $role->id }}">
+                            <input id="role-{{ $role->id }}" type="checkbox" name="roles[]"
+                                value="{{ $role->name }}" @checked($isRoleSelected) x-model="selectedRoles">
+                            <span>{{ $role->name }}</span>
+                        </label>
+                    </section>
                 @endforeach
             </div>
         </fieldset>
