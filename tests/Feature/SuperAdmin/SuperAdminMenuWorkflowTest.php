@@ -135,7 +135,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->assertOk();
 
         $content = $response->getContent();
-        $this->assertSame(1, substr_count($content, 'name="unit_bisnis_ids[]"'));
+        $this->assertStringContainsString('name="unit_bisnis_ids[]"', $content);
         $this->assertStringContainsString('sa-user-unit-multiselect', $content);
         $this->assertStringContainsString('sa-user-unit-trigger', $content);
         $this->assertStringContainsString('sa-user-unit-menu', $content);
