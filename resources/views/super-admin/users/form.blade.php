@@ -18,6 +18,14 @@
         $selectedUnitIds = is_array($selectedUnitIds)
             ? array_map('strval', $selectedUnitIds)
             : [];
+        $activeUnitIds = $unitBisnisList
+            ->pluck('id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all();
+        $selectedUnitIds = array_values(array_intersect(
+            array_unique($selectedUnitIds),
+            $activeUnitIds,
+        ));
         $isSuperAdminSelected = in_array('Super Admin', $selectedRoles, true)
             || in_array('super_admin', $selectedRoles, true);
     @endphp
@@ -41,6 +49,12 @@
                 'id' => (string) $unit->id,
                 'label' => $unit->kode.' — '.$unit->nama,
             ])->values()->all()),
+            init() {
+                const validIds = this.unitOptions.map((item) => item.id);
+                this.selectedUnitIds = [...new Set(
+                    this.selectedUnitIds.filter((id) => validIds.includes(id)),
+                )];
+            },
             toggleUnit(unitId, checked) {
                 if (checked) {
                     if (!this.selectedUnitIds.includes(unitId)) {
@@ -51,14 +65,18 @@
                 this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
             },
             unitSummary() {
-                if (this.selectedUnitIds.length === 0) {
+                const validIds = this.unitOptions.map((item) => item.id);
+                const selectedIds = [...new Set(
+                    this.selectedUnitIds.filter((id) => validIds.includes(id)),
+                )];
+                if (selectedIds.length === 0) {
                     return 'Pilih unit bisnis';
                 }
-                if (this.selectedUnitIds.length === 1) {
-                    const unit = this.unitOptions.find((item) => item.id === this.selectedUnitIds[0]);
+                if (selectedIds.length === 1) {
+                    const unit = this.unitOptions.find((item) => item.id === selectedIds[0]);
                     return unit ? unit.label : '1 unit dipilih';
                 }
-                return this.selectedUnitIds.length + ' unit dipilih';
+                return selectedIds.length + ' unit dipilih';
             }
         }"
         action="{{ $isEditing ? route('admin.users.update', $user) : route('admin.users.store') }}">
