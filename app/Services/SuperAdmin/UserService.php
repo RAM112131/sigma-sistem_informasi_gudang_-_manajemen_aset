@@ -42,7 +42,7 @@ final readonly class UserService
         $query = $this->semanticSearch->apply(
             User::query()
                 ->select($userColumns)
-                ->with(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']),
+                ->with('roles:id,name,guard_name'),
             'users',
             $search,
         );
@@ -58,13 +58,7 @@ final readonly class UserService
 
         $allUnitIds = $paginator->getCollection()
             ->flatMap(static function (User $user): array {
-                $jsonIds = is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
-                $pivotIds = $user->unitBisnis
-                    ->pluck('id')
-                    ->map(static fn (mixed $id): int => (int) $id)
-                    ->all();
-
-                return array_merge($jsonIds, $pivotIds);
+                return is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
             })
             ->map(static fn (mixed $id): int => (int) $id)
             ->filter(static fn (int $id): bool => $id > 0)
@@ -82,13 +76,9 @@ final readonly class UserService
         $paginator->getCollection()->transform(static function (User $user) use ($unitsById): User {
             $isGlobal = $user->hasAnyRole(self::SUPER_ADMIN_ROLE_NAMES);
             $unitIds = is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
-            $pivotUnitIds = $user->unitBisnis
-                ->pluck('id')
-                ->map(static fn (mixed $id): int => (int) $id)
-                ->all();
-            $unitIds = array_values(array_unique(array_merge(
-                array_map(static fn (mixed $id): int => (int) $id, $unitIds),
-                $pivotUnitIds,
+            $unitIds = array_values(array_unique(array_map(
+                static fn (mixed $id): int => (int) $id,
+                $unitIds,
             )));
             $unitNames = $isGlobal
                 ? ['Global']
@@ -115,7 +105,7 @@ final readonly class UserService
 
     public function formData(?User $user = null): array
     {
-        $user?->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
+        $user?->loadMissing('roles:id,name,guard_name');
 
         return [
             'user' => $user,
@@ -158,7 +148,7 @@ final readonly class UserService
                 $user,
                 $attributes['roles'],
             );
-            $user->load(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
+            $user->load('roles:id,name,guard_name');
             $this->permissionRegistrar->forgetCachedPermissions();
 
             $this->activityLogService->recordAccessChange(
@@ -185,7 +175,7 @@ final readonly class UserService
     ): User {
         return DB::transaction(function () use ($user, $attributes, $actor, $ipAddress, $userAgent): User {
             $this->lockSuperAdminRole();
-            $user->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
+            $user->loadMissing('roles:id,name,guard_name');
             $this->ensureCanManageSuperAdminAssignments($attributes['roles'], $actor, $user);
             $before = $this->accessSnapshot($user);
             $wasActiveSuperAdmin = $user->is_aktif && $this->isSuperAdmin($user);
@@ -225,7 +215,7 @@ final readonly class UserService
                 $user,
                 $attributes['roles'],
             );
-            $user->load(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
+            $user->load('roles:id,name,guard_name');
             $this->permissionRegistrar->forgetCachedPermissions();
 
             $this->activityLogService->recordAccessChange(
@@ -257,7 +247,7 @@ final readonly class UserService
 
         DB::transaction(function () use ($user, $actor, $ipAddress, $userAgent): void {
             $this->lockSuperAdminRole();
-            $user->loadMissing(['roles:id,name,guard_name', 'unitBisnis:id,kode,nama']);
+            $user->loadMissing('roles:id,name,guard_name');
 
             if (! $this->isSuperAdmin($actor) && $this->isSuperAdmin($user)) {
                 throw ValidationException::withMessages([
@@ -332,7 +322,6 @@ final readonly class UserService
                 'role_id' => $role->id,
                 'model_type' => $user->getMorphClass(),
                 'model_id' => $user->getKey(),
-                'unit_bisnis_id' => null,
             ];
         }
 

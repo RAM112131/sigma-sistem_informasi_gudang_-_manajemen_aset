@@ -6,8 +6,6 @@ namespace App\Services\Shared;
 
 use App\Models\UnitBisnis;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 final class UnitBisnisContextResolver
 {
@@ -16,48 +14,21 @@ final class UnitBisnisContextResolver
         $isStore = $scope === 'store';
 
         if ($user instanceof User) {
-            $jsonUnitIds = Schema::hasColumn('users', 'unit_bisnis_ids')
-                ? array_map(
-                    static fn (mixed $id): int => (int) $id,
-                    is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [],
-                )
-                : [];
-
-            $roleUnitIds = Schema::hasColumn('model_has_roles', 'unit_bisnis_id')
-                ? DB::table('model_has_roles')
-                    ->where('model_type', $user->getMorphClass())
-                    ->where('model_id', $user->getKey())
-                    ->whereNotNull('unit_bisnis_id')
-                    ->pluck('unit_bisnis_id')
-                    ->map(static fn (mixed $id): int => (int) $id)
-                    ->unique()
-                    ->values()
-                : collect();
-
-            $roleUnitIds = $roleUnitIds
-                ->merge($jsonUnitIds)
-                ->map(static fn (mixed $id): int => (int) $id)
-                ->filter(static fn (int $id): bool => $id > 0)
-                ->unique()
-                ->values();
-
-            $user->loadMissing(['unitBisnis' => static fn ($query) => $query
+            $assigned = UnitBisnis::query()
+                ->whereIn('id', $this->assignedUnitIds($user))
                 ->where('is_aktif', true)
-                ->orderBy('unit_bisnis.id')]);
+                ->orderBy('id')
+                ->get();
 
-            $assigned = $user->unitBisnis;
+            $isGlobal = $user->hasAnyRole(['Super Admin', 'super_admin']);
+            if ($requestedUnitId !== null) {
+                if ($assigned->contains('id', $requestedUnitId)) {
+                    return $assigned->firstWhere('id', $requestedUnitId);
+                }
 
-            if ($roleUnitIds->isNotEmpty()) {
-                $roleUnits = UnitBisnis::query()
-                    ->whereIn('id', $roleUnitIds->all())
-                    ->where('is_aktif', true)
-                    ->orderBy('id')
-                    ->get();
-                $assigned = $roleUnits->merge($assigned)->unique('id')->values();
-            }
-
-            if ($requestedUnitId !== null && $assigned->contains('id', $requestedUnitId)) {
-                return $assigned->firstWhere('id', $requestedUnitId);
+                if (! $isGlobal) {
+                    return null;
+                }
             }
 
             $matchedAssigned = $assigned->first(
@@ -68,6 +39,10 @@ final class UnitBisnisContextResolver
 
             if ($matchedAssigned instanceof UnitBisnis) {
                 return $matchedAssigned;
+            }
+
+            if (! $isGlobal) {
+                return null;
             }
         }
 
@@ -104,40 +79,10 @@ final class UnitBisnisContextResolver
 
     public function assignedUnitIds(User $user): array
     {
-        $ids = Schema::hasColumn('users', 'unit_bisnis_ids')
-            ? array_map(
-                static fn (mixed $id): int => (int) $id,
-                is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [],
-            )
-            : [];
-
-        if (Schema::hasColumn('model_has_roles', 'unit_bisnis_id')) {
-            $pivotIds = DB::table('model_has_roles')
-                ->where('model_type', $user->getMorphClass())
-                ->where('model_id', $user->getKey())
-                ->whereNotNull('unit_bisnis_id')
-                ->pluck('unit_bisnis_id')
-                ->map(static fn (mixed $id): int => (int) $id)
-                ->all();
-
-            $ids = array_values(array_unique(array_merge(
-                $ids,
-                $pivotIds,
-            )));
-        }
-
-        if ($ids === []) {
-            $user->loadMissing('unitBisnis:id');
-            $ids = $user->unitBisnis
-                ->pluck('id')
-                ->map(static fn (mixed $id): int => (int) $id)
-                ->unique()
-                ->values()
-                ->all();
-        }
+        $ids = is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
 
         return array_values(array_filter(
-            array_unique($ids),
+            array_unique(array_map(static fn (mixed $id): int => (int) $id, $ids)),
             static fn (int $id): bool => $id > 0,
         ));
     }

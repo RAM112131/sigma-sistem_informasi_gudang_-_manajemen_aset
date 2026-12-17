@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MasterData\Concerns;
 
+use App\Models\UnitBisnis;
 use App\Models\User;
 
 trait ResolvesMasterBarangUnitBisnis
@@ -23,11 +24,13 @@ trait ResolvesMasterBarangUnitBisnis
             return [];
         }
 
-        return $user->unitBisnis()
+        $unitIds = is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
+
+        return UnitBisnis::query()
+            ->whereIn('id', $unitIds)
             ->where('is_aktif', true)
-            ->orderBy('unit_bisnis.id')
-            ->distinct()
-            ->pluck('unit_bisnis.id')
+            ->orderBy('id')
+            ->pluck('id')
             ->map(static fn (mixed $id): int => (int) $id)
             ->values()
             ->all();

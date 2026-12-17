@@ -56,14 +56,7 @@ class User extends Authenticatable
 
     public function roles(): BelongsToMany
     {
-        return $this->rolesWithoutBusinessUnitScope()->withPivot('unit_bisnis_id');
-    }
-
-    public function unitBisnis(): BelongsToMany
-    {
-        return $this->belongsToMany(UnitBisnis::class, 'model_has_roles', 'model_id', 'unit_bisnis_id')
-            ->wherePivot('model_type', self::class)
-            ->whereNotNull('model_has_roles.unit_bisnis_id');
+        return $this->rolesWithoutBusinessUnitScope();
     }
 
     public function auditLogs(): MorphMany

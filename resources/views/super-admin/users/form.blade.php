@@ -8,12 +8,6 @@
         $selectedRoles = old('roles', $user?->roles?->pluck('name')->unique()->values()->all() ?? []);
         $selectedRoles = is_array($selectedRoles) ? $selectedRoles : [];
         $currentUnitIds = is_array($user?->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
-        if ($currentUnitIds === []) {
-            $currentUnitIds = $user?->unitBisnis
-                ?->pluck('id')
-                ->map(static fn (mixed $id): string => (string) $id)
-                ->all() ?? [];
-        }
         $selectedUnitIds = old('unit_bisnis_ids', $currentUnitIds);
         $selectedUnitIds = is_array($selectedUnitIds)
             ? array_map('strval', $selectedUnitIds)

@@ -53,10 +53,10 @@ final class MasterBarangService
         $canDeleteSupplier = $user !== null && PermissionAccess::allows($user, 'supplier.delete');
         $isSuperAdminMasterActor = $user instanceof User && $user->hasAnyRole(['Super Admin', 'super_admin']);
         $assignedUnitBisnisNames = ($user instanceof User && ! $isSuperAdminMasterActor)
-            ? $user->unitBisnis()
+            ? UnitBisnis::query()
+                ->whereIn('id', is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [])
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->distinct()
                 ->pluck('nama')
                 ->values()
                 ->all()

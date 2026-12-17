@@ -12,6 +12,7 @@ use App\Models\Pengeluaran;
 use App\Models\Pengembalian;
 use App\Models\StokOpname;
 use App\Models\TransferStok;
+use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Policies\DivisiPemintaPolicy;
 use App\Policies\LokasiPenyimpananPolicy;
@@ -85,8 +86,13 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['layouts.app', 'components.sidebar', 'components.header', 'components.mobile-bottom-nav'], function (ViewInstance $view): void {
             $user = Auth::user();
             if ($user instanceof User) {
-                $user->loadMissing(['permissions', 'roles.permissions', 'unitBisnis:id,kode,nama']);
-                $activeUnit = $user->unitBisnis->first();
+                $user->loadMissing(['permissions', 'roles.permissions']);
+                $unitIds = is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
+                $activeUnit = UnitBisnis::query()
+                    ->whereIn('id', $unitIds)
+                    ->where('is_aktif', true)
+                    ->orderBy('id')
+                    ->first();
                 $activeUnitLabel = $activeUnit?->nama ?? ($user->hasAnyRole(['Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
 
                 $view->with([
