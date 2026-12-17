@@ -122,7 +122,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $this->assertSame([$unit->id], $user->unit_bisnis_ids);
     }
 
-    public function test_user_form_has_one_dropdown_for_multiple_units_independent_of_roles(): void
+    public function test_user_form_has_one_checkbox_group_for_multiple_units_independent_of_roles(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
         $firstRole = Role::findOrCreate('Form Role Satu', 'web');
@@ -135,8 +135,8 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->assertOk();
 
         $content = $response->getContent();
-        $this->assertSame(1, substr_count($content, 'name="unit_bisnis_ids[]"'));
-        $this->assertStringContainsString('multiple', $content);
+        $this->assertSame(2, substr_count($content, 'name="unit_bisnis_ids[]"'));
+        $this->assertSame(2, substr_count($content, 'class="sa-user-unit-choice"'));
     }
 
     public function test_create_request_assigns_multiple_units_independent_of_role(): void
@@ -277,7 +277,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->get(route('admin.users.edit', $user))
             ->assertOk()
             ->assertSee('id="unit_bisnis_ids"', false)
-            ->assertSee('multiple', false)
+            ->assertSee('name="unit_bisnis_ids[]"', false)
             ->assertSee('Cakupan global — seluruh unit bisnis');
     }
 

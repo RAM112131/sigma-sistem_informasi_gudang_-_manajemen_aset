@@ -153,13 +153,10 @@
     border-top: 1px solid var(--surface-border);
 }
 
-.sa-user-unit-select {
-    min-height: 132px;
-}
-
-.sa-user-unit-select:disabled {
-    cursor: not-allowed;
-    opacity: .65;
+.sa-user-unit-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr));
+    gap: 7px 12px;
 }
 
 .sa-user-unit-selection {

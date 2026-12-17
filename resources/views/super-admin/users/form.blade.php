@@ -109,18 +109,20 @@
 
             <div class="sa-user-unit-selection">
                 <label class="form-label" for="unit_bisnis_ids">Unit bisnis</label>
-                <select class="form-control sa-user-unit-select" id="unit_bisnis_ids" name="unit_bisnis_ids[]"
-                    multiple size="6"
-                    :disabled="selectedRoles.includes('Super Admin') || selectedRoles.includes('super_admin')">
+                <div class="sa-user-unit-options" id="unit_bisnis_ids">
                     @foreach ($unitBisnisList as $unit)
-                        <option value="{{ $unit->id }}"
-                            @selected(in_array((string) $unit->id, $selectedUnitIds, true))>
-                            {{ $unit->kode }} — {{ $unit->nama }}
-                        </option>
+                        <label class="sa-user-unit-choice"
+                            for="user-unit-{{ $unit->id }}">
+                            <input id="user-unit-{{ $unit->id }}" type="checkbox"
+                                name="unit_bisnis_ids[]" value="{{ $unit->id }}"
+                                @checked(in_array((string) $unit->id, $selectedUnitIds, true))
+                                :disabled="selectedRoles.includes('Super Admin') || selectedRoles.includes('super_admin')">
+                            <span>{{ $unit->kode }} — {{ $unit->nama }}</span>
+                        </label>
                     @endforeach
-                </select>
+                </div>
                 <p class="sa-user-role-assignments-help">
-                    Tekan Ctrl/Cmd untuk memilih beberapa unit sekaligus.
+                    Pilih satu atau beberapa unit bisnis yang dapat diakses pengguna.
                 </p>
                 @if ($isSuperAdminSelected)
                     <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>
