@@ -93,10 +93,6 @@
                                         <div class="sa-users-badges">
                                             @forelse ($user->roles as $role)
                                                 @php
-                                                    $roleUnit = $user->unitBisnis->firstWhere(
-                                                        'id',
-                                                        (int) $role->pivot->unit_bisnis_id,
-                                                    );
                                                     $isGlobalRole = in_array(
                                                         $role->name,
                                                         ['Super Admin', 'super_admin'],
@@ -108,11 +104,20 @@
                                                         'value' => $role->name,
                                                         'query' => $filters['search'] ?? '',
                                                     ])
-                                                    — {{ $roleUnit?->kode ? $roleUnit->kode . ' — ' . $roleUnit->nama : ($isGlobalRole ? 'Global' : 'Unit belum ditetapkan') }}
+                                                    @if ($isGlobalRole)
+                                                        — Global
+                                                    @endif
                                                 </span>
                                             @empty
                                                 <span class="sa-users-empty">Belum ada role</span>
                                             @endforelse
+                                            @if (! $user->hasAnyRole(['Super Admin', 'super_admin']))
+                                                @forelse ($user->allowed_unit_names ?? [] as $unitName)
+                                                    <span class="sa-users-role">Unit: {{ $unitName }}</span>
+                                                @empty
+                                                    <span class="sa-users-role">Unit belum ditetapkan</span>
+                                                @endforelse
+                                            @endif
                                             @foreach ($user->allowedRecordingKategoriPenggunaan() as $katScope)
                                                 <span class="sa-users-role">Cakupan: {{ ucfirst($katScope) }}</span>
                                             @endforeach

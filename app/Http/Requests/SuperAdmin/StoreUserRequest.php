@@ -23,11 +23,11 @@ final class StoreUserRequest extends SuperAdminRequest
                 'distinct',
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
             ],
-            'unit_bisnis_by_role' => ['nullable', 'array'],
-            'unit_bisnis_by_role.*' => ['required', 'array'],
-            'unit_bisnis_by_role.*.*' => [
+            'unit_bisnis_ids' => ['nullable', 'array'],
+            'unit_bisnis_ids.*' => [
                 'required',
                 'integer',
+                'distinct',
                 Rule::exists('unit_bisnis', 'id')->where('is_aktif', true),
             ],
         ];

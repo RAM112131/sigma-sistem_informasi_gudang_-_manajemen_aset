@@ -16,6 +16,13 @@ final class UnitBisnisContextResolver
         $isStore = $scope === 'store';
 
         if ($user instanceof User) {
+            $jsonUnitIds = Schema::hasColumn('users', 'unit_bisnis_ids')
+                ? array_map(
+                    static fn (mixed $id): int => (int) $id,
+                    is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [],
+                )
+                : [];
+
             $roleUnitIds = Schema::hasColumn('model_has_roles', 'unit_bisnis_id')
                 ? DB::table('model_has_roles')
                     ->where('model_type', $user->getMorphClass())
@@ -26,6 +33,13 @@ final class UnitBisnisContextResolver
                     ->unique()
                     ->values()
                 : collect();
+
+            $roleUnitIds = $roleUnitIds
+                ->merge($jsonUnitIds)
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->filter(static fn (int $id): bool => $id > 0)
+                ->unique()
+                ->values();
 
             $user->loadMissing(['unitBisnis' => static fn ($query) => $query
                 ->where('is_aktif', true)
@@ -90,18 +104,26 @@ final class UnitBisnisContextResolver
 
     public function assignedUnitIds(User $user): array
     {
-        $ids = [];
+        $ids = Schema::hasColumn('users', 'unit_bisnis_ids')
+            ? array_map(
+                static fn (mixed $id): int => (int) $id,
+                is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [],
+            )
+            : [];
 
         if (Schema::hasColumn('model_has_roles', 'unit_bisnis_id')) {
-            $ids = DB::table('model_has_roles')
+            $pivotIds = DB::table('model_has_roles')
                 ->where('model_type', $user->getMorphClass())
                 ->where('model_id', $user->getKey())
                 ->whereNotNull('unit_bisnis_id')
                 ->pluck('unit_bisnis_id')
                 ->map(static fn (mixed $id): int => (int) $id)
-                ->unique()
-                ->values()
                 ->all();
+
+            $ids = array_values(array_unique(array_merge(
+                $ids,
+                $pivotIds,
+            )));
         }
 
         if ($ids === []) {
@@ -114,7 +136,10 @@ final class UnitBisnisContextResolver
                 ->all();
         }
 
-        return $ids;
+        return array_values(array_filter(
+            array_unique($ids),
+            static fn (int $id): bool => $id > 0,
+        ));
     }
 
     public function userCanAccessUnit(User $user, int $unitBisnisId, bool $allowGlobalSuperAdmin = true): bool

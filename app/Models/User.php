@@ -31,6 +31,7 @@ class User extends Authenticatable
         'no_telepon',
         'password',
         'is_aktif',
+        'unit_bisnis_ids',
         'recording_scopes',
         'last_login_at',
     ];
@@ -47,6 +48,7 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'is_aktif' => 'boolean',
+            'unit_bisnis_ids' => 'array',
             'recording_scopes' => 'array',
             'last_login_at' => 'datetime',
         ];

@@ -162,6 +162,23 @@
     opacity: .65;
 }
 
+.sa-user-unit-selection {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--surface-border);
+}
+
+.sa-user-unit-select {
+    min-height: 132px;
+}
+
+.sa-user-unit-select:disabled {
+    cursor: not-allowed;
+    opacity: .65;
+}
+
 .sa-user-form-actions {
     display: flex;
     flex-wrap: wrap;

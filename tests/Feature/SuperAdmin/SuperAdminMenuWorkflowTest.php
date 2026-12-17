@@ -102,9 +102,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
                 'roles' => [$role->name],
-                'unit_bisnis_by_role' => [
-                    $role->id => [$unit->id],
-                ],
+                'unit_bisnis_ids' => [$unit->id],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -119,11 +117,12 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'role_id' => $role->id,
             'model_id' => $user->id,
             'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $unit->id,
+            'unit_bisnis_id' => null,
         ]);
+        $this->assertSame([$unit->id], $user->unit_bisnis_ids);
     }
 
-    public function test_user_form_selects_one_unit_for_each_selected_role(): void
+    public function test_user_form_has_one_dropdown_for_multiple_units_independent_of_roles(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
         $firstRole = Role::findOrCreate('Form Role Satu', 'web');
@@ -136,15 +135,11 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->assertOk();
 
         $content = $response->getContent();
-        $this->assertSame(2, substr_count($content, "name=\"unit_bisnis_by_role[{$firstRole->id}][]\""));
-        $this->assertSame(2, substr_count($content, "name=\"unit_bisnis_by_role[{$secondRole->id}][]\""));
-        $this->assertSame(
-            2,
-            preg_match_all('/type="radio"\s+name="unit_bisnis_by_role\['.$firstRole->id.'\]\[\]"/', $content),
-        );
+        $this->assertSame(1, substr_count($content, 'name="unit_bisnis_ids[]"'));
+        $this->assertStringContainsString('multiple', $content);
     }
 
-    public function test_create_request_rejects_multiple_units_for_one_role_without_a_schema_change(): void
+    public function test_create_request_assigns_multiple_units_independent_of_role(): void
     {
         $actor = $this->createUserWithPermissions(['admin.users.create']);
         $role = Role::findOrCreate('Multi Unit Operator', 'web');
@@ -160,14 +155,12 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
                 'roles' => [$role->name],
-                'unit_bisnis_by_role' => [
-                    $role->id => [$firstUnit->id, $secondUnit->id],
-                ],
+                'unit_bisnis_ids' => [$firstUnit->id, $secondUnit->id],
             ])
-            ->assertRedirect(route('admin.users.create'))
-            ->assertSessionHasErrors("unit_bisnis_by_role.{$role->id}");
+            ->assertRedirectToRoute('admin.users.index');
 
-        $this->assertDatabaseMissing('users', ['username' => 'operator_multi_unit']);
+        $user = User::query()->where('username', 'operator_multi_unit')->firstOrFail();
+        $this->assertSame([$firstUnit->id, $secondUnit->id], $user->unit_bisnis_ids);
     }
 
     public function test_create_request_requires_a_unit_for_each_non_global_role(): void
@@ -186,7 +179,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'roles' => [$role->name],
             ])
             ->assertRedirect(route('admin.users.create'))
-            ->assertSessionHasErrors("unit_bisnis_by_role.{$role->id}");
+            ->assertSessionHasErrors('unit_bisnis_ids');
 
         $this->assertDatabaseMissing('users', ['username' => 'operator_tanpa_unit']);
     }
@@ -207,10 +200,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
                 'roles' => [$firstRole->name, $secondRole->name],
-                'unit_bisnis_by_role' => [
-                    $firstRole->id => [$firstUnit->id],
-                    $secondRole->id => [$secondUnit->id],
-                ],
+                'unit_bisnis_ids' => [$firstUnit->id, $secondUnit->id],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -219,14 +209,15 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'role_id' => $firstRole->id,
             'model_id' => $user->id,
             'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $firstUnit->id,
+            'unit_bisnis_id' => null,
         ]);
         $this->assertDatabaseHas('model_has_roles', [
             'role_id' => $secondRole->id,
             'model_id' => $user->id,
             'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $secondUnit->id,
+            'unit_bisnis_id' => null,
         ]);
+        $this->assertSame([$firstUnit->id, $secondUnit->id], $user->unit_bisnis_ids);
     }
 
     public function test_two_roles_can_share_one_business_unit_for_a_user(): void
@@ -244,10 +235,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
                 'roles' => [$firstRole->name, $secondRole->name],
-                'unit_bisnis_by_role' => [
-                    $firstRole->id => [$unit->id],
-                    $secondRole->id => [$unit->id],
-                ],
+                'unit_bisnis_ids' => [$unit->id],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -288,8 +276,8 @@ final class SuperAdminMenuWorkflowTest extends TestCase
         $this->actingAs($actor)
             ->get(route('admin.users.edit', $user))
             ->assertOk()
-            ->assertSee("id=\"global-unit-{$superAdminRole->id}-{$firstUnit->id}\"", false)
-            ->assertSee("id=\"global-unit-{$superAdminRole->id}-{$secondUnit->id}\"", false)
+            ->assertSee('id="unit_bisnis_ids"', false)
+            ->assertSee('multiple', false)
             ->assertSee('Cakupan global — seluruh unit bisnis');
     }
 
@@ -309,9 +297,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'password_confirmation' => 'Password123',
                 'is_aktif' => true,
                 'roles' => [$superAdminRole->name, $scopedRole->name],
-                'unit_bisnis_by_role' => [
-                    $scopedRole->id => [$firstUnit->id],
-                ],
+                'unit_bisnis_ids' => [$firstUnit->id],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -326,28 +312,34 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'role_id' => $scopedRole->id,
             'model_id' => $user->id,
             'model_type' => $user->getMorphClass(),
-            'unit_bisnis_id' => $firstUnit->id,
+            'unit_bisnis_id' => null,
         ]);
+        $this->assertSame([], $user->unit_bisnis_ids);
     }
 
     public function test_read_request_shows_users_in_the_admin_list(): void
     {
-        $target = User::factory()->create(['name' => 'Operator Terdaftar', 'username' => 'operator_terdaftar']);
         $role = Role::findOrCreate('Operational List User', 'web');
         $unit = $this->createUnitBisnis('TEST-USER-LIST', 'Unit Daftar Pengguna');
+        $target = User::factory()->create([
+            'name' => 'Operator Terdaftar',
+            'username' => 'operator_terdaftar',
+            'unit_bisnis_ids' => [$unit->id],
+        ]);
         $target->assignRole($role);
         DB::table('model_has_roles')
             ->where('model_type', $target->getMorphClass())
             ->where('model_id', $target->getKey())
             ->where('role_id', $role->getKey())
-            ->update(['unit_bisnis_id' => $unit->getKey()]);
+            ->update(['unit_bisnis_id' => null]);
         $actor = $this->createUserWithPermissions(['admin.users.read']);
 
         $this->actingAs($actor)
             ->get(route('admin.users.index'))
             ->assertOk()
             ->assertSee($target->username)
-            ->assertSeeText('Operational List User — TEST-USER-LIST — Unit Daftar Pengguna');
+            ->assertSeeText('Operational List User')
+            ->assertSeeText('Unit: TEST-USER-LIST — Unit Daftar Pengguna');
     }
 
     public function test_update_request_changes_a_user_account(): void
@@ -369,10 +361,7 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'username' => 'operator_update',
                 'is_aktif' => true,
                 'roles' => [$role->name, $secondRole->name],
-                'unit_bisnis_by_role' => [
-                    $role->id => [$unit->id],
-                    $secondRole->id => [$secondUnit->id],
-                ],
+                'unit_bisnis_ids' => [$unit->id, $secondUnit->id],
             ])
             ->assertRedirectToRoute('admin.users.index');
 
@@ -384,14 +373,15 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'role_id' => $role->id,
             'model_id' => $target->id,
             'model_type' => $target->getMorphClass(),
-            'unit_bisnis_id' => $unit->id,
+            'unit_bisnis_id' => null,
         ]);
         $this->assertDatabaseHas('model_has_roles', [
             'role_id' => $secondRole->id,
             'model_id' => $target->id,
             'model_type' => $target->getMorphClass(),
-            'unit_bisnis_id' => $secondUnit->id,
+            'unit_bisnis_id' => null,
         ]);
+        $this->assertSame([$unit->id, $secondUnit->id], $target->fresh()->unit_bisnis_ids);
     }
 
     public function test_delete_request_soft_deletes_a_user_account(): void
