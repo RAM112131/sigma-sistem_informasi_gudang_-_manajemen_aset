@@ -12,25 +12,6 @@
                     Ringkasan persediaan, permintaan unit bisnis, dan aktivitas gudang.
                 </p>
             </div>
-            <div class="store-dashboard-actions">
-                @can('store_penerimaan.create')
-                    <a href="{{ route('store.penerimaan.index') }}" class="store-action store-action-primary">
-                        <svg aria-hidden="true" viewBox="0 0 24 24">
-                            <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        Terima Barang
-                    </a>
-                @endcan
-                @can('store_pengeluaran.create')
-                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}" class="store-action store-action-secondary">
-                        <svg aria-hidden="true" viewBox="0 0 24 24">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <path d="M14 2v6h6M8 13h8M8 17h8" />
-                        </svg>
-                        Proses PO GU
-                    </a>
-                @endcan
-            </div>
         </header>
 
         <section class="store-dashboard-kpis" aria-label="Ringkasan Gudang Store">
