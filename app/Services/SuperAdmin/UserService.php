@@ -134,16 +134,22 @@ final readonly class UserService
         return DB::transaction(function () use ($attributes, $actor, $ipAddress, $userAgent): User {
             $this->ensureCanManageSuperAdminAssignments($attributes['roles'], $actor);
             $this->lockSuperAdminRole();
-            $user = User::query()->create([
+            $unitBisnisIds = $this->normalizeUnitIdsForRoles(
+                $attributes['roles'],
+                $attributes['unit_bisnis_ids'] ?? [],
+            );
+            $userAttributes = [
                 'name' => trim($attributes['name']),
                 'username' => trim($attributes['username']),
                 'password' => $attributes['password'],
                 'is_aktif' => $attributes['is_aktif'],
-                'unit_bisnis_ids' => $this->normalizeUnitIdsForRoles(
-                    $attributes['roles'],
-                    $attributes['unit_bisnis_ids'] ?? [],
-                ),
-            ]);
+            ];
+
+            if (Schema::hasColumn('users', 'unit_bisnis_ids')) {
+                $userAttributes['unit_bisnis_ids'] = $unitBisnisIds;
+            }
+
+            $user = User::query()->create($userAttributes);
             $this->syncRoleAssignments(
                 $user,
                 $attributes['roles'],
@@ -197,10 +203,14 @@ final readonly class UserService
             $user->name = trim($attributes['name']);
             $user->username = trim($attributes['username']);
             $user->is_aktif = $attributes['is_aktif'];
-            $user->unit_bisnis_ids = $this->normalizeUnitIdsForRoles(
+            $unitBisnisIds = $this->normalizeUnitIdsForRoles(
                 $attributes['roles'],
                 $attributes['unit_bisnis_ids'] ?? [],
             );
+
+            if (Schema::hasColumn('users', 'unit_bisnis_ids')) {
+                $user->unit_bisnis_ids = $unitBisnisIds;
+            }
 
             if (Schema::hasColumn('users', 'recording_scopes')) {
                 $user->recording_scopes = $this->normalizeRecordingScopes($attributes);
