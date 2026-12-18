@@ -20,7 +20,7 @@ class RolePermissionSeeder extends Seeder
 
         $allPermissions = $permissionService->discoveredPermissionNames();
 
-        foreach (['Super Admin', 'Admin Gudang Store', 'Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {
+        foreach (['Super Admin', 'SVP', 'Admin Gudang Store', 'Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {
             Role::findOrCreate($roleName, 'web');
         }
         $superAdminRoles = Role::query()

@@ -23,7 +23,7 @@ class StoreTransaksiSeeder extends Seeder
         $storeUnit = UnitBisnis::query()->where('kode', 'STR')->first()
             ?? UnitBisnis::query()->firstOrCreate(
                 ['kode' => 'STR'],
-                ['nama' => 'Tamanhati Store', 'jenis' => 'store', 'alamat' => 'Unit Bisnis Tamanhati Store', 'is_aktif' => true]
+                ['nama' => 'Tamanhati Store', 'keterangan' => 'Unit Bisnis Tamanhati Store', 'is_aktif' => true]
             );
 
         if (! $adminStore instanceof User) {

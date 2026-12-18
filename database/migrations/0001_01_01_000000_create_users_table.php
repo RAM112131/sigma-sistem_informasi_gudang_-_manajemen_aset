@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('no_telepon', 30)->nullable();
             $table->boolean('is_aktif')->default(true);
             $table->json('unit_bisnis_ids')->nullable();
+            $table->json('recording_scopes')->nullable();
             $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();
             $table->timestamps();

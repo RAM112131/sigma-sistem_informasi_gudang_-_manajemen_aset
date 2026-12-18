@@ -21,7 +21,6 @@ final class SemanticSearchService
 {
     private const int DEFAULT_SUGGEST_LIMIT = 8;
 
-    
     public function apply(Builder $query, string $table, string $search, string $inputKey = 'q'): Builder
     {
         $target = $this->targetConfig($table);
@@ -75,7 +74,6 @@ final class SemanticSearchService
         return $query->whereVectorSimilarTo($column, $embedding);
     }
 
-    
     public function applyTextSearchColumns(
         Builder|QueryBuilder $query,
         string $search,
@@ -217,11 +215,10 @@ final class SemanticSearchService
         );
     }
 
-    
     public function suggest(string $table, string $query, int $limit = self::DEFAULT_SUGGEST_LIMIT): array
     {
         $target = $this->targetConfig($table);
-        
+
         $modelClass = $target['model'];
 
         $builder = $modelClass::query();
@@ -231,7 +228,7 @@ final class SemanticSearchService
                 ->with('roles:id,name')
                 ->orderBy('name');
         } elseif ($table === 'unit_bisnis') {
-            $builder->select(['id', 'nama', 'alamat', 'is_aktif'])
+            $builder->select(['id', 'nama', 'keterangan', 'is_aktif'])
                 ->orderBy('nama');
         } elseif ($table === 'audit_logs') {
             $builder->select(['id', 'causer_type', 'causer_id', 'action', 'subject_type', 'description', 'created_at'])
@@ -259,7 +256,7 @@ final class SemanticSearchService
                     'id' => (int) $item->id,
                     'primary' => $item->nama,
                     'secondary' => trim(implode(' · ', array_filter([
-                        $item->alamat,
+                        $item->keterangan,
                         $item->is_aktif ? 'Aktif' : 'Nonaktif',
                     ]))),
                 ];
@@ -289,7 +286,6 @@ final class SemanticSearchService
         })->all();
     }
 
-    
     public function reindex(int $chunkSize = 100): array
     {
         if (DB::connection()->getDriverName() !== 'pgsql') {
@@ -311,7 +307,6 @@ final class SemanticSearchService
                 continue;
             }
 
-            
             $modelClass = $config['model'];
             $relations = $config['eager'] ?? [];
 
@@ -333,7 +328,6 @@ final class SemanticSearchService
         return ['queued' => $queued, 'skipped' => $skipped];
     }
 
-    
     private function targetConfig(string $table): array
     {
         $targets = config('semantic_search.targets', []);
@@ -345,7 +339,6 @@ final class SemanticSearchService
         return $targets[$table];
     }
 
-    
     private function applyTextSearch(Builder $query, array $target, string $search): Builder
     {
         return $this->applyTextSearchColumns(

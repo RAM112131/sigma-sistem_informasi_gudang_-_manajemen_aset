@@ -2,6 +2,8 @@
 
 return [
     'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
+    'username' => env('SUPER_ADMIN_USERNAME', 'superadmin'),
+    'password' => env('SUPER_ADMIN_PASSWORD', 'password'),
     'restore' => [
         'pg_restore_binary' => env('SUPER_ADMIN_PG_RESTORE_BINARY', 'pg_restore'),
         'psql_binary' => env('SUPER_ADMIN_PSQL_BINARY', 'psql'),

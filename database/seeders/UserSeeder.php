@@ -17,6 +17,7 @@ class UserSeeder extends Seeder
 {
     private const SEEDED_ROLE_NAMES = [
         'Super Admin',
+        'SVP',
         'Admin Gudang Store',
         'Admin Gudang Umum',
         'Recording Gudang Umum',
@@ -31,10 +32,7 @@ class UserSeeder extends Seeder
             Role::findOrCreate($roleName, 'web');
         }
 
-        if (app()->environment(['local', 'testing'])) {
-            $this->seedOperationalUsers();
-        }
-
+        $this->seedOperationalUsers();
         $this->seedSuperAdmin($superAdminConfiguration);
     }
 
@@ -46,7 +44,13 @@ class UserSeeder extends Seeder
 
         $adminStore = User::withTrashed()->updateOrCreate(
             ['username' => 'adminstore'],
-            ['name' => 'Admin Store', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
+            [
+                'name' => 'Admin Store',
+                'password' => 'password',
+                'is_aktif' => true,
+                'unit_bisnis_ids' => $storeUnit instanceof UnitBisnis ? [$storeUnit->id] : null,
+                'deleted_at' => null,
+            ]
         );
         $adminStore->syncRoles([Role::findByName('Admin Gudang Store', 'web')]);
         if ($storeUnit instanceof UnitBisnis) {
@@ -56,10 +60,15 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $storeUnit->id]);
         }
 
-
         $adminGU = User::withTrashed()->updateOrCreate(
             ['username' => 'admingu'],
-            ['name' => 'Admin GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
+            [
+                'name' => 'Admin GU Sukahati',
+                'password' => 'password',
+                'is_aktif' => true,
+                'unit_bisnis_ids' => $sukahatiUnit instanceof UnitBisnis ? [$sukahatiUnit->id] : null,
+                'deleted_at' => null,
+            ]
         );
         $adminGU->syncRoles([Role::findByName('Admin Gudang Umum', 'web')]);
         if ($sukahatiUnit instanceof UnitBisnis) {
@@ -69,10 +78,15 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
         }
 
-
         $recordingGU = User::withTrashed()->updateOrCreate(
             ['username' => 'recordinggu'],
-            ['name' => 'Recording GU Sukahati', 'password' => 'password', 'is_aktif' => true, 'deleted_at' => null]
+            [
+                'name' => 'Recording GU Sukahati',
+                'password' => 'password',
+                'is_aktif' => true,
+                'unit_bisnis_ids' => $sukahatiUnit instanceof UnitBisnis ? [$sukahatiUnit->id] : null,
+                'deleted_at' => null,
+            ]
         );
         $recordingGU->syncRoles([Role::findByName('Recording Gudang Umum', 'web')]);
         if ($sukahatiUnit instanceof UnitBisnis) {
@@ -82,7 +96,17 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
         }
 
-
+        $svp = User::withTrashed()->updateOrCreate(
+            ['username' => 'svp'],
+            [
+                'name' => 'SVP Operasional',
+                'password' => 'password',
+                'is_aktif' => true,
+                'unit_bisnis_ids' => null,
+                'deleted_at' => null,
+            ]
+        );
+        $svp->syncRoles([Role::findByName('SVP', 'web')]);
 
         $rolePermissions = [
             'Admin Gudang Store' => [
@@ -125,7 +149,6 @@ class UserSeeder extends Seeder
         }
     }
 
-    
     private function superAdminConfiguration(): array
     {
         $username = trim((string) config('super_admin.username'));
@@ -178,7 +201,6 @@ class UserSeeder extends Seeder
         ];
     }
 
-    
     private function seedSuperAdmin(array $configuration): void
     {
         $username = $configuration['username'];

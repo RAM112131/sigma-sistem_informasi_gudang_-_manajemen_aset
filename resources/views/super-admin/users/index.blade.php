@@ -65,6 +65,7 @@
                             <tr>
                                 <th>Pengguna</th>
                                 <th>Role</th>
+                                <th>Unit Bisnis</th>
                                 <th>Status</th>
                                 <th>Aksi</th>
                             </tr>
@@ -111,18 +112,24 @@
                                             @empty
                                                 <span class="sa-users-empty">Belum ada role</span>
                                             @endforelse
-                                            @if (! $user->hasAnyRole(['Super Admin', 'super_admin']))
-                                                @forelse ($user->allowed_unit_names ?? [] as $unitName)
-                                                    <span class="sa-users-role">Unit: {{ $unitName }}</span>
-                                                @empty
-                                                    <span class="sa-users-role">Unit belum ditetapkan</span>
-                                                @endforelse
-                                            @endif
                                             @foreach ($user->allowedRecordingKategoriPenggunaan() as $katScope)
                                                 <span class="sa-users-role">Cakupan: {{ ucfirst($katScope) }}</span>
                                             @endforeach
                                             @if ($user->allowedRecordingDivisiIds() !== [])
                                                 <span class="sa-users-role">{{ count($user->allowedRecordingDivisiIds()) }} Divisi/Area Khusus</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="sa-users-badges">
+                                            @if ($user->hasAnyRole(['Super Admin', 'super_admin']))
+                                                <span class="sa-users-role">Global — seluruh unit bisnis</span>
+                                            @else
+                                                @forelse ($user->allowed_unit_names ?? [] as $unitName)
+                                                    <span class="sa-users-role">Unit: {{ $unitName }}</span>
+                                                @empty
+                                                    <span class="sa-users-role">Unit belum ditetapkan</span>
+                                                @endforelse
                                             @endif
                                         </div>
                                     </td>
@@ -153,7 +160,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4">
+                                    <td colspan="5">
                                         <div class="sa-users-empty-state">
                                             <strong>Tidak ada pengguna yang cocok</strong>
                                             <span>Coba ubah kata kunci atau filter pencarian.</span>
