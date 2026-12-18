@@ -12,7 +12,7 @@ final class StoreUserRequest extends SuperAdminRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:150'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
             'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'confirmed'],
             'is_aktif' => ['required', 'boolean'],

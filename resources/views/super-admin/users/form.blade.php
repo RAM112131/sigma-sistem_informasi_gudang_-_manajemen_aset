@@ -82,7 +82,8 @@
         <div class="sa-user-form-fields">
             <div class="form-group">
                 <label class="form-label" for="name">Nama</label>
-                <input class="form-control" id="name" name="name" value="{{ old('name', $user?->name) }}" required>
+                <input class="form-control" id="name" name="name" value="{{ old('name', $user?->name) }}"
+                    maxlength="150" required>
                 @error('name')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror

@@ -16,7 +16,7 @@ final class UpdateUserRequest extends SuperAdminRequest
         abort_unless($user instanceof User, 404);
 
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:150'],
             'username' => [
                 'required',
                 'string',
