@@ -126,9 +126,9 @@
                                                 <span class="sa-users-role">Global — seluruh unit bisnis</span>
                                             @else
                                                 @forelse ($user->allowed_unit_names ?? [] as $unitName)
-                                                    <span class="sa-users-role">Unit: {{ $unitName }}</span>
+                                                    <span class="sa-users-role">{{ $unitName }}</span>
                                                 @empty
-                                                    <span class="sa-users-role">Unit belum ditetapkan</span>
+                                                    <span class="sa-users-role">Belum ditetapkan</span>
                                                 @endforelse
                                             @endif
                                         </div>

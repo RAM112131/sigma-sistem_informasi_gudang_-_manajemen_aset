@@ -213,12 +213,12 @@
                 <div>
                     <span class="sa-eyebrow">AKSES &amp; KONTROL</span>
                     <h2 id="sa-access-title">Administrasi &amp; Master Global</h2>
-                    <p>Kelola unit bisnis, pengguna, hak akses, master data, audit, dan pemulihan sistem.</p>
+                    <p>Kelola unit bisnis, pengguna, hak akses, master data, dan audit.</p>
                 </div>
             </header>
 
             <div class="sa-action-grid">
-                @foreach ([['Unit Bisnis', 'Kelola daftar unit bisnis operasional.', 'admin.unit-bisnis.index', 'warehouse', 'admin.unit-bisnis.read'], ['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Master Data Global', 'Kelola barang, kategori, satuan, dan supplier.', 'master.barang.index', 'catalog', 'barang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read'], ['Pemulihan Database', 'Pulihkan database dari backup PostgreSQL.', 'admin.system-recovery.index', 'database', 'admin.system-recovery.restore']] as [$label, $description, $route, $icon, $permission])
+                @foreach ([['Unit Bisnis', 'Kelola daftar unit bisnis operasional.', 'admin.unit-bisnis.index', 'warehouse', 'admin.unit-bisnis.read'], ['Pengguna', 'Kelola akun, status, dan role pengguna.', 'admin.users.index', 'users', 'admin.users.read'], ['Role & Permission', 'Atur hak akses untuk setiap role.', 'admin.roles.index', 'permissions', 'admin.roles.read'], ['Master Data Global', 'Kelola barang, kategori, satuan, dan supplier.', 'master.barang.index', 'catalog', 'barang.read'], ['Log Aktivitas', 'Tinjau riwayat perubahan akses.', 'admin.activity-log.index', 'activity', 'admin.activity-log.read']] as [$label, $description, $route, $icon, $permission])
                     @can($permission)
                         <a class="sa-action-card" href="{{ route($route) }}">
                             <span class="sa-action-icon" aria-hidden="true">
@@ -250,13 +250,6 @@
                                         <svg viewBox="0 0 24 24">
                                             <path d="m3 10 9-6 9 6v10H3V10Z" />
                                             <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
-                                        </svg>
-                                    @break
-
-                                    @case('database')
-                                        <svg viewBox="0 0 24 24">
-                                            <ellipse cx="12" cy="5" rx="8" ry="3" />
-                                            <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
                                         </svg>
                                     @break
 

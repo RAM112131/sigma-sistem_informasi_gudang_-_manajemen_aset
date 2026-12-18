@@ -87,7 +87,7 @@ final readonly class UserService
                         $unit = $unitsById->get((int) $id);
 
                         return $unit instanceof UnitBisnis
-                            ? $unit->kode.' — '.$unit->nama
+                            ? $unit->nama
                             : '';
                     },
                     $unitIds,

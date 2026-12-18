@@ -6,8 +6,8 @@ namespace Tests\Feature\SuperAdmin;
 
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\Shared\MenuService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -341,7 +341,8 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee($target->username)
             ->assertSeeText('Operational List User')
-            ->assertSeeText('Unit: TEST-USER-LIST — Unit Daftar Pengguna');
+            ->assertSeeText('Unit Daftar Pengguna')
+            ->assertDontSeeText('TEST-USER-LIST — Unit Daftar Pengguna');
     }
 
     public function test_update_request_changes_a_user_account(): void
@@ -487,19 +488,11 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             ->assertSee('CREATE_UNIT_BISNIS');
     }
 
-    public function test_database_recovery_rejects_an_unsupported_file_before_running_a_restore(): void
+    public function test_database_recovery_routes_and_permission_are_not_available(): void
     {
-        $user = $this->createUserWithPermissions(['admin.system-recovery.restore']);
-
-        $this->actingAs($user)
-            ->from(route('admin.system-recovery.index'))
-            ->post(route('admin.system-recovery.restore'), [
-                'backup_file' => UploadedFile::fake()->create('backup.txt', 1),
-                'confirmation' => 'PULIHKAN DATABASE',
-            ])
-            ->assertSessionHasErrors(['backup_file']);
-
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'DATABASE_RESTORE_STARTED']);
+        $this->assertNotContains('admin.system-recovery.restore', app(MenuService::class)->permissionNames());
+        $this->get('/admin/system-recovery')->assertNotFound();
+        $this->post('/admin/system-recovery/restore')->assertNotFound();
     }
 
     public function test_user_without_admin_permission_cannot_create_business_unit(): void

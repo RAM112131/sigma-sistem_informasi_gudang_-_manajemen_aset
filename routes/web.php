@@ -20,7 +20,6 @@ use App\Http\Controllers\Store\TransferStokController;
 use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityLogController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
-use App\Http\Controllers\SuperAdmin\SystemRecoveryController as SuperAdminSystemRecoveryController;
 use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnisController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
@@ -133,14 +132,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/activity-log/search', [SuperAdminActivityLogController::class, 'search'])
                 ->middleware('permission:admin.activity-log.read')
                 ->name('activity-log.search');
-
-            Route::get('/system-recovery', [SuperAdminSystemRecoveryController::class, 'index'])
-                ->middleware('permission:admin.system-recovery.restore')
-                ->middleware(LogReadActivity::class)
-                ->name('system-recovery.index');
-            Route::post('/system-recovery/restore', [SuperAdminSystemRecoveryController::class, 'restore'])
-                ->middleware('permission:admin.system-recovery.restore')
-                ->name('system-recovery.restore');
         });
 
 
