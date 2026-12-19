@@ -48,6 +48,8 @@
             passwordConfirmation: '',
             passwordTouched: false,
             passwordConfirmationTouched: false,
+            showPassword: false,
+            showPasswordConfirmation: false,
             init() {
                 const validIds = this.unitOptions.map((item) => item.id);
                 this.selectedUnitIds = [...new Set(
@@ -157,14 +159,33 @@
             <div class="form-group">
                 <label class="form-label"
                     for="password">{{ $isEditing ? 'Kata sandi baru (opsional)' : 'Kata sandi' }}</label>
-                <input class="form-control" :class="{
-                        'is-invalid': passwordError() !== '',
-                        'is-valid': passwordTouched && password !== '' && passwordError() === '',
-                    }" id="password" type="password" name="password" x-model="password" x-ref="passwordInput"
-                    @input="passwordTouched = true" @blur="passwordTouched = true"
-                    :aria-invalid="passwordError() !== '' ? 'true' : 'false'"
-                    aria-describedby="password-hint password-error"
-                    @required(!$isEditing) autocomplete="new-password">
+                <div class="input-wrapper">
+                    <input class="form-control has-toggle" :class="{
+                            'is-invalid': passwordError() !== '',
+                            'is-valid': passwordTouched && password !== '' && passwordError() === '',
+                        }" id="password" type="password" :type="showPassword ? 'text' : 'password'"
+                        name="password" x-model="password" x-ref="passwordInput" @input="passwordTouched = true"
+                        @blur="passwordTouched = true" :aria-invalid="passwordError() !== '' ? 'true' : 'false'"
+                        aria-describedby="password-hint password-error" @required(!$isEditing)
+                        autocomplete="new-password">
+                    <button type="button" class="input-toggle-btn" @click="showPassword = !showPassword"
+                        :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                        :aria-pressed="showPassword ? 'true' : 'false'">
+                        <svg x-show="!showPassword" style="width: 18px; height: 18px;" width="18" height="18"
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            class="icon-inline" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        <svg x-show="showPassword" x-cloak style="width: 18px; height: 18px;" width="18"
+                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            class="icon-inline" aria-hidden="true">
+                            <path
+                                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                            <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                    </button>
+                </div>
                 <p class="sa-user-field-hint" id="password-hint" x-show="passwordError() === ''" x-text="passwordHint()">
                     {{ $isEditing ? 'Kosongkan jika tidak ingin mengubah kata sandi. Minimal 8 karakter, kombinasi huruf dan angka.' : 'Minimal 8 karakter, kombinasi huruf dan angka.' }}
                 </p>
@@ -176,15 +197,36 @@
             </div>
             <div class="form-group">
                 <label class="form-label" for="password_confirmation">Konfirmasi kata sandi</label>
-                <input class="form-control" :class="{
-                        'is-invalid': confirmationError() !== '',
-                        'is-valid': passwordConfirmationTouched && passwordConfirmation !== '' && confirmationError() === '',
-                    }" id="password_confirmation" type="password" name="password_confirmation"
-                    x-model="passwordConfirmation" x-ref="passwordConfirmationInput"
-                    @input="passwordConfirmationTouched = true" @blur="passwordConfirmationTouched = true"
-                    :aria-invalid="confirmationError() !== '' ? 'true' : 'false'"
-                    aria-describedby="password-confirmation-hint password-confirmation-error"
-                    @required(!$isEditing) autocomplete="new-password">
+                <div class="input-wrapper">
+                    <input class="form-control has-toggle" :class="{
+                            'is-invalid': confirmationError() !== '',
+                            'is-valid': passwordConfirmationTouched && passwordConfirmation !== '' && confirmationError() === '',
+                        }" id="password_confirmation" type="password"
+                        :type="showPasswordConfirmation ? 'text' : 'password'" name="password_confirmation"
+                        x-model="passwordConfirmation" x-ref="passwordConfirmationInput"
+                        @input="passwordConfirmationTouched = true" @blur="passwordConfirmationTouched = true"
+                        :aria-invalid="confirmationError() !== '' ? 'true' : 'false'"
+                        aria-describedby="password-confirmation-hint password-confirmation-error"
+                        @required(!$isEditing) autocomplete="new-password">
+                    <button type="button" class="input-toggle-btn"
+                        @click="showPasswordConfirmation = !showPasswordConfirmation"
+                        :aria-label="showPasswordConfirmation ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'"
+                        :aria-pressed="showPasswordConfirmation ? 'true' : 'false'">
+                        <svg x-show="!showPasswordConfirmation" style="width: 18px; height: 18px;" width="18"
+                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            class="icon-inline" aria-hidden="true">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        <svg x-show="showPasswordConfirmation" x-cloak style="width: 18px; height: 18px;"
+                            width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" class="icon-inline" aria-hidden="true">
+                            <path
+                                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                            <line x1="1" y1="1" x2="23" y2="23" />
+                        </svg>
+                    </button>
+                </div>
                 <p class="sa-user-field-hint" id="password-confirmation-hint"
                     x-show="confirmationError() === ''">Masukkan ulang kata sandi yang sama.</p>
                 <p class="sa-user-field-error" id="password-confirmation-error"

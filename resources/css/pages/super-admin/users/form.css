@@ -188,6 +188,54 @@
     accent-color: var(--brand-primary);
 }
 
+.sa-user-form .input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.sa-user-form .form-control.has-toggle {
+    padding-right: 42px;
+}
+
+.sa-user-form .input-toggle-btn {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    z-index: 2;
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: color .15s, background-color .15s;
+}
+
+.sa-user-form .input-toggle-btn:hover {
+    background: rgba(20, 92, 84, .08);
+    color: var(--brand-primary);
+}
+
+.sa-user-form .input-toggle-btn:focus-visible {
+    outline: 2px solid var(--brand-accent);
+    outline-offset: 2px;
+}
+
+.sa-user-form .input-toggle-btn svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: currentColor;
+}
+
 .sa-user-field-hint,
 .sa-user-field-error {
     margin: 4px 0 0;
