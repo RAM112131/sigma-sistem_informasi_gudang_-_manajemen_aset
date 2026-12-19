@@ -236,20 +236,49 @@
     color: currentColor;
 }
 
-.sa-user-field-hint,
-.sa-user-field-error {
-    margin: 4px 0 0;
+.sa-user-password-checklist {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sa-user-password-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-subtle);
     font-size: 12px;
     line-height: 1.4;
+    transition: color .15s ease;
 }
 
-.sa-user-field-hint {
-    color: var(--text-muted);
+.sa-user-password-check.is-met {
+    color: var(--text-primary);
 }
 
-.sa-user-field-error {
-    color: var(--status-critical);
-    font-weight: 650;
+.sa-user-password-check-icon {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #AAB6C0;
+    color: #FFFFFF;
+    transition: background-color .15s ease;
+}
+
+.sa-user-password-check.is-met .sa-user-password-check-icon {
+    background: var(--status-success);
+}
+
+.sa-user-password-check-icon svg {
+    display: block;
+    width: 11px;
+    height: 11px;
 }
 
 .sa-user-form .form-control.is-invalid {

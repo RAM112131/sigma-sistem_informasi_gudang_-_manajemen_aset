@@ -56,10 +56,19 @@
                     this.selectedUnitIds.filter((id) => validIds.includes(id)),
                 )];
             },
-            passwordHint() {
-                return this.isEditing
-                    ? 'Kosongkan jika tidak ingin mengubah kata sandi. Minimal 8 karakter, kombinasi huruf dan angka.'
-                    : 'Minimal 8 karakter, kombinasi huruf dan angka.';
+            passwordMeetsLength() {
+                return this.password.length >= 8;
+            },
+            passwordHasLetter() {
+                return /\p{L}/u.test(this.password);
+            },
+            passwordHasNumber() {
+                return /\d/.test(this.password);
+            },
+            confirmationMatches() {
+                return this.password !== ''
+                    && this.passwordConfirmation !== ''
+                    && this.password === this.passwordConfirmation;
             },
             passwordError() {
                 if (!this.passwordTouched) {
@@ -166,7 +175,7 @@
                         }" id="password" type="password" :type="showPassword ? 'text' : 'password'"
                         name="password" x-model="password" x-ref="passwordInput" @input="passwordTouched = true"
                         @blur="passwordTouched = true" :aria-invalid="passwordError() !== '' ? 'true' : 'false'"
-                        aria-describedby="password-hint password-error" @required(!$isEditing)
+                        aria-describedby="password-checklist" @required(!$isEditing)
                         autocomplete="new-password">
                     <button type="button" class="input-toggle-btn" @click="showPassword = !showPassword"
                         :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
@@ -186,11 +195,35 @@
                         </svg>
                     </button>
                 </div>
-                <p class="sa-user-field-hint" id="password-hint" x-show="passwordError() === ''" x-text="passwordHint()">
-                    {{ $isEditing ? 'Kosongkan jika tidak ingin mengubah kata sandi. Minimal 8 karakter, kombinasi huruf dan angka.' : 'Minimal 8 karakter, kombinasi huruf dan angka.' }}
-                </p>
-                <p class="sa-user-field-error" id="password-error" x-show="passwordError() !== ''"
-                    x-text="passwordError()" role="alert"></p>
+                <ul class="sa-user-password-checklist" id="password-checklist">
+                    <li class="sa-user-password-check" :class="{ 'is-met': passwordMeetsLength() }">
+                        <span class="sa-user-password-check-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </span>
+                        <span>Minimal 8 karakter</span>
+                    </li>
+                    <li class="sa-user-password-check" :class="{ 'is-met': passwordHasLetter() }">
+                        <span class="sa-user-password-check-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </span>
+                        <span>Terdapat minimal satu huruf</span>
+                    </li>
+                    <li class="sa-user-password-check" :class="{ 'is-met': passwordHasNumber() }">
+                        <span class="sa-user-password-check-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </span>
+                        <span>Terdapat minimal satu angka</span>
+                    </li>
+                </ul>
                 @error('password')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror
@@ -206,7 +239,7 @@
                         x-model="passwordConfirmation" x-ref="passwordConfirmationInput"
                         @input="passwordConfirmationTouched = true" @blur="passwordConfirmationTouched = true"
                         :aria-invalid="confirmationError() !== '' ? 'true' : 'false'"
-                        aria-describedby="password-confirmation-hint password-confirmation-error"
+                        aria-describedby="password-confirmation-checklist"
                         @required(!$isEditing) autocomplete="new-password">
                     <button type="button" class="input-toggle-btn"
                         @click="showPasswordConfirmation = !showPasswordConfirmation"
@@ -227,10 +260,17 @@
                         </svg>
                     </button>
                 </div>
-                <p class="sa-user-field-hint" id="password-confirmation-hint"
-                    x-show="confirmationError() === ''">Masukkan ulang kata sandi yang sama.</p>
-                <p class="sa-user-field-error" id="password-confirmation-error"
-                    x-show="confirmationError() !== ''" x-text="confirmationError()" role="alert"></p>
+                <ul class="sa-user-password-checklist" id="password-confirmation-checklist">
+                    <li class="sa-user-password-check" :class="{ 'is-met': confirmationMatches() }">
+                        <span class="sa-user-password-check-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </span>
+                        <span>Kata sandi dan konfirmasi cocok</span>
+                    </li>
+                </ul>
                 @error('password_confirmation')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror

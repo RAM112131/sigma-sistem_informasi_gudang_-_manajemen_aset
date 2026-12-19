@@ -104,7 +104,12 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'roles' => [$role->name],
                 'unit_bisnis_ids' => [$unit->id],
             ])
-            ->assertRedirectToRoute('admin.users.index');
+            ->assertRedirectToRoute('admin.users.index')
+            ->assertSessionHas('success', "Pengguna 'Operator Baru' berhasil dibuat.");
+
+        $this->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSeeText("Pengguna 'Operator Baru' berhasil dibuat.");
 
         $user = User::query()->where('username', 'operator_baru')->firstOrFail();
         $this->assertDatabaseHas('users', [
@@ -366,7 +371,12 @@ final class SuperAdminMenuWorkflowTest extends TestCase
                 'roles' => [$role->name, $secondRole->name],
                 'unit_bisnis_ids' => [$unit->id, $secondUnit->id],
             ])
-            ->assertRedirectToRoute('admin.users.index');
+            ->assertRedirectToRoute('admin.users.index')
+            ->assertSessionHas('success', "Pengguna 'Operator Diperbarui' berhasil diperbarui.");
+
+        $this->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSeeText("Pengguna 'Operator Diperbarui' berhasil diperbarui.");
 
         $this->assertDatabaseHas('users', [
             'id' => $target->id,

@@ -80,7 +80,7 @@ class AppServiceProvider extends ServiceProvider
         date_default_timezone_set(config('app.timezone', 'Asia/Jakarta'));
 
         Vite::useScriptTagAttributes(['data-turbo-track' => 'reload']);
-        Vite::useStyleTagAttributes(['data-turbo-track' => 'reload']);
+        Vite::useStyleTagAttributes(['data-turbo-track' => 'dynamic']);
 
         if (! $this->app->runningInConsole() && request()->header('X-Forwarded-Proto') === 'https') {
             URL::forceScheme('https');
