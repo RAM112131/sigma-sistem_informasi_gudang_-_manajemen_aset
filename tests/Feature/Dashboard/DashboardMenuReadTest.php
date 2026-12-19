@@ -21,9 +21,15 @@ final class DashboardMenuReadTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertViewIs('super-admin.dashboard')
-            ->assertViewHas('summary', static fn (array $summary): bool => array_key_exists('active_users', $summary)
-                && array_key_exists('active_units', $summary)
-                && array_key_exists('transactions_7_days', $summary));
+            ->assertViewHas('summary', static function (array $summary): bool {
+                return array_key_exists('active_users', $summary)
+                    && array_key_exists('active_units', $summary)
+                    && array_key_exists('activity_7_days', $summary)
+                    && ! array_key_exists('transactions_7_days', $summary);
+            })
+            ->assertViewHas('charts', static function (array $charts): bool {
+                return array_keys($charts) === ['activity', 'actions', 'roles', 'top_users'];
+            });
     }
 
     public function test_store_dashboard_reads_stock_and_transfer_summaries(): void
