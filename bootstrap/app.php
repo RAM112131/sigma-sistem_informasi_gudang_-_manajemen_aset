@@ -26,7 +26,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $trustedProxies = is_string($trustedProxies) ? trim($trustedProxies) : $trustedProxies;
 
         if ($trustedProxies === null || $trustedProxies === '') {
-            $trustedProxies = env('VERCEL') ? '*' : (env('APP_ENV') === 'production' ? null : '*');
+            $isVercel = env('VERCEL') || str_contains((string) env('APP_URL', ''), '.vercel.app');
+            $trustedProxies = $isVercel ? '*' : (env('APP_ENV') === 'production' ? null : '*');
         }
 
         $middleware->trustProxies(at: $trustedProxies);
