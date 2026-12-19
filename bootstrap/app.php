@@ -22,9 +22,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
         ]);
-        $middleware->trustProxies(
-            at: env('TRUSTED_PROXIES', env('APP_ENV') === 'production' ? null : '*')
-        );
+        $trustedProxies = env('TRUSTED_PROXIES');
+        $trustedProxies = is_string($trustedProxies) ? trim($trustedProxies) : $trustedProxies;
+
+        if ($trustedProxies === null || $trustedProxies === '') {
+            $trustedProxies = env('VERCEL') ? '*' : (env('APP_ENV') === 'production' ? null : '*');
+        }
+
+        $middleware->trustProxies(at: $trustedProxies);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

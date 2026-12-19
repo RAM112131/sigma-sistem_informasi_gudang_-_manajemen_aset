@@ -7,17 +7,14 @@ namespace App\Services\SuperAdmin;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\SemanticSearchService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 
 final readonly class ActivityLogService
 {
     public function __construct(private SemanticSearchService $semanticSearch) {}
 
-    
     public function recordAccessChange(
         User $actor,
         string $action,
@@ -41,7 +38,6 @@ final readonly class ActivityLogService
         ]);
     }
 
-    
     public function getListingData(array $filters): array
     {
         $actions = AuditLog::query()
@@ -63,7 +59,6 @@ final readonly class ActivityLogService
         ];
     }
 
-    
     private function filteredLogs(array $filters): Builder
     {
         $query = AuditLog::query()->select([
@@ -75,6 +70,7 @@ final readonly class ActivityLogService
             'subject_id',
             'description',
             'ip_address',
+            'user_agent',
             'created_at',
             'changes',
         ]);

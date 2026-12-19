@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SuperAdmin;
 
+use App\Models\AuditLog;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Shared\MenuService;
@@ -485,7 +486,11 @@ final class SuperAdminMenuWorkflowTest extends TestCase
             'admin.unit-bisnis.create',
             'admin.activity-log.read',
         ]);
-        $this->actingAs($actor)
+        $this->withHeader(
+            'User-Agent',
+            'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+        )
+            ->actingAs($actor)
             ->post(route('admin.unit-bisnis.store'), [
                 'kode' => 'AUDIT-UNIT',
                 'nama' => 'Unit untuk Audit',
@@ -495,7 +500,39 @@ final class SuperAdminMenuWorkflowTest extends TestCase
 
         $this->get(route('admin.activity-log.index'))
             ->assertOk()
-            ->assertSee('CREATE_UNIT_BISNIS');
+            ->assertSee('CREATE_UNIT_BISNIS')
+            ->assertSee('Lihat rincian')
+            ->assertSee('3 data ditambahkan')
+            ->assertSee('Rincian Perubahan')
+            ->assertSee('Status Aktif')
+            ->assertSee('Localhost (server lokal)')
+            ->assertSee('Samsung SM-S921B')
+            ->assertSee('Chrome 126');
+    }
+
+    public function test_activity_log_shows_private_network_ip_and_iphone_device_details(): void
+    {
+        $actor = $this->createUserWithPermissions(['admin.activity-log.read']);
+
+        AuditLog::query()->create([
+            'causer_type' => User::class,
+            'causer_id' => $actor->id,
+            'subject_type' => User::class,
+            'subject_id' => $actor->id,
+            'action' => 'login',
+            'description' => 'Login dari perangkat seluler',
+            'ip_address' => '192.168.1.25',
+            'user_agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+        ]);
+
+        $this->actingAs($actor)
+            ->get(route('admin.activity-log.index'))
+            ->assertOk()
+            ->assertSee('192.168.1.25')
+            ->assertSee('Jaringan lokal (LAN)')
+            ->assertSee('Apple iPhone')
+            ->assertSee('iOS 17.5')
+            ->assertSee('Safari 17');
     }
 
     public function test_database_recovery_routes_and_permission_are_not_available(): void
