@@ -23,7 +23,6 @@ final readonly class DashboardService
 
         $canReadActivity = $user->can('admin.activity-log.read');
         $canReadRoles = $user->can('admin.roles.read');
-        $canReadUsers = $user->can('admin.users.read');
 
         $actionDistribution = $canReadActivity ? $this->actionDistribution($today) : [];
         $topActiveUsers = $canReadActivity ? $this->topActiveUsers($today) : [];
@@ -73,14 +72,6 @@ final readonly class DashboardService
                     ->orderByDesc('id')
                     ->limit(8)
                     ->get(['id', 'causer_type', 'causer_id', 'action', 'description', 'created_at'])
-                : collect(),
-            'recent_users' => $canReadUsers
-                ? User::query()
-                    ->with('roles:id,name')
-                    ->orderByDesc('created_at')
-                    ->orderByDesc('id')
-                    ->limit(5)
-                    ->get(['id', 'name', 'username', 'is_aktif', 'created_at'])
                 : collect(),
         ];
     }
