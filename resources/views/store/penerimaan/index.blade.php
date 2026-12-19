@@ -64,6 +64,7 @@
             auth()
                 ->user()
                 ?->canAny(['store_penerimaan.create', 'store.create', 'store.penerimaan']) ?? false;
+        $canCreateBarangMaster = auth()->user()?->can('barang.create') ?? false;
 
         $penerimaanConfig = [
             'currentTab' => !$canCreateStorePenerimaan
@@ -859,7 +860,7 @@
     <div x-data="storePenerimaanApp()" @item-selected.window="handleItemSelected($event.detail)"
         @click.window="handleWindowClick($event)" @keydown.escape.window="closeBarangDropdown(); closeUnitDropdown()"
         @resize.window="refreshDropdownPosition(); refreshUnitDropdownPosition()">
-        
+
         <div class="page-header">
             <div>
                 <h1 class="page-title">Penerimaan Barang Hari Ini</h1>
@@ -1236,13 +1237,16 @@
                         Barang ini sudah ditambahkan pada supplier yang sama.
                     </div>
                 </template>
-                <template
-                    x-if="dropdownRow && normalizeSearch(dropdownRow.barang_search) && filteredBarangs(dropdownRow.barang_search, activeGroupIndex, dropdownRow).length === 0 && !hasMatchingBarangAlreadySelected(dropdownRow.barang_search, activeGroupIndex, dropdownRow)">
-                    <button type="button"
-                        style="display:block;width:100%;padding:9px 10px;text-align:left;border:0;background:var(--surface-base);color:var(--brand-primary);cursor:pointer;"
-                        @mousedown.prevent @click="openQuickAdd(dropdownRow, activeGroupIndex, activeRowIndex)">+ Tambah
-                        barang baru: <span x-text="dropdownRow?.barang_search"></span></button>
-                </template>
+                @if ($canCreateBarangMaster)
+                    <template
+                        x-if="dropdownRow && normalizeSearch(dropdownRow.barang_search) && filteredBarangs(dropdownRow.barang_search, activeGroupIndex, dropdownRow).length === 0 && !hasMatchingBarangAlreadySelected(dropdownRow.barang_search, activeGroupIndex, dropdownRow)">
+                        <button type="button"
+                            style="display:block;width:100%;padding:9px 10px;text-align:left;border:0;background:var(--surface-base);color:var(--brand-primary);cursor:pointer;"
+                            @mousedown.prevent @click="openQuickAdd(dropdownRow, activeGroupIndex, activeRowIndex)">+
+                            Tambah
+                            barang baru: <span x-text="dropdownRow?.barang_search"></span></button>
+                    </template>
+                @endif
             </div>
 
             <div x-show="unitDropdownOpen && unitDropdownRow" x-cloak data-receipt-unit :style="unitDropdownStyle"
@@ -1273,7 +1277,7 @@
         </div>
 
 
-        
+
         <div x-show="currentTab === 'riwayat_penerimaan'" x-cloak>
             <div class="receipt-dashboard">
                 <div class="receipt-dashboard-heading">
@@ -1463,7 +1467,7 @@
             </div>
         </div>
 
-        
+
         <div class="modal-backdrop" x-show="modalDetailOpen" x-cloak x-transition.opacity>
             <div class="modal-card receipt-detail-modal">
                 <div class="modal-header">
@@ -1568,11 +1572,15 @@
             </div>
         </div>
 
-        
-        @include('components.quick-add-modal', [
-            'kategoriList' => $kategoriList ?? null,
-            'satuanList' => $satuans ?? null,
-        ])
+
+        @if ($canCreateStorePenerimaan && $canCreateBarangMaster)
+            @include('components.quick-add-modal', [
+                'kategoriList' => $kategoriList ?? null,
+                'satuanList' => $satuans ?? null,
+                'unitBisnisId' => $unitBisnisId ?? null,
+                'scope' => $scope ?? 'store',
+            ])
+        @endif
 
     </div>
 @endsection

@@ -21,8 +21,7 @@ final readonly class QuickAddService
         private SatuanService $satuanService,
     ) {}
 
-    
-    public function findSimilarItems(string $scope, string $name): array
+    public function findSimilarItems(string $name): array
     {
         $trimmedName = trim($name);
         if (mb_strlen($trimmedName) < 2) {
@@ -36,7 +35,6 @@ final readonly class QuickAddService
 
         $similarItems = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,nama'])
-            ->where('scope', $scope)
             ->where('is_aktif', true)
             ->where(function (Builder $query) use ($trimmedName, $keywords): void {
                 $query->where('nama', 'like', "%{$trimmedName}%");
@@ -56,70 +54,35 @@ final readonly class QuickAddService
         ])->all();
     }
 
-    
-    public function registerBarang(string $scope, array $validated): array
+    public function registerBarang(array $validated, array $unitBisnisIds): array
     {
-        $kategori = KategoriBarang::query()
-            ->whereKey((int) $validated['kategori_id'])
-            ->where('is_aktif', true)
-            ->first(['id', 'nama']);
+        $minimumStok = (int) ($validated['minimum_stok'] ?? 10);
 
-        $satuan = Satuan::query()
-            ->whereKey((int) $validated['satuan_id'])
-            ->where('is_aktif', true)
-            ->first(['id', 'kode', 'nama']);
+        $barang = $this->masterBarangService->resolveOrCreateFromInput(
+            input: [
+                'nama' => $validated['nama'],
+                'kode' => $validated['kode'] ?? null,
+                'kategori_id' => (int) $validated['kategori_id'],
+                'satuan_id' => (int) $validated['satuan_id'],
+                'deskripsi' => $validated['deskripsi'] ?? null,
+            ],
+            unitBisnisIds: $unitBisnisIds,
+            minimumStok: $minimumStok,
+            generateCodeIfEmpty: true,
+        );
 
-        if (! $kategori || ! $satuan) {
-            $errors = [];
-            if (! $kategori) {
-                $errors['kategori_id'] = 'Kategori tidak ditemukan atau tidak aktif.';
-            }
-            if (! $satuan) {
-                $errors['satuan_id'] = 'Satuan tidak ditemukan atau tidak aktif.';
-            }
+        $barang->loadMissing(['kategori:id,nama', 'satuan:id,nama']);
 
-            throw ValidationException::withMessages($errors);
-        }
-
-        return DB::transaction(function () use ($scope, $validated, $kategori, $satuan): array {
-            $companyCode = strtoupper(trim((string) ($validated['kode'] ?? '')));
-            if ($companyCode === '') {
-                $companyCode = 'BRG-'.strtoupper(Str::random(10));
-            }
-
-            $barang = Barang::query()->firstOrCreate(
-                ['kode' => $companyCode],
-                [
-                    'scope' => $scope,
-                    'nama' => trim($validated['nama']),
-                    'kategori_id' => (int) $kategori->id,
-                    'satuan_id' => (int) $satuan->id,
-                    'minimum_stok' => (int) ($validated['minimum_stok'] ?? 10),
-                    'deskripsi' => $validated['deskripsi'] ?? null,
-                    'is_aktif' => true,
-                ],
-            );
-
-            $kategoriNama = $kategori->nama;
-            $satuanNama = $satuan->nama;
-
-            if ((int) $barang->kategori_id !== (int) $kategori->id || (int) $barang->satuan_id !== (int) $satuan->id) {
-                $barang->loadMissing(['kategori:id,nama', 'satuan:id,nama']);
-                $kategoriNama = $barang->kategori?->nama;
-                $satuanNama = $barang->satuan?->nama;
-            }
-
-            return [
-                'id' => $barang->id,
-                'kode' => $barang->kode,
-                'nama' => $barang->nama,
-                'kategori_id' => $barang->kategori_id,
-                'kategori_nama' => $kategoriNama,
-                'satuan_id' => $barang->satuan_id,
-                'satuan_nama' => $satuanNama,
-                'minimum_stok' => $barang->minimum_stok,
-            ];
-        });
+        return [
+            'id' => $barang->id,
+            'kode' => $barang->kode,
+            'nama' => $barang->nama,
+            'kategori_id' => $barang->kategori_id,
+            'kategori_nama' => $barang->kategori?->nama ?? 'Umum',
+            'satuan_id' => $barang->satuan_id,
+            'satuan_nama' => $barang->satuan?->nama ?? 'unit',
+            'minimum_stok' => $minimumStok,
+        ];
     }
 
     public function findOrCreateKategori(string $nama): KategoriBarang
@@ -143,7 +106,6 @@ final readonly class QuickAddService
         });
     }
 
-    
     public function findOrCreateSatuan(string $kode, ?string $nama = null): Satuan
     {
         $normalized = SatuanService::normalizeInput($kode);

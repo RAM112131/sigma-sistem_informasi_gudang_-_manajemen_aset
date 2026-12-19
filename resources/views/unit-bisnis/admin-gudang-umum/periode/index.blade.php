@@ -63,7 +63,8 @@
                                     <div>Dibuka: {{ $periode->pembuka?->name ?? '-' }}</div>
                                     @if ($periode->penutup)
                                         <div>Ditutup: {{ $periode->penutup->name }}
-                                            ({{ $periode->ditutup_at?->format('d/m/Y H:i') }})</div>
+                                            ({{ $periode->ditutup_at?->format('d/m/Y H:i') }})
+                                        </div>
                                     @endif
                                     @if ($periode->alasan_buka_kembali)
                                         <div class="text-amber-700">Alasan buka kembali:

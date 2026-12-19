@@ -37,6 +37,8 @@ export function createQuickAddModal(config = {}) {
 
         kategoris: Array.isArray(config.kategoris) ? config.kategoris : [],
         satuans: Array.isArray(config.satuans) ? config.satuans : [],
+        unitBisnisId: config.unitBisnisId ?? null,
+        modalScope: config.scope ?? '',
         quickAddUrls: {
             checkSimilarity: '/quick-add/check-similarity',
             barang: '/quick-add/barang',
@@ -337,6 +339,8 @@ export function createQuickAddModal(config = {}) {
                     satuan_id: this.satuanId,
                     minimum_stok: this.minimumStok,
                     deskripsi: this.deskripsiBarang,
+                    unit_bisnis_id: this.unitBisnisId,
+                    scope: this.modalScope || null,
                 });
 
                 if (ok && data.success) {

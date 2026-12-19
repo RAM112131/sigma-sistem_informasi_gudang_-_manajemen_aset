@@ -75,6 +75,12 @@ export function createMasterBarangPasteGrid(config = {}) {
           createBlankRow(index + 1),
         );
       }
+
+      this.$watch('selectedUnitIds', () => {
+        if (this.nonBlankRows().length > 0) {
+          this.scheduleAnalyze(150);
+        }
+      });
     },
 
     destroy() {
@@ -410,7 +416,7 @@ export function createMasterBarangPasteGrid(config = {}) {
             Accept: 'application/json',
             'X-CSRF-TOKEN': csrfToken,
           },
-          body: JSON.stringify({ rows: payload }),
+          body: JSON.stringify({ rows: payload, unit_bisnis_ids: this.selectedUnitIds }),
           signal: this.abortController.signal,
         });
 

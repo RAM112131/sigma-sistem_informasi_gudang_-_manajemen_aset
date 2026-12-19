@@ -48,10 +48,16 @@ final class LembarKerjaHarianService
             ->latest('dikirim_at')
             ->get();
 
+        $pelaksanaIds = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->whereIn('roles.name', ['Recording Gudang Umum', 'Admin Gudang Umum'])
+            ->where('model_has_roles.unit_bisnis_id', $unit->id)
+            ->where('model_has_roles.model_type', (new User)->getMorphClass())
+            ->pluck('model_has_roles.model_id');
+
         $pelaksanaFisiks = User::query()
             ->where('is_aktif', true)
-            ->whereHas('unitBisnis', static fn ($q) => $q->where('unit_bisnis.id', $unit->id))
-            ->whereHas('roles', static fn ($q) => $q->whereIn('name', ['Recording Gudang Umum', 'Admin Gudang Umum']))
+            ->whereIn('id', $pelaksanaIds)
             ->orderBy('name')
             ->get(['id', 'name', 'username']);
 

@@ -27,7 +27,6 @@ final class PermintaanBarangControllerTest extends TestCase
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => 'REQ-GU-001',

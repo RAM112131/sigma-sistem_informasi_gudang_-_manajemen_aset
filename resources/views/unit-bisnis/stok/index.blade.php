@@ -14,6 +14,7 @@
         'recording_gu.stok.read',
     ]);
     $canImportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.import');
+    $canQuickAddBarang = $canImportStok && \App\Support\Authorization\PermissionAccess::allows($u, 'barang.create');
     $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
     $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');
     $canExportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.export');
@@ -28,6 +29,7 @@
         'currentTab' => $resolvedTab,
         'defaultDate' => now()->format('Y-m-d'),
         'rackCreateAction' => route('unit-bisnis.lokasi.store'),
+        'initialBarangSelectId' => 'unit-initial-barang',
         'initialStockModalOpen' =>
             $errors->hasAny(['qty', 'tanggal_acuan', 'harga_awal', 'minimum_stok']) && old('_method') !== 'PUT',
         'initialForm' => [
@@ -43,7 +45,7 @@
 @endphp
 
 @section('content')
-    <div class="physical-stock-page" x-data="warehouseStockPage(@js($unitStockPageConfig))">
+    <div class="physical-stock-page" x-data="warehouseStockPage(@js($unitStockPageConfig))" @item-selected.window="handleQuickAddItemSelected($event.detail)">
         <header class="physical-stock-header">
             <div>
                 <div class="physical-stock-breadcrumb">
@@ -83,7 +85,7 @@
             </div>
         @endif
 
-        
+
         <nav class="physical-stock-tabs" role="tablist" aria-label="Bagian stok gudang unit">
             @if ($canReadStok)
                 <button id="unit-stock-tab-current" type="button" class="btn" role="tab"
@@ -103,7 +105,7 @@
             @endif
         </nav>
 
-        
+
         @if ($canManageLokasi)
             <div class="physical-stock-create-toolbar">
                 <template x-if="currentTab === 'import_data_awal'">
@@ -158,6 +160,15 @@
 
         @if ($canImportStok)
             @include('unit-bisnis.stok._tab-import')
+        @endif
+
+        @if ($canQuickAddBarang)
+            @include('components.quick-add-modal', [
+                'kategoriList' => $kategoriList ?? null,
+                'satuanList' => $satuanList ?? null,
+                'unitBisnisId' => $activeUnit?->id,
+                'scope' => 'unit_bisnis',
+            ])
         @endif
     </div>
 @endsection

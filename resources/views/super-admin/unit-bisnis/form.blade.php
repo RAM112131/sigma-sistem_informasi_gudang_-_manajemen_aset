@@ -28,8 +28,7 @@
             <div class="form-group">
                 <label class="form-label" for="kode">Kode Unit Bisnis <span class="text-red-700">*</span></label>
                 <input class="form-control" id="kode" name="kode" maxlength="30"
-                    value="{{ old('kode', $unitBisnis?->kode) }}" placeholder="Contoh: TMH-STORE atau GU-SUKAHATI"
-                    required>
+                    value="{{ old('kode', $unitBisnis?->kode) }}" placeholder="Contoh: TMH-STORE atau GU-SUKAHATI" required>
                 @error('kode')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror

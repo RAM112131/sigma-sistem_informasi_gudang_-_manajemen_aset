@@ -53,7 +53,7 @@
             @endforeach
         </datalist>
 
-        
+
         <section class="mbi-card" aria-label="Pilih cara input Import Stok Awal Store">
             <div class="mbi-methods-grid">
                 <div class="mbi-dropzone" :class="{ 'is-dragging': draggingFile }"
@@ -135,7 +135,7 @@
             </div>
         </section>
 
-        
+
         <section class="mbi-card" aria-labelledby="ssi-paste-heading">
             <div class="mbi-filter-chips" role="tablist" aria-label="Filter status baris">
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"

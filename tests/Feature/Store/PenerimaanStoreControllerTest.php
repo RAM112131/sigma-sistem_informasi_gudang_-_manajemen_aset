@@ -26,7 +26,6 @@ final class PenerimaanStoreControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'store',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'RCV-STORE-001',

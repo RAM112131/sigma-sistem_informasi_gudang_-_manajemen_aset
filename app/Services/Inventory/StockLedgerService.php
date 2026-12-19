@@ -16,12 +16,26 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class StockLedgerService
 {
-    public function findScopedBarang(int $barangId, string $scope = 'global'): Barang
+    public function findBarangForUnitInitialStock(int $barangId, UnitBisnis $unit): Barang
     {
-        return Barang::query()
+        $barang = Barang::query()
             ->whereKey($barangId)
             ->where('is_aktif', true)
             ->firstOrFail();
+
+        $hasActiveAccess = Stok::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('barang_id', $barang->id)
+            ->where('is_aktif', true)
+            ->exists();
+
+        if (! $hasActiveAccess) {
+            throw ValidationException::withMessages([
+                'barang_id' => "Barang '{$barang->nama}' belum terhubung ke {$unit->nama}. Tambahkan akses barang melalui Master Barang atau quick-add terlebih dahulu.",
+            ]);
+        }
+
+        return $barang;
     }
 
     public function recordInitialStock(
@@ -215,6 +229,12 @@ final readonly class StockLedgerService
                 ->lockForUpdate()
                 ->first();
 
+            if ($stok instanceof Stok && ! $stok->is_aktif) {
+                throw ValidationException::withMessages([
+                    'barang_id' => "Akses barang '{$barang->nama}' di {$unit->nama} sedang nonaktif. Aktifkan kembali akses unit sebelum mengubah parameter stok.",
+                ]);
+            }
+
             $created = false;
             $previousLokasiId = $stok?->lokasi_id;
 
@@ -292,6 +312,12 @@ final readonly class StockLedgerService
             ->lockForUpdate()
             ->first();
 
+        if ($stok instanceof Stok && ! $stok->is_aktif) {
+            throw ValidationException::withMessages([
+                'barang_id' => "Akses barang '{$barang->nama}' di {$unit->nama} sedang nonaktif. Aktifkan kembali akses unit sebelum mencatat transaksi.",
+            ]);
+        }
+
         $saldoSebelum = $stok instanceof Stok ? (float) $stok->qty : 0.0;
         $rawSaldoSesudah = round($saldoSebelum + $deltaQty, 4);
 
@@ -318,7 +344,6 @@ final readonly class StockLedgerService
                 'nilai_persediaan' => $nilaiSesudah,
                 'minimum_stok' => $effectiveMinStok,
                 'hpp_terakhir' => $hppBaru,
-                'is_aktif' => true,
             ]);
         } else {
             $stok = Stok::query()->create([

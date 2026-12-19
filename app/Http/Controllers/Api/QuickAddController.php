@@ -8,14 +8,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\StoreQuickAddBarangRequest;
 use App\Http\Requests\Api\StoreQuickAddKategoriRequest;
 use App\Http\Requests\Api\StoreQuickAddSatuanRequest;
+use App\Models\UnitBisnis;
+use App\Models\User;
 use App\Services\Shared\QuickAddService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 final class QuickAddController extends Controller
 {
     public function __construct(
         private readonly QuickAddService $quickAddService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
     public function checkSimilarity(Request $request): JsonResponse
@@ -25,8 +30,7 @@ final class QuickAddController extends Controller
             return response()->json(['has_similar' => false, 'similar_items' => []]);
         }
 
-        $scope = $this->resolveScope($request);
-        $similarItems = $this->quickAddService->findSimilarItems($scope, $name);
+        $similarItems = $this->quickAddService->findSimilarItems($name);
 
         return response()->json([
             'has_similar' => $similarItems !== [],
@@ -36,8 +40,14 @@ final class QuickAddController extends Controller
 
     public function storeBarang(StoreQuickAddBarangRequest $request): JsonResponse
     {
-        $scope = $this->resolveScope($request);
-        $barang = $this->quickAddService->registerBarang($scope, $request->validated());
+        $user = $request->user();
+        $unitBisnisIds = $this->resolveTargetUnitIds(
+            $user instanceof User ? $user : null,
+            $this->resolveScope($request),
+            $request->filled('unit_bisnis_id') ? (int) $request->input('unit_bisnis_id') : null,
+        );
+
+        $barang = $this->quickAddService->registerBarang($request->validated(), $unitBisnisIds);
 
         return response()->json([
             'success' => true,
@@ -66,6 +76,57 @@ final class QuickAddController extends Controller
             'success' => true,
             'message' => "Satuan '{$satuan->nama}' ({$satuan->kode}) berhasil dibuat.",
             'satuan' => ['id' => $satuan->id, 'kode' => $satuan->kode, 'nama' => $satuan->nama],
+        ]);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function resolveTargetUnitIds(?User $user, string $scope, ?int $requestedUnitId): array
+    {
+        if (! $user instanceof User) {
+            throw ValidationException::withMessages([
+                'unit_bisnis_ids' => 'Akun Anda belum terhubung ke Unit Bisnis aktif.',
+            ]);
+        }
+
+        if (! $user->hasAnyRole(['Super Admin', 'super_admin'])) {
+            $assignedIds = $this->unitResolver->assignedUnitIds($user);
+            $unitIds = UnitBisnis::query()
+                ->whereIn('id', $assignedIds)
+                ->where('is_aktif', true)
+                ->orderBy('id')
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all();
+
+            if ($unitIds === []) {
+                throw ValidationException::withMessages([
+                    'unit_bisnis_ids' => 'Akun Anda belum terhubung ke Unit Bisnis aktif.',
+                ]);
+            }
+
+            return $unitIds;
+        }
+
+        if ($requestedUnitId !== null) {
+            $requested = UnitBisnis::query()
+                ->whereKey($requestedUnitId)
+                ->where('is_aktif', true)
+                ->first();
+
+            if (! $requested instanceof UnitBisnis) {
+                throw ValidationException::withMessages([
+                    'unit_bisnis_ids' => 'Unit bisnis aktif yang dipilih tidak ditemukan.',
+                ]);
+            }
+
+            return [(int) $requested->id];
+        }
+
+        throw ValidationException::withMessages([
+            'unit_bisnis_ids' => 'Super Admin wajib memilih minimal satu Unit Bisnis.',
         ]);
     }
 

@@ -91,7 +91,7 @@ final class StokController extends Controller
         abort_unless($unit instanceof UnitBisnis, 404, 'Unit bisnis tidak ditemukan.');
 
         $validated = $request->validated();
-        $barang = $this->stockLedgerService->findScopedBarang((int) $validated['barang_id'], 'unit_bisnis');
+        $barang = $this->stockLedgerService->findBarangForUnitInitialStock((int) $validated['barang_id'], $unit);
 
         $this->stockLedgerService->recordInitialStock(
             unit: $unit,
@@ -210,20 +210,19 @@ final class StokController extends Controller
         ]);
     }
 
-    
     public function downloadImportTemplate(): BinaryFileResponse
     {
         return Excel::download(new UnitStockImportTemplateExport, 'template_import_stok_awal_unit.xlsx');
     }
 
-    
     public function parseImportExcel(ParseUnitStockExcelRequest $request): JsonResponse
     {
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422, 'Pilih file Excel atau CSV yang valid.');
 
+        $unit = $this->resolveActiveUnit($request);
         $rows = $this->stokService->readUnitImportExcelRows($file);
-        $analysis = $this->stokService->analyzeImportRows($rows, 'unit_bisnis');
+        $analysis = $this->stokService->analyzeImportRows($rows, 'unit_bisnis', $unit?->id);
 
         return response()->json([
             ...$analysis,
@@ -231,15 +230,17 @@ final class StokController extends Controller
         ]);
     }
 
-    
     public function searchImportCatalog(SearchUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $unit = $this->resolveActiveUnit($request);
 
         $items = $this->stokService->searchImportCatalog(
             'unit_bisnis',
             $validated['q'],
             $validated['field'] ?? null,
+            8,
+            $unit?->id,
         );
 
         return response()->json([
@@ -247,24 +248,25 @@ final class StokController extends Controller
         ]);
     }
 
-    
     public function analyzeImport(AnalyzeUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $unit = $this->resolveActiveUnit($request);
 
         return response()->json(
             $this->stokService->analyzeImportRows(
                 $validated['rows'],
                 'unit_bisnis',
+                $unit?->id,
             )
         );
     }
 
-    
     public function processImport(ProcessUnitStockImportRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $analysis = $this->stokService->analyzeImportRows($validated['rows'], 'unit_bisnis');
+        $unit = $this->resolveActiveUnit($request);
+        $analysis = $this->stokService->analyzeImportRows($validated['rows'], 'unit_bisnis', $unit?->id);
         $hasBlockedRows = collect($analysis['rows'])->contains(
             static fn (array $row): bool => ! in_array($row['status'] ?? 'error', ['ok', 'new'], true)
         );
@@ -277,7 +279,6 @@ final class StokController extends Controller
         }
 
         $user = $request->user();
-        $unit = $this->resolveActiveUnit($request);
 
         $result = $this->stokService->importRowsInChunks(
             $validated['rows'],
@@ -295,7 +296,6 @@ final class StokController extends Controller
         ]);
     }
 
-    
     public function kartuStok(Request $request, Barang $barang): JsonResponse
     {
         $user = $request->user();

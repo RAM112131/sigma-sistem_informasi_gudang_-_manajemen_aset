@@ -106,7 +106,10 @@ final class MasterBarangController extends Controller
 
     public function analyzeImport(AnalyzeMasterBarangImportRequest $request): JsonResponse
     {
-        $analysis = $this->masterBarangService->analyzeRows($request->validated('rows'));
+        $analysis = $this->masterBarangService->analyzeRows(
+            $request->validated('rows'),
+            $request->validated('unit_bisnis_ids', []) ?? [],
+        );
 
         return response()->json($analysis);
     }

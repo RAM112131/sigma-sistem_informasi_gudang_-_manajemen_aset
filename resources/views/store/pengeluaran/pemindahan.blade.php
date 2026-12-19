@@ -70,7 +70,7 @@
             </div>
         @endif
 
-        
+
         @push('styles')
             @vite('resources/css/pages/store/pengeluaran/pemindahan.css')
         @endpush
@@ -89,7 +89,7 @@
             </a>
         </div>
 
-        
+
         <div x-show="mode === 'permintaan'" x-cloak>
             <div class="card mb-4" style="padding:22px;">
                 @if ($activePermintaan)
@@ -102,7 +102,7 @@
                 @endif
 
                 <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:16px; margin-bottom:20px;">
-                    
+
                     <div>
                         <label class="form-label" for="nomor-keluar-input">No. Dokumen Keluar <span
                                 style="color:#DC2626;">*</span></label>
@@ -114,7 +114,7 @@
                             dokumen keluar digenerate otomatis oleh sistem.</span>
                     </div>
 
-                    
+
                     <div>
                         <label class="form-label" for="referensi-pr-select">Referensi Permintaan <span
                                 style="color:#DC2626;">*</span></label>
@@ -123,7 +123,8 @@
                             <option value="">Pilih permintaan yang akan diproses</option>
                             @foreach ($approvedPermintaans as $approvedPr)
                                 <option value="{{ $approvedPr->id }}" @selected($activePermintaan && $activePermintaan->id === $approvedPr->id)>
-                                    {{ $approvedPr->nomor_po }} — {{ $approvedPr->unitBisnis?->nama ?? 'Unit Bisnis' }} (Pemohon:
+                                    {{ $approvedPr->nomor_po }} — {{ $approvedPr->unitBisnis?->nama ?? 'Unit Bisnis' }}
+                                    (Pemohon:
                                     {{ $approvedPr->pembuat?->name ?? '—' }})
                                 </option>
                             @endforeach
@@ -135,7 +136,7 @@
                 </div>
 
                 @if ($activePermintaan)
-                    
+
                     <div
                         style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:14px 18px; margin-bottom:20px;">
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
@@ -150,7 +151,8 @@
                                 <span
                                     style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); font-weight:700; display:block;">Unit
                                     Peminta</span>
-                                <strong style="color:#1E293B;">{{ $activePermintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</strong>
+                                <strong
+                                    style="color:#1E293B;">{{ $activePermintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</strong>
                             </div>
                             <div>
                                 <span
@@ -173,7 +175,7 @@
                         @endif
                     </div>
 
-                    
+
                     <div style="border-top:1px solid var(--surface-border); padding-top:16px;">
                         <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px; color:#1E293B;">
                             Rincian Barang yang Dikeluarkan
@@ -249,7 +251,7 @@
                         </div>
                     </div>
 
-                    
+
                     <div
                         style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:14px; border-top:1px solid var(--surface-border);">
                         <span style="font-size:0.82rem; color:var(--text-muted);">Semua meta informasi terisi otomatis dari
@@ -268,7 +270,7 @@
             </div>
         </div>
 
-        
+
         <div x-show="mode === 'langsung'" x-cloak>
             <div class="card mb-4" style="padding:22px;" x-data="{
                 nomorKeluar: @js($nomorKeluar),
@@ -310,7 +312,7 @@
                     }
                 },
                 selectBarang(index, b) {
-
+            
                     const item = this.items[index];
                     item.id = b.id;
                     item.code = b.kode;
@@ -352,11 +354,11 @@
                     @csrf
                     <input type="hidden" name="mode" value="langsung">
 
-                    
+
 
 
                     <div class="meta-row-desktop">
-                        
+
                         <div class="meta-col-wide-1">
                             <label class="form-label" for="nomor-keluar-langsung"
                                 style="white-space:nowrap; font-size:0.8rem; font-weight:700;">No. Dokumen Keluar <span
@@ -367,7 +369,7 @@
                                 readonly tabindex="-1">
                         </div>
 
-                        
+
                         <div class="meta-col-wide-2">
                             <label class="form-label" for="nomor-req-langsung"
                                 style="white-space:nowrap; font-size:0.8rem; font-weight:700;">No. Permintaan Langsung
@@ -378,7 +380,7 @@
                                 readonly tabindex="-1">
                         </div>
 
-                        
+
                         <div class="meta-col-short">
                             <label class="form-label" for="unit-peminta-input"
                                 style="white-space:nowrap; font-size:0.8rem; font-weight:700; display:flex; align-items:center; margin-bottom: 0.5rem; position: relative;"
@@ -397,7 +399,7 @@
                                     </svg>
                                 </span>
 
-                                
+
                                 <div x-show="tooltipOpen" x-transition.opacity x-cloak
                                     style="position: absolute; bottom: 100%; left: 0; margin-bottom: 6px; width: max-content; max-width: 250px; background-color: #1E293B; color: #F8FAFC; font-size: 0.75rem; padding: 8px 12px; border-radius: 6px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 50; white-space: normal; line-height: 1.4; font-weight: 500;">
                                     Tidak perlu diisi jika barang yang diminta bersifat perorangan.
@@ -411,7 +413,7 @@
                                 style="font-size:0.8rem; padding:7px 9px;" value="{{ old('unit_peminta_teks') }}">
                         </div>
 
-                        
+
                         <div class="meta-col-short">
                             <label class="form-label" for="pemohon-input"
                                 style="white-space:nowrap; font-size:0.8rem; font-weight:700;">Pemohon <span
@@ -421,7 +423,7 @@
                                 style="font-size:0.8rem; padding:7px 9px;">
                         </div>
 
-                        
+
                         <div class="meta-col-short">
                             <label class="form-label" for="petugas-input"
                                 style="white-space:nowrap; font-size:0.8rem; font-weight:700;">Petugas Store <span
@@ -432,7 +434,7 @@
                         </div>
                     </div>
 
-                    
+
                     <div style="border-top:1px solid var(--surface-border); padding-top:16px;">
                         <h3 style="font-size:1rem; font-weight:700; margin-bottom:12px; color:#1E293B;">
                             Daftar Barang yang Dikeluarkan
@@ -453,7 +455,7 @@
                                 <tbody>
                                     <template x-for="(item, index) in items" :key="index">
                                         <tr style="border-bottom:1px solid #F1F5F9;">
-                                            
+
                                             <td style="padding:10px 12px; position:relative;">
                                                 <template x-if="!item.selected">
                                                     <div>
@@ -511,7 +513,7 @@
                                                     :value="item.id">
                                             </td>
 
-                                            
+
                                             <td style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                                 <template x-if="item.kategori && item.kategori !== '—'">
                                                     <span
@@ -523,7 +525,7 @@
                                                 </template>
                                             </td>
 
-                                            
+
                                             <td style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                                 <template x-if="item.satuan && item.satuan !== '—'">
                                                     <span
@@ -535,7 +537,7 @@
                                                 </template>
                                             </td>
 
-                                            
+
                                             <td class="tabular"
                                                 style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                                 <template x-if="item.selected">
@@ -548,7 +550,7 @@
                                                 </template>
                                             </td>
 
-                                            
+
                                             <td style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                                 <input type="number" :name="'items[' + index + '][qty]'"
                                                     class="form-control tabular" min="1"
@@ -557,7 +559,7 @@
                                                     placeholder="0" required>
                                             </td>
 
-                                            
+
                                             <td style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                                 <button type="button" @click="removeItem(index)"
                                                     style="border:0; background:transparent; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; line-height:1;"
@@ -571,7 +573,7 @@
                             </table>
                         </div>
 
-                        
+
                         <div style="margin-bottom:20px;">
                             <button type="button" @click="addItem()"
                                 style="width:100%; border:2px dashed #CBD5E1; background:#F8FAFC; color:#0284C7; font-weight:700; padding:12px; border-radius:8px; cursor:pointer; transition:all 0.2s ease-in-out;"
@@ -582,7 +584,7 @@
                         </div>
                     </div>
 
-                    
+
                     <div
                         style="display:flex; justify-content:space-between; align-items:center; padding-top:14px; border-top:1px solid var(--surface-border);">
                         <span style="font-size:0.82rem; color:var(--text-muted);">Lengkapi semua field wajib (*) sebelum

@@ -13,6 +13,8 @@
         'store.read',
     ]);
     $canCreateStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, 'store_stok.create');
+    $canQuickAddBarang =
+        $canCreateStoreStok && \App\Support\Authorization\PermissionAccess::allows($authUser, 'barang.create');
     $canImportStoreStok = \App\Support\Authorization\PermissionAccess::allows($authUser, [
         'store_stok.create',
         'stok_awal.import',
@@ -25,6 +27,7 @@
         'currentTab' => $resolvedTab,
         'defaultDate' => now()->format('Y-m-d'),
         'rackCreateAction' => route('store.lokasi.store'),
+        'initialBarangSelectId' => 'store-initial-barang',
         'initialStockModalOpen' => $errors->hasAny(['qty', 'tanggal_acuan', 'minimum_stok']),
         'initialForm' => [
             'barang_id' => old('barang_id', ''),
@@ -38,7 +41,7 @@
 @endphp
 
 @section('content')
-    <div class="store-stock-page" x-data="warehouseStockPage(@js($storeStockPageConfig))">
+    <div class="store-stock-page" x-data="warehouseStockPage(@js($storeStockPageConfig))" @item-selected.window="handleQuickAddItemSelected($event.detail)">
 
         @if (session('success'))
             <div class="store-stock-alert is-success" role="status">{{ session('success') }}</div>
@@ -52,7 +55,7 @@
             </div>
         @endif
 
-        
+
         <nav class="store-stock-tabs" role="tablist" aria-label="Bagian stok gudang">
             @if ($canReadStoreStok)
                 <button id="store-stock-tab-current" type="button" class="btn" role="tab"
@@ -72,7 +75,7 @@
             @endif
         </nav>
 
-        
+
         @if ($canCreateStoreStok || $canImportStoreStok)
             <div class="store-stock-create-toolbar">
                 <template x-if="currentTab === 'import_data_awal'">
@@ -129,9 +132,18 @@
 
         @include('store.stok._modals')
 
-        
+
         @if ($canImportStoreStok)
             @include('store.stok._tab-import')
+        @endif
+
+        @if ($canQuickAddBarang)
+            @include('components.quick-add-modal', [
+                'kategoriList' => $kategoriList ?? null,
+                'satuanList' => $satuanList ?? null,
+                'unitBisnisId' => $activeUnit?->id,
+                'scope' => 'store',
+            ])
         @endif
     </div>
 @endsection

@@ -1,4 +1,3 @@
-
 <div x-cloak x-show="stockHistoryOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
     @click.self="closeStockHistory()" @keydown.escape.window="if (stockHistoryOpen) closeStockHistory()">
     <section x-show="stockHistoryOpen" x-transition class="store-stock-modal" role="dialog" aria-modal="true"
@@ -85,7 +84,7 @@
 </div>
 
 @if ($canCreateStoreStok)
-    
+
     <div x-cloak x-show="initialStockModalOpen" x-transition.opacity class="store-stock-modal-backdrop"
         role="presentation" @click.self="closeInitialStockModal()"
         @keydown.escape.window="if (initialStockModalOpen) closeInitialStockModal()">
@@ -108,8 +107,16 @@
                 @csrf
                 <div class="store-stock-form-grid">
                     <div class="store-stock-field is-full">
-                        <label for="store-initial-barang">Pilih Barang Katalog <span
-                                class="stock-paste-required">*</span></label>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                            <label for="store-initial-barang">Pilih Barang Katalog <span
+                                    class="stock-paste-required">*</span></label>
+                            @if ($canQuickAddBarang ?? false)
+                                <button type="button" class="btn btn-outline btn-sm"
+                                    @click="window.dispatchEvent(new CustomEvent('open-quick-add', { detail: {} }))">
+                                    + Quick-Add Barang Baru
+                                </button>
+                            @endif
+                        </div>
                         <select id="store-initial-barang" name="barang_id" x-model="initialStockForm.barang_id"
                             @change="onInitialBarangChange('store-initial-barang')" required>
                             <option value="">— Pilih Barang —</option>
@@ -182,7 +189,7 @@
         </section>
     </div>
 
-    
+
     <div x-cloak x-show="stockEditOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
         @click.self="closeStockEdit()" @keydown.escape.window="if (stockEditOpen) closeStockEdit()">
         <section x-show="stockEditOpen" x-transition class="store-stock-modal store-stock-modal-sm" role="dialog"
@@ -240,7 +247,7 @@
         </section>
     </div>
 
-    
+
     <div x-cloak x-show="rackModalOpen" x-transition.opacity class="store-stock-modal-backdrop" role="presentation"
         @click.self="closeRackModal()" @keydown.escape.window="if (rackModalOpen) closeRackModal()">
         <section x-show="rackModalOpen" x-transition class="store-stock-modal store-stock-modal-sm" role="dialog"

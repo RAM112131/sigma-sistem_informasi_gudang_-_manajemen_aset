@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Traits\HasSemanticSearch;
 use App\Traits\Loggable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +17,6 @@ class Barang extends Model
     use HasFactory, HasSemanticSearch, Loggable, SoftDeletes;
 
     protected $fillable = [
-        'scope',
         'kategori_id',
         'satuan_id',
         'kode',
@@ -30,7 +28,6 @@ class Barang extends Model
         'is_aktif',
     ];
 
-    
     protected function casts(): array
     {
         return [
@@ -116,11 +113,5 @@ class Barang extends Model
             $this->satuan?->nama,
             $this->deskripsi,
         ]));
-    }
-
-    
-    public function scopeForScope(Builder $query, string $scope): Builder
-    {
-        return $query->where('scope', $scope);
     }
 }

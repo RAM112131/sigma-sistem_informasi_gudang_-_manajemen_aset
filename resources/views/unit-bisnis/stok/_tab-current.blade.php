@@ -1,4 +1,3 @@
-
 <div id="unit-stock-panel-current" role="tabpanel" aria-labelledby="unit-stock-tab-current"
     x-show="currentTab === 'stok_saat_ini'">
     <section class="physical-stock-metrics" aria-label="Ringkasan stok gudang unit">
@@ -294,7 +293,7 @@
             </table>
         </div>
 
-        
+
         <div class="physical-stock-mobile-list" aria-label="Daftar stok unit bisnis versi mobile">
             @forelse($barangs as $item)
                 @php

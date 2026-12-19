@@ -1,4 +1,3 @@
-
 <div x-show="stockHistoryOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
     @click.self="closeStockHistory()" @keydown.escape.window="if (stockHistoryOpen) closeStockHistory()">
     <section x-show="stockHistoryOpen" x-transition class="stock-card-modal" role="dialog" aria-modal="true"
@@ -87,7 +86,6 @@
 </div>
 
 @if ($canDeleteStok)
-    
     <div id="stock-delete-confirm-modal" x-show="stockDeleteOpen" x-cloak x-transition.opacity
         class="stock-card-backdrop" role="presentation" @click.self="closeStockDelete()"
         @keydown.escape.window="if (stockDeleteOpen) closeStockDelete()">
@@ -138,7 +136,7 @@
             ($errors->has('minimum_stok') || $errors->has('harga_satuan') || $errors->has('lokasi_id'));
         $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
     @endphp
-    
+
     <div x-show="stockEditOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
         @click.self="closeStockEdit()" @keydown.escape.window="if (stockEditOpen) closeStockEdit()"
         @if ($stockEditOldId) data-id="{{ $stockEditOldId }}"
@@ -223,7 +221,7 @@
 @endif
 
 @if ($canImportStok)
-    
+
     <div x-show="initialStockModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
         @click.self="closeInitialStockModal()"
         @keydown.escape.window="if (initialStockModalOpen) closeInitialStockModal()">
@@ -248,7 +246,15 @@
                     @csrf
                     <div class="stock-edit-grid">
                         <div class="stock-edit-field is-full">
-                            <label for="unit-initial-barang">Pilih Barang Katalog</label>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                                <label for="unit-initial-barang">Pilih Barang Katalog</label>
+                                @if ($canQuickAddBarang ?? false)
+                                    <button type="button" class="btn btn-outline btn-sm"
+                                        @click="window.dispatchEvent(new CustomEvent('open-quick-add', { detail: {} }))">
+                                        + Quick-Add Barang Baru
+                                    </button>
+                                @endif
+                            </div>
                             <select id="unit-initial-barang" name="barang_id" x-model="initialStockForm.barang_id"
                                 @change="onInitialBarangChange('unit-initial-barang')" required>
                                 <option value="">— Pilih Barang —</option>
@@ -321,7 +327,6 @@
 @endif
 
 @if ($canManageLokasi)
-    
     <div x-show="rackModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
         @click.self="closeRackModal()" @keydown.escape.window="if (rackModalOpen) closeRackModal()">
         <section class="stock-card-modal stock-edit-modal" role="dialog" aria-modal="true"

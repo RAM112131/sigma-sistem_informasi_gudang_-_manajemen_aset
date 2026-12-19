@@ -36,16 +36,22 @@ final readonly class StockImportService
         private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    
-    public function getCatalogSnapshot(string $scope = 'store'): array
+    public function getCatalogSnapshot(string $scope = 'store', ?int $unitBisnisId = null): array
     {
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+
         $barangResults = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
             ->where('is_aktif', true)
+            ->when($unit instanceof UnitBisnis, static fn (Builder $query): Builder => $query->whereDoesntHave(
+                'stoks',
+                static fn (Builder $stokQuery): Builder => $stokQuery
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('is_aktif', false),
+            ))
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
 
-        $unit = $this->resolveUnit($scope);
         $existingStokAwalIds = ($barangResults->isEmpty() || ! $unit instanceof UnitBisnis)
             ? []
             : MutasiStok::query()
@@ -74,8 +80,7 @@ final readonly class StockImportService
         return array_values($merged);
     }
 
-    
-    public function searchCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
+    public function searchCatalog(string $scope, string $search, ?string $field = null, int $limit = 8, ?int $unitBisnisId = null): array
     {
         $trimmed = trim($search);
         if ($trimmed === '') {
@@ -84,17 +89,23 @@ final readonly class StockImportService
 
         $semanticSearch = $this->semanticSearch ?? app(SemanticSearchService::class);
         $fetchLimit = max($limit, 8);
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
 
         $barangQuery = Barang::query()
             ->with(['kategori:id,nama', 'satuan:id,kode,nama'])
-            ->where('is_aktif', true);
+            ->where('is_aktif', true)
+            ->when($unit instanceof UnitBisnis, static fn (Builder $query): Builder => $query->whereDoesntHave(
+                'stoks',
+                static fn (Builder $stokQuery): Builder => $stokQuery
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('is_aktif', false),
+            ));
 
         $semanticSearch->apply($barangQuery, 'barangs', $trimmed);
         $barangResults = $barangQuery
             ->limit($fetchLimit)
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
 
-        $unit = $this->resolveUnit($scope);
         $existingStokAwalIds = ($barangResults->isEmpty() || ! $unit instanceof UnitBisnis)
             ? []
             : MutasiStok::query()
@@ -137,13 +148,13 @@ final readonly class StockImportService
         return array_slice($items, 0, $limit);
     }
 
-    
     public function analyzeImportFile(
         UploadedFile $file,
         int $sheetIndex,
         int $headingRow,
         array $mapping,
         string $scope = 'store',
+        ?int $unitBisnisId = null,
     ): array {
         $import = new ColumnMappedRowsImport(
             $sheetIndex,
@@ -166,10 +177,9 @@ final readonly class StockImportService
             return $row;
         }, $rows);
 
-        return $this->analyzeImportRows($rows, $scope);
+        return $this->analyzeImportRows($rows, $scope, $unitBisnisId);
     }
 
-    
     public function importRowsInChunks(
         array $rows,
         string $scope,
@@ -191,8 +201,7 @@ final readonly class StockImportService
         return $result;
     }
 
-    
-    public function analyzeImportRows(array $rows, string $scope = 'store'): array
+    public function analyzeImportRows(array $rows, string $scope = 'store', ?int $unitBisnisId = null): array
     {
         $results = [];
         $seenKodes = [];
@@ -208,7 +217,7 @@ final readonly class StockImportService
             'already_exists' => 0,
             'new_barang' => 0,
         ];
-        $unit = $this->resolveUnit($scope);
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
         $unitLabel = $unit instanceof UnitBisnis ? $unit->nama : ($scope === 'store' ? 'Tamanhati Store' : 'Unit Bisnis');
         $lokasiByKey = $unit instanceof UnitBisnis
             ? LokasiPenyimpanan::query()
@@ -496,7 +505,6 @@ final readonly class StockImportService
         ];
     }
 
-    
     public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array
     {
         $unit = $this->resolveUnit($scope, $unitBisnisId);
@@ -583,7 +591,7 @@ final readonly class StockImportService
                         ->where('unit_bisnis_id', $unit->id)
                         ->whereIn('barang_id', $existingBarangs->pluck('id'))
                         ->lockForUpdate()
-                        ->get(['id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir'])
+                        ->get(['id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif'])
                         ->keyBy('barang_id')
                         ->all();
                 $categoriesByName = $categoryNames->isEmpty()
@@ -630,12 +638,23 @@ final readonly class StockImportService
                             throw new RuntimeException("Stok awal untuk barang ini sudah pernah tercatat di {$unit->nama}.");
                         }
 
+                        $existingStokInUnit = $barang
+                            ? ($existingStoksByBarang[(int) $barang->id] ?? null)
+                            : null;
+
+                        if ($existingStokInUnit instanceof Stok && ! $existingStokInUnit->is_aktif) {
+                            throw new RuntimeException("Stok barang '{$barang->nama}' dinonaktifkan di gudang {$unit->nama}.");
+                        }
+
                         if ($barang && strtoupper(trim($barang->satuan?->kode ?? '')) !== $satuanKode) {
                             throw new RuntimeException("Satuan tidak cocok: barang existing menggunakan '{$barang->satuan?->kode}'.");
                         }
 
                         $categoryName = trim((string) $row['kategori']);
                         $kategori = $categoriesByName[$categoryName] ?? null;
+                        if ($kategori instanceof KategoriBarang && ! $kategori->is_aktif) {
+                            throw new RuntimeException("Kategori '{$categoryName}' sedang nonaktif.");
+                        }
                         if (! $kategori) {
                             $kategori = KategoriBarang::firstOrCreate(
                                 ['nama' => $categoryName],
@@ -645,6 +664,9 @@ final readonly class StockImportService
                         }
 
                         $satuan = $satuansByCode[$satuanKode] ?? null;
+                        if ($satuan instanceof Satuan && ! $satuan->is_aktif) {
+                            throw new RuntimeException("Satuan '{$satuanKode}' sedang nonaktif.");
+                        }
                         if (! $satuan) {
                             $satuan = Satuan::create([
                                 'kode' => $satuanKode,
@@ -663,32 +685,22 @@ final readonly class StockImportService
                             ? max(0, (int) $row['minimum_stok'])
                             : null;
 
-                        if (! $barang) {
-                            $barang = $this->masterBarangService->create([
-                                'scope' => $scope,
+                        $isNewBarang = ! $barang instanceof Barang;
+                        $barang = $this->masterBarangService->resolveOrCreateFromInput(
+                            input: [
                                 'kode' => $kode,
                                 'nama' => $nama,
                                 'kategori_id' => (int) $kategori->id,
                                 'satuan_id' => (int) $satuan->id,
-                                'harga_satuan' => $hargaSatuan,
-                            ]);
-                            if (($minimumStok ?? 10) !== 0) {
-                                $barang->update(['minimum_stok' => $minimumStok ?? 10]);
-                            }
-                            $barangsByCode[$kode] = $barang;
-                            $barangsByName[mb_strtolower($nama)] = $barang;
+                                'harga_satuan' => 0,
+                            ],
+                            unitBisnisIds: [(int) $unit->id],
+                            minimumStok: $minimumStok,
+                            hppTerakhir: $hargaSatuan > 0 ? $hargaSatuan : null,
+                        );
+                        $barang->loadMissing('satuan:id,kode');
+                        if ($isNewBarang) {
                             $created++;
-                        } else {
-                            $updates = [];
-                            if ($hargaSatuan > 0 && (float) ($barang->harga_satuan ?? 0) <= 0) {
-                                $updates['harga_satuan'] = $hargaSatuan;
-                            }
-                            if ($minimumStok !== null && (int) $barang->minimum_stok !== $minimumStok) {
-                                $updates['minimum_stok'] = $minimumStok;
-                            }
-                            if ($updates !== []) {
-                                $barang->update($updates);
-                            }
                         }
 
                         $existingStok = $existingStoksByBarang[(int) $barang->id] ?? null;
@@ -697,7 +709,10 @@ final readonly class StockImportService
                         $saldoSesudah = round($saldoSebelum + $qtyAwal, 3);
                         $lokasiText = mb_strtolower(trim((string) ($row['lokasi'] ?? '')));
                         $lokasiId = $lokasiText !== '' ? ($lokasiByKey[$lokasiText] ?? null) : ($existingStok?->lokasi_id);
-                        $effectiveMinStok = $minimumStok ?? ($existingStok ? (float) $existingStok->minimum_stok : (float) ($barang->minimum_stok ?? 10));
+                        $effectiveMinStok = $minimumStok
+                            ?? ($existingStok
+                                ? (float) $existingStok->minimum_stok
+                                : ((float) ($barang->minimum_stok ?? 0) ?: 10.0));
                         $effectiveHarga = $scope === 'store'
                             ? 0.0
                             : ($hargaSatuan > 0
@@ -786,7 +801,6 @@ final readonly class StockImportService
         });
     }
 
-    
     public function parseExcelRows(UploadedFile $file): array
     {
         $path = $file->getPathname();
@@ -872,7 +886,6 @@ final readonly class StockImportService
         return ['rows' => $mapped];
     }
 
-    
     public function readStoreExcelRows(UploadedFile $file): array
     {
         return $this->readRowsViaSheetImport(
@@ -882,7 +895,6 @@ final readonly class StockImportService
         );
     }
 
-    
     public function readUnitExcelRows(UploadedFile $file): array
     {
         return $this->readRowsViaSheetImport(
@@ -892,7 +904,6 @@ final readonly class StockImportService
         );
     }
 
-    
     private function readRowsViaSheetImport(UploadedFile $file, string $expectedSheetName, callable $importFactory): array
     {
         $sheetName = $this->resolveImportSheetName($file, $expectedSheetName);

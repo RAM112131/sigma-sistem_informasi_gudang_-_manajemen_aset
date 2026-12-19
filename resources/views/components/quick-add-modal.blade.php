@@ -1,4 +1,3 @@
-
 @php
     $canCreateKategori = auth()->user()?->can('kategori.create') ?? false;
     $canCreateSatuan = auth()->user()?->can('satuan.create') ?? false;
@@ -15,6 +14,8 @@
                 ->orderBy('nama')
                 ->get(['id', 'kode', 'nama']),
         'csrfToken' => csrf_token(),
+        'unitBisnisId' => $unitBisnisId ?? ($activeUnit?->id ?? null),
+        'scope' => $scope ?? null,
         'urls' => [
             'checkSimilarity' => '/quick-add/check-similarity',
             'barang' => '/quick-add/barang',
@@ -25,7 +26,7 @@
 @endphp
 <div x-data='quickAddModal(@json($quickAddConfig))' @open-quick-add.window="handleOpen($event.detail)">
 
-    
+
     <div class="modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity>
         <div class="modal-card wide-modal">
             <div class="modal-header">
@@ -50,7 +51,7 @@
                         placeholder="Misal: Plastik Vacuum 20x30cm 100s" required>
                 </div>
 
-                
+
                 <template x-if="hasSimilar">
                     <div class="quick-add-similar-box">
                         <div class="quick-add-similar-title">
@@ -189,7 +190,7 @@
         </div>
     </div>
 
-    
+
     @if ($canCreateKategori)
         <div class="modal-backdrop quick-add-submodal-backdrop" x-show="openAddKategori" x-cloak>
             <div class="modal-card quick-add-submodal-card">
@@ -221,7 +222,7 @@
         </div>
     @endif
 
-    
+
     <div class="modal-backdrop quick-add-submodal-backdrop" x-show="openAddSatuan" x-cloak>
         <div class="modal-card quick-add-submodal-card">
             <div class="modal-header">

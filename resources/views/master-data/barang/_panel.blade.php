@@ -186,6 +186,10 @@
                                                                 @method('PUT')
                                                                 <input type="hidden" name="_modal"
                                                                     value="{{ $editModalKey }}">
+                                                                @if ($isSuperAdminMasterActor ?? false)
+                                                                    <input type="hidden" name="unit_bisnis_ids_submitted"
+                                                                        value="1">
+                                                                @endif
                                                                 <div class="modal-body">
                                                                     <div class="master-barang-form-grid">
                                                                         <div class="form-group">

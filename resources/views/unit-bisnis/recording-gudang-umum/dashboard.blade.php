@@ -4,7 +4,9 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' . $unit->nama . ' · Pencatatan pengeluaran (BPB) sesuai cakupan, pemeriksaan fisik, &amp; pengembalian barang sisa.'" :badge="$unit->nama">
+        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' .
+            $unit->nama .
+            ' · Pencatatan pengeluaran (BPB) sesuai cakupan, pemeriksaan fisik, &amp; pengembalian barang sisa.'" :badge="$unit->nama">
             <x-slot:actions>
                 <a href="{{ route('unit-bisnis.stok.index') }}" class="sigma-btn sigma-btn-secondary">
                     Cek Stok Unit

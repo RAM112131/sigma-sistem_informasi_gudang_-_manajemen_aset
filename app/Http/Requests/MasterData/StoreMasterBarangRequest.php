@@ -43,9 +43,7 @@ final class StoreMasterBarangRequest extends FormRequest
             'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
             'satuan_id' => ['required', Rule::exists('satuans', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
             'deskripsi' => ['nullable', 'string'],
-            'unit_bisnis_ids' => $this->isSuperAdminActor()
-                ? ['nullable', 'array']
-                : ['required', 'array', 'min:1'],
+            'unit_bisnis_ids' => ['required', 'array', 'min:1'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
         ];
     }

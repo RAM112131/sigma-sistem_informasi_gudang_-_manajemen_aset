@@ -51,14 +51,14 @@
             </select>
         </x-search.filter-bar>
 
-        
+
         <div id="store-permintaan-results" style="display:flex; flex-direction:column; gap:6px;">
             @forelse($permintaans as $permintaan)
                 <div class="card"
                     style="margin-bottom:0 !important; border:1px solid var(--surface-border, #E2E8F0); border-radius:8px; padding:8px 14px; box-shadow:0 1px 2px rgba(0,0,0,0.02); background:#FFFFFF;">
-                    
+
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-                        
+
                         <div>
                             <h3 style="font-size:0.93rem; font-weight:700; color:#0F172A; margin:0 0 2px 0;">
                                 Rincian PO GU <span
@@ -69,13 +69,14 @@
                                     style="color:#334155;">{{ $permintaan->pembuat?->name ?? '—' }}</strong>
                                 dari <strong
                                     style="color:#334155;">{{ $permintaan->unitBisnis?->nama ?? 'Unit Bisnis' }}</strong>
-                                &middot; Disetujui SVP pada {{ ($permintaan->approved_at ?? $permintaan->created_at)?->translatedFormat('d M Y, H:i') }}
+                                &middot; Disetujui SVP pada
+                                {{ ($permintaan->approved_at ?? $permintaan->created_at)?->translatedFormat('d M Y, H:i') }}
                             </p>
                         </div>
 
-                        
+
                         <div style="display:flex; align-items:center; gap:8px;">
-                            
+
                             @if (strtoupper((string) $permintaan->status) === 'DISETUJUI')
                                 <span class="badge"
                                     style="background:#FEF3D6; color:#B45309; border:none; padding:3px 10px; font-weight:600; font-size:0.78rem; border-radius:14px;">
@@ -93,7 +94,7 @@
                                 </span>
                             @endif
 
-                            
+
                             <button type="button" class="btn btn-outline"
                                 @click="expandedRow = (expandedRow === {{ $permintaan->id }} ? null : {{ $permintaan->id }})"
                                 style="min-height:30px; padding:2px 10px; font-size:0.78rem; font-weight:600; border-radius:6px; display:inline-flex; align-items:center; gap:4px;">
@@ -110,7 +111,7 @@
                         </div>
                     </div>
 
-                    
+
                     <div x-show="expandedRow === {{ $permintaan->id }}" x-cloak
                         x-transition:enter="transition ease-out duration-150"
                         x-transition:enter-start="opacity-0 transform -translate-y-1"
@@ -191,7 +192,7 @@
                             </table>
                         </div>
 
-                        
+
                         <div
                             style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap;">
                             <div>
@@ -206,7 +207,7 @@
 
                             @if ($canCreatePengeluaran)
                                 <div style="display:flex; align-items:center; gap:8px; margin-left:auto;">
-                                    @if (strtoupper((string) $permintaan->status) === 'DISETUJUI' && ! $permintaan->transferStok)
+                                    @if (strtoupper((string) $permintaan->status) === 'DISETUJUI' && !$permintaan->transferStok)
                                         <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'permintaan_id' => $permintaan->id]) }}"
                                             class="btn"
                                             style="min-height:34px; padding:5px 16px; font-size:0.82rem; font-weight:700; border-radius:6px; background:#047857; color:#ffffff; text-decoration:none; display:inline-flex; align-items:center; gap:4px; border:none; box-shadow:0 1px 2px rgba(0,0,0,0.08);">
@@ -231,7 +232,6 @@
         </div>
 
         @if ($canCreatePengeluaran)
-            
             <div class="modal-backdrop" x-show="modalTolakOpen" x-cloak x-transition.opacity>
                 <div class="modal-card" style="max-width:440px;">
                     <div class="modal-header">

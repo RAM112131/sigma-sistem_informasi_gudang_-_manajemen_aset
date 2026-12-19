@@ -16,7 +16,6 @@ final class StoreQuickAddBarangRequest extends FormRequest
         return $user instanceof User && $user->can('barang.create');
     }
 
-    
     public function rules(): array
     {
         return [
@@ -26,6 +25,8 @@ final class StoreQuickAddBarangRequest extends FormRequest
             'satuan_id' => ['required', 'integer'],
             'minimum_stok' => ['nullable', 'integer', 'min:0'],
             'deskripsi' => ['nullable', 'string'],
+            'unit_bisnis_id' => ['nullable', 'integer', 'exists:unit_bisnis,id'],
+            'scope' => ['nullable', 'string', 'in:store,unit_bisnis'],
         ];
     }
 }

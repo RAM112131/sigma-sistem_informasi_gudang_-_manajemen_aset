@@ -14,7 +14,8 @@
                 <article class="sa-kpi-card sa-kpi-success">
                     <span class="sa-kpi-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24">
-                            <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-6a3 3 0 0 1 0 5.8M17 15h1a3 3 0 0 1 3 3v2" />
+                            <path
+                                d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-6a3 3 0 0 1 0 5.8M17 15h1a3 3 0 0 1 3 3v2" />
                         </svg>
                     </span>
                     <div class="sa-kpi-copy">
@@ -87,7 +88,8 @@
                     </header>
                     @if ($charts['activity']['has_data'])
                         <div class="sa-chart-box">
-                            <canvas data-sa-activity-chart role="img" aria-label="Grafik aktivitas audit 7 hari terakhir"></canvas>
+                            <canvas data-sa-activity-chart role="img"
+                                aria-label="Grafik aktivitas audit 7 hari terakhir"></canvas>
                         </div>
                     @else
                         <p class="sa-dashboard-empty">Belum ada aktivitas audit dalam 7 hari terakhir.</p>
@@ -127,7 +129,8 @@
                     </header>
                     @if ($charts['actions']['has_data'])
                         <div class="sa-chart-box-sm">
-                            <canvas data-sa-actions-chart role="img" aria-label="Grafik komposisi jenis aktivitas audit"></canvas>
+                            <canvas data-sa-actions-chart role="img"
+                                aria-label="Grafik komposisi jenis aktivitas audit"></canvas>
                         </div>
                     @else
                         <p class="sa-dashboard-empty">Belum ada aktivitas audit dalam 7 hari terakhir.</p>
@@ -144,7 +147,8 @@
                     </header>
                     @if ($charts['top_users']['has_data'])
                         <div class="sa-chart-box-sm">
-                            <canvas data-sa-top-users-chart role="img" aria-label="Grafik pengguna paling aktif di log audit"></canvas>
+                            <canvas data-sa-top-users-chart role="img"
+                                aria-label="Grafik pengguna paling aktif di log audit"></canvas>
                         </div>
                     @else
                         <p class="sa-dashboard-empty">Belum ada aktivitas pengguna dalam 7 hari terakhir.</p>
@@ -218,7 +222,9 @@
 
                     const chartData = JSON.parse(dataEl.textContent || '{}');
                     const Chart = window.Chart;
-                    const noAnim = { animation: false };
+                    const noAnim = {
+                        animation: false
+                    };
 
                     const actCanvas = dashboard.querySelector('[data-sa-activity-chart]');
                     if (actCanvas && chartData.activity?.has_data) {
@@ -238,10 +244,33 @@
                                 ...noAnim,
                                 responsive: true,
                                 maintainAspectRatio: false,
-                                plugins: { legend: { display: false } },
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    }
+                                },
                                 scales: {
-                                    x: { grid: { display: false }, ticks: { color: '#5B6B79', font: { size: 10 } } },
-                                    y: { beginAtZero: true, ticks: { color: '#5B6B79', precision: 0, font: { size: 10 } } },
+                                    x: {
+                                        grid: {
+                                            display: false
+                                        },
+                                        ticks: {
+                                            color: '#5B6B79',
+                                            font: {
+                                                size: 10
+                                            }
+                                        }
+                                    },
+                                    y: {
+                                        beginAtZero: true,
+                                        ticks: {
+                                            color: '#5B6B79',
+                                            precision: 0,
+                                            font: {
+                                                size: 10
+                                            }
+                                        }
+                                    },
                                 },
                             },
                         }));
@@ -255,7 +284,9 @@
                                 labels: chartData.roles.labels || [],
                                 datasets: [{
                                     data: chartData.roles.values || [],
-                                    backgroundColor: ['#145C54', '#C97A2B', '#2F6F95', '#5B6B79', '#8A5A2B', '#3E8E7E'],
+                                    backgroundColor: ['#145C54', '#C97A2B', '#2F6F95', '#5B6B79',
+                                        '#8A5A2B', '#3E8E7E'
+                                    ],
                                     borderWidth: 2,
                                     borderColor: '#ffffff',
                                 }],
@@ -268,7 +299,15 @@
                                 plugins: {
                                     legend: {
                                         position: 'bottom',
-                                        labels: { boxWidth: 10, boxHeight: 10, padding: 12, color: '#5B6B79', font: { size: 11 } },
+                                        labels: {
+                                            boxWidth: 10,
+                                            boxHeight: 10,
+                                            padding: 12,
+                                            color: '#5B6B79',
+                                            font: {
+                                                size: 11
+                                            }
+                                        },
                                     },
                                 },
                             },
@@ -283,7 +322,9 @@
                                 labels: chartData.actions.labels || [],
                                 datasets: [{
                                     data: chartData.actions.values || [],
-                                    backgroundColor: ['#145C54', '#C97A2B', '#2F6F95', '#5B6B79', '#8A5A2B', '#3E8E7E'],
+                                    backgroundColor: ['#145C54', '#C97A2B', '#2F6F95', '#5B6B79',
+                                        '#8A5A2B', '#3E8E7E'
+                                    ],
                                     borderWidth: 2,
                                     borderColor: '#ffffff',
                                 }],
@@ -296,7 +337,15 @@
                                 plugins: {
                                     legend: {
                                         position: 'bottom',
-                                        labels: { boxWidth: 10, boxHeight: 10, padding: 12, color: '#5B6B79', font: { size: 11 } },
+                                        labels: {
+                                            boxWidth: 10,
+                                            boxHeight: 10,
+                                            padding: 12,
+                                            color: '#5B6B79',
+                                            font: {
+                                                size: 11
+                                            }
+                                        },
                                     },
                                 },
                             },
@@ -323,16 +372,38 @@
                                 maintainAspectRatio: false,
                                 indexAxis: 'y',
                                 plugins: {
-                                    legend: { display: false },
+                                    legend: {
+                                        display: false
+                                    },
                                     tooltip: {
                                         callbacks: {
-                                            label: (ctx) => `${new Intl.NumberFormat('id-ID').format(ctx.parsed.x || 0)} aktivitas`,
+                                            label: (ctx) =>
+                                                `${new Intl.NumberFormat('id-ID').format(ctx.parsed.x || 0)} aktivitas`,
                                         },
                                     },
                                 },
                                 scales: {
-                                    x: { beginAtZero: true, ticks: { color: '#5B6B79', precision: 0, font: { size: 10 } } },
-                                    y: { grid: { display: false }, ticks: { color: '#5B6B79', font: { size: 11 } } },
+                                    x: {
+                                        beginAtZero: true,
+                                        ticks: {
+                                            color: '#5B6B79',
+                                            precision: 0,
+                                            font: {
+                                                size: 10
+                                            }
+                                        }
+                                    },
+                                    y: {
+                                        grid: {
+                                            display: false
+                                        },
+                                        ticks: {
+                                            color: '#5B6B79',
+                                            font: {
+                                                size: 11
+                                            }
+                                        }
+                                    },
                                 },
                             },
                         }));

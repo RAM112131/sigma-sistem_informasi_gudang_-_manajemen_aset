@@ -16,7 +16,8 @@
                             <path d="m22 24 8-8 3 3-8 8-5 2zM25 18l3 3" />
                         </svg></div>
                     <h3>PO GU &amp; Persetujuan SVP</h3>
-                    <p>Admin GU atau Recording GU membuat PO ke Store maupun supplier, lalu ditinjau dan disetujui SVP sebelum barang dipersiapkan dan dikirim.</p>
+                    <p>Admin GU atau Recording GU membuat PO ke Store maupun supplier, lalu ditinjau dan disetujui SVP
+                        sebelum barang dipersiapkan dan dikirim.</p>
                     <span class="step-connector" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M4 12h15m-6-6 6 6-6 6" />
@@ -30,7 +31,8 @@
                             <path d="M31 30v-6h-6" />
                         </svg></div>
                     <h3>Pencatatan Multi-Recording</h3>
-                    <p>Setiap Recording mencatat pengeluaran lapangan (BPB) dan pemeriksaan fisik sesuai cakupannya tanpa mengubah saldo stok.</p>
+                    <p>Setiap Recording mencatat pengeluaran lapangan (BPB) dan pemeriksaan fisik sesuai cakupannya
+                        tanpa mengubah saldo stok.</p>
                     <span class="step-connector" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M4 12h15m-6-6 6 6-6 6" />
@@ -43,7 +45,8 @@
                             <path d="m12 18 4 4 8-9" />
                         </svg></div>
                     <h3>Rekonsiliasi &amp; Posting HPP</h3>
-                    <p>Admin GU merekonsiliasi catatan Recording dengan kertas BPB, melengkapi harga/faktur, lalu mem-posting stok &amp; HPP harian.</p>
+                    <p>Admin GU merekonsiliasi catatan Recording dengan kertas BPB, melengkapi harga/faktur, lalu
+                        mem-posting stok &amp; HPP harian.</p>
                 </article>
             </div>
         </div>

@@ -52,7 +52,7 @@
         @endforeach
     </datalist>
 
-    
+
     <section class="mbi-card" aria-label="Pilih cara input Master Barang">
         <div class="mbi-methods-grid">
             <div class="mbi-dropzone" :class="{ 'is-dragging': draggingFile }" @dragover.prevent="draggingFile = true"
@@ -131,6 +131,9 @@
                             </label>
                         @endforeach
                     </div>
+                    @error('unit_bisnis_ids')
+                        <p class="mbi-alert" role="alert" style="margin: 8px 0 0;">{{ $message }}</p>
+                    @enderror
                 @elseif (!$isSuperAdmin && $assignedNames !== [])
                     <p class="mbi-muted" style="margin: 0;">
                         Unit Bisnis otomatis: <strong>{{ implode(', ', $assignedNames) }}</strong>
@@ -140,7 +143,7 @@
         @endif
     </section>
 
-    
+
     <section class="mbi-card" aria-labelledby="paste-heading">
         <div class="mbi-filter-chips" role="tablist" aria-label="Filter status baris">
             <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"

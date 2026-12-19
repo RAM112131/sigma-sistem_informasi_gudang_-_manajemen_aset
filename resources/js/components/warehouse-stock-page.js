@@ -19,6 +19,7 @@ export function createWarehouseStockPage(config = {}) {
 
 
     initialStockModalOpen: Boolean(config.initialStockModalOpen),
+    initialBarangSelectId: config.initialBarangSelectId || '',
     initialStockForm: {
       barang_id: String(initialForm.barang_id ?? ''),
       qty: String(initialForm.qty ?? ''),
@@ -90,6 +91,33 @@ export function createWarehouseStockPage(config = {}) {
       }
       if (!this.initialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
         this.initialStockForm.harga_awal = opt.dataset.harga;
+      }
+    },
+
+    handleQuickAddItemSelected(item) {
+      if (!item || !item.id) return;
+
+      const selectId = this.initialBarangSelectId ||
+        (document.getElementById('store-initial-barang') ? 'store-initial-barang' : 'unit-initial-barang');
+      const select = document.getElementById(selectId);
+      if (!select) return;
+
+      let option = Array.from(select.options).find((opt) => String(opt.value) === String(item.id));
+      if (!option) {
+        option = document.createElement('option');
+        option.value = String(item.id);
+        option.textContent = `${item.kode || ''} — ${item.nama || ''}`.trim() +
+          (item.satuan_nama ? ` (${item.satuan_nama})` : '');
+        option.dataset.minimum = String(item.minimum_stok ?? 0);
+        option.dataset.lokasi = '';
+        option.dataset.harga = '0';
+        select.appendChild(option);
+      }
+
+      select.value = String(item.id);
+      this.initialStockForm.barang_id = String(item.id);
+      if (!this.initialStockForm.minimum_stok && item.minimum_stok !== undefined) {
+        this.initialStockForm.minimum_stok = String(item.minimum_stok);
       }
     },
 

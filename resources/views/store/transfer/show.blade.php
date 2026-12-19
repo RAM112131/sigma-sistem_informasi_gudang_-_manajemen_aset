@@ -49,7 +49,7 @@
         @endif
 
         <x-ui.card title="Rincian Barang Transfer" :flush="true">
-            
+
             <div class="sigma-mobile-list">
                 @foreach ($transfer->details as $detail)
                     <div class="sigma-mobile-item sigma-stack-sm">
@@ -71,7 +71,7 @@
                 @endforeach
             </div>
 
-            
+
             <div class="sigma-desktop-table">
                 <table class="sigma-table">
                     <thead>

@@ -306,7 +306,6 @@ final class LembarKerjaHarianControllerTest extends TestCase
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
 
         return Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => $kode,

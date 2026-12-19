@@ -15,6 +15,7 @@ use App\Support\Authorization\PermissionAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -205,7 +206,6 @@ final class MasterBarangService
         $query = Barang::query()
             ->select([
                 'id',
-                'scope',
                 'kode',
                 'nama',
                 'kategori_id',
@@ -220,7 +220,7 @@ final class MasterBarangService
                 'stoks:id,unit_bisnis_id,barang_id,lokasi_id,qty,is_aktif',
                 'stoks.unitBisnis:id,nama',
             ])
-            ->withCount('stoks as barangs_count');
+            ->withCount(['stoks as barangs_count' => static fn (Builder $query): Builder => $query->where('is_aktif', true)]);
 
         if ($search !== '') {
             $this->semanticSearch->apply($query, 'barangs', $search, 'search');
@@ -235,9 +235,9 @@ final class MasterBarangService
         }
 
         if ($registrasi === 'terdaftar') {
-            $query->whereHas('stoks');
+            $query->whereHas('stoks', static fn (Builder $query): Builder => $query->where('is_aktif', true));
         } elseif ($registrasi === 'belum') {
-            $query->whereDoesntHave('stoks');
+            $query->whereDoesntHave('stoks', static fn (Builder $query): Builder => $query->where('is_aktif', true));
         }
 
         if ($status !== null && $status !== '') {
@@ -276,6 +276,7 @@ final class MasterBarangService
                     'COUNT(CASE WHEN NOT EXISTS (
                         SELECT 1 FROM stoks
                         WHERE stoks.barang_id = barangs.id
+                          AND stoks.is_aktif = TRUE
                     ) THEN 1 END) AS unregistered_master_barang',
                 )
                 ->first();
@@ -294,43 +295,135 @@ final class MasterBarangService
         Cache::forget('master_barang:summary');
     }
 
-    public static function purgeTrashedByCode(string $code, ?string $scope = null): void
+    public static function purgeTrashedByCode(string $code): void
     {
         $normalizedCode = strtoupper(trim($code));
 
         Barang::onlyTrashed()
-            ->when($scope !== null, static fn (Builder $query): Builder => $query->where('scope', $scope))
             ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
             ->forceDelete();
     }
 
-    public function create(array $attributes, ?UploadedFile $photo = null): Barang
-    {
-        $attributes['foto_path'] = $photo?->store('barang_foto', 'public')
-            ?? $attributes['foto_path']
-            ?? null;
+    /**
+     * Central master-barang gate for manual create, quick-add, master import,
+     * and initial-stock/stock import flows.
+     *
+     * @param  array{nama:string,kode?:?string,kategori_id:int,satuan_id:int,deskripsi?:?string,harga_satuan?:int|float|string|null,foto_path?:?string}  $input
+     */
+    public function resolveOrCreateFromInput(
+        array $input,
+        array $unitBisnisIds = [],
+        ?int $minimumStok = null,
+        ?float $hppTerakhir = null,
+        bool $generateCodeIfEmpty = false,
+    ): Barang {
+        $created = DB::transaction(function () use ($input, $unitBisnisIds, $minimumStok, $hppTerakhir, $generateCodeIfEmpty): Barang {
+            $nama = trim((string) $input['nama']);
+            $normalizedCode = strtoupper(trim((string) ($input['kode'] ?? '')));
 
-        $created = DB::transaction(function () use ($attributes): Barang {
-            $normalizedCode = strtoupper(trim((string) $attributes['kode']));
-            self::purgeTrashedByCode($normalizedCode);
-
-            $barang = Barang::create([
-                'scope' => $attributes['scope'] ?? 'unit_bisnis',
-                'kode' => $normalizedCode,
-                'nama' => trim((string) $attributes['nama']),
-                'kategori_id' => $attributes['kategori_id'],
-                'satuan_id' => $attributes['satuan_id'],
-                'harga_satuan' => $attributes['harga_satuan'] ?? 0,
-                'deskripsi' => $attributes['deskripsi'] ?? null,
-                'foto_path' => $attributes['foto_path'] ?? null,
-                'is_aktif' => true,
-            ]);
-
-            if (! empty($attributes['unit_bisnis_ids'])) {
-                $this->syncUnitBisnisAccess($barang, (array) $attributes['unit_bisnis_ids']);
+            if ($normalizedCode === '' && $generateCodeIfEmpty) {
+                $normalizedCode = 'BRG-'.strtoupper(Str::random(10));
             }
 
-            return $barang;
+            if ($normalizedCode === '') {
+                throw ValidationException::withMessages([
+                    'kode' => 'Kode barang wajib diisi.',
+                ]);
+            }
+
+            self::purgeTrashedByCode($normalizedCode);
+
+            $existingByCode = Barang::query()
+                ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
+                ->lockForUpdate()
+                ->first();
+
+            if ($existingByCode instanceof Barang) {
+                if ($this->normalizeName($existingByCode->nama) !== $this->normalizeName($nama)) {
+                    throw ValidationException::withMessages([
+                        'kode' => "Kode barang sudah digunakan oleh barang lain ('{$existingByCode->nama}').",
+                    ]);
+                }
+
+                if (! $existingByCode->is_aktif) {
+                    throw ValidationException::withMessages([
+                        'kode' => "Master barang '{$existingByCode->nama}' sedang nonaktif.",
+                    ]);
+                }
+            } else {
+                $sameNameExists = Barang::query()
+                    ->whereRaw('LOWER(TRIM(nama)) = ?', [$this->normalizeName($nama)])
+                    ->exists();
+
+                if ($sameNameExists) {
+                    throw ValidationException::withMessages([
+                        'nama' => 'Nama barang sudah ada di Master Barang (huruf besar/kecil dianggap sama).',
+                    ]);
+                }
+            }
+
+            $kategori = KategoriBarang::query()
+                ->whereKey((int) ($input['kategori_id'] ?? 0))
+                ->where('is_aktif', true)
+                ->first(['id', 'nama']);
+            $satuan = Satuan::query()
+                ->whereKey((int) ($input['satuan_id'] ?? 0))
+                ->where('is_aktif', true)
+                ->first(['id', 'nama', 'kode']);
+
+            if (! $kategori instanceof KategoriBarang || ! $satuan instanceof Satuan) {
+                $errors = [];
+                if (! $kategori instanceof KategoriBarang) {
+                    $errors['kategori_id'] = 'Kategori tidak ditemukan atau tidak aktif.';
+                }
+                if (! $satuan instanceof Satuan) {
+                    $errors['satuan_id'] = 'Satuan tidak ditemukan atau tidak aktif.';
+                }
+
+                throw ValidationException::withMessages($errors);
+            }
+
+            $requestedUnitIds = array_values(array_unique(array_filter(
+                array_map('intval', $unitBisnisIds),
+                static fn (int $id): bool => $id > 0,
+            )));
+            $validUnitIds = $requestedUnitIds === []
+                ? []
+                : UnitBisnis::query()
+                    ->whereIn('id', $requestedUnitIds)
+                    ->where('is_aktif', true)
+                    ->pluck('id')
+                    ->map(static fn (mixed $id): int => (int) $id)
+                    ->values()
+                    ->all();
+
+            if ($requestedUnitIds !== [] && $validUnitIds === []) {
+                throw ValidationException::withMessages([
+                    'unit_bisnis_ids' => 'Unit bisnis aktif untuk akses barang tidak ditemukan.',
+                ]);
+            }
+
+            $barang = $existingByCode;
+
+            if (! $barang instanceof Barang) {
+                $barang = Barang::query()->create([
+                    'kode' => $normalizedCode,
+                    'nama' => $nama,
+                    'kategori_id' => (int) $kategori->id,
+                    'satuan_id' => (int) $satuan->id,
+                    'minimum_stok' => 0,
+                    'harga_satuan' => $input['harga_satuan'] ?? 0,
+                    'deskripsi' => filled($input['deskripsi'] ?? null) ? trim((string) $input['deskripsi']) : null,
+                    'foto_path' => $input['foto_path'] ?? null,
+                    'is_aktif' => true,
+                ]);
+            }
+
+            if ($validUnitIds !== []) {
+                $this->ensureUnitBisnisAccess($barang, $validUnitIds, $minimumStok, $hppTerakhir);
+            }
+
+            return $barang->fresh(['kategori:id,nama', 'satuan:id,nama,kode']);
         });
 
         self::clearReferenceCache();
@@ -338,15 +431,57 @@ final class MasterBarangService
         return $created;
     }
 
-    public function update(Barang $barang, array $attributes): Barang
+    public function create(array $attributes, ?UploadedFile $photo = null): Barang
     {
-        $updated = DB::transaction(function () use ($barang, $attributes): Barang {
-            $barang->update([
-                'kode' => strtoupper(trim((string) $attributes['kode'])),
-                'nama' => trim((string) $attributes['nama']),
+        $photoPath = $photo?->store('barang_foto', 'public')
+            ?? ($attributes['foto_path'] ?? null);
+
+        return $this->resolveOrCreateFromInput(
+            [
+                'kode' => $attributes['kode'] ?? null,
+                'nama' => $attributes['nama'],
                 'kategori_id' => $attributes['kategori_id'],
                 'satuan_id' => $attributes['satuan_id'],
                 'harga_satuan' => $attributes['harga_satuan'] ?? 0,
+                'deskripsi' => $attributes['deskripsi'] ?? null,
+                'foto_path' => $photoPath,
+            ],
+            (array) ($attributes['unit_bisnis_ids'] ?? []),
+        );
+    }
+
+    public function update(Barang $barang, array $attributes): Barang
+    {
+        $updated = DB::transaction(function () use ($barang, $attributes): Barang {
+            $normalizedCode = strtoupper(trim((string) $attributes['kode']));
+            $normalizedName = $this->normalizeName((string) $attributes['nama']);
+
+            $codeExists = Barang::query()
+                ->whereKeyNot($barang->getKey())
+                ->whereRaw('UPPER(TRIM(kode)) = ?', [$normalizedCode])
+                ->exists();
+            if ($codeExists) {
+                throw ValidationException::withMessages([
+                    'kode' => 'Kode barang sudah digunakan oleh barang lain (huruf besar/kecil dianggap sama).',
+                ]);
+            }
+
+            $nameExists = Barang::query()
+                ->whereKeyNot($barang->getKey())
+                ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedName])
+                ->exists();
+            if ($nameExists) {
+                throw ValidationException::withMessages([
+                    'nama' => 'Nama barang sudah digunakan oleh Master Barang lain (huruf besar/kecil dianggap sama).',
+                ]);
+            }
+
+            $barang->update([
+                'kode' => $normalizedCode,
+                'nama' => trim((string) $attributes['nama']),
+                'kategori_id' => $attributes['kategori_id'],
+                'satuan_id' => $attributes['satuan_id'],
+                'harga_satuan' => $attributes['harga_satuan'] ?? $barang->harga_satuan ?? 0,
                 'deskripsi' => $attributes['deskripsi'] ?? null,
                 'is_aktif' => $attributes['is_aktif'],
             ]);
@@ -366,20 +501,42 @@ final class MasterBarangService
     private function syncUnitBisnisAccess(Barang $barang, array $unitBisnisIds): void
     {
         $targetUnitIds = array_values(array_unique(array_map('intval', $unitBisnisIds)));
-
-        Stok::query()
+        $stoks = Stok::query()
             ->where('barang_id', $barang->getKey())
-            ->whereNotIn('unit_bisnis_id', $targetUnitIds)
-            ->update(['is_aktif' => false]);
+            ->lockForUpdate()
+            ->get();
+
+        $unitNamesById = $stoks->isEmpty()
+            ? collect()
+            : UnitBisnis::query()
+                ->whereIn('id', $stoks->pluck('unit_bisnis_id')->unique()->values())
+                ->pluck('nama', 'id');
+
+        foreach ($stoks as $stok) {
+            $unitId = (int) $stok->unit_bisnis_id;
+            if (in_array($unitId, $targetUnitIds, true) || ! $stok->is_aktif) {
+                continue;
+            }
+
+            if ($this->hasOperationalTransactions([(int) $barang->getKey()], $unitId)) {
+                $unitName = (string) ($unitNamesById->get($unitId) ?? "#{$unitId}");
+                throw ValidationException::withMessages([
+                    'unit_bisnis_ids' => "Akses unit bisnis '{$unitName}' tidak dapat dicabut karena barang masih memiliki stok atau riwayat transaksi.",
+                ]);
+            }
+
+            $stok->update(['is_aktif' => false]);
+        }
 
         foreach ($targetUnitIds as $unitBisnisId) {
-            $existingStok = Stok::query()
-                ->where('unit_bisnis_id', $unitBisnisId)
-                ->where('barang_id', $barang->getKey())
-                ->first();
+            $existingStok = $stoks->first(
+                static fn (Stok $item): bool => (int) $item->unit_bisnis_id === $unitBisnisId,
+            );
 
             if ($existingStok instanceof Stok) {
-                $existingStok->update(['is_aktif' => true]);
+                if (! $existingStok->is_aktif) {
+                    $existingStok->update(['is_aktif' => true]);
+                }
             } else {
                 Stok::query()->create([
                     'unit_bisnis_id' => $unitBisnisId,
@@ -394,46 +551,47 @@ final class MasterBarangService
         }
     }
 
-    public function registerInScope(
-        Barang $masterBarang,
-        string $scope,
-        ?string $localCode,
-        int $minimumStock = 0,
-        ?int $kategoriId = null,
-        ?int $satuanId = null,
-        bool $returnExisting = false,
-    ): Barang {
-        return $masterBarang;
-    }
+    private function ensureUnitBisnisAccess(
+        Barang $barang,
+        array $unitBisnisIds,
+        ?int $minimumStok = null,
+        ?float $hppTerakhir = null,
+    ): void {
+        foreach ($unitBisnisIds as $unitBisnisId) {
+            $existingStok = Stok::query()
+                ->where('unit_bisnis_id', $unitBisnisId)
+                ->where('barang_id', $barang->getKey())
+                ->lockForUpdate()
+                ->first();
 
-    public function findOrCreateForLocalCode(
-        string $companyCode,
-        string $name,
-        int $categoryId,
-        int $unitId,
-        ?string $description = null,
-        ?string $categoryName = null,
-        ?string $unitCode = null,
-    ): Barang {
-        $barang = Barang::query()->where('kode', strtoupper(trim($companyCode)))->first();
+            if ($existingStok instanceof Stok) {
+                $updates = [];
+                if (! $existingStok->is_aktif) {
+                    $updates['is_aktif'] = true;
+                }
+                if ($minimumStok !== null) {
+                    $updates['minimum_stok'] = $minimumStok;
+                }
+                if ($hppTerakhir !== null && $hppTerakhir > 0) {
+                    $updates['hpp_terakhir'] = $hppTerakhir;
+                }
+                if ($updates !== []) {
+                    $existingStok->update($updates);
+                }
 
-        if ($barang instanceof Barang) {
-            if (! $barang->is_aktif) {
-                throw ValidationException::withMessages([
-                    'kode_barang' => "Master barang '{$barang->nama}' sedang nonaktif.",
-                ]);
+                continue;
             }
 
-            return $barang;
+            Stok::query()->create([
+                'unit_bisnis_id' => $unitBisnisId,
+                'barang_id' => $barang->getKey(),
+                'lokasi_id' => null,
+                'qty' => 0,
+                'minimum_stok' => $minimumStok ?? 0,
+                'hpp_terakhir' => $hppTerakhir ?? 0,
+                'is_aktif' => true,
+            ]);
         }
-
-        return $this->create([
-            'kode' => $companyCode,
-            'nama' => $name,
-            'kategori_id' => $categoryId,
-            'satuan_id' => $unitId,
-            'deskripsi' => $description,
-        ]);
     }
 
     public function toggle(Barang $barang): Barang
@@ -466,25 +624,53 @@ final class MasterBarangService
         });
     }
 
-    private function hasOperationalTransactions(array $barangIds): bool
+    public function hasOperationalTransactions(array $barangIds, ?int $unitBisnisId = null): bool
     {
-        if (Stok::query()->whereIn('barang_id', $barangIds)->where('qty', '!=', 0)->exists()) {
+        if (Stok::query()
+            ->whereIn('barang_id', $barangIds)
+            ->where('qty', '!=', 0)
+            ->when($unitBisnisId !== null, static fn ($query) => $query->where('unit_bisnis_id', $unitBisnisId))
+            ->exists()) {
             return true;
         }
 
-        $tables = [
-            'mutasi_stoks',
-            'detail_transfer_stoks',
-            'detail_stok_opname',
-            'detail_permintaans',
-            'detail_pembelians',
-            'detail_penerimaans',
-            'detail_pengeluarans',
-            'detail_pengembalians',
+        $directTable = [
+            'mutasi_stoks' => 'unit_bisnis_id',
+        ];
+        foreach ($directTable as $table => $unitColumn) {
+            if (DB::table($table)
+                ->whereIn('barang_id', $barangIds)
+                ->when($unitBisnisId !== null, static fn ($query) => $query->where($unitColumn, $unitBisnisId))
+                ->exists()) {
+                return true;
+            }
+        }
+
+        $detailHeaders = [
+            'detail_transfer_stoks' => ['transfer_stok_id', 'transfer_stoks', 'id', ['unit_asal_id', 'unit_tujuan_id']],
+            'detail_stok_opname' => ['stok_opname_id', 'stok_opnames', 'id', ['unit_bisnis_id']],
+            'detail_permintaans' => ['permintaan_id', 'permintaan_barangs', 'id', ['unit_bisnis_id']],
+            'detail_pembelians' => ['pembelian_id', 'pembelians', 'id', ['unit_bisnis_id', 'tujuan_unit_bisnis_id']],
+            'detail_penerimaans' => ['penerimaan_id', 'penerimaans', 'id', ['unit_bisnis_id']],
+            'detail_pengeluarans' => ['pengeluaran_id', 'pengeluarans', 'id', ['unit_bisnis_id']],
+            'detail_pengembalians' => ['pengembalian_id', 'pengembalians', 'id', ['unit_bisnis_id']],
         ];
 
-        foreach ($tables as $table) {
-            if (DB::table($table)->whereIn('barang_id', $barangIds)->exists()) {
+        foreach ($detailHeaders as $detailTable => [$foreignKey, $headerTable, $headerKey, $unitColumns]) {
+            $query = DB::table($detailTable.' as details')
+                ->join($headerTable.' as headers', 'headers.'.$headerKey, '=', 'details.'.$foreignKey)
+                ->whereIn('details.barang_id', $barangIds);
+
+            if ($unitBisnisId !== null) {
+                $query->where(static function ($subQuery) use ($unitColumns, $unitBisnisId): void {
+                    foreach ($unitColumns as $index => $column) {
+                        $method = $index === 0 ? 'where' : 'orWhere';
+                        $subQuery->{$method}('headers.'.$column, $unitBisnisId);
+                    }
+                });
+            }
+
+            if ($query->exists()) {
                 return true;
             }
         }
@@ -497,9 +683,9 @@ final class MasterBarangService
         return $this->importService()->readExcel($file);
     }
 
-    public function analyzeRows(array $rows): array
+    public function analyzeRows(array $rows, array $unitBisnisIds = []): array
     {
-        return $this->importService()->analyzeRows($rows);
+        return $this->importService()->analyzeRows($rows, $unitBisnisIds);
     }
 
     public function confirmRows(array $rows, array $unitBisnisIds = []): array
@@ -534,5 +720,10 @@ final class MasterBarangService
     private function importService(): MasterBarangImportService
     {
         return $this->masterBarangImportService ?? new MasterBarangImportService;
+    }
+
+    private function normalizeName(string $name): string
+    {
+        return Str::lower(Str::squish($name));
     }
 }

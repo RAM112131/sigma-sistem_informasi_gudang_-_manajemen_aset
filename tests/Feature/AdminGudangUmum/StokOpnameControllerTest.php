@@ -46,7 +46,6 @@ final class StokOpnameControllerTest extends TestCase
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => 'OPNAME-GU-001',
@@ -134,7 +133,6 @@ final class StokOpnameControllerTest extends TestCase
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan Opname']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => 'OPNAME-APPLY-001',

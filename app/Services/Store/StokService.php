@@ -91,17 +91,13 @@ final class StokService
         return Cache::remember($cacheKey, 30, function () use ($scope, $unit): array {
             if ($unit instanceof UnitBisnis) {
                 $row = DB::table('barangs')
-                    ->leftJoin('stoks', function ($join) use ($unit): void {
+                    ->join('stoks', function ($join) use ($unit): void {
                         $join->on('stoks.barang_id', '=', 'barangs.id')
                             ->where('stoks.unit_bisnis_id', '=', $unit->id);
                     })
                     ->whereNull('barangs.deleted_at')
-                    ->where('barangs.scope', $scope)
                     ->where('barangs.is_aktif', true)
-                    ->where(static function ($q): void {
-                        $q->whereNull('stoks.id')
-                            ->orWhere('stoks.is_aktif', true);
-                    })
+                    ->where('stoks.is_aktif', true)
                     ->selectRaw('COUNT(*) AS total_barang')
                     ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) <= 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
                     ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(stoks.qty, 0) > 0 AND COALESCE(stoks.qty, 0) <= COALESCE(stoks.minimum_stok, barangs.minimum_stok) THEN 1 ELSE 0 END), 0) AS stok_menipis')
@@ -253,6 +249,10 @@ final class StokService
 
             if ($saldo > 0) {
                 $blockers[] = 'saldo fisik masih '.number_format((float) $saldo, 3, ',', '.').' (saldo harus nol)';
+            }
+
+            if ($unit instanceof UnitBisnis && $this->masterBarangService->hasOperationalTransactions([(int) $barang->id], (int) $unit->id)) {
+                $blockers[] = 'masih memiliki stok atau riwayat transaksi di unit ini sehingga akses tidak dapat dicabut';
             }
 
             if ($blockers !== []) {
@@ -430,8 +430,9 @@ final class StokService
         int $headingRow,
         array $mapping,
         string $scope = 'store',
+        ?int $unitBisnisId = null,
     ): array {
-        return $this->importService()->analyzeImportFile($file, $sheetIndex, $headingRow, $mapping, $scope);
+        return $this->importService()->analyzeImportFile($file, $sheetIndex, $headingRow, $mapping, $scope, $unitBisnisId);
     }
 
     public function importRowsInChunks(
@@ -451,10 +452,11 @@ final class StokService
     public static function clearWarehouseCache(string $scope = 'store', ?int $unitBisnisId = null): void
     {
         Cache::forget("stock_summary:{$scope}");
+        Cache::forget("import_catalog:{$scope}");
         if ($unitBisnisId !== null) {
             Cache::forget("stock_summary:{$scope}:{$unitBisnisId}");
+            Cache::forget("import_catalog:{$scope}:{$unitBisnisId}");
         }
-        Cache::forget("import_catalog:{$scope}");
         Cache::forget("dashboard_store_{$scope}");
         Cache::forget('dashboard_store');
     }
@@ -594,7 +596,7 @@ final class StokService
 
     public function saldo(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): array
     {
-        $resolvedScope = $scope ?? ($barang->scope ?: 'store');
+        $resolvedScope = $scope ?? $this->inferScopeForUnitId($unitBisnisId);
         $unit = $this->resolveUnit($resolvedScope, $unitBisnisId);
 
         if ($unit instanceof UnitBisnis) {
@@ -636,7 +638,7 @@ final class StokService
 
     public function mutations(Barang $barang, ?string $scope = null, ?int $unitBisnisId = null): Collection
     {
-        $resolvedScope = $scope ?? ($barang->scope ?: 'store');
+        $resolvedScope = $scope ?? $this->inferScopeForUnitId($unitBisnisId);
         $unit = $this->resolveUnit($resolvedScope, $unitBisnisId);
 
         if ($unit instanceof UnitBisnis) {
@@ -844,13 +846,10 @@ final class StokService
 
         $query = Barang::query()
             ->where('barangs.is_aktif', true)
-            ->leftJoin('stoks', function ($join) use ($unit): void {
+            ->join('stoks', function ($join) use ($unit): void {
                 $join->on('stoks.barang_id', '=', 'barangs.id')
-                    ->where('stoks.unit_bisnis_id', '=', $unit->id);
-            })
-            ->where(static function (Builder $q): void {
-                $q->whereNull('stoks.id')
-                    ->orWhere('stoks.is_aktif', true);
+                    ->where('stoks.unit_bisnis_id', '=', $unit->id)
+                    ->where('stoks.is_aktif', true);
             })
             ->leftJoin('lokasi_penyimpanan as lok', 'lok.id', '=', 'stoks.lokasi_id')
             ->select([
@@ -1047,18 +1046,22 @@ final class StokService
             ->resolve(null, $scope, $unitBisnisId);
     }
 
-    public function getImportCatalogItems(string $scope = 'store'): array
+    public function getImportCatalogItems(string $scope = 'store', ?int $unitBisnisId = null): array
     {
+        $cacheKey = $unitBisnisId !== null
+            ? "import_catalog:{$scope}:{$unitBisnisId}"
+            : "import_catalog:{$scope}";
+
         return Cache::remember(
-            "import_catalog:{$scope}",
+            $cacheKey,
             120,
-            fn (): array => $this->importService()->getCatalogSnapshot($scope),
+            fn (): array => $this->importService()->getCatalogSnapshot($scope, $unitBisnisId),
         );
     }
 
-    public function searchImportCatalog(string $scope, string $search, ?string $field = null, int $limit = 8): array
+    public function searchImportCatalog(string $scope, string $search, ?string $field = null, int $limit = 8, ?int $unitBisnisId = null): array
     {
-        return $this->importService()->searchCatalog($scope, $search, $field, $limit);
+        return $this->importService()->searchCatalog($scope, $search, $field, $limit, $unitBisnisId);
     }
 
     public function readStoreImportExcelRows(UploadedFile $file): array
@@ -1076,24 +1079,33 @@ final class StokService
         return $this->importService()->parseExcelRows($file);
     }
 
-    public function analyzeImportRows(array $rows, string $scope = 'store'): array
+    public function analyzeImportRows(array $rows, string $scope = 'store', ?int $unitBisnisId = null): array
     {
-        return $this->importService()->analyzeImportRows($rows, $scope);
+        return $this->importService()->analyzeImportRows($rows, $scope, $unitBisnisId);
     }
 
     public function getAvailableBarangsForInitialStock(string $scope = 'store', ?int $unitBisnisId = null): Collection
     {
+        $unit = $this->resolveUnit($scope, $unitBisnisId);
+        if (! $unit instanceof UnitBisnis) {
+            return collect();
+        }
+
         return Barang::query()
             ->where('is_aktif', true)
-            ->with(['satuan:id,nama,kode', 'kategori:id,nama'])
-            ->when(
-                $unitBisnisId !== null,
-                fn (Builder $q) => $q->with([
-                    'stoks' => fn ($sq) => $sq->where('unit_bisnis_id', $unitBisnisId)->select(['id', 'unit_bisnis_id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir']),
-                ])
-            )
+            ->whereHas('stoks', static fn (Builder $query): Builder => $query
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true))
+            ->with([
+                'satuan:id,nama,kode',
+                'kategori:id,nama',
+                'stoks' => static fn ($query) => $query
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('is_aktif', true)
+                    ->select(['id', 'unit_bisnis_id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif']),
+            ])
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan', 'scope']);
+            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan']);
     }
 
     public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array

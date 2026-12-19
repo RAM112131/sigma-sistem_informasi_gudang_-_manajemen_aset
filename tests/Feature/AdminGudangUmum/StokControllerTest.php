@@ -25,7 +25,6 @@ final class StokControllerTest extends TestCase
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => 'STOCK-GU-001',
@@ -88,7 +87,6 @@ final class StokControllerTest extends TestCase
         $kategori = KategoriBarang::query()->create(['nama' => 'Kategori Penghapusan']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => 'STOCK-GU-DELETE-001',
@@ -136,11 +134,16 @@ final class StokControllerTest extends TestCase
         $kategori = KategoriBarang::query()->create(['nama' => 'Kategori Stok Awal']);
         $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => 'INITIAL-GU-001',
             'nama' => 'Kabel Data',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'qty' => 0,
             'is_aktif' => true,
         ]);
         $user = $this->createUserWithPermissions(

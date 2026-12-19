@@ -9,11 +9,11 @@
     <meta name="turbo-cache-control" content="cache">
     <title>@yield('title', 'Dashboard — ' . config('app.name', 'SIGMA'))</title>
 
-    
+
     <link rel="icon"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 29,9 29,23 16,30 3,23 3,9' fill='%23145C54'/%3E%3Cpolygon points='16,2 29,9 16,16 3,9' fill='%23C97A2B'/%3E%3C/svg%3E">
 
-    
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @stack('styles')
@@ -23,23 +23,23 @@
 
     <div class="app-shell">
 
-        
+
         <div class="sidebar-overlay" x-show="sidebarOpen" @click="sidebarOpen = false" x-cloak x-transition.opacity>
         </div>
 
-        
+
         @include('components.sidebar')
 
-        
+
         <div class="main-wrapper">
 
-            
+
             @include('components.header')
 
-            
+
             <main class="main-content" id="main-content">
 
-                
+
                 @if (session('status') || session('success'))
                     <div class="alert-toast alert-toast-success" role="alert" x-data="{ show: true }" x-show="show">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -27,7 +27,6 @@ final class PengeluaranStoreControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'store',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ISSUE-STORE-001',
@@ -95,7 +94,6 @@ final class PengeluaranStoreControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'store',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ISSUE-STORE-002',

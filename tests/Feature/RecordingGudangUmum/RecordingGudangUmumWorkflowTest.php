@@ -130,7 +130,6 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
         $satuan = Satuan::query()->create(['kode' => $kode, 'nama' => 'Pcs']);
 
         return Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $kategori->id,
             'satuan_id' => $satuan->id,
             'kode' => $kode,

@@ -139,7 +139,7 @@
 
         @include('store.pengeluaran.partials.tabs')
 
-        
+
         <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results" :search-value="$search"
             placeholder="Cari no. dokumen, barang, kode, req, pemohon..." aria-label="Cari histori pengeluaran"
             :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])" :hidden="['tab' => 'histori']">
@@ -162,7 +162,7 @@
         </x-search.filter-bar>
 
         <div id="store-pengeluaran-results">
-            
+
             <div class="expense-history-summary" role="status">
                 Menampilkan <strong>{{ $paginatedDocs->firstItem() ?? 0 }}–{{ $paginatedDocs->lastItem() ?? 0 }}</strong>
                 dari <strong>{{ $paginatedDocs->total() }}</strong> dokumen pengeluaran
@@ -220,9 +220,11 @@
                                 @endif
                                 <span class="expense-history-item-count">Tujuan: {{ $tujuan }}</span>
                                 @if (in_array($statusLower, ['draft', 'disiapkan'], true))
-                                    <form method="POST" action="{{ route('store.transfer.dispatch', $doc) }}" style="display:inline;">
+                                    <form method="POST" action="{{ route('store.transfer.dispatch', $doc) }}"
+                                        style="display:inline;">
                                         @csrf
-                                        <button type="submit" class="btn btn-primary" style="min-height:32px; padding:4px 12px; font-size:0.8rem;">
+                                        <button type="submit" class="btn btn-primary"
+                                            style="min-height:32px; padding:4px 12px; font-size:0.8rem;">
                                             Kirim &amp; Potong Stok
                                         </button>
                                     </form>
@@ -338,7 +340,8 @@
                                         <span class="expense-history-document-number">{{ $iNomor }}</span>
                                         <span class="expense-history-direct">Internal Store</span>
                                         <span class="expense-history-header-meta">
-                                            <span>Petugas: <strong>{{ $issue->pencatat?->name ?? 'Admin Store' }}</strong></span>
+                                            <span>Petugas:
+                                                <strong>{{ $issue->pencatat?->name ?? 'Admin Store' }}</strong></span>
                                         </span>
                                     </h2>
                                     <div class="expense-history-card-meta">

@@ -59,7 +59,8 @@
                                         <option value="">-- Pilih Barang --</option>
                                         @foreach ($barangs as $b)
                                             <option value="{{ $b->id }}">{{ $b->kode }} - {{ $b->nama }}
-                                                ({{ $b->satuan?->nama }})</option>
+                                                ({{ $b->satuan?->nama }})
+                                            </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -103,7 +104,7 @@
         @endif
 
         <x-ui.card :flush="true">
-            
+
             <div class="sigma-mobile-list">
                 @forelse ($pengeluarans as $bpb)
                     <div class="sigma-mobile-item sigma-stack-sm">
@@ -133,7 +134,7 @@
                 @endforelse
             </div>
 
-            
+
             <div class="sigma-desktop-table">
                 <table class="sigma-table">
                     <thead>

@@ -6,7 +6,10 @@ namespace App\Http\Requests\MasterData;
 
 use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
 use App\Models\Barang;
+use App\Models\Stok;
+use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\MasterData\MasterBarangService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -35,9 +38,9 @@ final class UpdateMasterBarangRequest extends FormRequest
             'nama' => trim((string) $this->input('nama')),
         ];
 
-        if ($this->isSuperAdminActor()) {
+        if ($this->isSuperAdminActor() && ($this->exists('unit_bisnis_ids') || $this->boolean('unit_bisnis_ids_submitted'))) {
             $merged['unit_bisnis_ids'] = $this->resolvedUnitBisnisIdsInput();
-        } else {
+        } elseif (! $this->isSuperAdminActor()) {
             $this->offsetUnset('unit_bisnis_ids');
         }
 
@@ -46,6 +49,9 @@ final class UpdateMasterBarangRequest extends FormRequest
 
     public function rules(): array
     {
+        $unitSelectionSubmitted = $this->isSuperAdminActor()
+            && ($this->exists('unit_bisnis_ids') || $this->boolean('unit_bisnis_ids_submitted'));
+
         return [
             'kode' => [
                 'required',
@@ -61,7 +67,7 @@ final class UpdateMasterBarangRequest extends FormRequest
             'deskripsi' => ['nullable', 'string'],
             'is_aktif' => ['required', 'boolean'],
             'unit_bisnis_ids' => $this->isSuperAdminActor()
-                ? ['sometimes', 'nullable', 'array']
+                ? ($unitSelectionSubmitted ? ['required', 'array', 'min:1'] : ['sometimes', 'array', 'min:1'])
                 : ['prohibited'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
         ];
@@ -114,6 +120,39 @@ final class UpdateMasterBarangRequest extends FormRequest
                         'nama',
                         'Nama barang sudah digunakan oleh Master Barang lain (huruf besar/kecil dianggap sama).',
                     );
+                }
+
+                if ($this->isSuperAdminActor() && $this->exists('unit_bisnis_ids') && ! $validator->errors()->has('unit_bisnis_ids')) {
+                    $targetUnitIds = array_map('intval', (array) $this->input('unit_bisnis_ids', []));
+                    $activeStokUnitIds = Stok::query()
+                        ->where('barang_id', $currentId)
+                        ->where('is_aktif', true)
+                        ->pluck('unit_bisnis_id')
+                        ->map(static fn (mixed $id): int => (int) $id)
+                        ->unique()
+                        ->values();
+
+                    $revokedUnitIds = $activeStokUnitIds
+                        ->reject(static fn (int $unitId): bool => in_array($unitId, $targetUnitIds, true))
+                        ->values();
+
+                    if ($revokedUnitIds->isNotEmpty()) {
+                        $unitNames = UnitBisnis::query()
+                            ->whereIn('id', $revokedUnitIds->all())
+                            ->pluck('nama', 'id');
+                        $masterBarangService = app(MasterBarangService::class);
+
+                        foreach ($revokedUnitIds as $revokedUnitId) {
+                            if ($masterBarangService->hasOperationalTransactions([(int) $currentId], $revokedUnitId)) {
+                                $unitName = (string) ($unitNames->get($revokedUnitId) ?? "#{$revokedUnitId}");
+                                $validator->errors()->add(
+                                    'unit_bisnis_ids',
+                                    "Akses unit bisnis '{$unitName}' tidak dapat dicabut karena barang masih memiliki stok atau riwayat transaksi.",
+                                );
+                                break;
+                            }
+                        }
+                    }
                 }
             },
         ];

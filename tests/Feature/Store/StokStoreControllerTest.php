@@ -24,11 +24,16 @@ final class StokStoreControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'store',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'STORE-001',
             'nama' => 'Tang',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 0,
             'is_aktif' => true,
         ]);
         $user = $this->createUserWithPermissions(
@@ -70,7 +75,6 @@ final class StokStoreControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'store',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'STORE-002',

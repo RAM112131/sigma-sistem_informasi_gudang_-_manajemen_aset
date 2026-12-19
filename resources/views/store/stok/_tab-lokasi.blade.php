@@ -1,4 +1,3 @@
-
 <div id="store-stock-panel-lokasi" role="tabpanel" aria-labelledby="store-stock-tab-lokasi"
     x-show="currentTab === 'lokasi_penyimpanan'" x-cloak>
     <section class="store-stock-panel" aria-labelledby="store-rack-title">
@@ -11,7 +10,7 @@
             <span class="store-stock-result-count">{{ number_format($lokasiAllList->count(), 0, ',', '.') }} rak</span>
         </header>
 
-        
+
         <div class="table-responsive store-stock-desktop-table">
             <table class="data-table">
                 <thead>
@@ -86,7 +85,7 @@
             </table>
         </div>
 
-        
+
         <div class="store-stock-mobile-list" aria-label="Daftar rak penyimpanan versi mobile">
             @forelse ($lokasiAllList as $loc)
                 <article class="store-stock-mobile-card">

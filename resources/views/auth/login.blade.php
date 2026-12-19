@@ -8,7 +8,7 @@
 @section('content')
     <div class="auth-card">
 
-        
+
         <div class="auth-header">
             <a href="{{ route('welcome') }}" class="auth-brand" aria-label="{{ $appName }} — Kembali ke beranda">
                 <svg style="width: 28px; height: 28px;" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"
@@ -24,7 +24,7 @@
             <p class="auth-subtitle">Sistem Informasi Gudang &amp; Manajemen Aset</p>
         </div>
 
-        
+
         @if (session('status'))
             <div class="alert alert-success" role="status" aria-live="polite">
                 <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -36,7 +36,7 @@
             </div>
         @endif
 
-        
+
         @if ($errors->any())
             <div class="alert alert-danger" role="alert" aria-live="assertive">
                 <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -55,12 +55,12 @@
             </div>
         @endif
 
-        
+
         <form method="POST" action="{{ route('login') }}" x-data="{ submitting: false }" @submit="submitting = true"
             x-bind:aria-busy="submitting ? 'true' : 'false'">
             @csrf
 
-            
+
             <div class="form-group">
                 <label for="username" class="form-label">Username / ID Pengguna</label>
                 <div class="input-wrapper">
@@ -91,7 +91,7 @@
                 @enderror
             </div>
 
-            
+
             <div class="form-group" x-data="{ showPassword: false }">
                 <label for="password" class="form-label">Kata Sandi</label>
                 <div class="input-wrapper">
@@ -110,14 +110,14 @@
                     <button type="button" class="input-toggle-btn" @click="showPassword = !showPassword"
                         :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                         :aria-pressed="showPassword ? 'true' : 'false'">
-                        
+
                         <svg x-show="!showPassword" style="width: 18px; height: 18px;" width="18" height="18"
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             class="icon-inline">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                             <circle cx="12" cy="12" r="3" />
                         </svg>
-                        
+
                         <svg x-show="showPassword" x-cloak style="width: 18px; height: 18px;" width="18"
                             height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                             class="icon-inline">
@@ -141,7 +141,7 @@
                 @enderror
             </div>
 
-            
+
             <div class="form-check">
                 <input id="remember" type="checkbox" name="remember" class="form-check-input"
                     {{ old('remember') ? 'checked' : '' }}>
@@ -150,7 +150,7 @@
                 </label>
             </div>
 
-            
+
             <button type="submit" class="btn-submit" :disabled="submitting"
                 :aria-disabled="submitting ? 'true' : 'false'">
                 <template x-if="submitting">
@@ -173,7 +173,7 @@
             </button>
         </form>
 
-        
+
         <div class="auth-footer">
             <a href="{{ route('welcome') }}" class="back-link">
                 <svg style="width: 16px; height: 16px;" width="16" height="16" viewBox="0 0 24 24"

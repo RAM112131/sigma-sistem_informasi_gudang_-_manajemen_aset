@@ -9,19 +9,11 @@
         $selectedRoles = is_array($selectedRoles) ? $selectedRoles : [];
         $currentUnitIds = is_array($user?->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
         $selectedUnitIds = old('unit_bisnis_ids', $currentUnitIds);
-        $selectedUnitIds = is_array($selectedUnitIds)
-            ? array_map('strval', $selectedUnitIds)
-            : [];
-        $activeUnitIds = $unitBisnisList
-            ->pluck('id')
-            ->map(static fn (mixed $id): string => (string) $id)
-            ->all();
-        $selectedUnitIds = array_values(array_intersect(
-            array_unique($selectedUnitIds),
-            $activeUnitIds,
-        ));
-        $isSuperAdminSelected = in_array('Super Admin', $selectedRoles, true)
-            || in_array('super_admin', $selectedRoles, true);
+        $selectedUnitIds = is_array($selectedUnitIds) ? array_map('strval', $selectedUnitIds) : [];
+        $activeUnitIds = $unitBisnisList->pluck('id')->map(static fn(mixed $id): string => (string) $id)->all();
+        $selectedUnitIds = array_values(array_intersect(array_unique($selectedUnitIds), $activeUnitIds));
+        $isSuperAdminSelected =
+            in_array('Super Admin', $selectedRoles, true) || in_array('super_admin', $selectedRoles, true);
     @endphp
 
     <header class="page-header sa-user-form-header">
@@ -34,113 +26,119 @@
         @endcan
     </header>
 
-    <form class="card sa-user-form" method="POST"
-        x-data="{
-            isEditing: @js($isEditing),
-            selectedRoles: @js($selectedRoles),
-            selectedUnitIds: @js($selectedUnitIds),
-            unitOpen: false,
-            unitOptions: @js($unitBisnisList->map(static fn ($unit): array => [
+    <form class="card sa-user-form" method="POST" x-data="{
+        isEditing: @js($isEditing),
+        selectedRoles: @js($selectedRoles),
+        selectedUnitIds: @js($selectedUnitIds),
+        unitOpen: false,
+        unitOptions: @js(
+    $unitBisnisList
+        ->map(
+            static fn($unit): array => [
                 'id' => (string) $unit->id,
-                'label' => $unit->kode.' — '.$unit->nama,
-            ])->values()->all()),
-            password: '',
-            passwordConfirmation: '',
-            passwordTouched: false,
-            passwordConfirmationTouched: false,
-            showPassword: false,
-            showPasswordConfirmation: false,
-            init() {
-                const validIds = this.unitOptions.map((item) => item.id);
-                this.selectedUnitIds = [...new Set(
-                    this.selectedUnitIds.filter((id) => validIds.includes(id)),
-                )];
-            },
-            passwordMeetsLength() {
-                return this.password.length >= 8;
-            },
-            passwordHasLetter() {
-                return /\p{L}/u.test(this.password);
-            },
-            passwordHasNumber() {
-                return /\d/.test(this.password);
-            },
-            confirmationMatches() {
-                return this.password !== ''
-                    && this.passwordConfirmation !== ''
-                    && this.password === this.passwordConfirmation;
-            },
-            passwordError() {
-                if (!this.passwordTouched) {
-                    return '';
-                }
-                if (this.password === '') {
-                    return this.isEditing ? '' : 'Kata sandi wajib diisi.';
-                }
-                if (this.password.length < 8) {
-                    return 'Kata sandi minimal 8 karakter (saat ini ' + this.password.length + ' karakter).';
-                }
-                if (!/\p{L}/u.test(this.password)) {
-                    return 'Kata sandi harus mengandung minimal satu huruf.';
-                }
-                if (!/\d/.test(this.password)) {
-                    return 'Kata sandi harus mengandung minimal satu angka.';
-                }
+                'label' => $unit->kode . ' — ' . $unit->nama,
+            ],
+        )
+        ->values()
+        ->all(),
+),
+        password: '',
+        passwordConfirmation: '',
+        passwordTouched: false,
+        passwordConfirmationTouched: false,
+        showPassword: false,
+        showPasswordConfirmation: false,
+        init() {
+            const validIds = this.unitOptions.map((item) => item.id);
+            this.selectedUnitIds = [...new Set(
+                this.selectedUnitIds.filter((id) => validIds.includes(id)),
+            )];
+        },
+        passwordMeetsLength() {
+            return this.password.length >= 8;
+        },
+        passwordHasLetter() {
+            return /\p{L}/u.test(this.password);
+        },
+        passwordHasNumber() {
+            return /\d/.test(this.password);
+        },
+        confirmationMatches() {
+            return this.password !== '' &&
+                this.passwordConfirmation !== '' &&
+                this.password === this.passwordConfirmation;
+        },
+        passwordError() {
+            if (!this.passwordTouched) {
                 return '';
-            },
-            confirmationError() {
-                if (this.password === '' && this.passwordConfirmation === '') {
-                    return !this.isEditing && this.passwordConfirmationTouched
-                        ? 'Konfirmasi kata sandi wajib diisi.'
-                        : '';
-                }
-                if (this.passwordConfirmation === '') {
-                    return this.passwordConfirmationTouched ? 'Konfirmasi kata sandi wajib diisi.' : '';
-                }
-                if (this.password === '') {
-                    return 'Isi kata sandi terlebih dahulu sebelum konfirmasi.';
-                }
-                if (this.password !== this.passwordConfirmation) {
-                    return 'Konfirmasi kata sandi tidak cocok dengan kata sandi.';
-                }
-                return '';
-            },
-            handleSubmit(event) {
-                this.passwordTouched = true;
-                this.passwordConfirmationTouched = true;
-                if (this.passwordError() !== '' || this.confirmationError() !== '') {
-                    event.preventDefault();
-                    this.$nextTick(() => {
-                        (this.passwordError() !== ''
-                            ? this.$refs.passwordInput
-                            : this.$refs.passwordConfirmationInput)?.focus();
-                    });
-                }
-            },
-            toggleUnit(unitId, checked) {
-                if (checked) {
-                    if (!this.selectedUnitIds.includes(unitId)) {
-                        this.selectedUnitIds.push(unitId);
-                    }
-                    return;
-                }
-                this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
-            },
-            unitSummary() {
-                const validIds = this.unitOptions.map((item) => item.id);
-                const selectedIds = [...new Set(
-                    this.selectedUnitIds.filter((id) => validIds.includes(id)),
-                )];
-                if (selectedIds.length === 0) {
-                    return 'Pilih unit bisnis';
-                }
-                if (selectedIds.length === 1) {
-                    const unit = this.unitOptions.find((item) => item.id === selectedIds[0]);
-                    return unit ? unit.label : '1 unit dipilih';
-                }
-                return selectedIds.length + ' unit dipilih';
             }
-        }"
+            if (this.password === '') {
+                return this.isEditing ? '' : 'Kata sandi wajib diisi.';
+            }
+            if (this.password.length < 8) {
+                return 'Kata sandi minimal 8 karakter (saat ini ' + this.password.length + ' karakter).';
+            }
+            if (!/\p{L}/u.test(this.password)) {
+                return 'Kata sandi harus mengandung minimal satu huruf.';
+            }
+            if (!/\d/.test(this.password)) {
+                return 'Kata sandi harus mengandung minimal satu angka.';
+            }
+            return '';
+        },
+        confirmationError() {
+            if (this.password === '' && this.passwordConfirmation === '') {
+                return !this.isEditing && this.passwordConfirmationTouched ?
+                    'Konfirmasi kata sandi wajib diisi.' :
+                    '';
+            }
+            if (this.passwordConfirmation === '') {
+                return this.passwordConfirmationTouched ? 'Konfirmasi kata sandi wajib diisi.' : '';
+            }
+            if (this.password === '') {
+                return 'Isi kata sandi terlebih dahulu sebelum konfirmasi.';
+            }
+            if (this.password !== this.passwordConfirmation) {
+                return 'Konfirmasi kata sandi tidak cocok dengan kata sandi.';
+            }
+            return '';
+        },
+        handleSubmit(event) {
+            this.passwordTouched = true;
+            this.passwordConfirmationTouched = true;
+            if (this.passwordError() !== '' || this.confirmationError() !== '') {
+                event.preventDefault();
+                this.$nextTick(() => {
+                    (this.passwordError() !== '' ?
+                        this.$refs.passwordInput :
+                        this.$refs.passwordConfirmationInput)?.focus();
+                });
+            }
+        },
+        toggleUnit(unitId, checked) {
+            if (checked) {
+                if (!this.selectedUnitIds.includes(unitId)) {
+                    this.selectedUnitIds.push(unitId);
+                }
+                return;
+            }
+            this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
+        },
+        unitSummary() {
+            const validIds = this.unitOptions.map((item) => item.id);
+            const selectedIds = [...new Set(
+                this.selectedUnitIds.filter((id) => validIds.includes(id)),
+            )];
+            if (selectedIds.length === 0) {
+                return 'Pilih unit bisnis';
+            }
+            if (selectedIds.length === 1) {
+                const unit = this.unitOptions.find((item) => item.id === selectedIds[0]);
+                return unit ? unit.label : '1 unit dipilih';
+            }
+            return selectedIds.length + ' unit dipilih';
+        }
+    }"
         action="{{ $isEditing ? route('admin.users.update', $user) : route('admin.users.store') }}"
         @submit="handleSubmit($event)">
         @csrf
@@ -169,26 +167,27 @@
                 <label class="form-label"
                     for="password">{{ $isEditing ? 'Kata sandi baru (opsional)' : 'Kata sandi' }}</label>
                 <div class="input-wrapper">
-                    <input class="form-control has-toggle" :class="{
+                    <input class="form-control has-toggle"
+                        :class="{
                             'is-invalid': passwordError() !== '',
                             'is-valid': passwordTouched && password !== '' && passwordError() === '',
-                        }" id="password" type="password" :type="showPassword ? 'text' : 'password'"
-                        name="password" x-model="password" x-ref="passwordInput" @input="passwordTouched = true"
+                        }"
+                        id="password" type="password" :type="showPassword ? 'text' : 'password'" name="password"
+                        x-model="password" x-ref="passwordInput" @input="passwordTouched = true"
                         @blur="passwordTouched = true" :aria-invalid="passwordError() !== '' ? 'true' : 'false'"
-                        aria-describedby="password-checklist" @required(!$isEditing)
-                        autocomplete="new-password">
+                        aria-describedby="password-checklist" @required(!$isEditing) autocomplete="new-password">
                     <button type="button" class="input-toggle-btn" @click="showPassword = !showPassword"
                         :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                         :aria-pressed="showPassword ? 'true' : 'false'">
                         <svg x-show="!showPassword" style="width: 18px; height: 18px;" width="18" height="18"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            class="icon-inline" aria-hidden="true">
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
+                            aria-hidden="true">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                             <circle cx="12" cy="12" r="3" />
                         </svg>
-                        <svg x-show="showPassword" x-cloak style="width: 18px; height: 18px;" width="18"
-                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            class="icon-inline" aria-hidden="true">
+                        <svg x-show="showPassword" x-cloak style="width: 18px; height: 18px;" width="18" height="18"
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
+                            aria-hidden="true">
                             <path
                                 d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                             <line x1="1" y1="1" x2="23" y2="23" />
@@ -231,19 +230,21 @@
             <div class="form-group">
                 <label class="form-label" for="password_confirmation">Konfirmasi kata sandi</label>
                 <div class="input-wrapper">
-                    <input class="form-control has-toggle" :class="{
+                    <input class="form-control has-toggle"
+                        :class="{
                             'is-invalid': confirmationError() !== '',
-                            'is-valid': passwordConfirmationTouched && passwordConfirmation !== '' && confirmationError() === '',
-                        }" id="password_confirmation" type="password"
-                        :type="showPasswordConfirmation ? 'text' : 'password'" name="password_confirmation"
-                        x-model="passwordConfirmation" x-ref="passwordConfirmationInput"
+                            'is-valid': passwordConfirmationTouched && passwordConfirmation !== '' &&
+                                confirmationError() === '',
+                        }"
+                        id="password_confirmation" type="password" :type="showPasswordConfirmation ? 'text' : 'password'"
+                        name="password_confirmation" x-model="passwordConfirmation" x-ref="passwordConfirmationInput"
                         @input="passwordConfirmationTouched = true" @blur="passwordConfirmationTouched = true"
                         :aria-invalid="confirmationError() !== '' ? 'true' : 'false'"
-                        aria-describedby="password-confirmation-checklist"
-                        @required(!$isEditing) autocomplete="new-password">
+                        aria-describedby="password-confirmation-checklist" @required(!$isEditing) autocomplete="new-password">
                     <button type="button" class="input-toggle-btn"
                         @click="showPasswordConfirmation = !showPasswordConfirmation"
-                        :aria-label="showPasswordConfirmation ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'"
+                        :aria-label="showPasswordConfirmation ? 'Sembunyikan konfirmasi kata sandi' :
+                            'Tampilkan konfirmasi kata sandi'"
                         :aria-pressed="showPasswordConfirmation ? 'true' : 'false'">
                         <svg x-show="!showPasswordConfirmation" style="width: 18px; height: 18px;" width="18"
                             height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -251,9 +252,9 @@
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                             <circle cx="12" cy="12" r="3" />
                         </svg>
-                        <svg x-show="showPasswordConfirmation" x-cloak style="width: 18px; height: 18px;"
-                            width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" class="icon-inline" aria-hidden="true">
+                        <svg x-show="showPasswordConfirmation" x-cloak style="width: 18px; height: 18px;" width="18"
+                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            class="icon-inline" aria-hidden="true">
                             <path
                                 d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                             <line x1="1" y1="1" x2="23" y2="23" />
@@ -287,11 +288,10 @@
             </div>
             <div class="form-group sa-user-unit-selection">
                 <label class="form-label" for="unit_bisnis_ids">Unit bisnis</label>
-                <div class="sa-user-unit-multiselect"
-                    @click.outside="unitOpen = false"
+                <div class="sa-user-unit-multiselect" @click.outside="unitOpen = false"
                     @keydown.escape.window="unitOpen = false">
-                    <button class="form-control sa-user-unit-trigger" id="unit_bisnis_ids"
-                        type="button" @click="unitOpen = !unitOpen"
+                    <button class="form-control sa-user-unit-trigger" id="unit_bisnis_ids" type="button"
+                        @click="unitOpen = !unitOpen"
                         :disabled="selectedRoles.includes('Super Admin') || selectedRoles.includes('super_admin')"
                         :aria-expanded="unitOpen">
                         <span x-text="unitSummary()"></span>
@@ -300,10 +300,8 @@
                     <div class="sa-user-unit-menu" x-show="unitOpen" x-cloak x-transition>
                         @foreach ($unitBisnisList as $unit)
                             <label class="sa-user-unit-choice" for="user-unit-{{ $unit->id }}">
-                                <input id="user-unit-{{ $unit->id }}" type="checkbox"
-                                    name="unit_bisnis_ids[]"
-                                    value="{{ $unit->id }}"
-                                    @checked(in_array((string) $unit->id, $selectedUnitIds, true))
+                                <input id="user-unit-{{ $unit->id }}" type="checkbox" name="unit_bisnis_ids[]"
+                                    value="{{ $unit->id }}" @checked(in_array((string) $unit->id, $selectedUnitIds, true))
                                     @change="toggleUnit(@js((string) $unit->id), $event.target.checked)">
                                 <span>{{ $unit->kode }} — {{ $unit->nama }}</span>
                             </label>
@@ -347,7 +345,8 @@
         </fieldset>
 
         <div class="sa-user-form-actions">
-            <button class="btn btn-primary" type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Pengguna' }}</button>
+            <button class="btn btn-primary"
+                type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Pengguna' }}</button>
             @can('admin.users.read')
                 <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Batal</a>
             @endcan

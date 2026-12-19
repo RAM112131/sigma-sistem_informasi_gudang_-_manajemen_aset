@@ -8,6 +8,7 @@ use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Shared\MenuService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
@@ -116,6 +117,23 @@ final class MenuRouteAccessTest extends TestCase
 
         $user = User::factory()->create();
         $user->assignRole($role);
+
+        $unitIds = UnitBisnis::query()
+            ->where('is_aktif', true)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        if ($unitIds !== []) {
+            $user->update(['unit_bisnis_ids' => $unitIds]);
+
+            DB::table('model_has_roles')
+                ->where('model_type', $user->getMorphClass())
+                ->where('model_id', $user->getKey())
+                ->where('role_id', $role->getKey())
+                ->update(['unit_bisnis_id' => $unitIds[0]]);
+        }
 
         return $user;
     }

@@ -1,15 +1,13 @@
-
 <div id="sigma-printable-surat-jalan" aria-hidden="true"></div>
 
 <style>
-    
     @media screen {
 
-            display: none !important;
-        }
+        display: none !important;
+    }
     }
 
-    
+
     @media print {
 
         html,
@@ -23,64 +21,66 @@
             overflow: visible !important;
         }
 
-        
+
         body>*:not(#sigma-printable-surat-jalan) {
             display: none !important;
             visibility: hidden !important;
         }
 
-        
-
-            display: block !important;
-            visibility: visible !important;
-            position: static !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 !important;
-            padding: 8mm 12mm !important;
-            background: #FFFFFF !important;
-            color: #000000 !important;
-            font-family: Arial, Helvetica, sans-serif !important;
-            font-size: 9pt !important;
-            line-height: 1.4 !important;
-            box-sizing: border-box !important;
-        }
 
 
-            visibility: visible !important;
-            box-sizing: border-box !important;
-            color: #000000 !important;
-        }
+        display: block !important;
+        visibility: visible !important;
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 8mm 12mm !important;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-family: Arial,
+        Helvetica,
+        sans-serif !important;
+        font-size: 9pt !important;
+        line-height: 1.4 !important;
+        box-sizing: border-box !important;
+    }
 
 
-            display: table !important;
-            width: 100% !important;
-            border-collapse: collapse !important;
-            margin-bottom: 12pt !important;
-        }
+    visibility: visible !important;
+    box-sizing: border-box !important;
+    color: #000000 !important;
+    }
 
 
-            display: table-header-group !important;
-        }
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-bottom: 12pt !important;
+    }
 
 
-            display: table-row-group !important;
-        }
+    display: table-header-group !important;
+    }
 
 
-            display: table-row !important;
-            page-break-inside: avoid !important;
-        }
+    display: table-row-group !important;
+    }
+
+
+    display: table-row !important;
+    page-break-inside: avoid !important;
+    }
 
 
 
-            display: table-cell !important;
-        }
+    display: table-cell !important;
+    }
 
-        @page {
-            margin: 6mm 10mm;
-            size: auto;
-        }
+    @page {
+        margin: 6mm 10mm;
+        size: auto;
+    }
     }
 </style>
 
@@ -88,7 +88,7 @@
     (function() {
         window._sigmaActiveDoc = null;
 
-        
+
         function ensureContainerInBody() {
             const el = document.getElementById('sigma-printable-surat-jalan');
             if (el && el.parentElement !== document.body) {

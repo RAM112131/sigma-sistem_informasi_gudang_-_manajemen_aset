@@ -1,5 +1,4 @@
 <script>
-
     const menuToggle = document.querySelector('.menu-toggle');
     const primaryNavigation = document.querySelector('#primary-navigation');
 

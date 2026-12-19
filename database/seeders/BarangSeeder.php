@@ -28,27 +28,27 @@ class BarangSeeder extends Seeder
         $katTamansariAyam = KategoriBarang::where('nama', 'Ayam Pejantan & Ceker Tamansari')->first();
 
         $itemsData = [
-            ['kode' => 'BM-001', 'nama' => 'Bumbu Marinasi Ayam Frozen', 'scope' => 'store', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 30],
-            ['kode' => 'PL-012', 'nama' => 'Plastik Vacuum Roll 20x30 cm', 'scope' => 'store', 'kategori_id' => $katKemasan?->id, 'satuan_id' => $satuanRoll?->id, 'minimum_stok' => 20],
-            ['kode' => 'BB-004', 'nama' => 'Gas Elpiji 12 kg Industri', 'scope' => 'unit_bisnis', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanTabung?->id, 'minimum_stok' => 5],
-            ['kode' => 'ES-001', 'nama' => 'Es Batu Kristal Balok', 'scope' => 'unit_bisnis', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanBalok?->id, 'minimum_stok' => 25],
+            ['kode' => 'BM-001', 'nama' => 'Bumbu Marinasi Ayam Frozen', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 30],
+            ['kode' => 'PL-012', 'nama' => 'Plastik Vacuum Roll 20x30 cm', 'kategori_id' => $katKemasan?->id, 'satuan_id' => $satuanRoll?->id, 'minimum_stok' => 20],
+            ['kode' => 'BB-004', 'nama' => 'Gas Elpiji 12 kg Industri', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanTabung?->id, 'minimum_stok' => 5],
+            ['kode' => 'ES-001', 'nama' => 'Es Batu Kristal Balok', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanBalok?->id, 'minimum_stok' => 25],
 
-            ['kode' => 'STR-001', 'nama' => 'Paket Ayam Marinasi Ritel 500g', 'scope' => 'store', 'kategori_id' => $katStoreRitel?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 20],
-            ['kode' => 'STR-002', 'nama' => 'Nugget Ayam Taman Hati 250g', 'scope' => 'store', 'kategori_id' => $katStoreRitel?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 15],
-            ['kode' => 'STR-003', 'nama' => 'Sosis Ayam Crispy Premium 500g', 'scope' => 'store', 'kategori_id' => $katStoreRitel?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 25],
-            ['kode' => 'STR-004', 'nama' => 'Beras Super Premium 5Kg', 'scope' => 'store', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 30],
-            ['kode' => 'STR-005', 'nama' => 'Minyak Goreng Sawit 1L', 'scope' => 'store', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanPcs?->id, 'minimum_stok' => 40],
-            ['kode' => 'STR-006', 'nama' => 'Bumbu Marinasi Ayam Special 1Kg', 'scope' => 'store', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 50],
-            ['kode' => 'STR-007', 'nama' => 'Deterjen Bubuk Sanitasi 800g', 'scope' => 'store', 'kategori_id' => $katKemasan?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 10],
-            ['kode' => 'STR-008', 'nama' => 'Air Mineral Botol 600ml', 'scope' => 'store', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanPcs?->id, 'minimum_stok' => 50],
-            ['kode' => 'STR-009', 'nama' => 'Kertas Etiket Label Produk Roll', 'scope' => 'store', 'kategori_id' => $katKemasan?->id, 'satuan_id' => $satuanRoll?->id, 'minimum_stok' => 15],
+            ['kode' => 'STR-001', 'nama' => 'Paket Ayam Marinasi Ritel 500g', 'kategori_id' => $katStoreRitel?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 20],
+            ['kode' => 'STR-002', 'nama' => 'Nugget Ayam Taman Hati 250g', 'kategori_id' => $katStoreRitel?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 15],
+            ['kode' => 'STR-003', 'nama' => 'Sosis Ayam Crispy Premium 500g', 'kategori_id' => $katStoreRitel?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 25],
+            ['kode' => 'STR-004', 'nama' => 'Beras Super Premium 5Kg', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 30],
+            ['kode' => 'STR-005', 'nama' => 'Minyak Goreng Sawit 1L', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanPcs?->id, 'minimum_stok' => 40],
+            ['kode' => 'STR-006', 'nama' => 'Bumbu Marinasi Ayam Special 1Kg', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 50],
+            ['kode' => 'STR-007', 'nama' => 'Deterjen Bubuk Sanitasi 800g', 'kategori_id' => $katKemasan?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 10],
+            ['kode' => 'STR-008', 'nama' => 'Air Mineral Botol 600ml', 'kategori_id' => $katOlahan?->id, 'satuan_id' => $satuanPcs?->id, 'minimum_stok' => 50],
+            ['kode' => 'STR-009', 'nama' => 'Kertas Etiket Label Produk Roll', 'kategori_id' => $katKemasan?->id, 'satuan_id' => $satuanRoll?->id, 'minimum_stok' => 15],
 
-            ['kode' => 'SKH-001', 'nama' => 'Ayam Broiler Karkas Frozen', 'scope' => 'unit_bisnis', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanEkor?->id, 'minimum_stok' => 100],
-            ['kode' => 'SKH-002', 'nama' => 'Daging Fillet Dada Ayam', 'scope' => 'unit_bisnis', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 50],
-            ['kode' => 'SKH-003', 'nama' => 'Sayap Ayam Segar Parting', 'scope' => 'unit_bisnis', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 40],
-            ['kode' => 'SKH-004', 'nama' => 'Hati & Ampela Ayam Pack', 'scope' => 'unit_bisnis', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 30],
-            ['kode' => 'TMS-001', 'nama' => 'Ayam Pejantan Segar Tamansari', 'scope' => 'unit_bisnis', 'kategori_id' => $katTamansariAyam?->id, 'satuan_id' => $satuanEkor?->id, 'minimum_stok' => 60],
-            ['kode' => 'TMS-002', 'nama' => 'Ceker Ayam Olahan Bersih', 'scope' => 'unit_bisnis', 'kategori_id' => $katTamansariAyam?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 35],
+            ['kode' => 'SKH-001', 'nama' => 'Ayam Broiler Karkas Frozen', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanEkor?->id, 'minimum_stok' => 100],
+            ['kode' => 'SKH-002', 'nama' => 'Daging Fillet Dada Ayam', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 50],
+            ['kode' => 'SKH-003', 'nama' => 'Sayap Ayam Segar Parting', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 40],
+            ['kode' => 'SKH-004', 'nama' => 'Hati & Ampela Ayam Pack', 'kategori_id' => $katAyamSukahati?->id, 'satuan_id' => $satuanPack?->id, 'minimum_stok' => 30],
+            ['kode' => 'TMS-001', 'nama' => 'Ayam Pejantan Segar Tamansari', 'kategori_id' => $katTamansariAyam?->id, 'satuan_id' => $satuanEkor?->id, 'minimum_stok' => 60],
+            ['kode' => 'TMS-002', 'nama' => 'Ceker Ayam Olahan Bersih', 'kategori_id' => $katTamansariAyam?->id, 'satuan_id' => $satuanKg?->id, 'minimum_stok' => 35],
         ];
 
         foreach ($itemsData as $item) {
@@ -56,7 +56,6 @@ class BarangSeeder extends Seeder
                 Barang::query()->updateOrCreate(
                     ['kode' => $item['kode']],
                     [
-                        'scope' => $item['scope'],
                         'nama' => $item['nama'],
                         'kategori_id' => $item['kategori_id'],
                         'satuan_id' => $item['satuan_id'],

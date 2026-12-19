@@ -82,7 +82,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-READ-001',
@@ -103,7 +102,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-UPDATE-001',
@@ -143,7 +141,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-OTHER-UNIT',
@@ -176,7 +173,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-SCOPE-001',
@@ -218,7 +214,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-TOGGLE-001',
@@ -242,7 +237,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-TOGGLE-OTHER',
@@ -265,7 +259,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-DELETE-001',
@@ -289,7 +282,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-DELETE-OTHER',
@@ -313,7 +305,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-SHARED-001',
@@ -337,7 +328,6 @@ final class MasterBarangControllerTest extends TestCase
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
         $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
         $barang = Barang::query()->create([
-            'scope' => 'unit_bisnis',
             'kategori_id' => $category->id,
             'satuan_id' => $unitOfMeasure->id,
             'kode' => 'ITEM-GLOBAL-001',

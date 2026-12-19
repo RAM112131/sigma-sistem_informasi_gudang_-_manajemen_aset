@@ -116,7 +116,8 @@
                                                 <span class="sa-users-role">Cakupan: {{ ucfirst($katScope) }}</span>
                                             @endforeach
                                             @if ($user->allowedRecordingDivisiIds() !== [])
-                                                <span class="sa-users-role">{{ count($user->allowedRecordingDivisiIds()) }} Divisi/Area Khusus</span>
+                                                <span class="sa-users-role">{{ count($user->allowedRecordingDivisiIds()) }}
+                                                    Divisi/Area Khusus</span>
                                             @endif
                                         </div>
                                     </td>

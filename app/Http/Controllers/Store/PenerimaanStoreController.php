@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Store;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\FilterPenerimaanStoreRequest;
 use App\Http\Requests\Store\StorePenerimaanStoreRequest;
+use App\Models\User;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\PenerimaanStoreService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -16,9 +18,9 @@ final class PenerimaanStoreController extends Controller
 {
     public function __construct(
         private readonly PenerimaanStoreService $penerimaanService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
-    
     public function index(FilterPenerimaanStoreRequest $request): View
     {
         $activeTab = $request->query('tab');
@@ -39,13 +41,17 @@ final class PenerimaanStoreController extends Controller
             ]
         );
 
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
+
         return view('store.penerimaan.index', array_merge($listingData, [
             'activeTab' => $activeTab,
             'search' => $search,
+            'unitBisnisId' => $storeUnit?->id,
+            'scope' => 'store',
         ]));
     }
 
-    
     public function store(StorePenerimaanStoreRequest $request): RedirectResponse
     {
         $tanpaSj = $request->boolean('tanpa_surat_jalan');

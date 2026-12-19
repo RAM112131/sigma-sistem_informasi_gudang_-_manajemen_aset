@@ -27,7 +27,8 @@
                             <option value="">-- Pilih Pengeluaran Posted (Opsional) --</option>
                             @foreach ($postedPengeluarans as $out)
                                 <option value="{{ $out->id }}">{{ $out->nomor_pengeluaran }}
-                                    ({{ $out->tanggal_pengeluaran?->format('d/m/Y') }})</option>
+                                    ({{ $out->tanggal_pengeluaran?->format('d/m/Y') }})
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -53,7 +54,8 @@
                                     <option value="">-- Pilih Barang --</option>
                                     @foreach ($barangs as $b)
                                         <option value="{{ $b->id }}">{{ $b->kode }} - {{ $b->nama }}
-                                            ({{ $b->satuan?->nama }})</option>
+                                            ({{ $b->satuan?->nama }})
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
@@ -118,7 +120,8 @@
                                     @foreach ($ret->details as $d)
                                         <div>{{ $d->barang?->nama ?? '-' }}:
                                             <strong>{{ number_format((float) $d->qty_dikembalikan, 2, ',', '.') }}</strong>
-                                            ({{ $d->kondisi }})</div>
+                                            ({{ $d->kondisi }})
+                                        </div>
                                     @endforeach
                                 </td>
                             </tr>

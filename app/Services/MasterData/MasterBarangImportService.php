@@ -8,7 +8,6 @@ use App\Imports\MasterBarangRowsImport;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
-use App\Models\Stok;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +21,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class MasterBarangImportService
 {
-    
     public function readExcel(UploadedFile $file): array
     {
         $filePath = $file->getPathname();
@@ -71,7 +69,6 @@ final class MasterBarangImportService
         }
     }
 
-    
     public function readExcelRows(UploadedFile $file): array
     {
         $parsed = $this->readExcel($file);
@@ -101,11 +98,10 @@ final class MasterBarangImportService
         return $rows;
     }
 
-    
     public function previewExcel(UploadedFile $file, int $userId, array $unitBisnisIds = []): array
     {
         $rows = $this->readExcelRows($file);
-        $analysis = $this->analyzeRows($rows);
+        $analysis = $this->analyzeRows($rows, $unitBisnisIds);
         $token = (string) Str::uuid();
         $resolvedUnitIds = array_values(array_unique(array_filter(array_map('intval', $unitBisnisIds), static fn (int $id): bool => $id > 0)));
 
@@ -126,7 +122,6 @@ final class MasterBarangImportService
         return $payload;
     }
 
-    
     public function getPreview(string $token, int $userId): ?array
     {
         $cached = $this->previewCacheStore()->get($this->previewCacheKey($userId, $token));
@@ -134,7 +129,6 @@ final class MasterBarangImportService
         return is_array($cached) ? $cached : null;
     }
 
-    
     public function confirmPreview(
         string $token,
         int $userId,
@@ -174,7 +168,6 @@ final class MasterBarangImportService
         ];
     }
 
-    
     public function storeAnalyzedPreview(
         array $analysis,
         int $userId,
@@ -209,7 +202,6 @@ final class MasterBarangImportService
         $this->previewCacheStore()->forget($this->previewCacheKey($userId, $token));
     }
 
-    
     public function confirmGridRows(
         array $rows,
         int $userId,
@@ -217,7 +209,7 @@ final class MasterBarangImportService
         ?string $previewToken = null,
         ?MasterBarangService $masterBarangService = null,
     ): array {
-        $analysis = $this->analyzeRows($rows);
+        $analysis = $this->analyzeRows($rows, $unitBisnisIds);
         $analyzedRows = $analysis['rows'];
 
         $nonBlankRows = array_values(array_filter(
@@ -270,83 +262,40 @@ final class MasterBarangImportService
         ];
     }
 
-    
-    public function analyzeRows(array $rows, array $scopes = ['unit_bisnis']): array
+    public function analyzeRows(array $rows, array $unitBisnisIds = []): array
     {
-        $analysisByScope = collect($scopes)
-            ->map(fn (string $scope): array => $this->analyzeRowsForScope($rows, $scope)['rows'])
-            ->values();
-        $firstRows = $analysisByScope->first() ?? [];
-        $summary = [
-            'total' => count($firstRows),
-            'new' => 0,
-            'reused' => 0,
-            'registered' => 0,
-            'duplicate' => 0,
-            'conflict' => 0,
-            'invalid' => 0,
-            'ignored' => 0,
-        ];
+        $scopeAnalysis = $this->analyzeRowsForScope($rows, $unitBisnisIds);
         $results = [];
 
-        foreach ($firstRows as $index => $firstRow) {
-            $targetRows = $analysisByScope
-                ->map(static fn (array $scopeRows): array => $scopeRows[$index])
-                ->all();
-            $statuses = array_column($targetRows, 'status');
-            $identityBlockedRows = array_values(array_filter(
-                $targetRows,
-                static fn (array $row): bool => $row['_identity_blocked'],
-            ));
-            $rowsForNotes = $identityBlockedRows !== [] ? $identityBlockedRows : $targetRows;
-            $issues = array_values(array_unique(array_merge(...array_column($rowsForNotes, 'issues'))));
-            $preparationNotes = $identityBlockedRows === []
-                ? array_values(array_unique(array_merge(...array_column($targetRows, 'preparation_notes'))))
-                : [];
-            $targetReferences = [];
-
-            foreach (array_values($scopes) as $targetIndex => $scope) {
-                $targetReferences[] = [
-                    'scope' => $scope,
-                    'kategori_id' => $targetRows[$targetIndex]['kategori_id'],
-                    'satuan_id' => $targetRows[$targetIndex]['satuan_id'],
-                ];
-            }
-
-            $status = match (true) {
-                in_array('conflict', $statuses, true) => 'conflict',
-                in_array('invalid', $statuses, true) => 'invalid',
-                in_array('duplicate', $statuses, true) => 'duplicate',
-                in_array('ignored', $statuses, true) => 'ignored',
-                count(array_filter($statuses, static fn (string $itemStatus): bool => $itemStatus !== 'registered')) === 0 => 'registered',
-                in_array('new', $statuses, true) => 'new',
-                default => 'reused',
-            };
-
-            $summary[$status]++;
-            unset($firstRow['_identity_blocked']);
-            $results[] = [
-                ...$firstRow,
-                'target_references' => $targetReferences,
-                'status' => $status,
-                'status_label' => $this->statusLabel($status),
-                'issues' => array_values(array_unique($issues)),
-                'preparation_notes' => $preparationNotes,
-            ];
+        foreach ($scopeAnalysis['rows'] as $row) {
+            unset($row['_identity_blocked']);
+            $row['target_references'] = [[
+                'kategori_id' => $row['kategori_id'],
+                'satuan_id' => $row['satuan_id'],
+            ]];
+            $results[] = $row;
         }
 
-        return ['rows' => $results, 'summary' => $summary];
+        return [
+            'rows' => $results,
+            'summary' => $scopeAnalysis['summary'],
+        ];
     }
 
-    
     public function confirmRows(
         array $rows,
         array $unitBisnisIds = [],
         ?MasterBarangService $masterBarangService = null,
     ): array {
-        $scopes = ['unit_bisnis'];
         $targetUnitBisnisIds = array_values(array_unique(array_filter(array_map('intval', $unitBisnisIds), static fn (int $id): bool => $id > 0)));
-        $analysis = $this->analyzeRows($rows, $scopes);
+        if ($targetUnitBisnisIds === []) {
+            throw ValidationException::withMessages([
+                'unit_bisnis_ids' => 'Pilih minimal satu Unit Bisnis untuk akses barang.',
+            ]);
+        }
+
+        $resolvedMasterBarangService = $masterBarangService ?? app(MasterBarangService::class);
+        $analysis = $this->analyzeRows($rows, $targetUnitBisnisIds);
         $resultRows = $analysis['rows'];
         $successCount = 0;
         $registeredWarehouseCount = 0;
@@ -362,79 +311,49 @@ final class MasterBarangImportService
             ];
         }
 
-        DB::transaction(function () use ($targetUnitBisnisIds, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
+        DB::transaction(function () use ($targetUnitBisnisIds, $resolvedMasterBarangService, &$resultRows, &$successCount, &$registeredWarehouseCount): void {
             $createdCategories = [];
             $createdUnits = [];
-
-            $activeRows = array_filter(
-                $resultRows,
-                static fn (array $row): bool => in_array($row['status'], ['new', 'reused'], true),
-            );
-            $categoryIds = collect($activeRows)
-                ->flatMap(static fn (array $row): array => array_column($row['target_references'] ?? [], 'kategori_id'))
-                ->filter()
-                ->unique()
-                ->values();
-            $unitIds = collect($activeRows)
-                ->flatMap(static fn (array $row): array => array_column($row['target_references'] ?? [], 'satuan_id'))
-                ->filter()
-                ->unique()
-                ->values();
-            $codes = collect($activeRows)->pluck('kode_barang')->filter()->unique()->values();
-
-            $categoriesById = $categoryIds->isEmpty()
-                ? collect()
-                : KategoriBarang::query()->whereIn('id', $categoryIds)->get()->keyBy('id');
-            $unitsById = $unitIds->isEmpty()
-                ? collect()
-                : Satuan::query()->whereIn('id', $unitIds)->get()->keyBy('id');
-            $existingBarangsByCode = $codes->isEmpty()
-                ? collect()
-                : Barang::query()
-                    ->with(['kategori:id,nama', 'satuan:id,nama'])
-                    ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
-                    ->lockForUpdate()
-                    ->get()
-                    ->keyBy(static fn (Barang $barang): string => strtoupper(trim((string) $barang->kode)));
-
-            $stokUpserts = [];
-            $now = now();
 
             foreach ($resultRows as &$row) {
                 if (! in_array($row['status'], ['new', 'reused'], true)) {
                     continue;
                 }
 
-                $firstResolvedUnit = null;
-                foreach ($row['target_references'] as &$targetReference) {
-                    $category = $targetReference['kategori_id'] !== null
-                        ? ($categoriesById->get($targetReference['kategori_id']) ?? KategoriBarang::query()->findOrFail($targetReference['kategori_id']))
-                        : $this->resolveImportCategory($row['kategori'], $createdCategories);
-                    $unit = $targetReference['satuan_id'] !== null
-                        ? ($unitsById->get($targetReference['satuan_id']) ?? Satuan::query()->findOrFail($targetReference['satuan_id']))
-                        : $this->resolveImportUnit($row['satuan'], $row['satuan_kode'], $createdUnits);
-                    $firstResolvedUnit ??= $unit;
-                    $targetReference['kategori_id'] = $category->id;
-                    $targetReference['satuan_id'] = $unit->id;
-                }
-                unset($targetReference);
+                $targetReference = $row['target_references'][0] ?? [
+                    'kategori_id' => $row['kategori_id'] ?? null,
+                    'satuan_id' => $row['satuan_id'] ?? null,
+                ];
+                $category = $targetReference['kategori_id'] !== null
+                    ? KategoriBarang::query()->findOrFail($targetReference['kategori_id'])
+                    : $this->resolveImportCategory($row['kategori'], $createdCategories);
+                $unit = $targetReference['satuan_id'] !== null
+                    ? Satuan::query()->findOrFail($targetReference['satuan_id'])
+                    : $this->resolveImportUnit($row['satuan'], $row['satuan_kode'], $createdUnits);
 
-                $firstTargetReference = $row['target_references'][0];
-                $row['kategori_id'] = $firstTargetReference['kategori_id'];
-                $row['satuan_id'] = $firstTargetReference['satuan_id'];
-                $row['satuan'] = $firstResolvedUnit?->nama ?? $row['satuan'];
-                $row['satuan_kode'] = $firstResolvedUnit?->kode ?? $row['satuan_kode'];
+                $row['kategori_id'] = $category->id;
+                $row['satuan_id'] = $unit->id;
+                $row['target_references'] = [[
+                    'kategori_id' => $category->id,
+                    'satuan_id' => $unit->id,
+                ]];
+                $row['satuan'] = $unit->nama;
+                $row['satuan_kode'] = $unit->kode;
                 $row['preparation_notes'] = [];
 
-                $existingBarang = $existingBarangsByCode->get($row['kode_barang']);
-
-                if ($existingBarang instanceof Barang && ! $existingBarang->is_aktif) {
-                    throw ValidationException::withMessages([
-                        'rows' => "Barang pada baris {$row['line']} berubah setelah diperiksa. Tidak ada data yang disimpan; periksa ulang seluruh data.",
-                    ]);
-                }
+                $existingBarang = Barang::query()
+                    ->with(['kategori:id,nama', 'satuan:id,nama'])
+                    ->whereRaw('UPPER(TRIM(kode)) = ?', [strtoupper(trim((string) $row['kode_barang']))])
+                    ->lockForUpdate()
+                    ->first();
 
                 if ($existingBarang instanceof Barang) {
+                    if (! $existingBarang->is_aktif) {
+                        throw ValidationException::withMessages([
+                            'rows' => "Barang pada baris {$row['line']} berubah setelah diperiksa. Tidak ada data yang disimpan; periksa ulang seluruh data.",
+                        ]);
+                    }
+
                     $sameDetails = $this->normalizeName($existingBarang->nama) === $this->normalizeName($row['nama_barang'])
                         && $this->normalizeName((string) $existingBarang->kategori?->nama) === $this->normalizeName($row['kategori'])
                         && $this->normalizeName((string) $existingBarang->satuan?->nama) === $this->normalizeName($row['satuan']);
@@ -444,39 +363,19 @@ final class MasterBarangImportService
                             'rows' => "Data barang pada baris {$row['line']} berubah setelah diperiksa. Tidak ada data yang disimpan; periksa ulang seluruh data.",
                         ]);
                     }
+                }
 
-                    $registeredBarang = $existingBarang;
-                } else {
-                    $normalizedCode = strtoupper(trim((string) $row['kode_barang']));
-                    MasterBarangService::purgeTrashedByCode($normalizedCode);
-
-                    $registeredBarang = Barang::query()->create([
-                        'scope' => 'unit_bisnis',
-                        'kategori_id' => $row['kategori_id'],
-                        'satuan_id' => $row['satuan_id'],
-                        'kode' => $normalizedCode,
+                $resolvedMasterBarangService->resolveOrCreateFromInput(
+                    input: [
+                        'kode' => strtoupper(trim((string) $row['kode_barang'])),
                         'nama' => trim((string) $row['nama_barang']),
-                        'minimum_stok' => 0,
+                        'kategori_id' => (int) $category->id,
+                        'satuan_id' => (int) $unit->id,
+                        'deskripsi' => trim((string) ($row['deskripsi'] ?? '')) !== '' ? trim((string) $row['deskripsi']) : null,
                         'harga_satuan' => 0,
-                        'deskripsi' => $row['deskripsi'] !== '' ? $row['deskripsi'] : null,
-                        'foto_path' => null,
-                        'is_aktif' => true,
-                    ]);
-                    $existingBarangsByCode->put($registeredBarang->kode, $registeredBarang);
-                }
-
-                foreach ($targetUnitBisnisIds as $unitBisnisId) {
-                    $stokUpserts[] = [
-                        'unit_bisnis_id' => $unitBisnisId,
-                        'barang_id' => $registeredBarang->getKey(),
-                        'qty' => 0,
-                        'minimum_stok' => 0,
-                        'hpp_terakhir' => 0,
-                        'is_aktif' => true,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ];
-                }
+                    ],
+                    unitBisnisIds: $targetUnitBisnisIds,
+                );
 
                 $row['status'] = 'imported';
                 $row['status_label'] = 'Berhasil diimpor';
@@ -485,14 +384,6 @@ final class MasterBarangImportService
                 $registeredWarehouseCount += count($targetUnitBisnisIds);
             }
             unset($row);
-
-            if ($stokUpserts !== []) {
-                Stok::query()->upsert(
-                    $stokUpserts,
-                    ['unit_bisnis_id', 'barang_id'],
-                    ['is_aktif', 'updated_at'],
-                );
-            }
         });
 
         MasterBarangService::clearReferenceCache();
@@ -505,9 +396,9 @@ final class MasterBarangImportService
         ];
     }
 
-    
-    private function analyzeRowsForScope(array $rows, string $scope): array
+    private function analyzeRowsForScope(array $rows, array $unitBisnisIds = []): array
     {
+        $targetUnitIds = array_values(array_unique(array_filter(array_map('intval', $unitBisnisIds), static fn (int $id): bool => $id > 0)));
         $normalizedRows = $this->normalizeRows($rows);
         $codesByName = [];
 
@@ -539,7 +430,12 @@ final class MasterBarangImportService
             ? collect()
             : Barang::query()
                 ->with(['kategori:id,nama', 'satuan:id,nama'])
-                ->withCount('stoks')
+                ->withCount(['stoks as stoks_count' => static function ($query) use ($targetUnitIds): void {
+                    $query->where('is_aktif', true);
+                    if ($targetUnitIds !== []) {
+                        $query->whereIn('unit_bisnis_id', $targetUnitIds);
+                    }
+                }])
                 ->whereIn(DB::raw('UPPER(TRIM(kode))'), $codes)
                 ->get()
                 ->keyBy(static fn (Barang $barang): string => strtoupper(trim((string) $barang->kode)));
@@ -746,7 +642,6 @@ final class MasterBarangImportService
         return ['rows' => $results, 'summary' => $summary];
     }
 
-    
     private function resolveImportCategory(string $name, array &$createdCategories): KategoriBarang
     {
         $normalizedName = $this->normalizeName($name);
@@ -774,7 +669,6 @@ final class MasterBarangImportService
         ]);
     }
 
-    
     private function resolveImportUnit(string $name, string $code, array &$createdUnits): Satuan
     {
         $normalizedCode = mb_strtolower(trim($code));
@@ -821,13 +715,11 @@ final class MasterBarangImportService
         ]);
     }
 
-    
     private function normalizeImportUnit(string $value): array
     {
         return SatuanService::normalizeInput($value);
     }
 
-    
     private function normalizeRows(array $rows): array
     {
         return array_map(static fn (array $row, int $index): array => [
@@ -840,7 +732,6 @@ final class MasterBarangImportService
         ], array_values($rows), array_keys($rows));
     }
 
-    
     private function validateIdentityRow(array $row): array
     {
         if ($this->isBlank($row)) {
@@ -862,7 +753,6 @@ final class MasterBarangImportService
         return array_values($validator->errors()->all());
     }
 
-    
     private function validateDetailsRow(array $row): array
     {
         $messages = [
@@ -882,7 +772,6 @@ final class MasterBarangImportService
         return array_values($validator->errors()->all());
     }
 
-    
     private function isBlank(array $row): bool
     {
         return collect($row)

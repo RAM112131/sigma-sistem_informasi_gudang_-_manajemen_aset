@@ -1,5 +1,4 @@
 <style>
-    
     .menu-toggle {
         display: none;
         width: 43px;
@@ -581,7 +580,6 @@
 </style>
 
 <style>
-    
     @media (max-width: 760px) {
         .workflow-steps {
             row-gap: 56px;
@@ -593,7 +591,7 @@
             right: auto;
             top: auto;
             bottom: -41.5px;
-            
+
             z-index: 4;
             width: 28px;
             height: 28px;
@@ -603,7 +601,7 @@
             place-items: center;
         }
 
-        
+
         .workflow-step:not(:last-child) .step-connector svg {
             width: 16px;
             height: 16px;
@@ -617,7 +615,6 @@
 </style>
 
 <style>
-    
     @media (min-width: 701px) and (max-width: 900px) {
         .hero-description {
             font-size: 14px;
@@ -1226,7 +1223,7 @@
     }
 
 
-    
+
     @media (max-width: 700px) {
         html {
             scroll-padding-top: 76px;
@@ -1239,7 +1236,7 @@
             overflow-x: clip;
         }
 
-        
+
         .site-header {
             top: 12px;
         }
@@ -1293,7 +1290,7 @@
             font-size: 13px;
         }
 
-        
+
         .hero {
             min-height: 0;
             padding: 104px 0 30px;
@@ -1438,7 +1435,7 @@
             bottom: 1px;
         }
 
-        
+
         .modules-section {
             padding: 30px 0 36px;
         }
@@ -1535,7 +1532,7 @@
             height: 13px;
         }
 
-        
+
         .workflow-section {
             padding: 0 0 30px;
         }
@@ -1633,7 +1630,7 @@
             display: none;
         }
 
-        
+
         .site-footer {
             min-height: 0;
             padding: 25px 0 20px;
@@ -1784,7 +1781,7 @@
 
 
 
-    
+
     @media (max-width: 700px) {
         .hero {
             background:
@@ -1985,7 +1982,7 @@
     }
 
 
-    
+
     .hero {
         background:
             radial-gradient(ellipse 42% 72% at 5% 22%, rgba(190, 226, 214, .62) 0%, rgba(190, 226, 214, .18) 48%, transparent 78%),
@@ -2111,12 +2108,12 @@
     }
 
 
-    
+
     .hero {
         isolation: isolate;
     }
 
-    
+
     .hero-inner::before,
     .hero-inner::after,
     .hero::after {
@@ -2180,7 +2177,7 @@
             opacity: .98;
         }
 
-        
+
         .hero-left-ribbons path:nth-child(1) {
             opacity: .88;
         }
@@ -2537,7 +2534,7 @@
         }
     }
 
-    
+
     .site-footer {
         min-height: 0 !important;
         padding: 18px 0 14px !important;
@@ -2551,7 +2548,7 @@
         margin: 11px 0 9px !important;
     }
 
-    
+
     .hero {
         position: relative;
         overflow: hidden;

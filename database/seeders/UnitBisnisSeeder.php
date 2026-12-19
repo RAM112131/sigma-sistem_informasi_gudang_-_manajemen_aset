@@ -66,7 +66,6 @@ class UnitBisnisSeeder extends Seeder
             $barang = Barang::query()->updateOrCreate(
                 ['kode' => $item['kode']],
                 [
-                    'scope' => 'unit_bisnis',
                     'nama' => $item['nama'],
                     'kategori_id' => $item['kategori_id'],
                     'satuan_id' => $item['satuan_id'],
