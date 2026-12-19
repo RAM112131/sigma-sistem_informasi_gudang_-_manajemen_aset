@@ -188,6 +188,39 @@
     accent-color: var(--brand-primary);
 }
 
+.sa-user-field-hint,
+.sa-user-field-error {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.sa-user-field-hint {
+    color: var(--text-muted);
+}
+
+.sa-user-field-error {
+    color: var(--status-critical);
+    font-weight: 650;
+}
+
+.sa-user-form .form-control.is-invalid {
+    border-color: var(--status-critical);
+    background-color: rgba(193, 68, 60, 0.02);
+}
+
+.sa-user-form .form-control.is-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(193, 68, 60, 0.15);
+}
+
+.sa-user-form .form-control.is-valid {
+    border-color: var(--status-success);
+}
+
+.sa-user-form .form-control.is-valid:focus {
+    box-shadow: 0 0 0 3px rgba(63, 122, 82, 0.15);
+}
+
 .sa-user-form-actions {
     display: flex;
     flex-wrap: wrap;

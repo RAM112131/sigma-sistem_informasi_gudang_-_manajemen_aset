@@ -36,6 +36,7 @@
 
     <form class="card sa-user-form" method="POST"
         x-data="{
+            isEditing: @js($isEditing),
             selectedRoles: @js($selectedRoles),
             selectedUnitIds: @js($selectedUnitIds),
             unitOpen: false,
@@ -43,11 +44,67 @@
                 'id' => (string) $unit->id,
                 'label' => $unit->kode.' — '.$unit->nama,
             ])->values()->all()),
+            password: '',
+            passwordConfirmation: '',
+            passwordTouched: false,
+            passwordConfirmationTouched: false,
             init() {
                 const validIds = this.unitOptions.map((item) => item.id);
                 this.selectedUnitIds = [...new Set(
                     this.selectedUnitIds.filter((id) => validIds.includes(id)),
                 )];
+            },
+            passwordHint() {
+                return this.isEditing
+                    ? 'Kosongkan jika tidak ingin mengubah kata sandi. Minimal 8 karakter, kombinasi huruf dan angka.'
+                    : 'Minimal 8 karakter, kombinasi huruf dan angka.';
+            },
+            passwordError() {
+                if (!this.passwordTouched) {
+                    return '';
+                }
+                if (this.password === '') {
+                    return this.isEditing ? '' : 'Kata sandi wajib diisi.';
+                }
+                if (this.password.length < 8) {
+                    return 'Kata sandi minimal 8 karakter (saat ini ' + this.password.length + ' karakter).';
+                }
+                if (!/\p{L}/u.test(this.password)) {
+                    return 'Kata sandi harus mengandung minimal satu huruf.';
+                }
+                if (!/\d/.test(this.password)) {
+                    return 'Kata sandi harus mengandung minimal satu angka.';
+                }
+                return '';
+            },
+            confirmationError() {
+                if (this.password === '' && this.passwordConfirmation === '') {
+                    return !this.isEditing && this.passwordConfirmationTouched
+                        ? 'Konfirmasi kata sandi wajib diisi.'
+                        : '';
+                }
+                if (this.passwordConfirmation === '') {
+                    return this.passwordConfirmationTouched ? 'Konfirmasi kata sandi wajib diisi.' : '';
+                }
+                if (this.password === '') {
+                    return 'Isi kata sandi terlebih dahulu sebelum konfirmasi.';
+                }
+                if (this.password !== this.passwordConfirmation) {
+                    return 'Konfirmasi kata sandi tidak cocok dengan kata sandi.';
+                }
+                return '';
+            },
+            handleSubmit(event) {
+                this.passwordTouched = true;
+                this.passwordConfirmationTouched = true;
+                if (this.passwordError() !== '' || this.confirmationError() !== '') {
+                    event.preventDefault();
+                    this.$nextTick(() => {
+                        (this.passwordError() !== ''
+                            ? this.$refs.passwordInput
+                            : this.$refs.passwordConfirmationInput)?.focus();
+                    });
+                }
             },
             toggleUnit(unitId, checked) {
                 if (checked) {
@@ -73,7 +130,8 @@
                 return selectedIds.length + ' unit dipilih';
             }
         }"
-        action="{{ $isEditing ? route('admin.users.update', $user) : route('admin.users.store') }}">
+        action="{{ $isEditing ? route('admin.users.update', $user) : route('admin.users.store') }}"
+        @submit="handleSubmit($event)">
         @csrf
         @if ($isEditing)
             @method('PUT')
@@ -99,16 +157,41 @@
             <div class="form-group">
                 <label class="form-label"
                     for="password">{{ $isEditing ? 'Kata sandi baru (opsional)' : 'Kata sandi' }}</label>
-                <input class="form-control" id="password" type="password" name="password" @required(!$isEditing)
-                    autocomplete="new-password">
+                <input class="form-control" :class="{
+                        'is-invalid': passwordError() !== '',
+                        'is-valid': passwordTouched && password !== '' && passwordError() === '',
+                    }" id="password" type="password" name="password" x-model="password" x-ref="passwordInput"
+                    @input="passwordTouched = true" @blur="passwordTouched = true"
+                    :aria-invalid="passwordError() !== '' ? 'true' : 'false'"
+                    aria-describedby="password-hint password-error"
+                    @required(!$isEditing) autocomplete="new-password">
+                <p class="sa-user-field-hint" id="password-hint" x-show="passwordError() === ''" x-text="passwordHint()">
+                    {{ $isEditing ? 'Kosongkan jika tidak ingin mengubah kata sandi. Minimal 8 karakter, kombinasi huruf dan angka.' : 'Minimal 8 karakter, kombinasi huruf dan angka.' }}
+                </p>
+                <p class="sa-user-field-error" id="password-error" x-show="passwordError() !== ''"
+                    x-text="passwordError()" role="alert"></p>
                 @error('password')
                     <p class="text-sm text-red-700">{{ $message }}</p>
                 @enderror
             </div>
             <div class="form-group">
                 <label class="form-label" for="password_confirmation">Konfirmasi kata sandi</label>
-                <input class="form-control" id="password_confirmation" type="password" name="password_confirmation"
+                <input class="form-control" :class="{
+                        'is-invalid': confirmationError() !== '',
+                        'is-valid': passwordConfirmationTouched && passwordConfirmation !== '' && confirmationError() === '',
+                    }" id="password_confirmation" type="password" name="password_confirmation"
+                    x-model="passwordConfirmation" x-ref="passwordConfirmationInput"
+                    @input="passwordConfirmationTouched = true" @blur="passwordConfirmationTouched = true"
+                    :aria-invalid="confirmationError() !== '' ? 'true' : 'false'"
+                    aria-describedby="password-confirmation-hint password-confirmation-error"
                     @required(!$isEditing) autocomplete="new-password">
+                <p class="sa-user-field-hint" id="password-confirmation-hint"
+                    x-show="confirmationError() === ''">Masukkan ulang kata sandi yang sama.</p>
+                <p class="sa-user-field-error" id="password-confirmation-error"
+                    x-show="confirmationError() !== ''" x-text="confirmationError()" role="alert"></p>
+                @error('password_confirmation')
+                    <p class="text-sm text-red-700">{{ $message }}</p>
+                @enderror
             </div>
             <div class="form-group">
                 <label class="form-label" for="is_aktif">Status akun</label>
