@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Barang;
 use App\Models\DivisiPeminta;
 use App\Models\LokasiPenyimpanan;
 use App\Models\Pembelian;
@@ -14,6 +15,7 @@ use App\Models\StokOpname;
 use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Policies\BarangPolicy;
 use App\Policies\DivisiPemintaPolicy;
 use App\Policies\LokasiPenyimpananPolicy;
 use App\Policies\PembelianPolicy;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(Barang::class, BarangPolicy::class);
         Gate::policy(DivisiPeminta::class, DivisiPemintaPolicy::class);
         Gate::policy(LokasiPenyimpanan::class, LokasiPenyimpananPolicy::class);
         Gate::policy(Pembelian::class, PembelianPolicy::class);

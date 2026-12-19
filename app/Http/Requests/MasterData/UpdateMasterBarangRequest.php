@@ -6,6 +6,7 @@ namespace App\Http\Requests\MasterData;
 
 use App\Http\Requests\MasterData\Concerns\ResolvesMasterBarangUnitBisnis;
 use App\Models\Barang;
+use App\Models\User;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -18,7 +19,13 @@ final class UpdateMasterBarangRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), 'barang.update');
+        $user = $this->user();
+        $barang = $this->route('masterBarang');
+
+        return $user instanceof User
+            && $barang instanceof Barang
+            && PermissionAccess::allows($user, 'barang.update')
+            && $user->can('update', $barang);
     }
 
     protected function prepareForValidation(): void
@@ -30,12 +37,13 @@ final class UpdateMasterBarangRequest extends FormRequest
 
         if ($this->isSuperAdminActor()) {
             $merged['unit_bisnis_ids'] = $this->resolvedUnitBisnisIdsInput();
+        } else {
+            $this->offsetUnset('unit_bisnis_ids');
         }
 
         $this->merge($merged);
     }
 
-    
     public function rules(): array
     {
         return [
@@ -52,12 +60,13 @@ final class UpdateMasterBarangRequest extends FormRequest
             'satuan_id' => ['required', Rule::exists('satuans', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
             'deskripsi' => ['nullable', 'string'],
             'is_aktif' => ['required', 'boolean'],
-            'unit_bisnis_ids' => ['sometimes', 'nullable', 'array'],
+            'unit_bisnis_ids' => $this->isSuperAdminActor()
+                ? ['sometimes', 'nullable', 'array']
+                : ['prohibited'],
             'unit_bisnis_ids.*' => ['integer', 'distinct', Rule::exists('unit_bisnis', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
         ];
     }
 
-    
     public function messages(): array
     {
         return [
@@ -67,7 +76,6 @@ final class UpdateMasterBarangRequest extends FormRequest
         ];
     }
 
-    
     public function after(): array
     {
         return [

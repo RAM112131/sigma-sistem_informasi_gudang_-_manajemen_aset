@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\MasterData\MasterBarangService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -169,6 +170,8 @@ final class MasterBarangController extends Controller
 
     public function update(UpdateMasterBarangRequest $request, Barang $masterBarang): RedirectResponse
     {
+        Gate::authorize('update', $masterBarang);
+
         $this->masterBarangService->update($masterBarang, $request->validated());
 
         return redirect()->route('master.barang.index')->with('success', 'Master barang berhasil diperbarui.');
@@ -176,6 +179,8 @@ final class MasterBarangController extends Controller
 
     public function toggle(Barang $masterBarang): RedirectResponse
     {
+        Gate::authorize('toggle', $masterBarang);
+
         $masterBarang = $this->masterBarangService->toggle($masterBarang);
         $status = $masterBarang->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
 
@@ -185,6 +190,8 @@ final class MasterBarangController extends Controller
 
     public function destroy(Barang $masterBarang): RedirectResponse
     {
+        Gate::authorize('delete', $masterBarang);
+
         $name = $this->masterBarangService->delete($masterBarang);
 
         return redirect()->route('master.barang.index')

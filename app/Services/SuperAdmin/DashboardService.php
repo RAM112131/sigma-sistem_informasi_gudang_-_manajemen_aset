@@ -11,21 +11,14 @@ use App\Models\Stok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 final readonly class DashboardService
 {
-    private const int METRICS_CACHE_TTL_SECONDS = 60;
-
     public function dashboard(): array
     {
-        $metrics = Cache::remember(
-            'super_admin.dashboard.metrics.v1',
-            self::METRICS_CACHE_TTL_SECONDS,
-            fn (): array => $this->computeAggregatedMetrics()
-        );
+        $metrics = $this->computeAggregatedMetrics();
 
         return [
             ...$metrics,

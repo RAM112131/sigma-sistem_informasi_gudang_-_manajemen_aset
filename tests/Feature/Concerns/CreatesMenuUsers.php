@@ -27,6 +27,8 @@ trait CreatesMenuUsers
         $user->assignRole($role);
 
         if ($unitBisnis !== null) {
+            $user->update(['unit_bisnis_ids' => [$unitBisnis->getKey()]]);
+
             DB::table('model_has_roles')
                 ->where('model_type', $user->getMorphClass())
                 ->where('model_id', $user->getKey())

@@ -111,7 +111,7 @@ class UserSeeder extends Seeder
         $rolePermissions = [
             'Admin Gudang Store' => [
                 'store.dashboard',
-                'barang.read',
+                'barang.read', 'barang.create', 'barang.update', 'barang.delete', 'barang.import',
                 'store_stok.read', 'store_stok.create',
                 'store_penerimaan.read', 'store_penerimaan.create', 'store_penerimaan.update', 'store_penerimaan.delete',
                 'store_pengeluaran.read', 'store_pengeluaran.create', 'store_pengeluaran.update', 'store_pengeluaran.delete',
