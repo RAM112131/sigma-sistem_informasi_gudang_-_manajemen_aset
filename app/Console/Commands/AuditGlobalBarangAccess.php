@@ -6,12 +6,13 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class AuditGlobalBarangAccess extends Command
 {
     protected $signature = 'master-data:audit-global-barang {--json : Tampilkan hasil dalam format JSON}';
 
-    protected $description = 'Periksa anomali migrasi master barang global: scope lama tanpa akses stok aktif, stok nonaktif bersaldo, dan duplikasi identitas.';
+    protected $description = 'Periksa anomali migrasi master barang global: scope lama (jika masih ada) tanpa akses stok aktif, stok nonaktif bersaldo, dan duplikasi identitas.';
 
     public function handle(): int
     {
@@ -34,9 +35,15 @@ final class AuditGlobalBarangAccess extends Command
             ->all();
         $nonStoreUnitIds = array_values(array_diff($activeUnitIds, $storeUnitIds));
 
+        $hasLegacyScope = Schema::hasColumn('barangs', 'scope');
+        $barangColumns = ['id', 'kode', 'nama', 'is_aktif'];
+        if ($hasLegacyScope) {
+            $barangColumns[] = 'scope';
+        }
+
         $barangs = DB::table('barangs')
             ->whereNull('deleted_at')
-            ->get(['id', 'scope', 'kode', 'nama', 'is_aktif']);
+            ->get($barangColumns);
 
         $stoks = DB::table('stoks')
             ->get(['id', 'unit_bisnis_id', 'barang_id', 'qty', 'is_aktif']);
@@ -63,12 +70,12 @@ final class AuditGlobalBarangAccess extends Command
                     'id' => (int) $barang->id,
                     'kode' => $barang->kode,
                     'nama' => $barang->nama,
-                    'scope' => $barang->scope,
+                    'scope' => $hasLegacyScope ? ($barang->scope ?? null) : null,
                     'is_aktif' => (bool) $barang->is_aktif,
                 ];
             }
 
-            if ($barang->scope === 'store' && array_intersect($unitIds, $storeUnitIds) === []) {
+            if ($hasLegacyScope && ($barang->scope ?? null) === 'store' && array_intersect($unitIds, $storeUnitIds) === []) {
                 $legacyStoreWithoutAccess[] = [
                     'id' => (int) $barang->id,
                     'kode' => $barang->kode,
@@ -76,7 +83,7 @@ final class AuditGlobalBarangAccess extends Command
                 ];
             }
 
-            if ($barang->scope === 'unit_bisnis' && array_intersect($unitIds, $nonStoreUnitIds) === []) {
+            if ($hasLegacyScope && ($barang->scope ?? null) === 'unit_bisnis' && array_intersect($unitIds, $nonStoreUnitIds) === []) {
                 $legacyUnitWithoutAccess[] = [
                     'id' => (int) $barang->id,
                     'kode' => $barang->kode,

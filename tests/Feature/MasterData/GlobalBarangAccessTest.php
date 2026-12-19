@@ -556,13 +556,11 @@ final class GlobalBarangAccessTest extends TestCase
         $this->artisan('master-data:audit-global-barang', ['--json' => true])
             ->assertExitCode(0);
 
-        $legacy = $this->makeBarang('AUDIT-LEGACY-001', 'Barang Audit Legacy', $category, $unitOfMeasure);
-        $this->attachStok($legacy, $unit, ['qty' => 0, 'is_aktif' => false]);
-        $this->attachStok($legacy, $unit, ['qty' => 3, 'is_aktif' => false]);
+        $inactive = $this->makeBarang('AUDIT-INACTIVE-001', 'Barang Audit Nonaktif', $category, $unitOfMeasure);
+        $this->attachStok($inactive, $unit, ['qty' => 3, 'is_aktif' => false]);
 
         DB::table('barangs')->insert([
             [
-                'scope' => 'store',
                 'kode' => 'AUDIT-DUP-001',
                 'nama' => 'Nama Duplikat Audit',
                 'is_aktif' => true,
@@ -570,7 +568,6 @@ final class GlobalBarangAccessTest extends TestCase
                 'updated_at' => now(),
             ],
             [
-                'scope' => 'store',
                 'kode' => 'audit-dup-001',
                 'nama' => 'nama duplikat audit',
                 'is_aktif' => true,
@@ -594,7 +591,7 @@ final class GlobalBarangAccessTest extends TestCase
         $report = json_decode(Artisan::output(), true);
 
         $this->assertSame(1, $exitCode);
-        $this->assertSame(1, $report['summary']['legacy_store_scope_without_store_access']);
+        $this->assertSame(0, $report['summary']['legacy_store_scope_without_store_access']);
         $this->assertSame(1, $report['summary']['inactive_stok_with_balance']);
         $this->assertSame(1, $report['summary']['duplicate_codes']);
         $this->assertSame(1, $report['summary']['duplicate_names']);

@@ -39,7 +39,7 @@ class UnitBisnisSeeder extends Seeder
             ['kode' => 'SKH-003', 'nama' => 'Sayap Ayam Segar Parting', 'kategori_id' => $katKarkas->id, 'satuan_id' => $satuanKg->id, 'minimum_stok' => 40, 'stok_awal' => 85, 'hpp' => 36000],
             ['kode' => 'SKH-004', 'nama' => 'Hati & Ampela Ayam Pack', 'kategori_id' => $katKarkas->id, 'satuan_id' => $satuanPack->id, 'minimum_stok' => 30, 'stok_awal' => 15, 'hpp' => 18000],
             ['kode' => 'BMB-MRN-001', 'nama' => 'Bumbu Marinasi Original', 'kategori_id' => $katBumbu->id, 'satuan_id' => $satuanKg->id, 'minimum_stok' => 10, 'stok_awal' => 24, 'hpp' => 34000],
-            ['kode' => 'KMS-VAC-021', 'nama' => 'Plastik Vacuum Roll 20x30 cm', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanRoll->id, 'minimum_stok' => 10, 'stok_awal' => 18, 'hpp' => 45000],
+            ['kode' => 'KMS-VAC-021', 'nama' => 'Plastik Vacuum Roll Sukahati 20x30 cm', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanRoll->id, 'minimum_stok' => 10, 'stok_awal' => 18, 'hpp' => 45000],
             ['kode' => 'KMS-KRD-005', 'nama' => 'Kardus Packing Sukahati', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanPcs->id, 'minimum_stok' => 50, 'stok_awal' => 150, 'hpp' => 6500],
             ['kode' => 'BBM-SLR-012', 'nama' => 'Solar Industri Genset RPA', 'kategori_id' => $katBakar->id, 'satuan_id' => $satuanLiter->id, 'minimum_stok' => 30, 'stok_awal' => 85, 'hpp' => 14500],
             ['kode' => 'ES-BLK-001', 'nama' => 'Es Balok Pendingin Karkas', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanBalok->id, 'minimum_stok' => 5, 'stok_awal' => 12, 'hpp' => 15000],
