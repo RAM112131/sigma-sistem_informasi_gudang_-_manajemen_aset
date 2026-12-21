@@ -191,4 +191,99 @@ final class StockImportGlobalMasterTest extends TestCase
             'barang_id' => $legacyWithoutStok->id,
         ]);
     }
+
+    public function test_store_stock_import_accepts_harga_per_unit_without_overwriting_global_master(): void
+    {
+        Cache::flush();
+        $store = $this->createUnitBisnis('TEST-STORE-IMPORT', 'Tamanhati Store Import', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas Store', 'is_aktif' => true]);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs', 'is_aktif' => true]);
+        $user = User::factory()->create();
+
+        $existing = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'STORE-IMP-001',
+            'nama' => 'Barang Store Import',
+            'minimum_stok' => 9,
+            'harga_satuan' => 12000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $existing->id,
+            'qty' => 0,
+            'minimum_stok' => 3,
+            'hpp_terakhir' => 0,
+            'is_aktif' => true,
+        ]);
+
+        $rows = [
+            [
+                'row' => 1,
+                'kode_barang' => 'STORE-IMP-001',
+                'nama_barang' => 'Barang Store Import',
+                'kategori' => 'Perkakas Store',
+                'satuan' => 'pcs',
+                'qty' => '5',
+                'harga_satuan' => '7000',
+                'minimum_stok' => '4',
+                'lokasi' => '',
+                'catatan' => 'Saldo awal Store',
+            ],
+            [
+                'row' => 2,
+                'kode_barang' => 'STORE-IMP-NEW-001',
+                'nama_barang' => 'Barang Store Baru',
+                'kategori' => 'Perkakas Store',
+                'satuan' => 'pcs',
+                'qty' => '2',
+                'harga_satuan' => '3500',
+                'minimum_stok' => '1',
+                'lokasi' => '',
+                'catatan' => 'Saldo awal Store',
+            ],
+        ];
+
+        $service = app(StockImportService::class);
+        $analysis = $service->analyzeImportRows($rows, 'store', $store->id);
+        $this->assertSame('ok', $analysis['rows'][0]['status']);
+        $this->assertSame('new', $analysis['rows'][1]['status']);
+
+        $result = $service->importRows($rows, 'store', (int) $user->id, '2026-12-01', 'Import stok awal Store', $store->id);
+        $this->assertSame(2, $result['success_count']);
+        $this->assertSame(1, $result['created_count']);
+
+        $existing->refresh();
+        $this->assertSame(9, (int) $existing->minimum_stok);
+        $this->assertEquals(12000, (float) $existing->harga_satuan);
+
+        $existingStok = Stok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $existing->id)
+            ->firstOrFail();
+        $this->assertEquals(5, (float) $existingStok->qty);
+        $this->assertEquals(7000, (float) $existingStok->hpp_terakhir);
+        $this->assertEquals(35000, (float) $existingStok->nilai_persediaan);
+
+        $newBarang = Barang::query()->where('kode', 'STORE-IMP-NEW-001')->firstOrFail();
+        $this->assertEquals(0, (float) $newBarang->harga_satuan);
+        $newStok = Stok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $newBarang->id)
+            ->firstOrFail();
+        $this->assertEquals(3500, (float) $newStok->hpp_terakhir);
+        $this->assertEquals(7000, (float) $newStok->nilai_persediaan);
+
+        $this->assertDatabaseHas('mutasi_stoks', [
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $existing->id,
+            'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+            'harga_satuan' => 7000,
+            'nilai_mutasi' => 35000,
+            'saldo_nilai_setelah' => 35000,
+            'arah' => 'masuk',
+            'status' => 'posted',
+        ]);
+    }
 }

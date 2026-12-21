@@ -388,6 +388,8 @@ final class StokService
             'total_masuk' => $totalMasuk,
             'total_keluar' => $totalKeluar,
             'total_stok_awal' => $totalStokAwal,
+            'hpp_terakhir' => (float) ($barang->harga_satuan ?? 0),
+            'nilai_persediaan' => round($stokAktual * (float) ($barang->harga_satuan ?? 0), 2),
             'status_text' => $statusText,
             'badge' => $badge,
         ];
@@ -661,6 +663,8 @@ final class StokService
                     'saldo_sebelum',
                     'saldo_sesudah',
                     'harga_satuan',
+                    'nilai_mutasi',
+                    'saldo_nilai_setelah',
                     'keterangan',
                     'created_by',
                 ]);
@@ -691,6 +695,8 @@ final class StokService
                         'keluar' => max(0.0, -$delta),
                         'saldo' => (float) $mutasi->saldo_sesudah,
                         'harga_satuan' => (float) $mutasi->harga_satuan,
+                        'nilai_mutasi' => (float) $mutasi->nilai_mutasi,
+                        'saldo_nilai_setelah' => (float) $mutasi->saldo_nilai_setelah,
                         'petugas' => $mutasi->creator?->name ?? 'Sistem',
                     ];
                 })->values();
@@ -704,7 +710,7 @@ final class StokService
                 ->with(['penerimaan:id,unit_bisnis_id,supplier_id,dicatat_oleh,tanggal_penerimaan,nomor_penerimaan', 'penerimaan.supplier:id_supplier,nama', 'penerimaan.pencatat:id,name'])
                 ->where('barang_id', $barang->id)
                 ->whereHas('penerimaan', static fn (Builder $q): Builder => $q->where('status', 'posted'))
-                ->get(['id', 'penerimaan_id', 'qty_real'])
+                ->get(['id', 'penerimaan_id', 'qty_real', 'cost', 'total_netto'])
                 ->map(fn (DetailPenerimaan $detail) => [
                     'tanggal' => $detail->penerimaan->tanggal_penerimaan,
                     'jenis' => 'BARANG MASUK',
@@ -713,6 +719,8 @@ final class StokService
                     'pihak' => $detail->penerimaan->supplier?->nama ?? 'Supplier',
                     'masuk' => (float) $detail->qty_real,
                     'keluar' => 0.0,
+                    'harga_satuan' => (float) ($detail->cost ?? 0),
+                    'nilai_mutasi' => (float) ($detail->total_netto ?? 0),
                     'petugas' => $detail->penerimaan->pencatat?->name ?? 'Admin Store',
                 ]);
 
@@ -720,7 +728,7 @@ final class StokService
                 ->with(['transferStok:id,nomor_sj,supir_pengantar,dikirim_at,tanggal,created_at,unit_tujuan_id', 'transferStok.unitTujuan:id,nama'])
                 ->where('barang_id', $barang->id)
                 ->whereHas('transferStok', static fn (Builder $q): Builder => $q->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
-                ->get(['id', 'transfer_stok_id', 'qty_dikirim'])
+                ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'hpp_asal_snapshot'])
                 ->map(fn (DetailTransferStok $detail) => [
                     'tanggal' => $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
                     'jenis' => 'BARANG KELUAR',
@@ -729,6 +737,8 @@ final class StokService
                     'pihak' => $detail->transferStok->unitTujuan?->nama ?? 'Unit Bisnis',
                     'masuk' => 0.0,
                     'keluar' => (float) $detail->qty_dikirim,
+                    'harga_satuan' => (float) ($detail->hpp_asal_snapshot ?? 0),
+                    'nilai_mutasi' => round((float) $detail->qty_dikirim * (float) ($detail->hpp_asal_snapshot ?? 0), 4),
                     'petugas' => $detail->transferStok->supir_pengantar ?? 'Driver Armada',
                 ]);
 
@@ -738,7 +748,7 @@ final class StokService
                 ->with(['transferStok:id,nomor_sj,status,supir_pengantar,diterima_at,dikirim_at,tanggal,created_at'])
                 ->where('barang_id', $barang->id)
                 ->whereHas('transferStok', static fn (Builder $q): Builder => $q->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
-                ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'qty_diterima'])
+                ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'qty_diterima', 'hpp_asal_snapshot'])
                 ->map(fn (DetailTransferStok $detail) => [
                     'tanggal' => $detail->transferStok->diterima_at ?? $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
                     'jenis' => 'KIRIMAN DARI STORE',
@@ -747,6 +757,8 @@ final class StokService
                     'pihak' => 'Gudang Store',
                     'masuk' => (float) ($detail->qty_diterima > 0 ? $detail->qty_diterima : $detail->qty_dikirim),
                     'keluar' => 0.0,
+                    'harga_satuan' => (float) ($detail->hpp_asal_snapshot ?? 0),
+                    'nilai_mutasi' => round((float) ($detail->qty_diterima > 0 ? $detail->qty_diterima : $detail->qty_dikirim) * (float) ($detail->hpp_asal_snapshot ?? 0), 4),
                     'petugas' => $detail->transferStok->supir_pengantar ?? 'Driver Ekspedisi',
                 ]);
 
@@ -800,6 +812,10 @@ final class StokService
                 ->where('barang_id', $barang->id)
                 ->first()
             : null;
+        $hargaPerUnit = (float) ($stok?->hpp_terakhir > 0 ? $stok->hpp_terakhir : ($barang->harga_satuan ?? 0));
+        $nilaiPersediaan = $stok instanceof Stok && (float) $stok->nilai_persediaan > 0
+            ? (float) $stok->nilai_persediaan
+            : round((float) ($stok?->qty ?? 0) * $hargaPerUnit, 2);
 
         return [
             'barang' => [
@@ -808,7 +824,8 @@ final class StokService
                 'kategori' => $barang->kategori?->nama ?? 'Umum',
                 'satuan' => $barang->satuan?->nama ?? '—',
                 'minimum_stok' => (int) ($stok?->minimum_stok ?? $barang->minimum_stok),
-                'harga_satuan' => (float) ($stok?->hpp_terakhir > 0 ? $stok->hpp_terakhir : ($barang->harga_satuan ?? 0)),
+                'harga_satuan' => $hargaPerUnit,
+                'nilai_persediaan' => $nilaiPersediaan,
                 'lokasi' => $stok?->lokasi ? "{$stok->lokasi->kode} — {$stok->lokasi->nama}" : null,
             ],
             'gudang' => $unit?->nama ?? ($scope === 'store' ? 'Gudang Store' : 'Unit Bisnis'),
@@ -856,6 +873,7 @@ final class StokService
                 'barangs.*',
                 'stoks.id as stok_row_id',
                 'stoks.qty as stok_row_qty',
+                'stoks.nilai_persediaan as stok_row_nilai',
                 'stoks.minimum_stok as stok_row_min',
                 'stoks.hpp_terakhir as stok_row_hpp',
                 'stoks.lokasi_id as stok_row_lokasi_id',
@@ -936,6 +954,7 @@ final class StokService
                 $stokAktual = max(0.0, (float) $barang->getAttribute('stok_row_qty'));
                 $minimumStok = (float) ($barang->getAttribute('stok_row_min') ?? $barang->minimum_stok ?? 0);
                 $hppRow = (float) ($barang->getAttribute('stok_row_hpp') ?? 0);
+                $nilaiRow = $barang->getAttribute('stok_row_nilai');
                 $totalMasuk = (float) ($agg->masuk ?? $stokAktual);
                 $totalKeluar = (float) ($agg->keluar ?? 0);
                 $totalStokAwal = (float) ($agg->awal ?? 0);
@@ -946,6 +965,7 @@ final class StokService
                 $stokAktual = max(0.0, $awal + $masuk - $keluar);
                 $minimumStok = (float) ($barang->minimum_stok ?? 0);
                 $hppRow = 0.0;
+                $nilaiRow = null;
                 $totalMasuk = $awal + $masuk;
                 $totalKeluar = $keluar;
                 $totalStokAwal = $awal;
@@ -961,6 +981,9 @@ final class StokService
             };
 
             $hppTerakhir = $hppRow > 0 ? $hppRow : (float) ($barang->harga_satuan ?? 0);
+            $nilaiPersediaan = $nilaiRow !== null && (float) $nilaiRow > 0
+                ? (float) $nilaiRow
+                : round($stokAktual * $hppTerakhir, 2);
 
             return [
                 'model' => $barang,
@@ -971,7 +994,7 @@ final class StokService
                 'total_keluar' => $totalKeluar,
                 'total_stok_awal' => $totalStokAwal,
                 'hpp_terakhir' => $hppTerakhir,
-                'nilai_persediaan' => round($stokAktual * $hppTerakhir, 2),
+                'nilai_persediaan' => $nilaiPersediaan,
                 'minimum_stok' => (int) $minimumStok,
                 'status_text' => $statusText,
                 'badge' => $badge,

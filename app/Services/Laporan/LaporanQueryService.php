@@ -39,20 +39,24 @@ class LaporanQueryService
 
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
         $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
+        $hargaPerBarang = $this->hargaPerUnitPerBarang($tanggalCutoff);
 
         return Barang::query()
             ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
-            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
+            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan'])
             ->orderBy('nama')
             ->get()
-            ->map(function (Barang $barang) use ($saldoPerBarang): object {
+            ->map(function (Barang $barang) use ($saldoPerBarang, $hargaPerBarang): object {
                 $saldo = (int) ($saldoPerBarang[$barang->id] ?? 0);
                 $diBawahMinimum = $saldo <= (int) $barang->minimum_stok;
+                $hargaPerUnit = $this->resolveHargaPerUnit($barang, $hargaPerBarang);
 
                 return (object) [
                     'barang' => $barang,
                     'saldo' => $saldo,
+                    'harga_per_unit' => $hargaPerUnit,
+                    'total_harga' => round($saldo * $hargaPerUnit, 2),
                     'di_bawah_minimum' => $diBawahMinimum,
                 ];
             })
@@ -81,17 +85,18 @@ class LaporanQueryService
 
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
         $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
+        $hargaPerBarang = $this->hargaPerUnitPerBarang($tanggalCutoff);
         $query = Barang::query()
             ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
-            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
+            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan'])
             ->orderBy('nama')
             ->orderBy('id');
 
         if (! $hanyaPerluRestock) {
             $jumlahData = (clone $query)->count();
             $baris = $query->limit($limit)->get()
-                ->map(fn (Barang $barang): object => $this->stokRow($barang, $saldoPerBarang[$barang->id] ?? 0))
+                ->map(fn (Barang $barang): object => $this->stokRow($barang, $saldoPerBarang[$barang->id] ?? 0, $this->resolveHargaPerUnit($barang, $hargaPerBarang)))
                 ->all();
 
             return ['baris' => $baris, 'jumlah_data' => $jumlahData];
@@ -101,7 +106,7 @@ class LaporanQueryService
         $jumlahData = 0;
 
         foreach ($query->lazy(200) as $barang) {
-            $row = $this->stokRow($barang, $saldoPerBarang[$barang->id] ?? 0);
+            $row = $this->stokRow($barang, $saldoPerBarang[$barang->id] ?? 0, $this->resolveHargaPerUnit($barang, $hargaPerBarang));
             if (! $row->di_bawah_minimum) {
                 continue;
             }
@@ -115,15 +120,26 @@ class LaporanQueryService
         return ['baris' => $baris, 'jumlah_data' => $jumlahData];
     }
 
-    private function stokRow(Barang $barang, int|string $saldo): object
+    private function stokRow(Barang $barang, int|string $saldo, float $hargaPerUnit): object
     {
         $saldo = (int) $saldo;
 
         return (object) [
             'barang' => $barang,
             'saldo' => $saldo,
+            'harga_per_unit' => $hargaPerUnit,
+            'total_harga' => round($saldo * $hargaPerUnit, 2),
             'di_bawah_minimum' => $saldo <= (int) $barang->minimum_stok,
         ];
+    }
+
+    private function resolveHargaPerUnit(Barang $barang, array $hargaPerBarang): float
+    {
+        if (isset($hargaPerBarang[(int) $barang->id]) && $hargaPerBarang[(int) $barang->id] > 0) {
+            return (float) $hargaPerBarang[(int) $barang->id];
+        }
+
+        return (float) ($barang->harga_satuan ?? 0);
     }
 
     public function stokPerTanggalQuery(
@@ -154,10 +170,35 @@ class LaporanQueryService
                 'barangs.kategori_id',
                 'barangs.satuan_id',
                 'barangs.minimum_stok',
+                'barangs.harga_satuan',
             ])
             ->selectRaw('COALESCE(saldo_barang.saldo, 0) AS saldo')
             ->selectRaw(
                 'CASE WHEN COALESCE(saldo_barang.saldo, 0) <= barangs.minimum_stok THEN 1 ELSE 0 END AS di_bawah_minimum'
+            )
+            ->selectRaw(
+                "COALESCE(
+                    (SELECT ms.harga_satuan
+                     FROM mutasi_stoks ms
+                     INNER JOIN unit_bisnis ub_ms ON ub_ms.id = ms.unit_bisnis_id
+                     WHERE ms.barang_id = barangs.id
+                       AND LOWER(ub_ms.nama) LIKE '%store%'
+                       AND ms.tanggal <= ?
+                       AND ms.harga_satuan > 0
+                     ORDER BY ms.tanggal DESC, ms.id DESC
+                     LIMIT 1),
+                    (SELECT s.hpp_terakhir
+                     FROM stoks s
+                     INNER JOIN unit_bisnis ub_s ON ub_s.id = s.unit_bisnis_id
+                     WHERE s.barang_id = barangs.id
+                       AND LOWER(ub_s.nama) LIKE '%store%'
+                       AND s.is_aktif = TRUE
+                       AND s.hpp_terakhir > 0
+                     ORDER BY s.id DESC
+                     LIMIT 1),
+                    COALESCE(barangs.harga_satuan, 0)
+                ) AS harga_per_unit",
+                [$tanggalCutoff->toDateString()],
             )
             ->orderBy('barangs.nama')
             ->orderBy('barangs.id');
@@ -193,6 +234,46 @@ class LaporanQueryService
         return $tanggalCutoff->isToday()
             ? $fileCache->remember($cacheKey, now()->addMinutes(5), $hitungSaldo)
             : $fileCache->rememberForever($cacheKey, $hitungSaldo);
+    }
+
+    /**
+     * Harga per unit terakhir per barang dari mutasi Store sampai tanggal laporan,
+     * dengan fallback HPP aktif di stoks Store.
+     *
+     * @return array<int, float>
+     */
+    private function hargaPerUnitPerBarang(Carbon $tanggalCutoff): array
+    {
+        $rows = DB::table('mutasi_stoks AS ms')
+            ->join('unit_bisnis AS ub', 'ub.id', '=', 'ms.unit_bisnis_id')
+            ->whereRaw("LOWER(ub.nama) LIKE '%store%'")
+            ->where('ms.tanggal', '<=', $tanggalCutoff->toDateString())
+            ->where('ms.harga_satuan', '>', 0)
+            ->orderBy('ms.tanggal')
+            ->orderBy('ms.id')
+            ->get(['ms.barang_id', 'ms.harga_satuan']);
+
+        $hargaPerBarang = [];
+        foreach ($rows as $row) {
+            $hargaPerBarang[(int) $row->barang_id] = (float) $row->harga_satuan;
+        }
+
+        $stokRows = DB::table('stoks AS s')
+            ->join('unit_bisnis AS ub', 'ub.id', '=', 's.unit_bisnis_id')
+            ->whereRaw("LOWER(ub.nama) LIKE '%store%'")
+            ->where('s.is_aktif', true)
+            ->where('s.hpp_terakhir', '>', 0)
+            ->orderBy('s.id')
+            ->get(['s.barang_id', 's.hpp_terakhir']);
+
+        foreach ($stokRows as $row) {
+            $barangId = (int) $row->barang_id;
+            if (! isset($hargaPerBarang[$barangId])) {
+                $hargaPerBarang[$barangId] = (float) $row->hpp_terakhir;
+            }
+        }
+
+        return $hargaPerBarang;
     }
 
     private function pergerakanStok(Carbon $tanggalCutoff): QueryBuilder
@@ -246,6 +327,8 @@ class LaporanQueryService
                 'transfer.dikirim_at',
                 'transfer.status',
                 'dts.qty_dikirim',
+                'dts.hpp_asal_snapshot AS harga_satuan',
+                DB::raw('dts.qty_dikirim * COALESCE(dts.hpp_asal_snapshot, 0) AS total_harga'),
                 'barang.kode AS kode_barang',
                 'barang.nama AS nama_barang',
                 'satuan.nama AS satuan',

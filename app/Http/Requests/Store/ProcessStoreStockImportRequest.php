@@ -39,6 +39,7 @@ final class ProcessStoreStockImportRequest extends FormRequest
             'rows.*.kategori' => ['required', 'string', 'max:255'],
             'rows.*.satuan' => ['required', 'string', 'max:50'],
             'rows.*.qty' => ['required', 'integer', 'min:0'],
+            'rows.*.harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'rows.*.minimum_stok' => ['nullable', 'integer', 'min:0'],
             'rows.*.lokasi' => ['nullable', 'string', 'max:150'],
             'rows.*.catatan' => ['nullable', 'string', 'max:1000'],

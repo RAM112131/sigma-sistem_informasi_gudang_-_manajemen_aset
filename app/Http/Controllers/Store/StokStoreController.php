@@ -91,7 +91,7 @@ final class StokStoreController extends Controller
             unit: $unit,
             barang: $barang,
             qty: (float) $validated['qty'],
-            hargaAwal: 0.0,
+            hargaAwal: (float) ($validated['harga_awal'] ?? 0),
             tanggalAcuan: (string) $validated['tanggal_acuan'],
             lokasiId: isset($validated['lokasi_id']) ? (int) $validated['lokasi_id'] : null,
             minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
@@ -123,6 +123,9 @@ final class StokStoreController extends Controller
             lokasiId: isset($validated['lokasi_id']) ? (int) $validated['lokasi_id'] : null,
             minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
             userId: (int) $user->id,
+            hppTerakhir: array_key_exists('harga_satuan', $validated) && $validated['harga_satuan'] !== null
+                ? (float) $validated['harga_satuan']
+                : null,
         );
 
         return redirect()

@@ -2,11 +2,10 @@
 
 <style>
     @media screen {
-
-        display: none !important;
+        #sigma-printable-surat-jalan {
+            display: none !important;
+        }
     }
-    }
-
 
     @media print {
 
@@ -21,66 +20,61 @@
             overflow: visible !important;
         }
 
-
         body>*:not(#sigma-printable-surat-jalan) {
             display: none !important;
             visibility: hidden !important;
         }
 
+        #sigma-printable-surat-jalan {
+            display: block !important;
+            visibility: visible !important;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 8mm 12mm !important;
+            background: #FFFFFF !important;
+            color: #000000 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 9pt !important;
+            line-height: 1.4 !important;
+            box-sizing: border-box !important;
+        }
 
+        #sigma-printable-surat-jalan * {
+            visibility: visible !important;
+            box-sizing: border-box !important;
+        }
 
-        display: block !important;
-        visibility: visible !important;
-        position: static !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 8mm 12mm !important;
-        background: #FFFFFF !important;
-        color: #000000 !important;
-        font-family: Arial,
-        Helvetica,
-        sans-serif !important;
-        font-size: 9pt !important;
-        line-height: 1.4 !important;
-        box-sizing: border-box !important;
-    }
+        #sigma-printable-surat-jalan table {
+            display: table !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin-bottom: 12pt !important;
+        }
 
+        #sigma-printable-surat-jalan thead {
+            display: table-header-group !important;
+        }
 
-    visibility: visible !important;
-    box-sizing: border-box !important;
-    color: #000000 !important;
-    }
+        #sigma-printable-surat-jalan tbody {
+            display: table-row-group !important;
+        }
 
+        #sigma-printable-surat-jalan tr {
+            display: table-row !important;
+            page-break-inside: avoid !important;
+        }
 
-    display: table !important;
-    width: 100% !important;
-    border-collapse: collapse !important;
-    margin-bottom: 12pt !important;
-    }
+        #sigma-printable-surat-jalan th,
+        #sigma-printable-surat-jalan td {
+            display: table-cell !important;
+        }
 
-
-    display: table-header-group !important;
-    }
-
-
-    display: table-row-group !important;
-    }
-
-
-    display: table-row !important;
-    page-break-inside: avoid !important;
-    }
-
-
-
-    display: table-cell !important;
-    }
-
-    @page {
-        margin: 6mm 10mm;
-        size: auto;
-    }
+        @page {
+            margin: 6mm 10mm;
+            size: auto;
+        }
     }
 </style>
 
@@ -128,7 +122,16 @@
                 return '';
             }
 
+            const rupiah = function(value) {
+                return 'Rp ' + Math.round(Number(value || 0)).toLocaleString('id-ID');
+            };
+
             const rows = (doc.items || []).map(function(item, idx) {
+                const hargaSatuan = Number(item.harga_satuan || 0);
+                const totalHarga = item.total_harga !== undefined ?
+                    Number(item.total_harga || 0) :
+                    Number(item.qty || 0) * hargaSatuan;
+
                 return '<tr style="' + (idx % 2 === 1 ? 'background:#F8FAFC;' : '') +
                     ' border-bottom:1pt solid #CBD5E1;">' +
                     '<td style="text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;">' +
@@ -143,6 +146,10 @@
                     (item.satuan || '—') + '</td>' +
                     '<td style="text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;font-weight:bold;">' +
                     (item.qty || 0).toLocaleString('id-ID') + '</td>' +
+                    '<td style="text-align:right;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;white-space:nowrap;">' +
+                    (hargaSatuan > 0 ? rupiah(hargaSatuan) : '—') + '</td>' +
+                    '<td style="text-align:right;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;font-weight:bold;white-space:nowrap;">' +
+                    (totalHarga > 0 ? rupiah(totalHarga) : '—') + '</td>' +
                     '</tr>';
             }).join('');
 
@@ -172,6 +179,12 @@
                 return a + (it.qty || 0);
             }, 0) : 0);
             const totalJenis = doc.totalJenis || (doc.items ? doc.items.length : 0);
+            const totalHarga = (doc.items || []).reduce(function(a, it) {
+                const lineTotal = it.total_harga !== undefined ?
+                    Number(it.total_harga || 0) :
+                    Number(it.qty || 0) * Number(it.harga_satuan || 0);
+                return a + lineTotal;
+            }, 0);
 
             return ''
 
@@ -211,12 +224,14 @@
                 '<table style="font-size:8.5pt;margin-bottom:12pt;width:100%;border-collapse:collapse;">' +
                 '<thead>' +
                 '<tr style="background:#F1F5F9;">' +
-                '<th style="width:5%;text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">No</th>' +
-                '<th style="width:14%;text-align:left;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Kode</th>' +
-                '<th style="width:36%;text-align:left;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Nama Barang</th>' +
-                '<th style="width:20%;text-align:left;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Kategori</th>' +
-                '<th style="width:11%;text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Satuan</th>' +
-                '<th style="width:14%;text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Jumlah</th>' +
+                '<th style="width:4%;text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">No</th>' +
+                '<th style="width:11%;text-align:left;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Kode</th>' +
+                '<th style="width:25%;text-align:left;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Nama Barang</th>' +
+                '<th style="width:13%;text-align:left;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Kategori</th>' +
+                '<th style="width:8%;text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Satuan</th>' +
+                '<th style="width:9%;text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Jumlah</th>' +
+                '<th style="width:14%;text-align:right;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Harga per unit</th>' +
+                '<th style="width:16%;text-align:right;padding:6pt 8pt;border:1pt solid #CBD5E1;font-size:7.5pt;font-weight:bold;text-transform:uppercase;">Total harga</th>' +
                 '</tr>' +
                 '</thead>' +
                 '<tbody>' + rows + '</tbody>' +
@@ -229,7 +244,8 @@
                 '<td style="vertical-align:top;width:55%;font-size:8pt;">' + catatanHtml + '</td>' +
                 '<td style="vertical-align:top;text-align:right;width:45%;font-size:8pt;">' +
                 'Total Jenis Barang: <b>' + totalJenis + ' Jenis</b><br>' +
-                'Total Kuantitas: <b>' + totalQty.toLocaleString('id-ID') + '</b>' +
+                'Total Kuantitas: <b>' + totalQty.toLocaleString('id-ID') + '</b><br>' +
+                'Total Harga: <b>' + rupiah(totalHarga) + '</b>' +
                 '</td>' +
                 '</tr>' +
                 '</table>'

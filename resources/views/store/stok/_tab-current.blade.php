@@ -126,6 +126,8 @@
                             <th>Kategori</th>
                             <th>Lokasi / Rak</th>
                             <th class="text-right">Stok Saat Ini</th>
+                            <th class="text-right">Harga per unit</th>
+                            <th class="text-right">Total harga</th>
                             <th class="text-right">Min. Stok</th>
                             <th>Kondisi</th>
                             <th class="text-right">Aksi</th>
@@ -137,6 +139,9 @@
                                 $brg = $item['model'];
                                 $lokasi = $item['lokasi'] ?? null;
                                 $stokAktual = (float) ($item['stok_aktual'] ?? 0);
+                                $hargaPerUnit = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
+                                $totalHarga =
+                                    (float) ($item['nilai_persediaan'] ?? round($stokAktual * $hargaPerUnit, 2));
                                 $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                                 $badge = $item['badge'];
                                 $statusText = $item['status_text'];
@@ -170,6 +175,16 @@
                                     <span class="store-stock-current">{{ $qtyFmt }}</span>
                                 </td>
                                 <td class="text-right">
+                                    <span class="store-stock-amount">
+                                        {{ $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—' }}
+                                    </span>
+                                </td>
+                                <td class="text-right">
+                                    <span class="store-stock-amount">
+                                        {{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}
+                                    </span>
+                                </td>
+                                <td class="text-right">
                                     <span
                                         class="store-stock-amount">{{ number_format($minimumStok, 0, ',', '.') }}</span>
                                 </td>
@@ -185,6 +200,7 @@
                                                 data-saldo="{{ $qtyFmt }}"
                                                 data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                                 data-minimum-stok="{{ $minimumStok }}"
+                                                data-harga-satuan="{{ $hargaPerUnit }}"
                                                 @click="openStockEdit($event.currentTarget)">
                                                 Edit
                                             </button>
@@ -199,7 +215,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="store-stock-empty-cell">Tidak ada data stok ditemukan.</td>
+                                <td colspan="11" class="store-stock-empty-cell">Tidak ada data stok ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -213,6 +229,8 @@
                         $brg = $item['model'];
                         $lokasi = $item['lokasi'] ?? null;
                         $stokAktual = (float) ($item['stok_aktual'] ?? 0);
+                        $hargaPerUnit = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
+                        $totalHarga = (float) ($item['nilai_persediaan'] ?? round($stokAktual * $hargaPerUnit, 2));
                         $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                         $badge = $item['badge'];
                         $statusText = $item['status_text'];
@@ -249,6 +267,14 @@
                                 <span>Minimum</span>
                                 <strong>{{ number_format($minimumStok, 0, ',', '.') }}</strong>
                             </div>
+                            <div class="store-stock-mobile-stat">
+                                <span>Harga per unit</span>
+                                <strong>{{ $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—' }}</strong>
+                            </div>
+                            <div class="store-stock-mobile-stat">
+                                <span>Total harga</span>
+                                <strong>{{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}</strong>
+                            </div>
                         </div>
 
                         <div class="store-stock-mobile-actions">
@@ -259,7 +285,7 @@
                                     data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
                                     data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
                                     data-lokasi-id="{{ $lokasi?->id ?? '' }}"
-                                    data-minimum-stok="{{ $minimumStok }}"
+                                    data-minimum-stok="{{ $minimumStok }}" data-harga-satuan="{{ $hargaPerUnit }}"
                                     @click="openStockEdit($event.currentTarget)">
                                     Edit
                                 </button>

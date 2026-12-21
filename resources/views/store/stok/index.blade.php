@@ -28,10 +28,11 @@
         'defaultDate' => now()->format('Y-m-d'),
         'rackCreateAction' => route('store.lokasi.store'),
         'initialBarangSelectId' => 'store-initial-barang',
-        'initialStockModalOpen' => $errors->hasAny(['qty', 'tanggal_acuan', 'minimum_stok']),
+        'initialStockModalOpen' => $errors->hasAny(['qty', 'tanggal_acuan', 'minimum_stok', 'harga_awal']),
         'initialForm' => [
             'barang_id' => old('barang_id', ''),
             'qty' => old('qty', ''),
+            'harga_awal' => old('harga_awal', ''),
             'lokasi_id' => old('lokasi_id', ''),
             'minimum_stok' => old('minimum_stok', ''),
             'tanggal_acuan' => old('tanggal_acuan', now()->format('Y-m-d')),

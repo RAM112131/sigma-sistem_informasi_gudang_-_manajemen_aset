@@ -52,9 +52,9 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
             [$this->reportTitle()],
             ['Bulan: '.Carbon::parse($this->periode.'-01')->locale((string) config('app.locale'))->translatedFormat('F Y')],
             match ($this->jenis) {
-                'barang_masuk' => ['No', 'Nomor Penerimaan', 'Kode Barang', 'Nama Barang', 'Qty', 'Satuan', 'Supplier', 'Harga Satuan', 'Diterima Oleh'],
-                'barang_keluar' => ['No', 'No. Surat Jalan', 'Tanggal Kirim', 'Kode Barang', 'Nama Barang', 'Qty Dikirim', 'Satuan', 'Tujuan', 'Status', 'Dikirim Oleh'],
-                'pembelian_tunai_transfer' => ['No', 'Nomor Penerimaan', 'Kode Barang', 'Nama Barang', 'Qty', 'Satuan', 'Supplier', 'Metode Pembayaran', 'Harga Satuan', 'Total', 'Diterima Oleh'],
+                'barang_masuk' => ['No', 'Nomor Penerimaan', 'Kode Barang', 'Nama Barang', 'Qty', 'Satuan', 'Supplier', 'Harga per unit', 'Total harga', 'Diterima Oleh'],
+                'barang_keluar' => ['No', 'No. Surat Jalan', 'Tanggal Kirim', 'Kode Barang', 'Nama Barang', 'Qty Dikirim', 'Satuan', 'Tujuan', 'Harga per unit', 'Total harga', 'Status', 'Dikirim Oleh'],
+                'pembelian_tunai_transfer' => ['No', 'Nomor Penerimaan', 'Kode Barang', 'Nama Barang', 'Qty', 'Satuan', 'Supplier', 'Metode Pembayaran', 'Harga per unit', 'Total harga', 'Diterima Oleh'],
             },
         ];
     }
@@ -82,6 +82,7 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
                 $row->satuan,
                 $row->sumber,
                 $row->harga_satuan,
+                $row->total_harga,
                 $row->diterima_oleh ?? '-',
             ],
             'barang_keluar' => [
@@ -93,6 +94,8 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
                 $row->qty_dikirim,
                 $row->satuan,
                 $row->gudang_tujuan ?? '-',
+                $row->harga_satuan,
+                $row->total_harga,
                 $row->status,
                 $row->dikirim_oleh ?? '-',
             ],
@@ -115,8 +118,8 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
     public function columnWidths(): array
     {
         return match ($this->jenis) {
-            'barang_masuk' => ['A' => 6, 'B' => 24, 'C' => 16, 'D' => 32, 'E' => 12, 'F' => 14, 'G' => 28, 'H' => 18, 'I' => 24],
-            'barang_keluar' => ['A' => 6, 'B' => 24, 'C' => 22, 'D' => 16, 'E' => 32, 'F' => 14, 'G' => 14, 'H' => 28, 'I' => 16, 'J' => 24],
+            'barang_masuk' => ['A' => 6, 'B' => 24, 'C' => 16, 'D' => 32, 'E' => 12, 'F' => 14, 'G' => 28, 'H' => 18, 'I' => 18, 'J' => 24],
+            'barang_keluar' => ['A' => 6, 'B' => 24, 'C' => 22, 'D' => 16, 'E' => 32, 'F' => 14, 'G' => 14, 'H' => 28, 'I' => 18, 'J' => 18, 'K' => 16, 'L' => 24],
             'pembelian_tunai_transfer' => ['A' => 6, 'B' => 24, 'C' => 16, 'D' => 32, 'E' => 12, 'F' => 14, 'G' => 28, 'H' => 22, 'I' => 18, 'J' => 18, 'K' => 24],
         };
     }
@@ -124,8 +127,8 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
     public function styles(Worksheet $sheet): array
     {
         $lastColumn = match ($this->jenis) {
-            'barang_masuk' => 'I',
-            'barang_keluar' => 'J',
+            'barang_masuk' => 'J',
+            'barang_keluar' => 'L',
             'pembelian_tunai_transfer' => 'K',
         };
         $lastRow = $sheet->getHighestRow();
@@ -153,7 +156,7 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $sheet->freezePane('A4');
 
         if ($this->jenis === 'barang_masuk') {
-            $sheet->getStyle("H4:H{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+            $sheet->getStyle("H4:I{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         if ($this->jenis === 'pembelian_tunai_transfer') {
@@ -162,6 +165,7 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
 
         if ($this->jenis === 'barang_keluar') {
             $sheet->getStyle("C4:C{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy hh:mm');
+            $sheet->getStyle("I4:J{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         return [];

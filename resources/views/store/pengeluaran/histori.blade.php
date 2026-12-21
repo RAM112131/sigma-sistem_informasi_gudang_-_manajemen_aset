@@ -34,6 +34,8 @@
             'items' => $dItems
                 ->values()
                 ->map(static function ($it, $idx): array {
+                    $hargaSatuan = (float) ($it->hpp_asal_snapshot ?? 0);
+
                     return [
                         'no' => $idx + 1,
                         'kode' => $it->barang?->kode ?? '—',
@@ -41,6 +43,8 @@
                         'kategori' => $it->barang?->kategori?->nama ?? '—',
                         'satuan' => $it->barang?->satuan?->nama ?? '—',
                         'qty' => (int) $it->qty_dikirim,
+                        'harga_satuan' => $hargaSatuan,
+                        'total_harga' => round((float) $it->qty_dikirim * $hargaSatuan, 4),
                     ];
                 })
                 ->all(),
@@ -67,6 +71,15 @@
             'items' => $iItems
                 ->values()
                 ->map(static function ($it, $idx): array {
+                    $hargaSatuan = (float) ($it->hpp_unit_saat_transaksi ?? 0);
+                    $totalHarga = (float) ($it->nilai_pengeluaran ?? 0);
+                    if ($hargaSatuan <= 0 && (float) $it->qty > 0 && $totalHarga > 0) {
+                        $hargaSatuan = round($totalHarga / (float) $it->qty, 6);
+                    }
+                    if ($totalHarga <= 0) {
+                        $totalHarga = round((float) $it->qty * $hargaSatuan, 4);
+                    }
+
                     return [
                         'no' => $idx + 1,
                         'kode' => $it->barang?->kode ?? '—',
@@ -74,6 +87,8 @@
                         'kategori' => $it->barang?->kategori?->nama ?? '—',
                         'satuan' => $it->barang?->satuan?->nama ?? '—',
                         'qty' => (float) $it->qty,
+                        'harga_satuan' => $hargaSatuan,
+                        'total_harga' => $totalHarga,
                     ];
                 })
                 ->all(),
@@ -269,6 +284,8 @@
                                             <th>Satuan</th>
                                             <th style="text-align:center;">Qty Dikirim</th>
                                             <th style="text-align:center;">Qty Diterima</th>
+                                            <th style="text-align:right;">Harga per unit</th>
+                                            <th style="text-align:right;">Total harga</th>
                                             <th>Status</th>
                                             <th>Info Pengiriman</th>
                                         </tr>
@@ -284,6 +301,13 @@
                                                 <td class="tabular"
                                                     style="text-align:center;font-weight:700; color:{{ (float) $item->qty_diterima > 0 ? '#15803D' : '#94A3B8' }};">
                                                     {{ (float) $item->qty_diterima > 0 ? number_format((float) $item->qty_diterima, 0, ',', '.') : '—' }}
+                                                </td>
+                                                <td class="tabular" style="text-align:right;white-space:nowrap;">
+                                                    {{ (float) $item->hpp_asal_snapshot > 0 ? 'Rp ' . number_format((float) $item->hpp_asal_snapshot, 0, ',', '.') : '—' }}
+                                                </td>
+                                                <td class="tabular"
+                                                    style="text-align:right;font-weight:700;white-space:nowrap;">
+                                                    {{ (float) $item->hpp_asal_snapshot > 0 ? 'Rp ' . number_format((float) $item->qty_dikirim * (float) $item->hpp_asal_snapshot, 0, ',', '.') : '—' }}
                                                 </td>
                                                 <td>
                                                     <span
@@ -358,6 +382,71 @@
                                         @click="printSuratJalan(@js($iNomor))">
                                         Cetak Surat Jalan
                                     </button>
+                                    <button type="button" class="btn btn-outline"
+                                        aria-controls="expense-history-details-internal-{{ $loop->index }}"
+                                        :aria-expanded="expandedDoc === @js($iNomor)"
+                                        @click="expandedDoc = (expandedDoc === @js($iNomor) ? null : @js($iNomor))">
+                                        <span
+                                            x-text="expandedDoc === @js($iNomor) ? 'Tutup Detail' : 'Detail Barang'"></span>
+                                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="2"
+                                            :style="expandedDoc === @js($iNomor) ? 'transform:rotate(180deg)' :
+                                                ''">
+                                            <path d="m6 9 6 6 6-6" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="expense-history-details-internal-{{ $loop->index }}"
+                                class="expense-history-details" x-show="expandedDoc === @js($iNomor)"
+                                x-cloak x-transition:enter="transition ease-out duration-150"
+                                x-transition:enter-start="opacity-0 transform -translate-y-1"
+                                x-transition:enter-end="opacity-100 transform translate-y-0">
+                                <div class="table-responsive expense-history-detail-table">
+                                    <table class="data-table" style="width:100%;margin:0;">
+                                        <thead>
+                                            <tr>
+                                                <th>Nama Barang</th>
+                                                <th>Kode</th>
+                                                <th>Satuan</th>
+                                                <th style="text-align:center;">Qty</th>
+                                                <th style="text-align:right;">Harga per unit</th>
+                                                <th style="text-align:right;">Total harga</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($iItems as $item)
+                                                @php
+                                                    $internalHarga = (float) ($item->hpp_unit_saat_transaksi ?? 0);
+                                                    $internalTotal = (float) ($item->nilai_pengeluaran ?? 0);
+                                                    if (
+                                                        $internalHarga <= 0 &&
+                                                        (float) $item->qty > 0 &&
+                                                        $internalTotal > 0
+                                                    ) {
+                                                        $internalHarga = $internalTotal / (float) $item->qty;
+                                                    }
+                                                    if ($internalTotal <= 0) {
+                                                        $internalTotal = (float) $item->qty * $internalHarga;
+                                                    }
+                                                @endphp
+                                                <tr>
+                                                    <td><strong>{{ optional($item->barang)->nama ?? '—' }}</strong></td>
+                                                    <td class="tabular">{{ optional($item->barang)->kode ?? '—' }}</td>
+                                                    <td>{{ optional(optional($item->barang)->satuan)->nama ?? '—' }}</td>
+                                                    <td class="tabular" style="text-align:center;font-weight:700;">
+                                                        {{ number_format((float) $item->qty, 0, ',', '.') }}</td>
+                                                    <td class="tabular" style="text-align:right;white-space:nowrap;">
+                                                        {{ $internalHarga > 0 ? 'Rp ' . number_format($internalHarga, 0, ',', '.') : '—' }}
+                                                    </td>
+                                                    <td class="tabular"
+                                                        style="text-align:right;font-weight:700;white-space:nowrap;">
+                                                        {{ $internalTotal > 0 ? 'Rp ' . number_format($internalTotal, 0, ',', '.') : '—' }}
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         </article>

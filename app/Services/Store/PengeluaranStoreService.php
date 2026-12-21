@@ -42,11 +42,43 @@ final readonly class PengeluaranStoreService
     public function withAvailableStock(Collection $details): Collection
     {
         $availableStock = $this->availableStock($details->pluck('barang_id'));
+        $hppByBarang = $this->storeHppByBarangId($details->pluck('barang_id'));
 
-        return $details->each(function (DetailPembelian $detail) use ($availableStock): void {
+        return $details->each(function (DetailPembelian $detail) use ($availableStock, $hppByBarang): void {
             $barangId = $detail->barang_id;
+            $hargaPerUnit = (float) ($hppByBarang[$barangId] ?? 0);
             $detail->qty_sisa = max(0, (float) $detail->qty_diminta - (float) ($detail->qty_diterima ?? 0));
             $detail->stok_store_tersedia = (int) ($availableStock[$barangId] ?? 0);
+            $detail->setAttribute('harga_per_unit', $hargaPerUnit);
+            $detail->setAttribute('total_harga', round((float) $detail->qty_diminta * $hargaPerUnit, 2));
+        });
+    }
+
+    private function storeHppByBarangId(Collection|array $barangIds): Collection
+    {
+        $ids = collect($barangIds)->unique()->filter()->values();
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+        if (! $storeUnit instanceof UnitBisnis) {
+            return collect();
+        }
+
+        $stokHpp = Stok::query()
+            ->where('unit_bisnis_id', $storeUnit->id)
+            ->whereIn('barang_id', $ids)
+            ->where('is_aktif', true)
+            ->pluck('hpp_terakhir', 'barang_id');
+        $masterHpp = Barang::query()
+            ->whereIn('id', $ids)
+            ->pluck('harga_satuan', 'id');
+
+        return $ids->mapWithKeys(static function ($barangId) use ($stokHpp, $masterHpp): array {
+            $hppStok = (float) ($stokHpp[$barangId] ?? 0);
+
+            return [$barangId => $hppStok > 0 ? $hppStok : (float) ($masterHpp[$barangId] ?? 0)];
         });
     }
 
@@ -271,6 +303,7 @@ final readonly class PengeluaranStoreService
             ->get(['id', 'kode', 'nama', 'satuan_id', 'kategori_id']);
 
         $availableStock = $this->availableStock($barangs->pluck('id'));
+        $hppByBarang = $this->storeHppByBarangId($barangs->pluck('id'));
 
         return $barangs->map(static fn (Barang $barang): array => [
             'id' => $barang->id,
@@ -279,6 +312,7 @@ final readonly class PengeluaranStoreService
             'kategori' => $barang->kategori?->nama,
             'satuan' => $barang->satuan?->nama,
             'stok_tersedia' => (int) ($availableStock[$barang->id] ?? 0),
+            'harga_satuan' => (float) ($hppByBarang[$barang->id] ?? 0),
         ]);
     }
 
@@ -338,13 +372,21 @@ final readonly class PengeluaranStoreService
                     ]);
                 }
 
+                $hppAsal = (float) ($stokAsal?->hpp_terakhir ?? 0);
+                if ($hppAsal <= 0) {
+                    $hppAsal = (float) ($detail->estimasi_harga ?? 0);
+                }
+                if ($hppAsal <= 0) {
+                    $hppAsal = (float) ($detail->barang?->harga_satuan ?? 0);
+                }
+
                 DetailTransferStok::query()->create([
                     'transfer_stok_id' => $transfer->id,
                     'barang_id' => $detail->barang_id,
                     'satuan_id' => $detail->satuan_id ?? $detail->barang?->satuan_id,
                     'qty_dikirim' => $qty,
                     'qty_diterima' => 0,
-                    'hpp_asal_snapshot' => (float) ($stokAsal?->hpp_terakhir ?? $detail->estimasi_harga ?? 0),
+                    'hpp_asal_snapshot' => $hppAsal,
                 ]);
 
                 $totalSent += $qty;
@@ -412,7 +454,10 @@ final readonly class PengeluaranStoreService
                     ]);
                 }
 
-                $hppUnit = (float) ($stok?->hpp_terakhir ?? $barang->harga_satuan ?? 0);
+                $hppUnit = (float) ($stok?->hpp_terakhir ?? 0);
+                if ($hppUnit <= 0) {
+                    $hppUnit = (float) ($barang->harga_satuan ?? 0);
+                }
                 $detail = DetailPengeluaran::query()->create([
                     'pengeluaran_id' => $header->id,
                     'barang_id' => $barang->id,
@@ -477,14 +522,20 @@ final readonly class PengeluaranStoreService
                 'catatan' => $transfer->catatan ?? '',
                 'totalJenis' => $transfer->details->count(),
                 'totalQty' => (int) $transfer->details->sum('qty_dikirim'),
-                'items' => $transfer->details->values()->map(static fn (DetailTransferStok $it, int $idx): array => [
-                    'no' => $idx + 1,
-                    'kode' => $it->barang?->kode ?? '—',
-                    'nama' => $it->barang?->nama ?? '—',
-                    'kategori' => $it->barang?->kategori?->nama ?? '—',
-                    'satuan' => $it->barang?->satuan?->nama ?? '—',
-                    'qty' => (int) $it->qty_dikirim,
-                ])->all(),
+                'items' => $transfer->details->values()->map(static function (DetailTransferStok $it, int $idx): array {
+                    $hargaSatuan = (float) ($it->hpp_asal_snapshot ?? 0);
+
+                    return [
+                        'no' => $idx + 1,
+                        'kode' => $it->barang?->kode ?? '—',
+                        'nama' => $it->barang?->nama ?? '—',
+                        'kategori' => $it->barang?->kategori?->nama ?? '—',
+                        'satuan' => $it->barang?->satuan?->nama ?? '—',
+                        'qty' => (int) $it->qty_dikirim,
+                        'harga_satuan' => $hargaSatuan,
+                        'total_harga' => round((float) $it->qty_dikirim * $hargaSatuan, 4),
+                    ];
+                })->all(),
             ];
         }
 
@@ -515,14 +566,27 @@ final readonly class PengeluaranStoreService
             'catatan' => $issue->catatan ?? '',
             'totalJenis' => $issue->details->count(),
             'totalQty' => (float) $issue->details->sum('qty'),
-            'items' => $issue->details->values()->map(static fn (DetailPengeluaran $it, int $idx): array => [
-                'no' => $idx + 1,
-                'kode' => $it->barang?->kode ?? '—',
-                'nama' => $it->barang?->nama ?? '—',
-                'kategori' => $it->barang?->kategori?->nama ?? '—',
-                'satuan' => $it->barang?->satuan?->nama ?? '—',
-                'qty' => (float) $it->qty,
-            ])->all(),
+            'items' => $issue->details->values()->map(static function (DetailPengeluaran $it, int $idx): array {
+                $hargaSatuan = (float) ($it->hpp_unit_saat_transaksi ?? 0);
+                $totalHarga = (float) ($it->nilai_pengeluaran ?? 0);
+                if ($hargaSatuan <= 0 && (float) $it->qty > 0 && $totalHarga > 0) {
+                    $hargaSatuan = round($totalHarga / (float) $it->qty, 6);
+                }
+                if ($totalHarga <= 0) {
+                    $totalHarga = round((float) $it->qty * $hargaSatuan, 4);
+                }
+
+                return [
+                    'no' => $idx + 1,
+                    'kode' => $it->barang?->kode ?? '—',
+                    'nama' => $it->barang?->nama ?? '—',
+                    'kategori' => $it->barang?->kategori?->nama ?? '—',
+                    'satuan' => $it->barang?->satuan?->nama ?? '—',
+                    'qty' => (float) $it->qty,
+                    'harga_satuan' => $hargaSatuan,
+                    'total_harga' => $totalHarga,
+                ];
+            })->all(),
         ];
     }
 

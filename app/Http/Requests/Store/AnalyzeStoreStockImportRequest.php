@@ -24,6 +24,7 @@ final class AnalyzeStoreStockImportRequest extends FormRequest
             'rows.*.kategori' => ['nullable', 'string', 'max:255'],
             'rows.*.satuan' => ['nullable', 'string', 'max:50'],
             'rows.*.qty' => ['nullable', 'string', 'max:50'],
+            'rows.*.harga_satuan' => ['nullable', 'string', 'max:50'],
             'rows.*.minimum_stok' => ['nullable', 'string', 'max:50'],
             'rows.*.lokasi' => ['nullable', 'string', 'max:150'],
             'rows.*.kondisi' => ['nullable', 'string', 'max:100'],

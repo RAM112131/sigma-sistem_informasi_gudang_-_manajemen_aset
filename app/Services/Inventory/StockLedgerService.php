@@ -240,20 +240,28 @@ final readonly class StockLedgerService
 
             if (! $stok instanceof Stok) {
                 $created = true;
+                $resolvedHpp = $hppTerakhir ?? (float) ($barang->harga_satuan ?? 0);
                 $stok = Stok::query()->create([
                     'unit_bisnis_id' => $unit->id,
                     'barang_id' => $barang->id,
                     'lokasi_id' => $lokasiId,
                     'qty' => 0,
+                    'nilai_persediaan' => 0,
                     'minimum_stok' => $minimumStok ?? (float) ($barang->minimum_stok ?? 0),
-                    'hpp_terakhir' => $hppTerakhir ?? (float) ($barang->harga_satuan ?? 0),
+                    'hpp_terakhir' => $resolvedHpp,
                     'is_aktif' => true,
                 ]);
             } else {
+                $resolvedHpp = $hppTerakhir ?? (float) $stok->hpp_terakhir;
+                $nilaiPersediaan = $hppTerakhir !== null
+                    ? round((float) $stok->qty * $resolvedHpp, 4)
+                    : (float) ($stok->nilai_persediaan ?? 0);
+
                 $stok->update([
                     'lokasi_id' => $lokasiId,
                     'minimum_stok' => $minimumStok ?? $stok->minimum_stok,
-                    'hpp_terakhir' => $hppTerakhir ?? $stok->hpp_terakhir,
+                    'hpp_terakhir' => $resolvedHpp,
+                    'nilai_persediaan' => $nilaiPersediaan,
                 ]);
             }
 

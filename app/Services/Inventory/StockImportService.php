@@ -332,7 +332,7 @@ final readonly class StockImportService
                     : null;
                 $hargaRaw = trim((string) ($row['harga_satuan'] ?? ''));
                 $hargaSatuan = 0.0;
-                if ($scope !== 'store' && $hargaRaw !== '') {
+                if ($hargaRaw !== '') {
                     if (! is_numeric($hargaRaw) || (float) $hargaRaw < 0) {
                         $issues[] = 'harga_satuan harus berupa angka minimal 0';
                     } else {
@@ -545,7 +545,7 @@ final readonly class StockImportService
             ]);
         }
 
-        return DB::transaction(function () use ($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unit): array {
+        return DB::transaction(function () use ($rows, $userId, $tanggalAcuan, $catatanUmum, $unit): array {
             $success = 0;
             $created = 0;
             $errors = [];
@@ -723,11 +723,9 @@ final readonly class StockImportService
                             }
                         }
 
-                        $hargaSatuan = $scope === 'store'
-                            ? 0.0
-                            : (isset($row['harga_satuan']) && is_numeric($row['harga_satuan'])
-                                ? max(0.0, (float) $row['harga_satuan'])
-                                : 0.0);
+                        $hargaSatuan = isset($row['harga_satuan']) && is_numeric($row['harga_satuan'])
+                            ? max(0.0, (float) $row['harga_satuan'])
+                            : 0.0;
                         $minimumStok = isset($row['minimum_stok']) && is_numeric($row['minimum_stok'])
                             ? max(0, (int) $row['minimum_stok'])
                             : null;
@@ -760,19 +758,20 @@ final readonly class StockImportService
                             ?? ($existingStok
                                 ? (float) $existingStok->minimum_stok
                                 : ((float) ($barang->minimum_stok ?? 0) ?: 10.0));
-                        $effectiveHarga = $scope === 'store'
-                            ? 0.0
-                            : ($hargaSatuan > 0
-                                ? $hargaSatuan
-                                : ($existingStok && (float) $existingStok->hpp_terakhir > 0
-                                    ? (float) $existingStok->hpp_terakhir
-                                    : (float) ($barang->harga_satuan ?? 0)));
+                        $effectiveHarga = $hargaSatuan > 0
+                            ? $hargaSatuan
+                            : ($existingStok && (float) $existingStok->hpp_terakhir > 0
+                                ? (float) $existingStok->hpp_terakhir
+                                : (float) ($barang->harga_satuan ?? 0));
+                        $nilaiPersediaan = round($saldoSesudah * $effectiveHarga, 4);
+                        $nilaiMutasi = round($qtyAwal * $effectiveHarga, 4);
 
                         $stokUpsertBatch[(int) $barang->id] = [
                             'unit_bisnis_id' => $unit->id,
                             'barang_id' => $barang->id,
                             'lokasi_id' => $lokasiId,
                             'qty' => $saldoSesudah,
+                            'nilai_persediaan' => $nilaiPersediaan,
                             'minimum_stok' => $effectiveMinStok,
                             'hpp_terakhir' => $effectiveHarga,
                             'is_aktif' => true,
@@ -786,13 +785,18 @@ final readonly class StockImportService
                             'lokasi_id' => $lokasiId,
                             'tanggal' => $tanggalAcuan,
                             'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+                            'arah' => 'masuk',
                             'referensi_type' => Stok::class,
                             'qty_perubahan' => $qtyAwal,
                             'saldo_sebelum' => $saldoSebelum,
                             'saldo_sesudah' => $saldoSesudah,
                             'harga_satuan' => $effectiveHarga,
+                            'nilai_mutasi' => $nilaiMutasi,
+                            'saldo_nilai_setelah' => $nilaiPersediaan,
                             'keterangan' => '[Import] '.(trim((string) ($row['catatan'] ?? '')) ?: ($catatanUmum ?? 'Import Data Awal')),
                             'created_by' => $userId,
+                            'posted_at' => $now,
+                            'status' => 'posted',
                             'created_at' => $now,
                             'updated_at' => $now,
                         ];
@@ -826,7 +830,7 @@ final readonly class StockImportService
                     Stok::query()->upsert(
                         $upserts,
                         ['unit_bisnis_id', 'barang_id'],
-                        ['lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif', 'updated_at'],
+                        ['lokasi_id', 'qty', 'nilai_persediaan', 'minimum_stok', 'hpp_terakhir', 'is_aktif', 'updated_at'],
                     );
 
                     $stokIdsByBarang = Stok::query()
@@ -931,6 +935,8 @@ final readonly class StockImportService
             'stok' => 'qty',
             'harga_satuan' => 'harga_satuan',
             'harga' => 'harga_satuan',
+            'hpp' => 'harga_satuan',
+            'hpp_awal' => 'harga_satuan',
             'harga_item' => 'harga_satuan',
             'harga_per_item' => 'harga_satuan',
             'minimum_stok' => 'minimum_stok',

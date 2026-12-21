@@ -23,7 +23,7 @@
 
         @if (in_array(strtoupper((string) $transfer->status), ['DRAFT', 'DISIAPKAN'], true))
             <x-ui.card title="Proses Persiapan &amp; Pengiriman Transfer (PRD v0.7)"
-                subtitle="Stok Store baru berkurang dan HPP snapshot dikunci saat status berubah menjadi DIKIRIM.">
+                subtitle="Stok Store baru berkurang dan harga per unit dikunci saat status berubah menjadi DIKIRIM.">
                 <div class="flex flex-wrap items-center gap-3">
                     @if (strtoupper((string) $transfer->status) === 'DRAFT')
                         <form method="POST" action="{{ route('store.transfer.prepare', $transfer) }}">
@@ -62,9 +62,9 @@
                                     {{ $detail->barang?->satuan?->nama ?? '' }}</strong></span>
                             <span class="sigma-text-right">Terima:
                                 <strong>{{ number_format((float) $detail->qty_diterima, 2, ',', '.') }}</strong></span>
-                            <span>Snapshot HPP: Rp
+                            <span>Harga per unit: Rp
                                 {{ number_format((float) $detail->hpp_asal_snapshot, 0, ',', '.') }}</span>
-                            <span class="sigma-text-right font-bold">Rp
+                            <span class="sigma-text-right font-bold">Total harga: Rp
                                 {{ number_format((float) $detail->qty_dikirim * (float) $detail->hpp_asal_snapshot, 0, ',', '.') }}</span>
                         </div>
                     </div>
@@ -80,8 +80,8 @@
                             <th>Barang</th>
                             <th class="sigma-text-right">Qty Kirim</th>
                             <th class="sigma-text-right">Qty Terima</th>
-                            <th class="sigma-text-right">Snapshot HPP Store</th>
-                            <th class="sigma-text-right">Subtotal Nilai</th>
+                            <th class="sigma-text-right">Harga per unit</th>
+                            <th class="sigma-text-right">Total harga</th>
                         </tr>
                     </thead>
                     <tbody>

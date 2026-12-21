@@ -19,6 +19,7 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         'kategori',
         'satuan',
         'qty',
+        'harga_satuan',
         'minimum_stok',
         'lokasi',
         'catatan',
@@ -40,9 +41,17 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         'unit' => 'satuan',
         'uom' => 'satuan',
         'qty' => 'qty',
+        'qty_fisik' => 'qty',
         'jumlah' => 'qty',
         'stok' => 'qty',
+        'harga_satuan' => 'harga_satuan',
+        'harga' => 'harga_satuan',
+        'hpp' => 'harga_satuan',
+        'hpp_awal' => 'harga_satuan',
+        'harga_item' => 'harga_satuan',
+        'harga_per_item' => 'harga_satuan',
         'minimum_stok' => 'minimum_stok',
+        'stok_minimum' => 'minimum_stok',
         'min_stok' => 'minimum_stok',
         'minimum' => 'minimum_stok',
         'lokasi' => 'lokasi',
@@ -53,14 +62,12 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         'note' => 'catatan',
     ];
 
-    
     private array $columnIndexes = [];
 
     private int $rowCount = 0;
 
     private ?int $headerRowIndex = null;
 
-    
     public function __construct(private readonly mixed $stream)
     {
         if (! is_resource($stream)) {
@@ -111,6 +118,7 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
             'kategori' => $values['kategori'],
             'satuan' => $values['satuan'],
             'qty' => $values['qty'],
+            'harga_satuan' => $values['harga_satuan'],
             'minimum_stok' => $values['minimum_stok'],
             'lokasi' => $values['lokasi'],
             'catatan' => $values['catatan'],
@@ -136,7 +144,6 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         return $this->rowCount;
     }
 
-    
     private function headerIndexes(array $cells): array
     {
         $indexes = [];

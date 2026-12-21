@@ -165,6 +165,8 @@
                                     <th>Barang</th>
                                     <th>Stok Saat Ini</th>
                                     <th>Minimum</th>
+                                    <th>Harga per unit</th>
+                                    <th>Total harga</th>
                                     @can('store_penerimaan.create')
                                         <th>Aksi</th>
                                     @endcan
@@ -172,6 +174,10 @@
                             </thead>
                             <tbody>
                                 @foreach ($stokKritis as $barang)
+                                    @php
+                                        $hargaPerUnit = (float) ($barang->harga_per_unit ?? 0);
+                                        $totalHarga = (float) ($barang->total_harga ?? 0);
+                                    @endphp
                                     <tr>
                                         <td>
                                             <strong class="store-document-number">{{ $barang->nama }}</strong>
@@ -181,6 +187,12 @@
                                                 class="store-stock-value">{{ number_format($barang->stok_aktual) }}</span>
                                             {{ $barang->satuan?->nama }}</td>
                                         <td>{{ number_format($barang->minimum_stok) }} {{ $barang->satuan?->nama }}</td>
+                                        <td class="tabular">
+                                            {{ $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—' }}
+                                        </td>
+                                        <td class="tabular">
+                                            <strong>{{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}</strong>
+                                        </td>
                                         @can('store_penerimaan.create')
                                             <td>
                                                 <a href="{{ route('store.penerimaan.index') }}" class="store-row-action">

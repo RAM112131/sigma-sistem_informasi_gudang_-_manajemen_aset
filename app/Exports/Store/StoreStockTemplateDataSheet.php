@@ -6,18 +6,20 @@ namespace App\Exports\Store;
 
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithFreezePane;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, WithFreezePane, WithStyles, WithTitle
+final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, WithEvents, WithFreezePane, WithStyles, WithTitle
 {
     public function array(): array
     {
         return [
-            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, kategori, satuan, qty. Opsional: minimum_stok, lokasi, catatan.'],
-            ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'minimum_stok', 'lokasi', 'catatan'],
+            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, kategori, satuan, qty. Opsional: harga_satuan, minimum_stok, lokasi, catatan.'],
+            ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'lokasi', 'catatan'],
         ];
     }
 
@@ -31,7 +33,6 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
         return 'A3';
     }
 
-    
     public function columnWidths(): array
     {
         return [
@@ -41,12 +42,12 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
             'D' => 14,
             'E' => 12,
             'F' => 16,
-            'G' => 18,
-            'H' => 28,
+            'G' => 16,
+            'H' => 18,
+            'I' => 28,
         ];
     }
 
-    
     public function styles(Worksheet $sheet): array
     {
         return [
@@ -60,6 +61,18 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
                 'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => '145C54']],
                 'alignment' => ['vertical' => 'center'],
             ],
+        ];
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => static function (AfterSheet $event): void {
+                $event->sheet->mergeCells('A1:I1');
+                $event->sheet->setAutoFilter('A2:I2');
+                $event->sheet->getDelegate()->getRowDimension(1)->setRowHeight(24);
+                $event->sheet->getDelegate()->getRowDimension(2)->setRowHeight(26);
+            },
         ];
     }
 }

@@ -14,12 +14,12 @@ final class UpdateStoreStokLokasiRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['store_stok.create']);
     }
 
-    
     public function rules(): array
     {
         return [
             'lokasi_id' => ['nullable', 'integer', 'exists:lokasi_penyimpanan,id'],
             'minimum_stok' => ['required', 'numeric', 'min:0'],
+            'harga_satuan' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 }

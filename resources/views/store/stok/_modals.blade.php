@@ -16,6 +16,12 @@
                     Satuan: <span x-text="stockHistoryBarang?.satuan"></span>
                     <span aria-hidden="true">·</span>
                     Minimum: <span x-text="stockHistoryBarang?.minimum_stok"></span>
+                    <span aria-hidden="true">·</span>
+                    Harga per unit: <span
+                        x-text="`Rp ${Number(stockHistoryBarang?.harga_satuan || 0).toLocaleString('id-ID')}`"></span>
+                    <span aria-hidden="true">·</span>
+                    Total harga: <span
+                        x-text="`Rp ${Number(stockHistoryBarang?.nilai_persediaan || 0).toLocaleString('id-ID')}`"></span>
                 </p>
             </div>
             <button type="button" class="btn btn-outline store-stock-modal-close" x-ref="stockHistoryClose"
@@ -48,6 +54,8 @@
                             <th>Qty Masuk</th>
                             <th>Qty Keluar</th>
                             <th>Saldo</th>
+                            <th class="text-right">Harga per unit</th>
+                            <th class="text-right">Total harga</th>
                             <th>Petugas</th>
                         </tr>
                     </thead>
@@ -65,6 +73,14 @@
                                 </td>
                                 <td class="store-stock-balance"><span x-text="mutation.saldo"></span> <span
                                         x-text="stockHistoryBarang?.satuan"></span></td>
+                                <td class="tabular text-right">
+                                    <span
+                                        x-text="Number(mutation.harga_satuan || 0) > 0 ? `Rp ${Number(mutation.harga_satuan).toLocaleString('id-ID')}` : '—'"></span>
+                                </td>
+                                <td class="tabular text-right">
+                                    <span
+                                        x-text="Number(mutation.nilai_mutasi || 0) > 0 ? `Rp ${Number(mutation.nilai_mutasi).toLocaleString('id-ID')}` : '—'"></span>
+                                </td>
                                 <td x-text="mutation.petugas"></td>
                             </tr>
                         </template>
@@ -152,6 +168,15 @@
                     </div>
 
                     <div class="store-stock-field">
+                        <label for="store-initial-harga">Harga per unit (opsional)</label>
+                        <input id="store-initial-harga" type="number" name="harga_awal" min="0"
+                            step="0.01" x-model="initialStockForm.harga_awal" placeholder="0">
+                        @error('harga_awal')
+                            <p class="form-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="store-stock-field">
                         <label for="store-initial-lokasi">Lokasi Penyimpanan (Rak)</label>
                         <select id="store-initial-lokasi" name="lokasi_id" x-model="initialStockForm.lokasi_id">
                             <option value="">Belum Ditentukan</option>
@@ -232,6 +257,14 @@
                                 class="stock-paste-required">*</span></label>
                         <input id="store-assign-min" x-ref="stockEditMinimum" type="number" name="minimum_stok"
                             min="0" step="1" x-model="stockEditForm.minimum_stok" required>
+                    </div>
+                    <div class="store-stock-field">
+                        <label for="store-assign-harga">Harga per unit (opsional)</label>
+                        <input id="store-assign-harga" type="number" name="harga_satuan" min="0"
+                            step="0.01" x-model="stockEditForm.harga_satuan" placeholder="0">
+                        @error('harga_satuan')
+                            <p class="form-error" role="alert">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
 

@@ -11,8 +11,10 @@ use App\Exports\StokExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\LaporanExportRequest;
 use App\Http\Requests\Store\LaporanPreviewRequest;
+use App\Models\User;
 use App\Services\Laporan\LaporanPreviewService;
 use App\Services\Laporan\LaporanQueryService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -33,6 +35,7 @@ final class LaporanExportController extends Controller
         string $jenis,
         LaporanPreviewService $previewService,
         LaporanQueryService $queryService,
+        UnitBisnisContextResolver $unitResolver,
     ): View|RedirectResponse {
         abort_unless(in_array($jenis, self::JENIS_LAPORAN, true), 404);
 
@@ -45,6 +48,10 @@ final class LaporanExportController extends Controller
                 'hanya_perlu_restock' => $request->boolean('hanya_perlu_restock') ? 1 : null,
             ]);
         }
+
+        $user = $request->user();
+        $gudang = $unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        abort_if($gudang === null, 404, 'Unit Store tidak ditemukan.');
 
         $preview = $previewService->preview(
             $jenis,
@@ -65,6 +72,7 @@ final class LaporanExportController extends Controller
             'jumlahHari' => $jumlahHari,
             'hanyaPerluRestock' => $request->boolean('hanya_perlu_restock'),
             'namaFile' => sprintf('laporan-%s-%s.xlsx', $jenis, $data['periode']),
+            'gudang' => $gudang,
         ]);
     }
 

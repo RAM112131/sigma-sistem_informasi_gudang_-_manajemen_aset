@@ -10,6 +10,7 @@
         'afterSaveUrl' => route('store.stok.index', ['tab' => 'stok_saat_ini']),
         'defaultDate' => now()->toDateString(),
         'initialRows' => [],
+        'includeHarga' => true,
     ];
     $storeImportKategoriList = ($kategoriList ?? collect())->pluck('nama')->filter()->unique()->values();
     $storeImportSatuanList = ($satuanList ?? collect())
@@ -114,7 +115,7 @@
                             tabel &rarr; tempel (<kbd class="mbi-kbd">Ctrl</kbd>+<kbd class="mbi-kbd">V</kbd>)
                         </p>
                         <p class="mbi-method-meta">
-                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, Min. Stok, Lokasi, Catatan.
+                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, Harga per unit, Min. Stok, Lokasi, Catatan.
                         </p>
                     </div>
                 </div>
@@ -158,6 +159,7 @@
                         <col class="ssi-col-kat">
                         <col class="ssi-col-sat">
                         <col class="ssi-col-qty">
+                        <col class="ssi-col-harga">
                         <col class="ssi-col-min">
                         <col class="ssi-col-lok">
                         <col class="ssi-col-cat">
@@ -172,6 +174,7 @@
                             <th scope="col">Kategori <span class="mbi-required">*</span></th>
                             <th scope="col">Satuan <span class="mbi-required">*</span></th>
                             <th scope="col">Qty <span class="mbi-required">*</span></th>
+                            <th scope="col">Harga per unit</th>
                             <th scope="col">Min. Stok</th>
                             <th scope="col">Lokasi / Rak</th>
                             <th scope="col">Catatan</th>
@@ -209,18 +212,24 @@
                                         @paste="handlePaste($event, item.index, 4)" aria-label="Qty">
                                 </td>
                                 <td>
+                                    <input type="number" min="0" step="0.01" class="ssi-num-input"
+                                        x-model="item.row.harga_satuan" @input="markRowDirty(item.index)"
+                                        @paste="handlePaste($event, item.index, 5)" aria-label="Harga per unit"
+                                        placeholder="0">
+                                </td>
+                                <td>
                                     <input type="number" min="0" step="1" class="ssi-num-input"
                                         x-model="item.row.minimum_stok" @input="markRowDirty(item.index)"
-                                        @paste="handlePaste($event, item.index, 5)" aria-label="Minimum stok">
+                                        @paste="handlePaste($event, item.index, 6)" aria-label="Minimum stok">
                                 </td>
                                 <td>
                                     <input type="text" list="ssi-lokasi-suggestions" x-model="item.row.lokasi"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 6)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 7)"
                                         aria-label="Lokasi / Rak" maxlength="150">
                                 </td>
                                 <td>
                                     <input type="text" x-model="item.row.catatan"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 7)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 8)"
                                         aria-label="Catatan" maxlength="1000">
                                 </td>
                                 <td class="mbi-result-cell">
@@ -251,7 +260,7 @@
                             </tr>
                         </template>
                         <tr x-show="visibleRows().length === 0" x-cloak>
-                            <td colspan="11" class="ssi-empty-filter">
+                            <td colspan="12" class="ssi-empty-filter">
                                 Tidak ada baris dengan status ini.
                             </td>
                         </tr>

@@ -128,6 +128,8 @@
                                         <th style="padding:8px 12px; text-align:left;">KATEGORI</th>
                                         <th style="padding:8px 12px; text-align:center;">SATUAN</th>
                                         <th style="padding:8px 12px; text-align:center;">QTY DIMINTA</th>
+                                        <th style="padding:8px 12px; text-align:right;">HARGA PER UNIT</th>
+                                        <th style="padding:8px 12px; text-align:right;">TOTAL HARGA</th>
 
                                         <th style="padding:8px 12px; text-align:center;">STOK STORE TERSEDIA</th>
                                         <th style="padding:8px 12px; text-align:center;">STATUS ITEM</th>
@@ -135,7 +137,11 @@
                                 </thead>
                                 <tbody>
                                     @foreach ($permintaan->details as $detail)
-                                        @php $satuanNama = $detail->satuan?->nama ?? $detail->barang?->satuan?->nama; @endphp
+                                        @php
+                                            $satuanNama = $detail->satuan?->nama ?? $detail->barang?->satuan?->nama;
+                                            $hargaPerUnit = (float) ($detail->harga_per_unit ?? 0);
+                                            $totalHarga = (float) ($detail->total_harga ?? 0);
+                                        @endphp
                                         <tr style="border-bottom:1px solid #F1F5F9; font-size:0.83rem;">
                                             <td style="padding:8px 12px;">
                                                 <strong
@@ -164,6 +170,14 @@
                                             <td class="tabular"
                                                 style="padding:8px 12px; text-align:center; font-weight:700; color:#334155;">
                                                 {{ $detail->qty_diminta }}
+                                            </td>
+                                            <td class="tabular"
+                                                style="padding:8px 12px; text-align:right; color:#334155; white-space:nowrap;">
+                                                {{ $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—' }}
+                                            </td>
+                                            <td class="tabular"
+                                                style="padding:8px 12px; text-align:right; font-weight:700; color:#0F172A; white-space:nowrap;">
+                                                {{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}
                                             </td>
 
                                             <td class="tabular"

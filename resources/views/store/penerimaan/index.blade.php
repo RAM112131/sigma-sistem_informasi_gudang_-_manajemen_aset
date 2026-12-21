@@ -697,7 +697,7 @@
                                 nama_panjang: data.satuan.nama_panjang,
                             };
                             if (!this.satuansList.some(item => String(item.id_satuan) === String(satuan
-                                .id_satuan))) {
+                                    .id_satuan))) {
                                 this.satuansList.push(satuan);
                             }
                             this.chooseUnit(row, satuan);
@@ -1047,8 +1047,8 @@
                                             <th>Qty</th>
                                             <th>Kondisi</th>
                                             <th>User / Pemakai</th>
-                                            <th>Harga/unit</th>
-                                            <th>Total</th>
+                                            <th>Harga per unit</th>
+                                            <th>Total harga</th>
                                             <th></th>
                                         </tr>
                                     </thead>
@@ -1341,7 +1341,7 @@
                                             <th>Supplier</th>
                                             <th>Barang</th>
                                             <th>Qty diterima</th>
-                                            <th>Nilai</th>
+                                            <th>Total harga</th>
                                             <th>Kondisi</th>
                                             <th>Surat jalan</th>
                                             <th></th>
@@ -1517,8 +1517,8 @@
                                         <th>Diterima</th>
                                         <th>Layak Pakai</th>
                                         <th>Retur</th>
-                                        <th>Harga/unit</th>
-                                        <th>Total</th>
+                                        <th>Harga per unit</th>
+                                        <th>Total harga</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1541,14 +1541,14 @@
                                             <td data-label="Retur"><span class="badge"
                                                     :class="Number(dt.qty_return || 0) > 0 ? 'badge-critical' : 'badge-neutral'"
                                                     x-text="Number(dt.qty_return || 0) || '—'"></span></td>
-                                            <td data-label="Harga/unit" x-text="receiptMoney(dt.cost)"></td>
-                                            <td data-label="Total" x-text="receiptMoney(receiptLineValue(dt))"></td>
+                                            <td data-label="Harga per unit" x-text="receiptMoney(dt.cost)"></td>
+                                            <td data-label="Total harga" x-text="receiptMoney(receiptLineValue(dt))"></td>
                                         </tr>
                                     </template>
                                 </tbody>
                             </table>
                             <div class="receipt-detail-subtotal">
-                                <span>Subtotal</span>
+                                <span>Subtotal harga</span>
                                 <strong x-text="receiptMoney(receiptValue(selectedDetailPenerimaan))"></strong>
                             </div>
                         </div>
@@ -1556,7 +1556,7 @@
 
                     <div class="receipt-detail-value-breakdown">
                         <div class="receipt-detail-value-row">
-                            <span>Nilai diterima (fisik × harga)</span>
+                            <span>Total harga diterima (fisik × harga per unit)</span>
                             <strong x-text="receiptMoney(receiptValue(selectedDetailPenerimaan))"></strong>
                         </div>
                         <div class="receipt-detail-value-row is-damaged"
@@ -1571,7 +1571,7 @@
                     <div class="receipt-detail-summary">
                         <span
                             x-text="'1 supplier · ' + receiptDetails(selectedDetailPenerimaan).length + ' barang · ' + receiptQty(selectedDetailPenerimaan, 'qty_real') + ' diterima (' + Math.max(0, receiptQty(selectedDetailPenerimaan, 'qty_real') - receiptQty(selectedDetailPenerimaan, 'qty_return')) + ' layak pakai, ' + receiptQty(selectedDetailPenerimaan, 'qty_return') + ' retur)'"></span>
-                        <strong><small>Nilai layak pakai</small><span
+                        <strong><small>Total harga layak pakai</small><span
                                 x-text="receiptMoney(receiptUsableValue(selectedDetailPenerimaan))"></span></strong>
                     </div>
                 </div>

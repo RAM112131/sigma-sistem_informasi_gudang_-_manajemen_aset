@@ -98,7 +98,13 @@ final class TransferStokService
                     ->where('barang_id', $detail->barang_id)
                     ->first();
 
-                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? $detail->estimasi_harga ?? 0);
+                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? 0);
+                if ($hppAsalSnapshot <= 0) {
+                    $hppAsalSnapshot = (float) ($detail->estimasi_harga ?? 0);
+                }
+                if ($hppAsalSnapshot <= 0) {
+                    $hppAsalSnapshot = (float) ($detail->barang?->harga_satuan ?? 0);
+                }
 
                 DetailTransferStok::query()->create([
                     'transfer_stok_id' => $transfer->id,
@@ -159,7 +165,13 @@ final class TransferStokService
                     throw new InvalidArgumentException("Stok Store tidak mencukupi untuk {$detail->barang?->nama} (sisa {$saldoAsal}, butuh {$qty}).");
                 }
 
-                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? $detail->hpp_asal_snapshot ?? 0);
+                $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? 0);
+                if ($hppAsalSnapshot <= 0) {
+                    $hppAsalSnapshot = (float) ($detail->hpp_asal_snapshot ?? 0);
+                }
+                if ($hppAsalSnapshot <= 0) {
+                    $hppAsalSnapshot = (float) ($detail->barang?->harga_satuan ?? 0);
+                }
                 $detail->update(['hpp_asal_snapshot' => $hppAsalSnapshot]);
 
                 if ($detail->barang instanceof Barang) {

@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dashboard;
 
+use App\Models\Barang;
+use App\Models\KategoriBarang;
+use App\Models\MutasiStok;
+use App\Models\Satuan;
+use App\Models\Stok;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesMenuUsers;
 use Tests\TestCase;
 
@@ -44,6 +50,62 @@ final class DashboardMenuReadTest extends TestCase
             ->assertViewHas('jumlahStokKritis', 0)
             ->assertViewHas('jumlahPermintaanBelumDiproses', 0)
             ->assertViewHas('jumlahPemindahanBerjalan', 0);
+    }
+
+    public function test_store_dashboard_shows_harga_per_unit_and_total_harga_for_low_stock_items(): void
+    {
+        Cache::flush();
+        $unit = $this->createUnitBisnis('TEST-STORE', 'Gudang Store Test', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-HPP-001',
+            'nama' => 'Sekop',
+            'minimum_stok' => 5,
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $stok = Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'nilai_persediaan' => 3000,
+            'hpp_terakhir' => 1500,
+            'is_aktif' => true,
+        ]);
+        MutasiStok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'tanggal' => today()->toDateString(),
+            'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+            'arah' => 'masuk',
+            'referensi_type' => Stok::class,
+            'referensi_id' => $stok->id,
+            'qty_perubahan' => 2,
+            'saldo_sebelum' => 0,
+            'saldo_sesudah' => 2,
+            'harga_satuan' => 1500,
+            'nilai_mutasi' => 3000,
+            'saldo_nilai_setelah' => 3000,
+            'status' => 'posted',
+        ]);
+        $user = $this->createUserWithPermissions(['store.dashboard'], unitBisnis: $unit);
+
+        $this->actingAs($user)
+            ->get(route('store.dashboard'))
+            ->assertOk()
+            ->assertSeeText('Harga per unit')
+            ->assertSeeText('Total harga')
+            ->assertViewHas('stokKritis', function ($stokKritis): bool {
+                $row = $stokKritis->first();
+
+                return $row !== null
+                    && (int) $row->stok_aktual === 2
+                    && (float) $row->harga_per_unit === 1500.0
+                    && (float) $row->total_harga === 3000.0;
+            });
     }
 
     public function test_admin_gu_dashboard_reads_a_custom_chart_date_range(): void

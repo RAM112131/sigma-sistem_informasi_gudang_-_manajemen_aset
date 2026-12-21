@@ -47,52 +47,62 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
         return [
             ['LAPORAN STOK'],
             ['Bulan: '.Carbon::parse($this->periode.'-01')->locale((string) config('app.locale'))->translatedFormat('F Y')],
-            ['Kode Barang', 'Nama Barang', 'Kategori', 'Saldo', 'Satuan', 'Ambang Minimum', 'Status'],
+            ['Kode Barang', 'Nama Barang', 'Kategori', 'Saldo', 'Satuan', 'Ambang Minimum', 'Harga per unit', 'Total harga', 'Status'],
         ];
     }
 
     public function map(mixed $row): array
     {
+        $barang = $row->barang ?? $row;
+        $saldo = (float) ($row->saldo ?? 0);
+        $hargaPerUnit = (float) ($row->harga_per_unit ?? $barang->harga_satuan ?? 0);
+        $totalHarga = isset($row->total_harga)
+            ? (float) $row->total_harga
+            : round($saldo * $hargaPerUnit, 2);
+
         return [
-            $row->barang->kode,
-            $row->barang->nama,
-            $row->barang->kategori?->nama ?? 'Umum',
+            $barang->kode,
+            $barang->nama,
+            $barang->kategori?->nama ?? 'Umum',
             $row->saldo,
-            $row->barang->satuan?->nama ?? 'unit',
-            $row->barang->minimum_stok,
+            $barang->satuan?->nama ?? 'unit',
+            $barang->minimum_stok,
+            $hargaPerUnit,
+            $totalHarga,
             $row->di_bawah_minimum ? 'Perlu Restock' : 'Aman',
         ];
     }
 
     public function columnWidths(): array
     {
-        return ['A' => 18, 'B' => 34, 'C' => 24, 'D' => 14, 'E' => 16, 'F' => 20, 'G' => 22];
+        return ['A' => 18, 'B' => 34, 'C' => 24, 'D' => 14, 'E' => 16, 'F' => 20, 'G' => 18, 'H' => 20, 'I' => 22];
     }
 
     public function styles(Worksheet $sheet): array
     {
         $lastRow = $sheet->getHighestRow();
-        $sheet->mergeCells('A1:G1');
-        $sheet->mergeCells('A2:G2');
-        $sheet->getStyle('A1:G1')->applyFromArray([
+        $sheet->mergeCells('A1:I1');
+        $sheet->mergeCells('A2:I2');
+        $sheet->getStyle('A1:I1')->applyFromArray([
             'font' => ['bold' => true, 'size' => 15, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '145C54']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
         ]);
-        $sheet->getStyle('A2:G2')->applyFromArray([
+        $sheet->getStyle('A2:I2')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => '145C54']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
         ]);
-        $sheet->getStyle('A3:G3')->applyFromArray([
+        $sheet->getStyle('A3:I3')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '145C54']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
         ]);
         $sheet->getRowDimension(1)->setRowHeight(28);
-        $sheet->getStyle("A3:G{$lastRow}")->getBorders()->getAllBorders()
+        $sheet->getStyle("A3:I{$lastRow}")->getBorders()->getAllBorders()
             ->setBorderStyle(Border::BORDER_THIN)
             ->getColor()->setRGB('145C54');
-        $sheet->getStyle("D4:F{$lastRow}")->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle("D4:D{$lastRow}")->getNumberFormat()->setFormatCode('#,##0');
+        $sheet->getStyle("F4:H{$lastRow}")->getNumberFormat()->setFormatCode('#,##0');
         $sheet->freezePane('A4');
 
         return [];
@@ -105,8 +115,8 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
                 $sheet = $event->sheet->getDelegate();
 
                 for ($row = 4; $row <= $sheet->getHighestRow(); $row++) {
-                    if ($sheet->getCell("G{$row}")->getValue() === 'Perlu Restock') {
-                        $sheet->getStyle("A{$row}:G{$row}")->applyFromArray([
+                    if ($sheet->getCell("I{$row}")->getValue() === 'Perlu Restock') {
+                        $sheet->getStyle("A{$row}:I{$row}")->applyFromArray([
                             'font' => ['color' => ['rgb' => 'FFFFFF']],
                             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'B8791A']],
                         ]);

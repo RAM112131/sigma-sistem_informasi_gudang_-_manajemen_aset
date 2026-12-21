@@ -188,15 +188,24 @@
                                         <th style="text-align:center;">Kategori</th>
                                         <th style="text-align:center;">Satuan</th>
                                         <th style="text-align:center;">Qty Diminta</th>
-
+                                        <th style="text-align:right;">Harga per unit</th>
+                                        <th style="text-align:right;">Total harga</th>
                                         <th style="text-align:center;">Stok Tersedia</th>
                                         <th style="text-align:center; width:160px;">Jumlah Dikeluarkan</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse($allocationDetails as $detail)
-                                        @php $satuanNama = $detail->satuan?->nama ?? $detail->barang?->satuan?->nama; @endphp
-                                        <tr>
+                                        @php
+                                            $satuanNama = $detail->satuan?->nama ?? $detail->barang?->satuan?->nama;
+                                            $hargaPerUnit = (float) ($detail->harga_per_unit ?? 0);
+                                            $alokasiDefault = min(
+                                                (float) $detail->qty_sisa,
+                                                (float) $detail->stok_store_tersedia,
+                                            );
+                                            $totalHargaDefault = $alokasiDefault * $hargaPerUnit;
+                                        @endphp
+                                        <tr x-data="{ qty: {{ $alokasiDefault }}, hpp: {{ $hargaPerUnit }} }">
                                             <td>
                                                 <strong>{{ $detail->barang?->nama ?? 'Barang' }}</strong>
                                             </td>
@@ -223,6 +232,13 @@
                                             <td class="tabular" style="text-align:center;">
                                                 <strong>{{ $detail->qty_diminta }}</strong>
                                             </td>
+                                            <td class="tabular" style="text-align:right;">
+                                                {{ $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—' }}
+                                            </td>
+                                            <td class="tabular" style="text-align:right;">
+                                                <span
+                                                    x-text="Number(qty || 0) * Number(hpp || 0) > 0 ? 'Rp ' + Math.round(Number(qty || 0) * Number(hpp || 0)).toLocaleString('id-ID') : '—'">{{ $totalHargaDefault > 0 ? 'Rp ' . number_format($totalHargaDefault, 0, ',', '.') : '—' }}</span>
+                                            </td>
 
                                             <td class="tabular"
                                                 style="text-align:center; font-weight:700; color: {{ $detail->stok_store_tersedia < $detail->qty_sisa ? '#DC2626' : '#166534' }};">
@@ -234,14 +250,14 @@
                                                     max="{{ min($detail->qty_sisa, $detail->stok_store_tersedia) }}"
                                                     data-nama="{{ $detail->barang?->nama ?? 'Barang' }}"
                                                     data-max="{{ min($detail->qty_sisa, $detail->stok_store_tersedia) }}"
-                                                    value="{{ min($detail->qty_sisa, $detail->stok_store_tersedia) }}"
+                                                    x-model.number="qty" value="{{ $alokasiDefault }}"
                                                     style="width:120px; font-weight:700; margin:0 auto; text-align:center;"
                                                     required>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="7"
+                                            <td colspan="8"
                                                 style="text-align:center; padding:24px; color:var(--text-muted);">Tidak ada
                                                 rincian barang.</td>
                                         </tr>
@@ -278,10 +294,10 @@
                 pemohon: @js(old('pemohon', '')),
                 petugas: @js(old('petugas', auth()->user()->name ?? '')),
                 items: [
-                    { id: null, query: '', code: '', name: '', kategori: '—', satuan: '—', stok_tersedia: 0, qty: 1, catatan: '', results: [], selected: false, loading: false, hasSearched: false }
+                    { id: null, query: '', code: '', name: '', kategori: '—', satuan: '—', stok_tersedia: 0, harga_satuan: 0, qty: 1, catatan: '', results: [], selected: false, loading: false, hasSearched: false }
                 ],
                 addItem() {
-                    this.items.push({ id: null, query: '', code: '', name: '', kategori: '—', satuan: '—', stok_tersedia: 0, qty: 1, catatan: '', results: [], selected: false, loading: false, hasSearched: false });
+                    this.items.push({ id: null, query: '', code: '', name: '', kategori: '—', satuan: '—', stok_tersedia: 0, harga_satuan: 0, qty: 1, catatan: '', results: [], selected: false, loading: false, hasSearched: false });
                 },
                 removeItem(index) {
                     if (this.items.length > 1) {
@@ -320,6 +336,7 @@
                     item.kategori = b.kategori || '—';
                     item.satuan = b.satuan || '—';
                     item.stok_tersedia = b.stok_tersedia;
+                    item.harga_satuan = Number(b.harga_satuan || 0);
                     item.qty = b.stok_tersedia > 0 ? 1 : 0;
                     item.query = b.nama;
                     item.selected = true;
@@ -334,6 +351,7 @@
                     item.kategori = '—';
                     item.satuan = '—';
                     item.stok_tersedia = 0;
+                    item.harga_satuan = 0;
                     item.qty = 1;
                     item.query = '';
                     item.selected = false;
@@ -448,7 +466,9 @@
                                         <th style="padding:10px 12px; text-align:center; width:120px;">Kategori</th>
                                         <th style="padding:10px 12px; text-align:center; width:100px;">Satuan</th>
                                         <th style="padding:10px 12px; text-align:center; width:140px;">Stok Tersedia</th>
+                                        <th style="padding:10px 12px; text-align:right; width:130px;">Harga per unit</th>
                                         <th style="padding:10px 12px; text-align:center; width:140px;">Qty Dikeluarkan</th>
+                                        <th style="padding:10px 12px; text-align:right; width:140px;">Total harga</th>
                                         <th style="padding:10px 12px; text-align:center; width:45px;"></th>
                                     </tr>
                                 </thead>
@@ -483,6 +503,10 @@
                                                                             <div style="font-size:0.78rem; color:#64748B;">
                                                                                 Kode: <span
                                                                                     x-html="highlight(b.kode, item.query)"></span>
+                                                                                <span aria-hidden="true">·</span>
+                                                                                Harga per unit:
+                                                                                <span
+                                                                                    x-text="Number(b.harga_satuan || 0) > 0 ? 'Rp ' + Number(b.harga_satuan).toLocaleString('id-ID') : '—'"></span>
                                                                             </div>
                                                                         </button>
                                                                     </template>
@@ -551,12 +575,26 @@
                                             </td>
 
 
+                                            <td class="tabular"
+                                                style="padding:10px 12px; text-align:right; vertical-align:middle; white-space:nowrap;">
+                                                <span
+                                                    x-text="item.selected && Number(item.harga_satuan || 0) > 0 ? 'Rp ' + Number(item.harga_satuan).toLocaleString('id-ID') : '—'"></span>
+                                            </td>
+
+
                                             <td style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                                 <input type="number" :name="'items[' + index + '][qty]'"
                                                     class="form-control tabular" min="1"
                                                     :max="item.stok_tersedia || 999999" x-model.number="item.qty"
                                                     style="width:110px; margin:0 auto; text-align:center; font-weight:700;"
                                                     placeholder="0" required>
+                                            </td>
+
+
+                                            <td class="tabular"
+                                                style="padding:10px 12px; text-align:right; vertical-align:middle; white-space:nowrap;">
+                                                <span
+                                                    x-text="item.selected && Number(item.harga_satuan || 0) > 0 && Number(item.qty || 0) > 0 ? 'Rp ' + Math.round(Number(item.qty || 0) * Number(item.harga_satuan || 0)).toLocaleString('id-ID') : '—'"></span>
                                             </td>
 
 

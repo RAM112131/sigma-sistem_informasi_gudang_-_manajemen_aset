@@ -1092,7 +1092,7 @@
         }
 
         .ssi-grid {
-            min-width: 1120px;
+            min-width: 1240px;
         }
 
         .ssi-col-row {
@@ -1117,6 +1117,10 @@
 
         .ssi-col-qty {
             width: 78px;
+        }
+
+        .ssi-col-harga {
+            width: 112px;
         }
 
         .ssi-col-min {
