@@ -54,7 +54,7 @@ final class PengeluaranController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
             'items.*.qty' => ['required', 'numeric', 'gt:0'],
-            'items.*.divisi_peminta_id' => ['nullable', 'integer', Rule::exists('divisi_pemintas', 'id')],
+            'items.*.divisi_peminta_id' => ['nullable', 'integer', Rule::exists('divisi_pemintas', 'id_divisi_peminta')],
             'items.*.kategori_penggunaan' => ['required', 'string', Rule::in(['produksi', 'teknisi', 'operasional', 'lainnya', 'belum_diklasifikasikan'])],
             'items.*.catatan' => ['nullable', 'string', 'max:500'],
         ]);

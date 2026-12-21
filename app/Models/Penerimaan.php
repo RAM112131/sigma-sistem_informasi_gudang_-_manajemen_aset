@@ -35,7 +35,6 @@ final class Penerimaan extends Model
         'file_bukti_path',
     ];
 
-    
     protected function casts(): array
     {
         return [
@@ -91,7 +90,7 @@ final class Penerimaan extends Model
 
     public function getSemanticText(): string
     {
-        $this->loadMissing(['supplier:id,nama', 'details.barang:id,kode,nama']);
+        $this->loadMissing(['supplier:id_supplier,nama', 'details.barang:id,kode,nama']);
 
         $items = $this->details->map(static fn (DetailPenerimaan $d): string => implode(' ', array_filter([
             $d->barang?->kode,

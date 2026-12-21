@@ -10,22 +10,30 @@ use App\Http\Requests\MasterData\ToggleDivisiPemintaRequest;
 use App\Models\DivisiPeminta;
 use App\Models\User;
 use App\Services\MasterData\DivisiPemintaService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 final class DivisiPemintaController extends Controller
 {
-    public function __construct(private readonly DivisiPemintaService $divisiPemintaService) {}
+    public function __construct(
+        private readonly DivisiPemintaService $divisiPemintaService,
+        private readonly UnitBisnisContextResolver $unitResolver,
+    ) {}
 
     public function store(SaveDivisiPemintaRequest $request): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        $unitBisnisId = (int) $request->validated('unit_bisnis_id');
+        abort_unless($this->unitResolver->userCanAccessUnit($user, $unitBisnisId), 403);
+
         $area = $this->divisiPemintaService->create(
             $request->validated('nama'),
-            $request->validated('unit_bisnis_id') !== null ? (int) $request->validated('unit_bisnis_id') : null,
+            $unitBisnisId,
+            $request->validated('keterangan'),
         );
 
         return redirect()->route('master.barang.index', [
@@ -43,16 +51,20 @@ final class DivisiPemintaController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 
+        $unitBisnisId = (int) $request->validated('unit_bisnis_id');
+        abort_unless($this->unitResolver->userCanAccessUnit($user, $unitBisnisId), 403);
+
         $area = $this->divisiPemintaService->update(
             $area,
             $request->validated('nama'),
-            $request->validated('unit_bisnis_id') !== null ? (int) $request->validated('unit_bisnis_id') : null,
+            $unitBisnisId,
+            $request->validated('keterangan'),
         );
 
         return redirect()->route('master.barang.index', [
             'tab' => 'area',
             'area_periode' => $request->validated('area_periode'),
-        ])->with('success', 'Nama area/peminta berhasil diperbarui.');
+        ])->with('success', 'Area/peminta berhasil diperbarui.');
     }
 
     public function toggle(ToggleDivisiPemintaRequest $request, DivisiPeminta $area): RedirectResponse

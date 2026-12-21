@@ -124,7 +124,7 @@ final class AdminGudangUmumService
         Penerimaan::query()
             ->where('status', 'draft')
             ->whereHas('details')
-            ->with(['details:id,penerimaan_id,cost', 'supplier:id,nama'])
+            ->with(['details:id,penerimaan_id,cost', 'supplier:id_supplier,nama'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(10)
@@ -214,7 +214,7 @@ final class AdminGudangUmumService
         $averageOutgoingTransactionsPerDay = round($outgoingTotal / $dayCount, 1);
         $divisionCounts = DB::table('detail_pengeluarans AS details')
             ->join('pengeluarans AS issues', 'issues.id', '=', 'details.pengeluaran_id')
-            ->leftJoin('divisi_pemintas AS divisions', 'divisions.id', '=', 'details.divisi_peminta_id')
+            ->leftJoin('divisi_pemintas AS divisions', 'divisions.id_divisi_peminta', '=', 'details.divisi_peminta_id')
             ->where('issues.status', 'posted')
             ->selectRaw("COALESCE(NULLIF(TRIM(divisions.nama), ''), 'Tanpa divisi') AS division")
             ->selectRaw('COUNT(DISTINCT issues.id) AS total')

@@ -129,8 +129,9 @@ class UserSeeder extends Seeder
                 'admin_gu.periode.read', 'admin_gu.periode.close',
                 'admin_gu.laporan.read', 'admin_gu.laporan.export',
                 'barang.read', 'barang.create', 'barang.update',
-                'area.read', 'area.create', 'area.update',
-                'kategori.read', 'satuan.read', 'supplier.read',
+                'area.read', 'area.create', 'area.update', 'area.delete',
+                'kategori.read', 'satuan.read',
+                'supplier.read', 'supplier.create', 'supplier.update', 'supplier.delete',
             ],
             'Recording Gudang Umum' => [
                 'recording_gu.dashboard',
@@ -138,6 +139,7 @@ class UserSeeder extends Seeder
                 'recording_gu.penerimaan.read',
                 'recording_gu.pengeluaran.read', 'recording_gu.pengeluaran.create',
                 'recording_gu.pengembalian.read', 'recording_gu.pengembalian.create',
+                'area.read', 'supplier.read',
             ],
         ];
 

@@ -177,8 +177,7 @@ Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Kl
 ## 4.2 ADMINSTORE
 1. Dashboard Store.
 2. Master Barang — lihat/pilih master global dan kelola barang sesuai permission; dengan `barang.create` dapat membuat barang manual maupun quick-add. Akses unit bisnis otomatis diberikan untuk seluruh unit bisnis aktif yang ditugaskan kepada pengguna.
-3. Supplier Store.
-4. Penerimaan Supplier — catat barang aktual yang datang dan posting stok Store; quick-add barang baru tersedia pada form penerimaan dan stok awal.
+3. Penerimaan Supplier — catat barang aktual yang datang dan posting stok Store; quick-add barang baru tersedia pada form penerimaan dan stok awal.
 5. Pengeluaran Store — pengeluaran ke karyawan, unit lain, maupun Gudang Umum.
 6. Stok Store, Kartu Stok & Mutasi — daftar dan ringkasan stok hanya memuat barang dengan akses `STOKS` aktif di unit Store; quick-add pada form stok awal membuat master global lalu mengaktifkan akses Store.
 7. Stok Opname Store.
@@ -195,11 +194,12 @@ Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Kl
 7. Pengembalian Fisik — pemeriksaan kondisi barang sisa; pencatatan sistem dilakukan AdminGU.
 8. Kartu Stok & Riwayat Aktivitas — read-only.
 9. Laporan Pengeluaran Produksi — filter dari transaksi pengeluaran yang sama jika klasifikasi disepakati.
+10. Master Data read-only untuk User Peminta/Area dan Supplier sesuai permission `area.read` dan `supplier.read` (tanpa create/update/delete default).
 
 ## 4.4 ADMINGU
 1. Dashboard AdminGU — stok, nilai persediaan, barang minimum, penerimaan/pengeluaran, kebutuhan pengadaan.
 2. Master Barang — kelola master barang global dan quick-add sesuai permission; akses unit bisnis otomatis untuk seluruh unit aktif yang ditugaskan. Form penerimaan dan stok awal menyediakan quick-add untuk membuat barang sekaligus mengaktifkan akses ke unit GU.
-3. Master Divisi/Bagian/Area/Penerima.
+3. Master Data: CRUD User Peminta/Area (`area.*`) dan Supplier (`supplier.*`), serta kelola master barang/kategori/satuan sesuai permission.
 4. Lembar Kerja Harian GU: Penerimaan Aktual, Pengeluaran Harian per divisi/area, Perhitungan Persediaan & HPP, Stok Fisik & Selisih, Ringkasan Harian.
 5. Stok & Kartu Stok — daftar dan ringkasan stok hanya memuat barang dengan baris `STOKS` aktif di unit tersebut.
 6. Rekap Pembelian/Penerimaan.
@@ -486,7 +486,7 @@ Tabel `BARANG_UNIT_BISNIS` tidak dibutuhkan pada versi PRD ini dan tidak boleh d
 
 ## 7.2 Keputusan desain divisi dan penerima
 
-Tabel `DIVISI_PEMINTAS` dipertahankan namanya agar selaras dengan ERD awal, tetapi cakupannya diperluas menjadi master **Divisi & Penerima**. Atribut `jenis_entitas`, `dapat_mengajukan`, dan `dapat_menerima` memungkinkan satu data dipakai sebagai peminta, penerima, atau keduanya. Data dari sheet `DATA USER` tidak otomatis dianggap sebagai akun login.
+Tabel `DIVISI_PEMINTAS` dipertahankan namanya agar selaras dengan ERD awal, tetapi cakupannya menjadi master **Divisi & Penerima** dengan PK `id_divisi_peminta`. Tidak ada kolom kode, jenis entitas, flag dapat mengajukan/menerima, maupun nama penanggung jawab; seluruh data aktif dapat dipakai sebagai peminta pada permintaan barang maupun penerima pada detail pengeluaran. Nama unik per unit bisnis secara case-insensitive. Data dari sheet `DATA USER` tidak otomatis dianggap sebagai akun login.
 
 Penerima pengeluaran ditempatkan pada `DETAIL_PENGELUARANS`, bukan hanya header `PENGELUARANS`, karena satu dokumen dapat mencatat barang untuk lebih dari satu bagian/penerima.
 
@@ -618,31 +618,28 @@ Tipe data menggunakan notasi umum MySQL. `BIGINT` dapat diganti UUID/ULID jika s
 ### `SUPPLIERS`
 | Atribut | Tipe | Keterangan |
 |---|---|---|
-| id | BIGINT PK | ID supplier |
-| kode_supplier | VARCHAR(40) UNIQUE | Kode supplier |
-| nama_supplier | VARCHAR(180) | Nama supplier |
-| alamat | TEXT NULL | Alamat |
+| id_supplier | BIGINT PK | ID supplier |
+| nama | VARCHAR(180) | Nama supplier |
+| kontak | VARCHAR(120) NULL | Nama kontak/person |
 | telepon | VARCHAR(40) NULL | Telepon |
 | email | VARCHAR(150) NULL | Email |
-| kontak_person | VARCHAR(120) NULL | Kontak |
-| status | BOOLEAN | Aktif |
+| alamat | TEXT NULL | Alamat |
+| is_aktif | BOOLEAN DEFAULT TRUE | Status aktif |
+| created_at, updated_at, deleted_at | TIMESTAMP | Audit waktu dan soft delete |
+
+> `SUPPLIERS` adalah master global (tanpa `unit_bisnis_id`) dan tidak memakai kolom kode supplier; identitas memakai `id_supplier`. Panjang kolom diselaraskan dengan validasi form: `nama` 180, `kontak` 120, `telepon` 40, `email` 150, `alamat` TEXT.
 
 ### `DIVISI_PEMINTAS`
 | Atribut | Tipe | Keterangan |
 |---|---|---|
-| id | BIGINT PK | ID bagian/peminta |
-| unit_bisnis_id | BIGINT FK | Unit pemilik |
-| kode_divisi | VARCHAR(40) NULL | Kode internal |
-| nama_divisi | VARCHAR(150) | USER pada Excel, mis. Area Jeroan |
-| jenis_entitas | ENUM('divisi','bagian','area','jabatan','karyawan','lainnya') | Jenis data sesuai daftar bagian/penerima Excel |
-| dapat_mengajukan | BOOLEAN DEFAULT TRUE | Dapat dipilih sebagai peminta pada permintaan barang |
-| dapat_menerima | BOOLEAN DEFAULT TRUE | Dapat dipilih sebagai penerima pada detail pengeluaran |
-| nama_penanggung_jawab | VARCHAR(150) NULL | PIC jika tersedia |
+| id_divisi_peminta | BIGINT PK | ID bagian/peminta |
+| unit_bisnis_id | BIGINT FK | Unit pemilik (wajib) |
+| nama | VARCHAR(150) | USER pada Excel, mis. Area Jeroan |
 | keterangan | TEXT NULL | Keterangan tambahan |
-| status | ENUM('aktif','nonaktif') | Status data |
+| is_aktif | BOOLEAN DEFAULT TRUE | Status aktif |
 | created_at, updated_at | TIMESTAMP | Audit waktu |
 
-> Jika daftar DATA USER Excel hanya berupa nama bagian, impor ke `DIVISI_PEMINTAS`. Jika nantinya perlu menyimpan karyawan individual, dapat ditambah tabel `KARYAWANS` atau menggunakan entitas penerima terpisah; jangan menjadikan setiap nama bagian sebagai akun `USERS`.
+> Unik `(unit_bisnis_id, nama)` secara case-insensitive. Tidak ada kolom kode divisi, `jenis_entitas`, `dapat_mengajukan`, `dapat_menerima`, maupun `nama_penanggung_jawab`. Jika daftar DATA USER Excel hanya berupa nama bagian, impor ke `DIVISI_PEMINTAS`. Jika nantinya perlu menyimpan karyawan individual, dapat ditambah tabel `KARYAWANS` atau menggunakan entitas penerima terpisah; jangan menjadikan setiap nama bagian sebagai akun `USERS`.
 
 ### `LOKASI_PENYIMPANAN`
 | Atribut | Tipe | Keterangan |
@@ -1064,7 +1061,8 @@ Kolom laporan Stok Harian:
 | Master Barang | Superadmin/AdminGU/AdminStore sesuai permission (`barang.create` untuk tambah/quick-add); RecordingGU read-only | `BARANGS`, `KATEGORI_BARANGS`, `SATUANS`, `STOKS` (akses unit) | CRUD master global; pilihan akses unit |
 | Quick-add Barang | Superadmin/AdminGU/AdminStore dengan `barang.create` | `BARANGS`, `STOKS` | Modal cepat dari form transaksi/stok awal; gate terpusat |
 | Stok Awal & Impor Stok Unit | AdminStore (Store), AdminGU (GU) | `STOKS`, `MUTASI_STOKS`, `BARANGS` (baca/reuse) | Input/impor saldo unit; tidak menimpa master global |
-| Divisi/Area/Penerima | AdminGU | `DIVISI_PEMINTAS` | CRUD master |
+| Divisi/Area/Penerima | Superadmin/AdminGU; RecordingGU read-only; AdminStore tanpa default (dapat diberi Super Admin per unit) | `DIVISI_PEMINTAS` | CRUD master; cakupan unit |
+| Supplier | Superadmin/AdminGU; RecordingGU read-only; AdminStore tanpa default (dapat diberi Super Admin) | `SUPPLIERS` | CRUD master global |
 | Penerimaan GU | AdminGU; RecordingGU pelaksana fisik | `PENERIMAANS`, `DETAIL_PENERIMAANS` | Draft, validasi, post |
 | Penerimaan Store | AdminStore | `PENERIMAANS`, `DETAIL_PENERIMAANS` | Draft, validasi, post |
 | Pengeluaran GU | AdminGU; RecordingGU pelaksana fisik | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Draft, validasi, post |
@@ -1095,7 +1093,7 @@ Kolom laporan Stok Harian:
 10. Periode ditutup tidak boleh diedit; pembukaan kembali memerlukan permission khusus, alasan, dan audit log.
 11. `BARANGS.kode_barang` unik secara global; transaksi hanya memilih barang aktif.
 12. Kombinasi `unit_bisnis_id + barang_id + lokasi_penyimpanan_id` harus unik.
-13. `DIVISI_PEMINTAS` dipilih sesuai flag `dapat_menerima`.
+13. `DIVISI_PEMINTAS` yang aktif dapat dipilih sebagai peminta maupun penerima; tidak ada flag khusus peminta/penerima.
 14. `DETAIL_PENGELUARANS.divisi_peminta_id` wajib diisi untuk pengeluaran ke bagian/area internal; pengeluaran ke unit bisnis menggunakan `unit_tujuan_id`.
 15. Posting pengeluaran mengunci saldo dan memeriksa saldo setelah agregasi transaksi tanggal terkait; stok negatif ditolak.
 16. Satu bukti sumber tidak boleh dicatat dua kali. Gunakan kombinasi nomor bukti, tanggal, unit, penerima/barang untuk peringatan duplikasi.
@@ -1296,5 +1294,6 @@ Nomor PR/PO eksternal yang dicatat pada WMS tidak memiliki status workflow di WM
 - Menegaskan `UNIQUE(unit_bisnis_id, barang_id)` pada `STOKS`; `lokasi_id` adalah rak utama, bukan bagian kunci unik. Pencabutan akses menonaktifkan `is_aktif` dan hanya boleh saat qty 0 serta tanpa riwayat transaksi.
 - Menegaskan quick-add pada form stok awal/penerimaan serta impor stok awal tidak menimpa data master global.
 - Revisi master kategori dan satuan: `KATEGORI_BARANGS` memakai PK `id_kategori` tanpa kolom kode; `SATUANS` memakai PK `id_satuan` tanpa kolom kode dengan `nama` VARCHAR(30) dan `nama_panjang` VARCHAR(50). Kedua nama satuan selalu berisi nama panjang kanonik hasil normalisasi alias (`bh` → `Buah`, `ltr` → `Liter`), dan keunikan nama kategori/satuan ditegakkan case-insensitive.
+- Revisi master divisi dan supplier: `DIVISI_PEMINTAS` memakai PK `id_divisi_peminta` tanpa kode, `jenis_entitas`, `dapat_mengajukan`, `dapat_menerima`, dan `nama_penanggung_jawab`; nama unik per unit case-insensitive. `SUPPLIERS` memakai PK `id_supplier` tanpa kode supplier dengan kolom `nama` 180, `kontak` 120, `telepon` 40, `email` 150, `alamat` TEXT, `is_aktif`, dan soft delete. Permission default: Super Admin dan AdminGU CRUD penuh area/supplier; AdminStore tanpa akses default (dapat diberi Super Admin per unit); RecordingGU hanya `area.read` dan `supplier.read`.
 
 **Catatan akhir v0.9:** Revisi ini menggantikan interpretasi v0.8 pada bagian master barang dan akses unit. Ketentuan lain dari v0.8 tetap berlaku. WMS difokuskan pada digitalisasi pencatatan persediaan dan administrasi GU. Proses PR/PO dan approval tetap berada di sistem perusahaan. Formula HPP harian Excel dipertahankan sebagai baseline. Item RG-01 sampai RG-06 harus disahkan sebelum fitur terkait diaktifkan.

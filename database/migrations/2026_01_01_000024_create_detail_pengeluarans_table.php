@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('barang_id')->constrained('barangs')->cascadeOnDelete();
             $table->decimal('qty', 18, 4);
             $table->foreignId('satuan_id')->nullable()->constrained('satuans', 'id_satuan')->nullOnDelete();
-            $table->foreignId('divisi_peminta_id')->nullable()->constrained('divisi_pemintas')->nullOnDelete();
+            $table->foreignId('divisi_peminta_id')->nullable()->constrained('divisi_pemintas', 'id_divisi_peminta')->nullOnDelete();
             $table->text('keterangan_detail')->nullable();
             $table->string('kategori_penggunaan', 32)->default('belum_diklasifikasikan');
             $table->decimal('hpp_unit_saat_transaksi', 20, 6)->nullable();

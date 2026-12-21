@@ -235,7 +235,7 @@
                             <select name="supplier_id" class="sigma-select">
                                 <option value="">-- Pilih Supplier --</option>
                                 @foreach ($suppliers as $sup)
-                                    <option value="{{ $sup->id }}">{{ $sup->nama }}</option>
+                                    <option value="{{ $sup->id_supplier }}">{{ $sup->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -387,8 +387,8 @@
                                                                 class="sigma-select">
                                                                 <option value="">-- Pilih Penerima --</option>
                                                                 @foreach ($divisis as $div)
-                                                                    <option value="{{ $div->id }}"
-                                                                        @selected((int) $d->divisi_peminta_id === (int) $div->id)>{{ $div->nama }}
+                                                                    <option value="{{ $div->id_divisi_peminta }}"
+                                                                        @selected((int) $d->divisi_peminta_id === (int) $div->id_divisi_peminta)>{{ $div->nama }}
                                                                     </option>
                                                                 @endforeach
                                                             </select>
@@ -490,7 +490,7 @@
                                         class="sigma-select">
                                         <option value="">-- Pilih Penerima --</option>
                                         @foreach ($divisis as $d)
-                                            <option value="{{ $d->id }}">{{ $d->nama }}</option>
+                                            <option value="{{ $d->id_divisi_peminta }}">{{ $d->nama }}</option>
                                         @endforeach
                                     </select>
                                 </div>

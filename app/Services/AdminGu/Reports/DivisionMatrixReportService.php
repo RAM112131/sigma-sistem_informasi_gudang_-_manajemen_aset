@@ -26,9 +26,9 @@ class DivisionMatrixReportService
             $divisions = DB::table('divisi_pemintas')
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'nama'])
+                ->get(['id_divisi_peminta', 'nama'])
                 ->map(static fn (object $division): array => [
-                    'id' => (int) $division->id,
+                    'id' => (int) $division->id_divisi_peminta,
                     'nama' => $division->nama,
                 ])
                 ->all();

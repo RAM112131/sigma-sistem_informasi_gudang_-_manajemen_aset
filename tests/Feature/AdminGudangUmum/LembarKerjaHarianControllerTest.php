@@ -31,7 +31,6 @@ final class LembarKerjaHarianControllerTest extends TestCase
         $unit = $this->createUnitBisnis();
         $barang = $this->createBarang('LEMBAR-RCV-001');
         $supplier = Supplier::query()->create([
-            'kode' => 'SUP-LEMBAR-001',
             'nama' => 'Supplier Pengujian',
             'is_aktif' => true,
         ]);
@@ -42,7 +41,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
             ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.store'), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'sumber_penerimaan' => 'supplier',
-                'supplier_id' => $supplier->id,
+                'supplier_id' => $supplier->id_supplier,
                 'status' => 'draft',
                 'items' => [[
                     'barang_id' => $barang->id,
@@ -66,7 +65,6 @@ final class LembarKerjaHarianControllerTest extends TestCase
         $otherUnit = $this->createUnitBisnis('TEST-GU-OTHER', 'Gudang Umum Lain');
         $barang = $this->createBarang('LEMBAR-RCV-POST-001');
         $supplier = Supplier::query()->create([
-            'kode' => 'SUP-LEMBAR-POST',
             'nama' => 'Supplier Pengujian',
             'is_aktif' => true,
         ]);
@@ -77,7 +75,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
             ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.store'), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'sumber_penerimaan' => 'supplier',
-                'supplier_id' => $supplier->id,
+                'supplier_id' => $supplier->id_supplier,
                 'status' => 'draft',
                 'items' => [[
                     'barang_id' => $barang->id,
@@ -141,7 +139,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 2,
-                    'divisi_peminta_id' => $divisi->id,
+                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
                     'kategori_penggunaan' => 'operasional',
                 ]],
             ])
@@ -179,7 +177,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 2,
-                    'divisi_peminta_id' => $divisi->id,
+                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
                     'kategori_penggunaan' => 'operasional',
                 ]],
             ])
@@ -318,10 +316,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
     {
         return DivisiPeminta::query()->create([
             'unit_bisnis_id' => $unit->id,
-            'kode' => 'DIV-LEMBAR',
             'nama' => 'Bagian Operasional',
-            'dapat_mengajukan' => true,
-            'dapat_menerima' => true,
             'is_aktif' => true,
         ]);
     }

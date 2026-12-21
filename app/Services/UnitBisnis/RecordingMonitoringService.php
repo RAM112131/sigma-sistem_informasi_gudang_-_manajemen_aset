@@ -63,7 +63,7 @@ final class RecordingMonitoringService
                 'details:id,penerimaan_id,barang_id,qty_real,satuan_id',
                 'details.barang:id,kode,nama',
                 'details.satuan:id_satuan,nama',
-                'supplier:id,nama',
+                'supplier:id_supplier,nama',
                 'pencatat:id,name',
                 'pelaksanaFisik:id,name',
             ])
@@ -83,7 +83,7 @@ final class RecordingMonitoringService
                 'details:id,pengeluaran_id,barang_id,qty,satuan_id,divisi_peminta_id,kategori_penggunaan,keterangan_detail',
                 'details.barang:id,kode,nama',
                 'details.satuan:id_satuan,nama',
-                'details.divisiPeminta:id,nama',
+                'details.divisiPeminta:id_divisi_peminta,nama',
                 'pencatat:id,name',
                 'pelaksanaFisik:id,name',
             ])
@@ -132,9 +132,9 @@ final class RecordingMonitoringService
         $divisis = DivisiPeminta::query()
             ->where('unit_bisnis_id', $unit->id)
             ->where('is_aktif', true)
-            ->when($allowedDivisiIds !== [], static fn ($q) => $q->whereIn('id', $allowedDivisiIds))
+            ->when($allowedDivisiIds !== [], static fn ($q) => $q->whereIn('id_divisi_peminta', $allowedDivisiIds))
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama']);
+            ->get(['id_divisi_peminta', 'nama']);
 
         $barangs = Barang::query()
             ->with('satuan:id_satuan,nama')

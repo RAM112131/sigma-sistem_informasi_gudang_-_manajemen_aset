@@ -68,7 +68,9 @@
                     <thead>
                         <tr>
                             <th scope="col" class="catalog-row-number">No</th>
+                            <th scope="col">ID</th>
                             <th scope="col">Nama</th>
+                            <th scope="col">Keterangan</th>
                             <th scope="col">Status</th>
                             @if ($canUpdateArea || $canDeleteArea)
                                 <th scope="col" style="text-align: right;">Aksi</th>
@@ -79,12 +81,14 @@
                         @forelse($areas as $area)
                             <tr>
                                 <td class="catalog-row-number">{{ $areas->firstItem() + $loop->index }}</td>
+                                <td>{{ $area->id_divisi_peminta }}</td>
                                 <td>
                                     <span class="area-master-name">{{ $area->nama }}</span>
                                     @if ($area->unit_bisnis_nama)
                                         <div class="area-master-unit">{{ $area->unit_bisnis_nama }}</div>
                                     @endif
                                 </td>
+                                <td>{{ $area->keterangan ?: '—' }}</td>
                                 <td>
                                     <span
                                         class="badge {{ $area->is_aktif ? 'badge-success' : 'area-status-inactive' }}">
@@ -96,10 +100,11 @@
                                         <div class="catalog-row-actions">
                                             @if ($canUpdateArea)
                                                 <button type="button" class="btn btn-outline btn-sm"
-                                                    @click="modal = 'area-edit-{{ $area->id }}'">
+                                                    @click="modal = 'area-edit-{{ $area->id_divisi_peminta }}'">
                                                     Edit
                                                 </button>
-                                                <form action="{{ route('master.area.toggle', $area->id) }}"
+                                                <form
+                                                    action="{{ route('master.area.toggle', $area->id_divisi_peminta) }}"
                                                     method="POST" style="display: inline;">
                                                     @csrf
                                                     @method('PATCH')
@@ -113,7 +118,7 @@
                                             @if ($canDeleteArea)
                                                 <button type="button" class="btn btn-outline btn-sm"
                                                     style="color: var(--status-critical, #e53e3e);"
-                                                    @click="deleteModal = true; deleteUrl = @js(route('master.area.destroy', ['area' => $area->id, 'area_periode' => $selectedAreaPeriod])); deleteTarget = @js($area->nama)">
+                                                    @click="deleteModal = true; deleteUrl = @js(route('master.area.destroy', ['area' => $area->id_divisi_peminta, 'area_periode' => $selectedAreaPeriod])); deleteTarget = @js($area->nama)">
                                                     Hapus
                                                 </button>
                                             @endif
@@ -124,44 +129,55 @@
                             @if ($canUpdateArea)
                                 <template x-teleport="body">
                                     <div class="modal-backdrop master-barang-modal-scope"
-                                        x-show="modal === 'area-edit-{{ $area->id }}'" x-cloak x-transition
-                                        @click.self="modal = null">
+                                        x-show="modal === 'area-edit-{{ $area->id_divisi_peminta }}'" x-cloak
+                                        x-transition @click.self="modal = null">
                                         <section class="modal-card area-modal-card" role="dialog" aria-modal="true"
-                                            aria-labelledby="edit-area-title-{{ $area->id }}"
+                                            aria-labelledby="edit-area-title-{{ $area->id_divisi_peminta }}"
                                             style="max-width: 480px; width: 100%;">
                                             <header class="modal-header">
-                                                <h2 id="edit-area-title-{{ $area->id }}" class="modal-title">Edit
+                                                <h2 id="edit-area-title-{{ $area->id_divisi_peminta }}"
+                                                    class="modal-title">
+                                                    Edit
                                                     User Peminta / Area</h2>
                                                 <button type="button" class="modal-close"
                                                     aria-label="Tutup dialog edit area"
                                                     @click="modal = null">&times;</button>
                                             </header>
-                                            <form action="{{ route('master.area.update', $area->id) }}" method="POST">
+                                            <form action="{{ route('master.area.update', $area->id_divisi_peminta) }}"
+                                                method="POST">
                                                 @csrf
                                                 @method('PUT')
                                                 <input type="hidden" name="area_periode"
                                                     value="{{ $selectedAreaPeriod }}">
                                                 <div class="modal-body">
                                                     <div class="form-group">
-                                                        <label for="edit-area-nama-{{ $area->id }}"
+                                                        <label for="edit-area-nama-{{ $area->id_divisi_peminta }}"
                                                             class="form-label">Nama Area / User Peminta <span
                                                                 aria-hidden="true">*</span></label>
-                                                        <input id="edit-area-nama-{{ $area->id }}" name="nama"
-                                                            class="form-control" value="{{ $area->nama }}"
-                                                            maxlength="255" required>
+                                                        <input id="edit-area-nama-{{ $area->id_divisi_peminta }}"
+                                                            name="nama" class="form-control"
+                                                            value="{{ $area->nama }}" maxlength="150" required>
                                                     </div>
                                                     <div class="form-group" style="margin-top: 12px;">
-                                                        <label for="edit-area-unit-{{ $area->id }}"
-                                                            class="form-label">Unit Bisnis</label>
-                                                        <select id="edit-area-unit-{{ $area->id }}"
-                                                            name="unit_bisnis_id" class="form-control">
-                                                            <option value="">Semua Unit / Global</option>
+                                                        <label for="edit-area-unit-{{ $area->id_divisi_peminta }}"
+                                                            class="form-label">Unit Bisnis <span
+                                                                aria-hidden="true">*</span></label>
+                                                        <select id="edit-area-unit-{{ $area->id_divisi_peminta }}"
+                                                            name="unit_bisnis_id" class="form-control" required>
+                                                            <option value="" disabled>Pilih Unit Bisnis</option>
                                                             @foreach ($unitBisnisList as $ub)
                                                                 <option value="{{ $ub->id }}"
                                                                     @selected((int) $area->unit_bisnis_id === (int) $ub->id)>{{ $ub->nama }}
                                                                 </option>
                                                             @endforeach
                                                         </select>
+                                                    </div>
+                                                    <div class="form-group" style="margin-top: 12px;">
+                                                        <label
+                                                            for="edit-area-keterangan-{{ $area->id_divisi_peminta }}"
+                                                            class="form-label">Keterangan</label>
+                                                        <textarea id="edit-area-keterangan-{{ $area->id_divisi_peminta }}" name="keterangan" class="form-control"
+                                                            rows="2" maxlength="1000">{{ $area->keterangan }}</textarea>
                                                     </div>
                                                 </div>
                                                 <footer class="modal-footer">
@@ -177,7 +193,7 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 4 : 3 }}"
+                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 6 : 5 }}"
                                     class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian atau filter.
@@ -223,20 +239,29 @@
                             <label for="new-area-name" class="form-label">Nama Area / User Peminta <span
                                     aria-hidden="true">*</span></label>
                             <input id="new-area-name" name="nama" class="form-control"
-                                value="{{ old('nama') }}" maxlength="255" required>
+                                value="{{ old('nama') }}" maxlength="150" required>
                             @error('nama')
                                 <span class="form-error" role="alert">{{ $message }}</span>
                             @enderror
                         </div>
                         <div class="form-group" style="margin-top: 12px;">
-                            <label for="new-area-unit" class="form-label">Unit Bisnis</label>
-                            <select id="new-area-unit" name="unit_bisnis_id" class="form-control">
-                                <option value="">Semua Unit / Global</option>
+                            <label for="new-area-unit" class="form-label">Unit Bisnis <span
+                                    aria-hidden="true">*</span></label>
+                            <select id="new-area-unit" name="unit_bisnis_id" class="form-control" required>
+                                <option value="" disabled @selected(old('unit_bisnis_id') === null)>Pilih Unit Bisnis
+                                </option>
                                 @foreach ($unitBisnisList as $ub)
                                     <option value="{{ $ub->id }}" @selected((int) old('unit_bisnis_id') === (int) $ub->id)>
                                         {{ $ub->nama }}</option>
                                 @endforeach
                             </select>
+                            @error('unit_bisnis_id')
+                                <span class="form-error" role="alert">{{ $message }}</span>
+                            @enderror
+                        </div>
+                        <div class="form-group" style="margin-top: 12px;">
+                            <label for="new-area-keterangan" class="form-label">Keterangan</label>
+                            <textarea id="new-area-keterangan" name="keterangan" class="form-control" rows="2" maxlength="1000">{{ old('keterangan') }}</textarea>
                         </div>
                     </div>
                     <footer class="modal-footer">

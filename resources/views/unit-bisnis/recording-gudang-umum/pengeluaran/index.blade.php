@@ -4,8 +4,8 @@
 
 @section('content')
     <div class="sigma-stack" x-data="{
-        rows: [{ barang_id: '', qty: 1, divisi_peminta_id: '{{ $divisis->count() === 1 ? $divisis->first()->id : '' }}', kategori_penggunaan: '{{ array_key_first($kategoriOptions) }}', catatan: '' }],
-        addRow() { this.rows.push({ barang_id: '', qty: 1, divisi_peminta_id: '{{ $divisis->count() === 1 ? $divisis->first()->id : '' }}', kategori_penggunaan: '{{ array_key_first($kategoriOptions) }}', catatan: '' }); },
+        rows: [{ barang_id: '', qty: 1, divisi_peminta_id: '{{ $divisis->count() === 1 ? $divisis->first()->id_divisi_peminta : '' }}', kategori_penggunaan: '{{ array_key_first($kategoriOptions) }}', catatan: '' }],
+        addRow() { this.rows.push({ barang_id: '', qty: 1, divisi_peminta_id: '{{ $divisis->count() === 1 ? $divisis->first()->id_divisi_peminta : '' }}', kategori_penggunaan: '{{ array_key_first($kategoriOptions) }}', catatan: '' }); },
         removeRow(idx) { if (this.rows.length > 1) this.rows.splice(idx, 1); }
     }">
         <x-ui.page-header title="Pencatatan &amp; Monitoring Pengeluaran (BPB)" :subtitle="'Unit: ' .
@@ -75,7 +75,7 @@
                                         class="sigma-select">
                                         <option value="">-- Pilih Penerima --</option>
                                         @foreach ($divisis as $d)
-                                            <option value="{{ $d->id }}">{{ $d->nama }}</option>
+                                            <option value="{{ $d->id_divisi_peminta }}">{{ $d->nama }}</option>
                                         @endforeach
                                     </select>
                                 </div>

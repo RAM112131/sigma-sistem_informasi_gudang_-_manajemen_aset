@@ -701,7 +701,7 @@ final class StokService
 
         if ($resolvedScope === 'store') {
             $details = DetailPenerimaan::query()
-                ->with(['penerimaan:id,unit_bisnis_id,supplier_id,dicatat_oleh,tanggal_penerimaan,nomor_penerimaan', 'penerimaan.supplier:id,nama', 'penerimaan.pencatat:id,name'])
+                ->with(['penerimaan:id,unit_bisnis_id,supplier_id,dicatat_oleh,tanggal_penerimaan,nomor_penerimaan', 'penerimaan.supplier:id_supplier,nama', 'penerimaan.pencatat:id,name'])
                 ->where('barang_id', $barang->id)
                 ->whereHas('penerimaan', static fn (Builder $q): Builder => $q->where('status', 'posted'))
                 ->get(['id', 'penerimaan_id', 'qty_real'])

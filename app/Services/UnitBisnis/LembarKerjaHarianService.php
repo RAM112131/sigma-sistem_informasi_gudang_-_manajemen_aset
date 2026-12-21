@@ -61,7 +61,7 @@ final class LembarKerjaHarianService
             ->orderBy('name')
             ->get(['id', 'name', 'username']);
 
-        $suppliers = Supplier::query()->where('is_aktif', true)->orderBy('nama')->get(['id', 'kode', 'nama']);
+        $suppliers = Supplier::query()->where('is_aktif', true)->orderBy('nama')->get(['id_supplier', 'nama']);
         $barangs = Barang::query()
             ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
@@ -71,7 +71,7 @@ final class LembarKerjaHarianService
             ->where('unit_bisnis_id', $unit->id)
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama']);
+            ->get(['id_divisi_peminta', 'nama']);
         $kwhList = KwhRecord::query()
             ->where('unit_bisnis_id', $unit->id)
             ->latest('tanggal_catat')
@@ -79,7 +79,7 @@ final class LembarKerjaHarianService
             ->get();
 
         $openPos = Pembelian::query()
-            ->with(['supplier:id,nama', 'details.barang:id,kode,nama,satuan_id'])
+            ->with(['supplier:id_supplier,nama', 'details.barang:id,kode,nama,satuan_id'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('tujuan_type', 'external_supplier')
             ->whereIn('status', ['DISETUJUI', 'DIPESAN', 'SEBAGIAN_DITERIMA'])
@@ -87,7 +87,7 @@ final class LembarKerjaHarianService
             ->get();
 
         $draftPenerimaans = Penerimaan::query()
-            ->with(['supplier:id,nama', 'pembelian:id,nomor_po', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
+            ->with(['supplier:id_supplier,nama', 'pembelian:id,nomor_po', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('status', 'draft')
             ->latest('tanggal_penerimaan')
@@ -95,7 +95,7 @@ final class LembarKerjaHarianService
             ->get();
 
         $pendingPengeluarans = Pengeluaran::query()
-            ->with(['pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama', 'details.divisiPeminta:id,nama'])
+            ->with(['pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama', 'details.divisiPeminta:id_divisi_peminta,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
             ->latest('tanggal_pengeluaran')

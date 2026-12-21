@@ -54,7 +54,7 @@ final readonly class PenerimaanStoreService
         $nomorRcvDatePrefix = $this->receiptNumberDatePrefix($now);
         $receiptNumberOptions = $this->receiptNumberOptions(
             Penerimaan::query()
-                ->with('supplier:id,nama')
+                ->with('supplier:id_supplier,nama')
                 ->whereDate('tanggal_penerimaan', '>=', $todayStart->toDateString())
                 ->whereDate('tanggal_penerimaan', '<', $tomorrowStart->toDateString())
                 ->get(['nomor_penerimaan', 'supplier_id'])
@@ -95,7 +95,7 @@ final readonly class PenerimaanStoreService
             ->with([
                 'details:id,penerimaan_id,barang_id,qty_real,qty_return,cost,total_netto',
                 'details.barang:id,nama',
-                'supplier:id,nama',
+                'supplier:id_supplier,nama',
                 'pencatat:id,name',
             ])
             ->orderByDesc('tanggal_penerimaan')
@@ -160,7 +160,7 @@ final readonly class PenerimaanStoreService
             }
 
             $existingReceipts = Penerimaan::query()
-                ->with('supplier:id,nama')
+                ->with('supplier:id_supplier,nama')
                 ->whereDate('tanggal_penerimaan', $date->toDateString())
                 ->lockForUpdate()
                 ->get(['nomor_penerimaan', 'supplier_id'])
@@ -197,7 +197,7 @@ final readonly class PenerimaanStoreService
                     'nomor_penerimaan' => $nomorPenerimaan,
                     'unit_bisnis_id' => $storeUnit?->id ?? UnitBisnis::query()->orderBy('id')->value('id'),
                     'sumber_penerimaan' => 'supplier',
-                    'supplier_id' => $supplierModel->id,
+                    'supplier_id' => $supplierModel->id_supplier,
                     'tanggal_penerimaan' => $date->toDateString(),
                     'status' => $status,
                     'catatan' => $validated['catatan'] ?? $sourceGroup['catatan_rekap'] ?? null,

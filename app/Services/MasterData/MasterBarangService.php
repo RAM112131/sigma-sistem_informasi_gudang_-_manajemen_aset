@@ -155,6 +155,7 @@ final class MasterBarangService
                 trim($filters['search'] ?? ''),
                 $filters['area_periode'] ?? null,
                 $filters['status'] ?? null,
+                $user,
             ),
             'supplier' => [
                 'suppliers' => ($this->supplierService ?? new SupplierService)->getListingData(

@@ -22,7 +22,6 @@ return [
     'cache_ttl' => (int) env('AI_EMBEDDINGS_CACHE_TTL', 86400),
     'distance_threshold' => (float) env('AI_EMBEDDINGS_DISTANCE_THRESHOLD', 0.65),
 
-    
     'targets' => [
         'users' => [
             'mode' => 'vector',
@@ -84,14 +83,14 @@ return [
         'suppliers' => [
             'mode' => 'text',
             'model' => Supplier::class,
-            'columns' => ['kode', 'nama', 'kontak', 'telepon'],
+            'columns' => ['nama', 'kontak', 'telepon', 'email', 'alamat'],
             'relations' => [],
             'eager' => [],
         ],
         'divisi_pemintas' => [
             'mode' => 'text',
             'model' => DivisiPeminta::class,
-            'columns' => ['nama', 'kode'],
+            'columns' => ['nama', 'keterangan'],
             'relations' => [],
             'eager' => [],
         ],

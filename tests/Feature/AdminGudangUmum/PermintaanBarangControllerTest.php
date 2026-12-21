@@ -35,10 +35,7 @@ final class PermintaanBarangControllerTest extends TestCase
         ]);
         $divisi = DivisiPeminta::query()->create([
             'unit_bisnis_id' => $assignedUnit->id,
-            'kode' => 'DIV-REQ-001',
             'nama' => 'Pemeliharaan',
-            'dapat_mengajukan' => true,
-            'dapat_menerima' => true,
             'is_aktif' => true,
         ]);
         PermintaanBarang::query()->create([
@@ -57,7 +54,7 @@ final class PermintaanBarangControllerTest extends TestCase
         $this->actingAs($user)
             ->post(route('unit-bisnis.admin-gu.permintaan.store'), [
                 'nomor_pr' => 'REQ-TMS-001',
-                'divisi_peminta_id' => $divisi->id,
+                'divisi_peminta_id' => $divisi->id_divisi_peminta,
                 'catatan' => 'Kebutuhan rutin',
                 'items' => [[
                     'barang_id' => $barang->id,
@@ -69,7 +66,7 @@ final class PermintaanBarangControllerTest extends TestCase
 
         $request = PermintaanBarang::query()->where('nomor_permintaan', 'REQ-TMS-001')->firstOrFail();
         $this->assertSame($assignedUnit->id, $request->unit_bisnis_id);
-        $this->assertSame($divisi->id, $request->divisi_peminta_id);
+        $this->assertSame($divisi->id_divisi_peminta, $request->divisi_peminta_id);
         $this->assertSame('diajukan', $request->status);
         $this->assertSame($user->id, $request->dibuat_oleh);
         $this->assertDatabaseHas('detail_permintaans', [

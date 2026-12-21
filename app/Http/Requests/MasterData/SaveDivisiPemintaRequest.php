@@ -17,18 +17,12 @@ final class SaveDivisiPemintaRequest extends FormRequest
             : 'area.update');
     }
 
-    
     public function rules(): array
     {
         return [
-            'kode' => ['nullable', 'string', 'max:40'],
             'nama' => ['required', 'string', 'max:150'],
-            'jenis_entitas' => ['nullable', 'string', Rule::in(['divisi', 'bagian', 'area', 'jabatan', 'karyawan', 'lainnya'])],
-            'dapat_mengajukan' => ['nullable', 'boolean'],
-            'dapat_menerima' => ['nullable', 'boolean'],
-            'nama_penanggung_jawab' => ['nullable', 'string', 'max:150'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
-            'unit_bisnis_id' => ['nullable', 'integer', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
+            'unit_bisnis_id' => ['required', 'integer', Rule::exists('unit_bisnis', 'id')->where('is_aktif', true)],
             'area_periode' => ['nullable', 'date_format:Y-m'],
         ];
     }

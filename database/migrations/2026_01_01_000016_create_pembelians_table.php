@@ -14,14 +14,14 @@ return new class extends Migration
             $table->id();
             $table->string('nomor_po', 60)->unique();
             $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
-            $table->string('tujuan_type', 32); 
+            $table->string('tujuan_type', 32);
             $table->foreignId('tujuan_unit_bisnis_id')->nullable()->constrained('unit_bisnis')->nullOnDelete();
-            $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
+            $table->foreignId('supplier_id')->nullable()->constrained('suppliers', 'id_supplier')->nullOnDelete();
             $table->date('tanggal');
             $table->foreignId('sumber_permintaan_id')->nullable()->constrained('permintaan_barangs')->nullOnDelete();
             $table->text('alasan')->nullable();
             $table->text('catatan')->nullable();
-            $table->string('status', 32)->default('draft'); 
+            $table->string('status', 32)->default('draft');
             $table->foreignId('revisi_dari_id')->nullable()->constrained('pembelians')->nullOnDelete();
             $table->foreignId('dibuat_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('submitted_at')->nullable();

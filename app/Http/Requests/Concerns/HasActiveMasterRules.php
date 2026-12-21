@@ -23,19 +23,19 @@ trait HasActiveMasterRules
 
     protected function activeSupplierRule(): Exists
     {
-        return Rule::exists('suppliers', 'id')
+        return Rule::exists('suppliers', 'id_supplier')
             ->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'));
     }
 
     protected function activeReceivingDivisiRule(): Exists
     {
-        return Rule::exists('divisi_pemintas', 'id')
-            ->where(static fn ($query) => $query->where('is_aktif', true)->where('dapat_menerima', true));
+        return Rule::exists('divisi_pemintas', 'id_divisi_peminta')
+            ->where(static fn ($query) => $query->where('is_aktif', true));
     }
 
     protected function activeRequestingDivisiRule(): Exists
     {
-        return Rule::exists('divisi_pemintas', 'id')
-            ->where(static fn ($query) => $query->where('is_aktif', true)->where('dapat_mengajukan', true));
+        return Rule::exists('divisi_pemintas', 'id_divisi_peminta')
+            ->where(static fn ($query) => $query->where('is_aktif', true));
     }
 }

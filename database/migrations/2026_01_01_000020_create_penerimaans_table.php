@@ -16,10 +16,10 @@ return new class extends Migration
             $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->foreignId('pembelian_id')->nullable()->constrained('pembelians')->nullOnDelete();
             $table->foreignId('transfer_id')->nullable()->constrained('transfer_stoks')->nullOnDelete();
-            $table->string('sumber_penerimaan', 32)->default('supplier'); 
-            $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete();
+            $table->string('sumber_penerimaan', 32)->default('supplier');
+            $table->foreignId('supplier_id')->nullable()->constrained('suppliers', 'id_supplier')->nullOnDelete();
             $table->date('tanggal_penerimaan');
-            $table->string('status', 20)->default('draft'); 
+            $table->string('status', 20)->default('draft');
             $table->text('catatan')->nullable();
             $table->foreignId('pelaksana_fisik_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('dicatat_oleh')->nullable()->constrained('users')->nullOnDelete();

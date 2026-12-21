@@ -31,10 +31,7 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
         $barang = $this->createBarang('REC-GU-001');
         $divisi = DivisiPeminta::query()->create([
             'unit_bisnis_id' => $unit->id,
-            'kode' => 'DIV-REC-001',
             'nama' => 'Bagian Produksi',
-            'dapat_mengajukan' => true,
-            'dapat_menerima' => true,
             'is_aktif' => true,
         ]);
         $user = $this->recordingUser($unit, ['recording_gu.pengeluaran.read', 'recording_gu.pengeluaran.create']);
@@ -55,7 +52,7 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 3,
-                    'divisi_peminta_id' => $divisi->id,
+                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
                     'kategori_penggunaan' => 'operasional',
                 ]],
             ])

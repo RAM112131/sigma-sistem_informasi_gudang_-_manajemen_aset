@@ -272,7 +272,7 @@ class LaporanQueryService
             ->join('penerimaans AS header', 'header.id', '=', 'detail.penerimaan_id')
             ->leftJoin('barangs AS barang', 'barang.id', '=', 'detail.barang_id')
             ->leftJoin('satuans AS satuan', 'satuan.id_satuan', '=', 'detail.satuan_id')
-            ->leftJoin('suppliers AS sup', 'sup.id', '=', 'header.supplier_id')
+            ->leftJoin('suppliers AS sup', 'sup.id_supplier', '=', 'header.supplier_id')
             ->leftJoin('users AS penerima', 'penerima.id', '=', 'header.dicatat_oleh')
             ->where('header.status', 'posted')
             ->whereBetween('header.tanggal_penerimaan', [$awalHari->toDateString(), $akhirHari->toDateString()])

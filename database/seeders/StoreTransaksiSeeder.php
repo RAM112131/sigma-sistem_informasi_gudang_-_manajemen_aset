@@ -106,8 +106,8 @@ class StoreTransaksiSeeder extends Seeder
         }
 
         $supplier = Supplier::query()->firstOrCreate(
-            ['kode' => 'SUP-SCP'],
-            ['nama' => 'PT Surya Cipta Packaging', 'is_aktif' => true]
+            ['nama' => 'PT Surya Cipta Packaging'],
+            ['is_aktif' => true]
         );
 
         $plastik = Barang::query()->where('kode', 'PL-012')->first();

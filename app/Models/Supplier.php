@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Traits\Loggable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,9 +17,9 @@ class Supplier extends Model
 
     protected $table = 'suppliers';
 
-    
+    protected $primaryKey = 'id_supplier';
+
     protected $fillable = [
-        'kode',
         'nama',
         'kontak',
         'telepon',
@@ -29,19 +28,11 @@ class Supplier extends Model
         'is_aktif',
     ];
 
-    
     protected function casts(): array
     {
         return [
             'is_aktif' => 'boolean',
         ];
-    }
-
-    protected function kode(): Attribute
-    {
-        return Attribute::make(
-            set: static fn (?string $value): ?string => $value !== null && trim($value) !== '' ? strtoupper(trim($value)) : null,
-        );
     }
 
     public function pembelians(): HasMany

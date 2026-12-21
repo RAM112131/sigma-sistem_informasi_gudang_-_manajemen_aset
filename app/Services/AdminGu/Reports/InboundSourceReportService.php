@@ -18,7 +18,6 @@ class InboundSourceReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
     public function report(string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'pemasukan', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -75,7 +74,6 @@ class InboundSourceReportService
         });
     }
 
-    
     private function sourceQuery(string $start, string $end, array $filters, string $sumber): Builder
     {
         $sourceType = $sumber === 'transfer_store' ? 'store_transfer' : 'direct_purchase';
@@ -84,7 +82,7 @@ class InboundSourceReportService
         $query = DB::table('penerimaans as h')
             ->join('detail_penerimaans as d', 'd.penerimaan_id', '=', 'h.id')
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
-            ->leftJoin('suppliers as s', 's.id', '=', 'h.supplier_id')
+            ->leftJoin('suppliers as s', 's.id_supplier', '=', 'h.supplier_id')
             ->leftJoin('pembelians as po', 'po.id', '=', 'h.pembelian_id')
             ->leftJoin('transfer_stoks as tr', 'tr.id', '=', 'h.transfer_id')
             ->where('h.status', 'posted')
@@ -108,7 +106,6 @@ class InboundSourceReportService
             ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'tr.nomor_sj', 'po.nomor_po', 'h.catatan');
     }
 
-    
     private function summarize(Builder $receipts): array
     {
         $summary = DB::query()
@@ -123,7 +120,6 @@ class InboundSourceReportService
         ];
     }
 
-    
     private function formatDocument(object $document): array
     {
         return [
@@ -139,7 +135,6 @@ class InboundSourceReportService
         ];
     }
 
-    
     private function applyDetailFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['category_id'])) {

@@ -16,24 +16,18 @@ class DivisiPeminta extends Model
 
     protected $table = 'divisi_pemintas';
 
+    protected $primaryKey = 'id_divisi_peminta';
+
     protected $fillable = [
         'unit_bisnis_id',
-        'kode',
         'nama',
-        'jenis_entitas',
-        'dapat_mengajukan',
-        'dapat_menerima',
-        'nama_penanggung_jawab',
         'keterangan',
         'is_aktif',
     ];
 
-    
     protected function casts(): array
     {
         return [
-            'dapat_mengajukan' => 'boolean',
-            'dapat_menerima' => 'boolean',
             'is_aktif' => 'boolean',
         ];
     }
