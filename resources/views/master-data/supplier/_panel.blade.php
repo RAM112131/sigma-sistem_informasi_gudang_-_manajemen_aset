@@ -15,6 +15,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
+                        <th class="catalog-row-number">No</th>
                         <th>Nama Supplier</th>
                         <th>Telepon</th>
                         <th>Email</th>
@@ -28,6 +29,7 @@
                 <tbody>
                     @forelse ($suppliers as $supplier)
                         <tr>
+                            <td class="catalog-row-number">{{ $suppliers->firstItem() + $loop->index }}</td>
                             <td><strong>{{ $supplier->nama }}</strong></td>
                             <td>{{ $supplier->telepon ?: '—' }}</td>
                             <td>{{ $supplier->email ?: '—' }}</td>
@@ -126,7 +128,7 @@
                         @endif
                     @empty
                         <tr>
-                            <td colspan="{{ $canUpdateSupplier || $canDeleteSupplier ? 6 : 5 }}"
+                            <td colspan="{{ $canUpdateSupplier || $canDeleteSupplier ? 7 : 6 }}"
                                 class="text-center text-slate-500">
                                 Belum ada data supplier.
                             </td>
