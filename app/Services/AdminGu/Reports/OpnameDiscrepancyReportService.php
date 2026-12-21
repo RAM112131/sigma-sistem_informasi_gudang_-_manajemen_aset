@@ -18,7 +18,6 @@ class OpnameDiscrepancyReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
     public function report(string $period, array $filters, bool $paginate = false): array
     {
         return $this->cache->remember($period, 'selisih', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -28,7 +27,7 @@ class OpnameDiscrepancyReportService
             $opnameQuery = DB::table('detail_stok_opname as d')
                 ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
                 ->join('barangs as b', 'b.id', '=', 'd.barang_id')
-                ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
+                ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->whereIn('h.status', ['disetujui', 'selesai'])
                 ->whereBetween('h.tanggal_opname', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->whereNotNull('d.qty_fisik')
@@ -73,7 +72,7 @@ class OpnameDiscrepancyReportService
             $damagedQuery = DB::table('detail_pengembalians as dp')
                 ->join('pengembalians as p', 'p.id', '=', 'dp.pengembalian_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'dp.barang_id')
-                ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
+                ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->whereBetween('p.tanggal_pengembalian', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->where('dp.qty_rusak', '>', 0);
             $this->applyItemFilters($damagedQuery, $filters, 'b');
@@ -131,7 +130,6 @@ class OpnameDiscrepancyReportService
         });
     }
 
-    
     private function formatOpnameItem(object $row): array
     {
         return [
@@ -147,7 +145,6 @@ class OpnameDiscrepancyReportService
         ];
     }
 
-    
     private function formatDamagedItem(object $row): array
     {
         return [
@@ -165,7 +162,6 @@ class OpnameDiscrepancyReportService
         ];
     }
 
-    
     private function applyItemFilters(Builder $query, array $filters, string $barangAlias): void
     {
         if (! empty($filters['category_id'])) {

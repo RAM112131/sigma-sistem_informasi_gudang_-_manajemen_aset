@@ -36,7 +36,6 @@ final class IndexMasterBarangRequest extends FormRequest
         ]);
     }
 
-    
     public function rules(): array
     {
         return [
@@ -47,7 +46,7 @@ final class IndexMasterBarangRequest extends FormRequest
             'registrasi' => ['nullable', 'in:semua,terdaftar,belum'],
             'per_page' => ['nullable', 'in:8,15,20,25,50'],
             'area_periode' => ['nullable', 'date_format:Y-m'],
-            'kategori_drawer' => ['nullable', 'integer', 'exists:kategori_barangs,id'],
+            'kategori_drawer' => ['nullable', 'integer', 'exists:kategori_barangs,id_kategori'],
             'drawer_search' => ['nullable', 'string', 'max:255'],
             'tab' => ['nullable', 'in:barang,kategori,satuan,area,supplier'],
             'barang_view' => ['nullable', 'in:catalog,add,import'],

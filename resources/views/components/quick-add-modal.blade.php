@@ -7,12 +7,12 @@
             $kategoriList ??
             \App\Models\KategoriBarang::where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'nama']),
+                ->get(['id_kategori', 'nama']),
         'satuans' =>
             $satuanList ??
             \App\Models\Satuan::where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'kode', 'nama']),
+                ->get(['id_satuan', 'nama', 'nama_panjang']),
         'csrfToken' => csrf_token(),
         'unitBisnisId' => $unitBisnisId ?? ($activeUnit?->id ?? null),
         'scope' => $scope ?? null,
@@ -119,7 +119,7 @@
                                 @click.outside="kategoriDropdown = false" placeholder="Ketik atau pilih kategori..."
                                 autocomplete="off" required>
                             <div x-show="kategoriDropdown" x-cloak class="quick-add-dropdown">
-                                <template x-for="kat in filteredKategoris()" :key="kat.id">
+                                <template x-for="kat in filteredKategoris()" :key="kat.id_kategori ?? kat.id">
                                     <button type="button" @click="selectKategori(kat); kategoriDropdown = false"
                                         class="quick-add-dropdown-item">
                                         <span x-text="kat.nama"></span>
@@ -152,10 +152,10 @@
                                 @click.outside="satuanDropdown = false" placeholder="Ketik atau pilih satuan..."
                                 autocomplete="off" required>
                             <div x-show="satuanDropdown" x-cloak class="quick-add-dropdown">
-                                <template x-for="sat in filteredSatuans()" :key="sat.id">
+                                <template x-for="sat in filteredSatuans()" :key="sat.id_satuan ?? sat.id">
                                     <button type="button" @click="selectSatuan(sat); satuanDropdown = false"
                                         class="quick-add-dropdown-item">
-                                        <span x-text="sat.nama + ' (' + sat.kode + ')'"></span>
+                                        <span x-text="sat.nama"></span>
                                     </button>
                                 </template>
                                 @if ($canCreateSatuan)
@@ -236,16 +236,16 @@
                     </div>
                 </template>
                 <div class="form-group">
-                    <label class="form-label">Satuan</label>
-                    <input type="text" class="form-control" x-model="newSatuanKode"
-                        placeholder="Contoh: ltr atau Liter" maxlength="100">
+                    <label class="form-label">Satuan atau Singkatan</label>
+                    <input type="text" class="form-control" x-model="newSatuanNama"
+                        placeholder="Contoh: bh atau Buah" maxlength="30" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Nama Panjang</label>
-                    <input type="text" class="form-control" x-model="newSatuanNama"
-                        placeholder="Terisi otomatis; bisa disesuaikan">
-                    <small class="satuan-field-helper">Contoh: ltr menghasilkan Liter, sedangkan Liter menghasilkan
-                        kode ltr.</small>
+                    <input type="text" class="form-control" x-model="newSatuanNamaPanjang"
+                        placeholder="Terisi otomatis; bisa disesuaikan" maxlength="50" required>
+                    <small class="satuan-field-helper">Contoh: bh menjadi Buah, ltr menjadi Liter. Singkatan dan nama
+                        panjang selalu disimpan memakai nama panjang.</small>
                 </div>
             </div>
             <div class="modal-footer">

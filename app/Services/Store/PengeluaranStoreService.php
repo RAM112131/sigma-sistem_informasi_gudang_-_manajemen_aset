@@ -39,7 +39,6 @@ final readonly class PengeluaranStoreService
         return PermissionAccess::allows($user, ['store_pengeluaran.create', 'store_transfer.create']);
     }
 
-    
     public function withAvailableStock(Collection $details): Collection
     {
         $availableStock = $this->availableStock($details->pluck('barang_id'));
@@ -51,7 +50,6 @@ final readonly class PengeluaranStoreService
         });
     }
 
-    
     public function availableStock(Collection|array $barangIds): Collection
     {
         $ids = collect($barangIds)->unique()->filter()->values();
@@ -83,7 +81,6 @@ final readonly class PengeluaranStoreService
         });
     }
 
-    
     public function getNoticeCounters(): array
     {
         $countMenunggu = Pembelian::query()
@@ -99,7 +96,6 @@ final readonly class PengeluaranStoreService
         return compact('countMenunggu', 'countSiapProses');
     }
 
-    
     public function getPermintaanListing(array $filters, int $perPage = 15): LengthAwarePaginator
     {
         $status = strtoupper(trim((string) ($filters['status'] ?? '')));
@@ -111,8 +107,8 @@ final readonly class PengeluaranStoreService
                 'pembuat:id,name',
                 'approver:id,name',
                 'details.barang:id,kode,nama,satuan_id,kategori_id',
-                'details.barang.satuan:id,nama',
-                'details.barang.kategori:id,nama',
+                'details.barang.satuan:id_satuan,nama',
+                'details.barang.kategori:id_kategori,nama',
                 'transferStok:id,pembelian_id,nomor_sj,status',
             ])
             ->where('tujuan_type', 'internal_store')
@@ -139,7 +135,6 @@ final readonly class PengeluaranStoreService
         return $paginator;
     }
 
-    
     public function getPemindahanFormData(?int $permintaanId): array
     {
         $approvedPermintaans = Pembelian::query()
@@ -160,8 +155,8 @@ final readonly class PengeluaranStoreService
                     'pembuat:id,name',
                     'approver:id,name',
                     'details.barang:id,kode,nama,satuan_id,kategori_id',
-                    'details.barang.satuan:id,nama',
-                    'details.barang.kategori:id,nama',
+                    'details.barang.satuan:id_satuan,nama',
+                    'details.barang.kategori:id_kategori,nama',
                 ])
                 ->where('tujuan_type', 'internal_store')
                 ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
@@ -187,7 +182,6 @@ final readonly class PengeluaranStoreService
         ];
     }
 
-    
     public function getHistoriDocuments(array $filters, int $perPage = 15): array
     {
         $search = trim($filters['search'] ?? '');
@@ -201,8 +195,8 @@ final readonly class PengeluaranStoreService
                 'unitTujuan:id,nama',
                 'pengirim:id,name',
                 'details.barang:id,kode,nama,satuan_id,kategori_id',
-                'details.barang.satuan:id,nama',
-                'details.barang.kategori:id,nama',
+                'details.barang.satuan:id_satuan,nama',
+                'details.barang.kategori:id_kategori,nama',
             ]);
 
         if ($status !== '') {
@@ -240,8 +234,8 @@ final readonly class PengeluaranStoreService
                 ->with([
                     'pencatat:id,name',
                     'details.barang:id,kode,nama,satuan_id,kategori_id',
-                    'details.barang.satuan:id,nama',
-                    'details.barang.kategori:id,nama',
+                    'details.barang.satuan:id_satuan,nama',
+                    'details.barang.kategori:id_kategori,nama',
                 ])
                 ->where('unit_bisnis_id', $storeUnit->id)
                 ->where('sumber_pencatatan', 'internal_store')
@@ -263,12 +257,11 @@ final readonly class PengeluaranStoreService
         return compact('paginatedDocs', 'allTransfers', 'internalIssues');
     }
 
-    
     public function searchBarang(string $term, int $limit = 20): Collection
     {
         $query = Barang::query()
             ->where('is_aktif', true)
-            ->with(['satuan:id,nama', 'kategori:id,nama']);
+            ->with(['satuan:id_satuan,nama', 'kategori:id_kategori,nama']);
 
         if ($term !== '') {
             $this->semanticSearch->apply($query, 'barangs', $term, 'q');
@@ -289,7 +282,6 @@ final readonly class PengeluaranStoreService
         ]);
     }
 
-    
     public function allocateRequest(
         Pembelian $pembelian,
         array $qtyDialokasikan,
@@ -368,7 +360,6 @@ final readonly class PengeluaranStoreService
         return $nomorKeluar;
     }
 
-    
     public function createInternalIssue(array $validated, ?int $userId = null): string
     {
         $nomorKeluar = ! empty($validated['nomor_keluar'])
@@ -459,7 +450,6 @@ final readonly class PengeluaranStoreService
         return $nomorKeluar;
     }
 
-    
     public function getPrintDocument(string $sjTarget): ?array
     {
         $transfer = TransferStok::query()
@@ -469,8 +459,8 @@ final readonly class PengeluaranStoreService
                 'unitTujuan:id,nama',
                 'pengirim:id,name',
                 'details.barang:id,kode,nama,satuan_id,kategori_id',
-                'details.barang.satuan:id,nama',
-                'details.barang.kategori:id,nama',
+                'details.barang.satuan:id_satuan,nama',
+                'details.barang.kategori:id_kategori,nama',
             ])
             ->first();
 
@@ -504,8 +494,8 @@ final readonly class PengeluaranStoreService
                 'unitBisnis:id,nama',
                 'pencatat:id,name',
                 'details.barang:id,kode,nama,satuan_id,kategori_id',
-                'details.barang.satuan:id,nama',
-                'details.barang.kategori:id,nama',
+                'details.barang.satuan:id_satuan,nama',
+                'details.barang.kategori:id_kategori,nama',
             ])
             ->first();
 

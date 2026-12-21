@@ -111,19 +111,11 @@
                                                 </form>
                                             @endif
                                             @if ($canDeleteArea)
-                                                <form action="{{ route('master.area.destroy', $area->id) }}"
-                                                    method="POST"
-                                                    onsubmit="return confirm('Apakah Anda yakin ingin menghapus area {{ addslashes($area->nama) }}?');"
-                                                    style="display: inline;">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <input type="hidden" name="area_periode"
-                                                        value="{{ $selectedAreaPeriod }}">
-                                                    <button type="submit" class="btn btn-outline btn-sm"
-                                                        style="color: var(--status-critical, #e53e3e);">
-                                                        Hapus
-                                                    </button>
-                                                </form>
+                                                <button type="button" class="btn btn-outline btn-sm"
+                                                    style="color: var(--status-critical, #e53e3e);"
+                                                    @click="deleteModal = true; deleteUrl = @js(route('master.area.destroy', ['area' => $area->id, 'area_periode' => $selectedAreaPeriod])); deleteTarget = @js($area->nama)">
+                                                    Hapus
+                                                </button>
                                             @endif
                                         </div>
                                     </td>
@@ -144,8 +136,7 @@
                                                     aria-label="Tutup dialog edit area"
                                                     @click="modal = null">&times;</button>
                                             </header>
-                                            <form action="{{ route('master.area.update', $area->id) }}"
-                                                method="POST">
+                                            <form action="{{ route('master.area.update', $area->id) }}" method="POST">
                                                 @csrf
                                                 @method('PUT')
                                                 <input type="hidden" name="area_periode"

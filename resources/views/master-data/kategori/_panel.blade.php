@@ -62,15 +62,15 @@
                                                 <div class="catalog-row-actions">
                                                     @can('kategori.update')
                                                         <button type="button" class="btn btn-outline btn-sm"
-                                                            @click="modal = 'kategori-edit-{{ $kategori->id }}'">Edit</button>
+                                                            @click="modal = 'kategori-edit-{{ $kategori->getKey() }}'">Edit</button>
                                                     @endcan
-                                                    <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null, 'kategori_drawer' => $kategori->id]) }}"
+                                                    <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null, 'kategori_drawer' => $kategori->getKey()]) }}"
                                                         class="btn btn-outline btn-sm">Lihat Barang</a>
                                                     @can('kategori.update')
                                                         @if ($kategori->is_aktif)
                                                             <button type="button" class="btn btn-outline btn-sm"
                                                                 style="color: var(--status-critical, #e53e3e);"
-                                                                @click="modal = 'kategori-toggle-{{ $kategori->id }}'">Nonaktifkan</button>
+                                                                @click="modal = 'kategori-toggle-{{ $kategori->getKey() }}'">Nonaktifkan</button>
                                                         @else
                                                             <form
                                                                 action="{{ route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
@@ -83,16 +83,9 @@
                                                         @endif
                                                     @endcan
                                                     @can('kategori.delete')
-                                                        <form
-                                                            action="{{ route('master.kategori.destroy', ['kategori' => $kategori, 'tab' => 'kategori']) }}"
-                                                            method="POST"
-                                                            onsubmit="return confirm('Hapus kategori {{ addslashes($kategori->nama) }}?')"
-                                                            style="display: inline;">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="btn btn-outline btn-sm"
-                                                                style="color: var(--status-critical, #e53e3e);">Hapus</button>
-                                                        </form>
+                                                        <button type="button" class="btn btn-outline btn-sm"
+                                                            style="color: var(--status-critical, #e53e3e);"
+                                                            @click="deleteModal = true; deleteUrl = @js(route('master.kategori.destroy', ['kategori' => $kategori, 'tab' => 'kategori'])); deleteTarget = @js($kategori->nama)">Hapus</button>
                                                     @endcan
                                                 </div>
                                             </td>
@@ -100,13 +93,13 @@
                                         @can('kategori.update')
                                             <template x-teleport="body">
                                                 <div class="modal-backdrop master-barang-modal-scope"
-                                                    x-show="modal === 'kategori-edit-{{ $kategori->id }}'" x-cloak
+                                                    x-show="modal === 'kategori-edit-{{ $kategori->getKey() }}'" x-cloak
                                                     x-transition @click.self="modal = null">
                                                     <section class="modal-card kategori-modal-card" role="dialog"
                                                         aria-modal="true"
-                                                        aria-labelledby="edit-kategori-title-{{ $kategori->id }}">
+                                                        aria-labelledby="edit-kategori-title-{{ $kategori->getKey() }}">
                                                         <header class="modal-header">
-                                                            <h2 id="edit-kategori-title-{{ $kategori->id }}"
+                                                            <h2 id="edit-kategori-title-{{ $kategori->getKey() }}"
                                                                 class="modal-title">Edit Kategori</h2>
                                                             <button type="button" class="modal-close"
                                                                 aria-label="Tutup dialog edit kategori"
@@ -118,32 +111,34 @@
                                                             @csrf
                                                             @method('PUT')
                                                             <input type="hidden" name="_modal"
-                                                                value="kategori-edit-{{ $kategori->id }}">
+                                                                value="kategori-edit-{{ $kategori->getKey() }}">
                                                             <input type="hidden" name="is_aktif" value="0">
                                                             <div class="modal-body">
                                                                 <div class="form-group">
-                                                                    <label for="edit-kategori-nama-{{ $kategori->id }}"
+                                                                    <label
+                                                                        for="edit-kategori-nama-{{ $kategori->getKey() }}"
                                                                         class="form-label">Nama Kategori <span
                                                                             aria-hidden="true">*</span></label>
-                                                                    <input id="edit-kategori-nama-{{ $kategori->id }}"
+                                                                    <input
+                                                                        id="edit-kategori-nama-{{ $kategori->getKey() }}"
                                                                         name="nama" class="form-control"
-                                                                        value="{{ $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id ? old('nama', $kategori->nama) : $kategori->nama }}"
+                                                                        value="{{ $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->getKey() ? old('nama', $kategori->nama) : $kategori->nama }}"
                                                                         required maxlength="100">
-                                                                    @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id && $errors->has('nama'))
+                                                                    @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->getKey() && $errors->has('nama'))
                                                                         <span class="kategori-field-error"
                                                                             role="alert">{{ $errors->first('nama') }}</span>
                                                                     @endif
                                                                 </div>
-                                                                <div class="form-group" x-data="{ description: @js($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id ? old('deskripsi', $kategori->deskripsi ?? '') : $kategori->deskripsi ?? '') }">
+                                                                <div class="form-group" x-data="{ description: @js($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->getKey() ? old('deskripsi', $kategori->deskripsi ?? '') : $kategori->deskripsi ?? '') }">
                                                                     <label
-                                                                        for="edit-kategori-deskripsi-{{ $kategori->id }}"
+                                                                        for="edit-kategori-deskripsi-{{ $kategori->getKey() }}"
                                                                         class="form-label">Deskripsi</label>
-                                                                    <textarea id="edit-kategori-deskripsi-{{ $kategori->id }}" name="deskripsi" class="form-control" rows="3"
-                                                                        maxlength="200" x-model="description"></textarea>
+                                                                    <textarea id="edit-kategori-deskripsi-{{ $kategori->getKey() }}" name="deskripsi" class="form-control"
+                                                                        rows="3" maxlength="200" x-model="description"></textarea>
                                                                     <span class="kategori-character-count"><span
                                                                             x-text="description.length">0</span>/200
                                                                         karakter</span>
-                                                                    @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id && $errors->has('deskripsi'))
+                                                                    @if ($errors->any() && old('_modal') === 'kategori-edit-' . $kategori->getKey() && $errors->has('deskripsi'))
                                                                         <span class="kategori-field-error"
                                                                             role="alert">{{ $errors->first('deskripsi') }}</span>
                                                                     @endif
@@ -151,7 +146,7 @@
                                                                 <label class="kategori-status-toggle">
                                                                     <input type="checkbox" name="is_aktif" value="1"
                                                                         @checked(
-                                                                            $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->id
+                                                                            $errors->any() && old('_modal') === 'kategori-edit-' . $kategori->getKey()
                                                                                 ? old('is_aktif', $kategori->is_aktif)
                                                                                 : $kategori->is_aktif)>
                                                                     <span>Status Aktif</span>
@@ -173,13 +168,13 @@
                                             @if ($kategori->is_aktif)
                                                 <template x-teleport="body">
                                                     <div class="modal-backdrop master-barang-modal-scope"
-                                                        x-show="modal === 'kategori-toggle-{{ $kategori->id }}'" x-cloak
-                                                        x-transition @click.self="modal = null">
+                                                        x-show="modal === 'kategori-toggle-{{ $kategori->getKey() }}'"
+                                                        x-cloak x-transition @click.self="modal = null">
                                                         <section class="modal-card kategori-modal-card" role="dialog"
                                                             aria-modal="true"
-                                                            aria-labelledby="toggle-kategori-title-{{ $kategori->id }}">
+                                                            aria-labelledby="toggle-kategori-title-{{ $kategori->getKey() }}">
                                                             <header class="modal-header">
-                                                                <h2 id="toggle-kategori-title-{{ $kategori->id }}"
+                                                                <h2 id="toggle-kategori-title-{{ $kategori->getKey() }}"
                                                                     class="modal-title">Nonaktifkan Kategori</h2>
                                                                 <button type="button" class="modal-close"
                                                                     aria-label="Tutup konfirmasi kategori"
@@ -334,7 +329,8 @@
                             <form method="GET" action="{{ route('master.barang.index') }}"
                                 class="kategori-drawer-search">
                                 <input type="hidden" name="tab" value="kategori">
-                                <input type="hidden" name="kategori_drawer" value="{{ $categoryDrawer->id }}">
+                                <input type="hidden" name="kategori_drawer"
+                                    value="{{ $categoryDrawer->getKey() }}">
                                 @if (!empty($filters['search']))
                                     <input type="hidden" name="search" value="{{ $filters['search'] }}">
                                 @endif
@@ -394,7 +390,7 @@
                             </div>
                             <footer class="kategori-drawer-footer">
                                 <a class="kategori-drawer-link"
-                                    href="{{ route('master.barang.index', ['tab' => 'barang', 'kategori_id' => $categoryDrawer->id]) }}">Buka
+                                    href="{{ route('master.barang.index', ['tab' => 'barang', 'kategori_id' => $categoryDrawer->getKey()]) }}">Buka
                                     di Master Barang</a>
                                 {{ $categoryBarang->links() }}
                                 <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null]) }}"

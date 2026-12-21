@@ -23,10 +23,10 @@ final class StokControllerTest extends TestCase
         $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');
         $assignedUnit = $this->createUnitBisnis('TEST-GU-2', 'Gudang Umum Dua');
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'STOCK-GU-001',
             'nama' => 'Kabel',
             'is_aktif' => true,
@@ -85,10 +85,10 @@ final class StokControllerTest extends TestCase
         $assignedUnit = $this->createUnitBisnis('TEST-GU-DELETE', 'Gudang Umum Hapus');
         $otherUnit = $this->createUnitBisnis('TEST-GU-KEEP', 'Gudang Umum Tetap');
         $kategori = KategoriBarang::query()->create(['nama' => 'Kategori Penghapusan']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'STOCK-GU-DELETE-001',
             'nama' => 'Barang Tetap Global',
             'is_aktif' => true,
@@ -132,10 +132,10 @@ final class StokControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis();
         $kategori = KategoriBarang::query()->create(['nama' => 'Kategori Stok Awal']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'INITIAL-GU-001',
             'nama' => 'Kabel Data',
             'is_aktif' => true,

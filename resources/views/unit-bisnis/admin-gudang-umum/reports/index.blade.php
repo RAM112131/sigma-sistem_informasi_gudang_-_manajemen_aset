@@ -76,7 +76,7 @@
                 aria-label="Kategori barang">
                 <option value="">Semua kategori</option>
                 @foreach ($categories as $category)
-                    <option value="{{ $category->id }}" @selected($filters['category_id'] === (int) $category->id)>{{ $category->nama }}
+                    <option value="{{ $category->getKey() }}" @selected($filters['category_id'] === (int) $category->getKey())>{{ $category->nama }}
                     </option>
                 @endforeach
             </select>

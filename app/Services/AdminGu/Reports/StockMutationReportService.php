@@ -26,7 +26,6 @@ class StockMutationReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
     public function report(string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'mutasi', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -34,8 +33,8 @@ class StockMutationReportService
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
             $aggregate = $this->movementAggregate($start, $end);
             $query = DB::table('barangs as b')
-                ->leftJoin('kategori_barangs as c', 'c.id', '=', 'b.kategori_id')
-                ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
+                ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
+                ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregate, 'm', 'm.barang_id', '=', 'b.id')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
@@ -202,7 +201,6 @@ class StockMutationReportService
             ->groupBy('barang_id');
     }
 
-    
     private function applyItemFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['category_id'])) {

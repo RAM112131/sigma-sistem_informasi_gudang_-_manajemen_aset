@@ -29,7 +29,6 @@ final readonly class PenerimaanStoreService
         private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    
     public function getListingData(array $filters, int $perPage = 20): array
     {
         $supplier = trim($filters['supplier'] ?? '');
@@ -110,7 +109,7 @@ final readonly class PenerimaanStoreService
             ->pluck('nama');
 
         $barangs = Barang::query()
-            ->with(['kategori:id,nama', 'satuan:id,nama'])
+            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
@@ -118,11 +117,11 @@ final readonly class PenerimaanStoreService
         $satuans = Satuan::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama']);
+            ->get(['id_satuan', 'nama', 'nama_panjang']);
         $kategoriList = KategoriBarang::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id', 'nama']);
+            ->get(['id_kategori', 'nama']);
 
         return [
             'penerimaans' => $penerimaans,
@@ -140,7 +139,6 @@ final readonly class PenerimaanStoreService
         ];
     }
 
-    
     public function createReceipts(
         array $validated,
         array $sourceGroups,
@@ -299,7 +297,6 @@ final readonly class PenerimaanStoreService
         });
     }
 
-    
     public function normalizeSourceGroups(
         Request|array $input,
         bool $tanpaSj = false,
@@ -349,7 +346,6 @@ final readonly class PenerimaanStoreService
         ]];
     }
 
-    
     public function duplicateBarangIds(array $items): array
     {
         $counts = [];
@@ -367,7 +363,6 @@ final readonly class PenerimaanStoreService
         );
     }
 
-    
     public function conditionalValidationRules(array $sourceGroups): array
     {
         $rules = [];
@@ -426,7 +421,6 @@ final readonly class PenerimaanStoreService
         return $rules;
     }
 
-    
     public function sanitizeSourceGroups(bool $tanpaSj, array $validated): array
     {
         return array_map(function (array $group) use ($tanpaSj, $validated): array {
@@ -468,7 +462,6 @@ final readonly class PenerimaanStoreService
         return 'RCV-STR-'.$date->format('dmY');
     }
 
-    
     public function receiptNumberOptions(array $existingReceipts, Carbon $date): array
     {
         $datePrefix = $this->receiptNumberDatePrefix($date);
@@ -508,7 +501,6 @@ final readonly class PenerimaanStoreService
         ];
     }
 
-    
     public function validateReceiptPrefixesForGroups(array $sourceGroups, array $existingReceipts, Carbon $date): array
     {
         $datePrefix = $this->receiptNumberDatePrefix($date);

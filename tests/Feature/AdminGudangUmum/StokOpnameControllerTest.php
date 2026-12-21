@@ -44,10 +44,10 @@ final class StokOpnameControllerTest extends TestCase
         $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');
         $assignedUnit = $this->createUnitBisnis('TEST-GU-2', 'Gudang Umum Dua');
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'OPNAME-GU-001',
             'nama' => 'Lampu',
             'harga_satuan' => 100,
@@ -131,10 +131,10 @@ final class StokOpnameControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-APPLY', 'Gudang Umum Opname');
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan Opname']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'OPNAME-APPLY-001',
             'nama' => 'Lampu',
             'harga_satuan' => 100,

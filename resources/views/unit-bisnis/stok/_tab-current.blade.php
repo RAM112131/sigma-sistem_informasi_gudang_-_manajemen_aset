@@ -59,7 +59,8 @@
             aria-label="Filter kategori">
             <option value="">Semua Kategori</option>
             @foreach ($kategoriList as $kat)
-                <option value="{{ $kat->id }}" {{ (string) $kategoriId === (string) $kat->id ? 'selected' : '' }}>
+                <option value="{{ $kat->getKey() }}"
+                    {{ (string) $kategoriId === (string) $kat->getKey() ? 'selected' : '' }}>
                     {{ $kat->nama }}
                 </option>
             @endforeach

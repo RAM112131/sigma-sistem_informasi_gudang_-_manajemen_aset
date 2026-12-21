@@ -63,7 +63,7 @@ final class StokOpnameService
             ->first();
 
         $query = Barang::query()
-            ->with('satuan:id,nama')
+            ->with('satuan:id_satuan,nama')
             ->select('barangs.*')
             ->where('barangs.is_aktif', true);
 
@@ -321,7 +321,7 @@ final class StokOpnameService
         $periodStart = $this->periodStart($periode);
         $unit = $this->unitFor($user);
         $opname = StokOpname::query()
-            ->with(['unitBisnis:id,nama', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama'])
+            ->with(['unitBisnis:id,nama', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('periode', $periodStart->toDateString())
             ->whereIn('status', ['disetujui', 'selesai'])
@@ -354,7 +354,7 @@ final class StokOpnameService
         }
 
         $barangs = Barang::query()
-            ->with('satuan:id,nama')
+            ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
             ->orderBy('id')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);

@@ -107,7 +107,6 @@ final class PengembalianController extends Controller
             ->with('success', "Pengembalian {$header->nomor_pengembalian} berhasil dicatat sebagai {$header->status} (menunggu release gate posting stok).");
     }
 
-    
     private function sharedPageData(int $unitId): array
     {
         $pengembalians = Pengembalian::query()
@@ -116,7 +115,7 @@ final class PengembalianController extends Controller
                 'pemeriksa:id,name',
                 'pencatat:id,name',
                 'details.barang:id,kode,nama,satuan_id',
-                'details.barang.satuan:id,nama',
+                'details.barang.satuan:id_satuan,nama',
             ])
             ->where('unit_bisnis_id', $unitId)
             ->latest('tanggal_pengembalian')
@@ -131,7 +130,7 @@ final class PengembalianController extends Controller
             ->get(['id', 'nomor_pengeluaran', 'tanggal_pengeluaran']);
 
         $barangs = Barang::query()
-            ->with('satuan:id,nama')
+            ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'satuan_id']);

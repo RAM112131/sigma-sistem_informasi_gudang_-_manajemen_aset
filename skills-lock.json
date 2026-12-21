@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "laravel-security-audit": {
+      "commit": "b73b14ee447e54fc4f8d65cd9319157aa8fa3a28",
+      "computedHash": "91293a38f4157458f8f3a7f6111a290e15f86f425ac8a011a55129a5c2c5ca1b",
+      "skillPath": "skills/laravel-security-audit/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

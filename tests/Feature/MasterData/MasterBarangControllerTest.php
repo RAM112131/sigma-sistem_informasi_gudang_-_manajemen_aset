@@ -25,15 +25,15 @@ final class MasterBarangControllerTest extends TestCase
         $unit = $this->createUnitBisnis('TEST-UNIT-CREATE', 'Unit Bisnis Create', 'unit_bisnis');
         $otherUnit = $this->createUnitBisnis('TEST-UNIT-OTHER', 'Unit Bisnis Lain', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $user = $this->createUserWithPermissions(['barang.create'], unitBisnis: $unit);
 
         $this->actingAs($user)
             ->post(route('master.barang.store'), [
                 'kode' => 'itm-001',
                 'nama' => 'Kunci Pas',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'deskripsi' => 'Ukuran 10 mm',
                 'unit_bisnis_ids' => [$otherUnit->id],
             ])
@@ -43,8 +43,8 @@ final class MasterBarangControllerTest extends TestCase
         $this->assertDatabaseHas('barangs', [
             'id' => $barang->id,
             'nama' => 'Kunci Pas',
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
         ]);
         $this->assertDatabaseHas('stoks', [
             'unit_bisnis_id' => $unit->id,
@@ -60,7 +60,7 @@ final class MasterBarangControllerTest extends TestCase
     public function test_non_super_admin_without_business_unit_cannot_create_master_item(): void
     {
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $user = $this->createUserWithPermissions(['barang.create']);
 
         $this->actingAs($user)
@@ -68,8 +68,8 @@ final class MasterBarangControllerTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'ITEM-NO-UNIT',
                 'nama' => 'Barang Tanpa Unit',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertSessionHasErrors(['unit_bisnis_ids']);
 
@@ -80,10 +80,10 @@ final class MasterBarangControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis();
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-READ-001',
             'nama' => 'Tang Baca',
             'is_aktif' => true,
@@ -100,10 +100,10 @@ final class MasterBarangControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-UNIT-UPDATE', 'Unit Bisnis Update', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-UPDATE-001',
             'nama' => 'Kunci Pas',
             'is_aktif' => true,
@@ -115,8 +115,8 @@ final class MasterBarangControllerTest extends TestCase
             ->put(route('master.barang.update', $barang), [
                 'kode' => 'ITEM-UPDATE-001',
                 'nama' => 'Kunci Pas Ring',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
                 'deskripsi' => 'Ukuran 12 mm',
             ])
@@ -139,10 +139,10 @@ final class MasterBarangControllerTest extends TestCase
         $assignedUnit = $this->createUnitBisnis('TEST-UNIT-ASSIGNED', 'Unit Bisnis Assigned', 'unit_bisnis');
         $otherUnit = $this->createUnitBisnis('TEST-UNIT-OTHER-UPDATE', 'Unit Bisnis Lain Update', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-OTHER-UNIT',
             'nama' => 'Barang Unit Lain',
             'is_aktif' => true,
@@ -154,8 +154,8 @@ final class MasterBarangControllerTest extends TestCase
             ->put(route('master.barang.update', $barang), [
                 'kode' => 'ITEM-OTHER-UNIT',
                 'nama' => 'Barang Diubah',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
             ])
             ->assertForbidden();
@@ -171,10 +171,10 @@ final class MasterBarangControllerTest extends TestCase
         $assignedUnit = $this->createUnitBisnis('TEST-UNIT-SCOPE', 'Unit Bisnis Scope', 'unit_bisnis');
         $otherUnit = $this->createUnitBisnis('TEST-UNIT-SCOPE-OTHER', 'Unit Bisnis Scope Lain', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-SCOPE-001',
             'nama' => 'Barang Scope',
             'is_aktif' => true,
@@ -186,8 +186,8 @@ final class MasterBarangControllerTest extends TestCase
             ->put(route('master.barang.update', $barang), [
                 'kode' => 'ITEM-SCOPE-001',
                 'nama' => 'Barang Scope Diubah',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
                 'unit_bisnis_ids' => [$otherUnit->id],
             ])
@@ -212,10 +212,10 @@ final class MasterBarangControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-UNIT-TOGGLE', 'Unit Bisnis Toggle', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-TOGGLE-001',
             'nama' => 'Barang Status',
             'is_aktif' => true,
@@ -235,10 +235,10 @@ final class MasterBarangControllerTest extends TestCase
         $assignedUnit = $this->createUnitBisnis('TEST-UNIT-TOGGLE-OWN', 'Unit Toggle Sendiri', 'unit_bisnis');
         $otherUnit = $this->createUnitBisnis('TEST-UNIT-TOGGLE-OTHER', 'Unit Toggle Lain', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-TOGGLE-OTHER',
             'nama' => 'Barang Toggle Unit Lain',
             'is_aktif' => true,
@@ -257,10 +257,10 @@ final class MasterBarangControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-UNIT-DELETE', 'Unit Bisnis Delete', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-DELETE-001',
             'nama' => 'Barang Hapus',
             'is_aktif' => true,
@@ -280,10 +280,10 @@ final class MasterBarangControllerTest extends TestCase
         $assignedUnit = $this->createUnitBisnis('TEST-UNIT-DELETE-OWN', 'Unit Delete Sendiri', 'unit_bisnis');
         $otherUnit = $this->createUnitBisnis('TEST-UNIT-DELETE-OTHER', 'Unit Delete Lain', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-DELETE-OTHER',
             'nama' => 'Barang Hapus Unit Lain',
             'is_aktif' => true,
@@ -303,10 +303,10 @@ final class MasterBarangControllerTest extends TestCase
         $assignedUnit = $this->createUnitBisnis('TEST-UNIT-SHARED', 'Unit Shared', 'unit_bisnis');
         $otherUnit = $this->createUnitBisnis('TEST-UNIT-SHARED-OTHER', 'Unit Shared Lain', 'unit_bisnis');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-SHARED-001',
             'nama' => 'Barang Dipakai Bersama',
             'is_aktif' => true,
@@ -326,10 +326,10 @@ final class MasterBarangControllerTest extends TestCase
     public function test_super_admin_can_update_barang_without_unit_registration(): void
     {
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ITEM-GLOBAL-001',
             'nama' => 'Barang Global',
             'is_aktif' => true,
@@ -342,8 +342,8 @@ final class MasterBarangControllerTest extends TestCase
             ->put(route('master.barang.update', $barang), [
                 'kode' => 'ITEM-GLOBAL-001',
                 'nama' => 'Barang Global Diubah',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
             ])
             ->assertRedirect(route('master.barang.index'));

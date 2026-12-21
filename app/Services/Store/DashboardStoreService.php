@@ -8,7 +8,6 @@ use App\Models\Barang;
 use App\Models\Pembelian;
 use App\Models\Penerimaan;
 use App\Models\TransferStok;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
 final class DashboardStoreService
@@ -17,7 +16,6 @@ final class DashboardStoreService
         private readonly StokService $stokService,
     ) {}
 
-    
     public function getDashboardData(): array
     {
         $todayStart = today();
@@ -73,7 +71,7 @@ final class DashboardStoreService
         $stokKritis = $barangKritisTerpilih->isEmpty()
             ? collect()
             : Barang::query()
-                ->with(['kategori:id,nama', 'satuan:id,nama'])
+                ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
                 ->whereKey($barangKritisTerpilih->pluck('id'))
                 ->get(['id', 'kode', 'nama', 'minimum_stok', 'kategori_id', 'satuan_id'])
                 ->map(function (Barang $barang) use ($stockLevelsById): Barang {

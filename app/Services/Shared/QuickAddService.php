@@ -7,6 +7,7 @@ namespace App\Services\Shared;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
+use App\Services\MasterData\KategoriService;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\MasterData\SatuanService;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,7 @@ final readonly class QuickAddService
     public function __construct(
         private MasterBarangService $masterBarangService,
         private SatuanService $satuanService,
+        private KategoriService $kategoriService,
     ) {}
 
     public function findSimilarItems(string $name): array
@@ -34,7 +36,7 @@ final readonly class QuickAddService
         );
 
         $similarItems = Barang::query()
-            ->with(['kategori:id,nama', 'satuan:id,nama'])
+            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
             ->where(function (Builder $query) use ($trimmedName, $keywords): void {
                 $query->where('nama', 'like', "%{$trimmedName}%");
@@ -71,7 +73,7 @@ final readonly class QuickAddService
             generateCodeIfEmpty: true,
         );
 
-        $barang->loadMissing(['kategori:id,nama', 'satuan:id,nama']);
+        $barang->loadMissing(['kategori:id_kategori,nama', 'satuan:id_satuan,nama']);
 
         return [
             'id' => $barang->id,
@@ -87,46 +89,39 @@ final readonly class QuickAddService
 
     public function findOrCreateKategori(string $nama): KategoriBarang
     {
-        $trimmedNama = trim($nama);
-
-        return DB::transaction(static function () use ($trimmedNama): KategoriBarang {
-            $kategori = KategoriBarang::query()
-                ->whereRaw('LOWER(nama) = ?', [Str::lower($trimmedNama)])
-                ->where('is_aktif', true)
-                ->first();
-
-            if ($kategori instanceof KategoriBarang) {
-                return $kategori;
-            }
-
-            return KategoriBarang::create([
-                'nama' => $trimmedNama,
-                'is_aktif' => true,
-            ]);
-        });
+        return $this->kategoriService->findOrCreateActive($nama);
     }
 
-    public function findOrCreateSatuan(string $kode, ?string $nama = null): Satuan
+    public function findOrCreateSatuan(string $nama, ?string $namaPanjang = null): Satuan
     {
-        $normalized = SatuanService::normalizeInput($kode);
-        if ($normalized['kode'] === '' || mb_strlen($normalized['kode']) > 20) {
-            throw ValidationException::withMessages([
-                'kode' => 'Kode satuan otomatis harus berisi 1-20 karakter. Gunakan satuan yang lebih singkat.',
-            ]);
-        }
+        $names = SatuanService::resolveNames($nama, $namaPanjang);
+        $short = mb_strtolower(trim($names['nama']));
+        $long = mb_strtolower(trim($names['nama_panjang']));
 
-        return DB::transaction(function () use ($normalized, $kode, $nama): Satuan {
-            $satuan = Satuan::query()
-                ->where('kode', $normalized['kode'])
+        return DB::transaction(function () use ($names, $short, $long): Satuan {
+            $satuan = Satuan::withTrashed()
+                ->where(function ($query) use ($short, $long): void {
+                    $query->whereRaw('LOWER(TRIM(nama)) = ?', [$short])
+                        ->orWhereRaw('LOWER(TRIM(nama)) = ?', [$long])
+                        ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$short])
+                        ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$long]);
+                })
+                ->lockForUpdate()
                 ->first();
 
             if ($satuan instanceof Satuan) {
+                if ($satuan->trashed() || ! $satuan->is_aktif) {
+                    throw ValidationException::withMessages([
+                        'nama' => "Satuan “{$satuan->nama}” sedang nonaktif.",
+                    ]);
+                }
+
                 return $satuan;
             }
 
             return $this->satuanService->create([
-                'kode' => $kode,
-                'nama' => $nama ?? '',
+                'nama' => $names['nama'],
+                'nama_panjang' => $names['nama_panjang'],
                 'is_aktif' => true,
             ]);
         });

@@ -20,13 +20,13 @@ class UnitBisnisSeeder extends Seeder
     {
         $userAdmin = User::query()->where('username', 'admingu')->first() ?? User::query()->first();
 
-        $satuanKg = Satuan::firstOrCreate(['kode' => 'KG'], ['nama' => 'Kilogram', 'is_aktif' => true]);
-        $satuanEkor = Satuan::firstOrCreate(['kode' => 'EKOR'], ['nama' => 'Ekor', 'is_aktif' => true]);
-        $satuanPack = Satuan::firstOrCreate(['kode' => 'PACK'], ['nama' => 'Pack', 'is_aktif' => true]);
-        $satuanRoll = Satuan::firstOrCreate(['kode' => 'ROLL'], ['nama' => 'Roll', 'is_aktif' => true]);
-        $satuanPcs = Satuan::firstOrCreate(['kode' => 'PCS'], ['nama' => 'Pieces', 'is_aktif' => true]);
-        $satuanLiter = Satuan::firstOrCreate(['kode' => 'LITER'], ['nama' => 'Liter', 'is_aktif' => true]);
-        $satuanBalok = Satuan::firstOrCreate(['kode' => 'BALOK'], ['nama' => 'Balok', 'is_aktif' => true]);
+        $satuanKg = Satuan::firstOrCreate(['nama' => 'Kilogram'], ['nama_panjang' => 'Kilogram', 'is_aktif' => true]);
+        $satuanEkor = Satuan::firstOrCreate(['nama' => 'Ekor'], ['nama_panjang' => 'Ekor', 'is_aktif' => true]);
+        $satuanPack = Satuan::firstOrCreate(['nama' => 'Pack'], ['nama_panjang' => 'Pack', 'is_aktif' => true]);
+        $satuanRoll = Satuan::firstOrCreate(['nama' => 'Roll'], ['nama_panjang' => 'Roll', 'is_aktif' => true]);
+        $satuanPcs = Satuan::firstOrCreate(['nama' => 'Pieces'], ['nama_panjang' => 'Pieces', 'is_aktif' => true]);
+        $satuanLiter = Satuan::firstOrCreate(['nama' => 'Liter'], ['nama_panjang' => 'Liter', 'is_aktif' => true]);
+        $satuanBalok = Satuan::firstOrCreate(['nama' => 'Balok'], ['nama_panjang' => 'Balok', 'is_aktif' => true]);
 
         $katKarkas = KategoriBarang::firstOrCreate(['nama' => 'Karkas Ayam & Parting Sukahati'], ['is_aktif' => true]);
         $katBumbu = KategoriBarang::firstOrCreate(['nama' => 'Bumbu & Bahan Olahan'], ['is_aktif' => true]);
@@ -34,16 +34,16 @@ class UnitBisnisSeeder extends Seeder
         $katBakar = KategoriBarang::firstOrCreate(['nama' => 'Bahan Bakar & Energi'], ['is_aktif' => true]);
 
         $sukahatiItems = [
-            ['kode' => 'SKH-001', 'nama' => 'Ayam Broiler Karkas Frozen', 'kategori_id' => $katKarkas->id, 'satuan_id' => $satuanEkor->id, 'minimum_stok' => 100, 'stok_awal' => 120, 'hpp' => 32000],
-            ['kode' => 'SKH-002', 'nama' => 'Daging Fillet Dada Ayam', 'kategori_id' => $katKarkas->id, 'satuan_id' => $satuanKg->id, 'minimum_stok' => 50, 'stok_awal' => 45, 'hpp' => 48000],
-            ['kode' => 'SKH-003', 'nama' => 'Sayap Ayam Segar Parting', 'kategori_id' => $katKarkas->id, 'satuan_id' => $satuanKg->id, 'minimum_stok' => 40, 'stok_awal' => 85, 'hpp' => 36000],
-            ['kode' => 'SKH-004', 'nama' => 'Hati & Ampela Ayam Pack', 'kategori_id' => $katKarkas->id, 'satuan_id' => $satuanPack->id, 'minimum_stok' => 30, 'stok_awal' => 15, 'hpp' => 18000],
-            ['kode' => 'BMB-MRN-001', 'nama' => 'Bumbu Marinasi Original', 'kategori_id' => $katBumbu->id, 'satuan_id' => $satuanKg->id, 'minimum_stok' => 10, 'stok_awal' => 24, 'hpp' => 34000],
-            ['kode' => 'KMS-VAC-021', 'nama' => 'Plastik Vacuum Roll Sukahati 20x30 cm', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanRoll->id, 'minimum_stok' => 10, 'stok_awal' => 18, 'hpp' => 45000],
-            ['kode' => 'KMS-KRD-005', 'nama' => 'Kardus Packing Sukahati', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanPcs->id, 'minimum_stok' => 50, 'stok_awal' => 150, 'hpp' => 6500],
-            ['kode' => 'BBM-SLR-012', 'nama' => 'Solar Industri Genset RPA', 'kategori_id' => $katBakar->id, 'satuan_id' => $satuanLiter->id, 'minimum_stok' => 30, 'stok_awal' => 85, 'hpp' => 14500],
-            ['kode' => 'ES-BLK-001', 'nama' => 'Es Balok Pendingin Karkas', 'kategori_id' => $katKemasan->id, 'satuan_id' => $satuanBalok->id, 'minimum_stok' => 5, 'stok_awal' => 12, 'hpp' => 15000],
-            ['kode' => 'BMB-TPG-010', 'nama' => 'Tepung Bumbu Serbaguna', 'kategori_id' => $katBumbu->id, 'satuan_id' => $satuanKg->id, 'minimum_stok' => 15, 'stok_awal' => 36, 'hpp' => 19000],
+            ['kode' => 'SKH-001', 'nama' => 'Ayam Broiler Karkas Frozen', 'kategori_id' => $katKarkas->getKey(), 'satuan_id' => $satuanEkor->getKey(), 'minimum_stok' => 100, 'stok_awal' => 120, 'hpp' => 32000],
+            ['kode' => 'SKH-002', 'nama' => 'Daging Fillet Dada Ayam', 'kategori_id' => $katKarkas->getKey(), 'satuan_id' => $satuanKg->getKey(), 'minimum_stok' => 50, 'stok_awal' => 45, 'hpp' => 48000],
+            ['kode' => 'SKH-003', 'nama' => 'Sayap Ayam Segar Parting', 'kategori_id' => $katKarkas->getKey(), 'satuan_id' => $satuanKg->getKey(), 'minimum_stok' => 40, 'stok_awal' => 85, 'hpp' => 36000],
+            ['kode' => 'SKH-004', 'nama' => 'Hati & Ampela Ayam Pack', 'kategori_id' => $katKarkas->getKey(), 'satuan_id' => $satuanPack->getKey(), 'minimum_stok' => 30, 'stok_awal' => 15, 'hpp' => 18000],
+            ['kode' => 'BMB-MRN-001', 'nama' => 'Bumbu Marinasi Original', 'kategori_id' => $katBumbu->getKey(), 'satuan_id' => $satuanKg->getKey(), 'minimum_stok' => 10, 'stok_awal' => 24, 'hpp' => 34000],
+            ['kode' => 'KMS-VAC-021', 'nama' => 'Plastik Vacuum Roll Sukahati 20x30 cm', 'kategori_id' => $katKemasan->getKey(), 'satuan_id' => $satuanRoll->getKey(), 'minimum_stok' => 10, 'stok_awal' => 18, 'hpp' => 45000],
+            ['kode' => 'KMS-KRD-005', 'nama' => 'Kardus Packing Sukahati', 'kategori_id' => $katKemasan->getKey(), 'satuan_id' => $satuanPcs->getKey(), 'minimum_stok' => 50, 'stok_awal' => 150, 'hpp' => 6500],
+            ['kode' => 'BBM-SLR-012', 'nama' => 'Solar Industri Genset RPA', 'kategori_id' => $katBakar->getKey(), 'satuan_id' => $satuanLiter->getKey(), 'minimum_stok' => 30, 'stok_awal' => 85, 'hpp' => 14500],
+            ['kode' => 'ES-BLK-001', 'nama' => 'Es Balok Pendingin Karkas', 'kategori_id' => $katKemasan->getKey(), 'satuan_id' => $satuanBalok->getKey(), 'minimum_stok' => 5, 'stok_awal' => 12, 'hpp' => 15000],
+            ['kode' => 'BMB-TPG-010', 'nama' => 'Tepung Bumbu Serbaguna', 'kategori_id' => $katBumbu->getKey(), 'satuan_id' => $satuanKg->getKey(), 'minimum_stok' => 15, 'stok_awal' => 36, 'hpp' => 19000],
         ];
 
         $sukahatiUnit = UnitBisnis::query()->where('kode', 'SKH')->first()

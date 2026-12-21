@@ -329,20 +329,20 @@ final class MasterBarangImportService
                     : $this->resolveImportCategory($row['kategori'], $createdCategories);
                 $unit = $targetReference['satuan_id'] !== null
                     ? Satuan::query()->findOrFail($targetReference['satuan_id'])
-                    : $this->resolveImportUnit($row['satuan'], $row['satuan_kode'], $createdUnits);
+                    : $this->resolveImportUnit($row['satuan'], $createdUnits);
 
-                $row['kategori_id'] = $category->id;
-                $row['satuan_id'] = $unit->id;
+                $row['kategori_id'] = $category->getKey();
+                $row['satuan_id'] = $unit->getKey();
                 $row['target_references'] = [[
-                    'kategori_id' => $category->id,
-                    'satuan_id' => $unit->id,
+                    'kategori_id' => $category->getKey(),
+                    'satuan_id' => $unit->getKey(),
                 ]];
                 $row['satuan'] = $unit->nama;
-                $row['satuan_kode'] = $unit->kode;
+                $row['satuan_nama'] = $unit->nama;
                 $row['preparation_notes'] = [];
 
                 $existingBarang = Barang::query()
-                    ->with(['kategori:id,nama', 'satuan:id,nama'])
+                    ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
                     ->whereRaw('UPPER(TRIM(kode)) = ?', [strtoupper(trim((string) $row['kode_barang']))])
                     ->lockForUpdate()
                     ->first();
@@ -369,8 +369,8 @@ final class MasterBarangImportService
                     input: [
                         'kode' => strtoupper(trim((string) $row['kode_barang'])),
                         'nama' => trim((string) $row['nama_barang']),
-                        'kategori_id' => (int) $category->id,
-                        'satuan_id' => (int) $unit->id,
+                        'kategori_id' => (int) $category->getKey(),
+                        'satuan_id' => (int) $unit->getKey(),
                         'deskripsi' => trim((string) ($row['deskripsi'] ?? '')) !== '' ? trim((string) $row['deskripsi']) : null,
                         'harga_satuan' => 0,
                     ],
@@ -420,16 +420,16 @@ final class MasterBarangImportService
         $names = collect(array_keys($codesByName));
 
         $categories = KategoriBarang::withTrashed()
-            ->get(['id', 'nama', 'is_aktif', 'deleted_at'])
+            ->get(['id_kategori', 'nama', 'is_aktif', 'deleted_at'])
             ->groupBy(fn (KategoriBarang $category): string => $this->normalizeName($category->nama));
 
         $units = Satuan::withTrashed()
-            ->get(['id', 'kode', 'nama', 'is_aktif', 'deleted_at']);
+            ->get(['id_satuan', 'nama', 'nama_panjang', 'is_aktif', 'deleted_at']);
 
         $existingBarangsByCode = $codes->isEmpty()
             ? collect()
             : Barang::query()
-                ->with(['kategori:id,nama', 'satuan:id,nama'])
+                ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
                 ->withCount(['stoks as stoks_count' => static function ($query) use ($targetUnitIds): void {
                     $query->where('is_aktif', true);
                     if ($targetUnitIds !== []) {
@@ -468,7 +468,7 @@ final class MasterBarangImportService
             $existingBarang = null;
             $category = null;
             $unit = null;
-            $unitCandidate = ['kode' => '', 'nama' => $row['satuan']];
+            $unitCandidate = $this->normalizeImportUnit($row['satuan']);
             if ($this->isBlank($row)) {
                 $status = 'ignored';
             } elseif ($issues !== []) {
@@ -528,32 +528,22 @@ final class MasterBarangImportService
                 $inactiveCategory = $categories->get($this->normalizeName($row['kategori']))
                     ?->first(fn (KategoriBarang $candidate): bool => ! $candidate->is_aktif || $candidate->trashed());
                 $unitCandidate = $this->normalizeImportUnit($row['satuan']);
+                $unitLookupNames = array_values(array_unique(array_filter([
+                    $this->normalizeName($row['satuan']),
+                    $this->normalizeName($unitCandidate['nama']),
+                    $this->normalizeName($unitCandidate['nama_panjang']),
+                ], static fn (string $value): bool => $value !== '')));
+                $unitMatchesName = function (Satuan $candidate) use ($unitLookupNames): bool {
+                    return in_array($this->normalizeName($candidate->nama), $unitLookupNames, true)
+                        || in_array($this->normalizeName($candidate->nama_panjang), $unitLookupNames, true);
+                };
                 $unit = $units->first(fn (Satuan $candidate): bool => $candidate->is_aktif
                     && ! $candidate->trashed()
-                    && (
-                        $this->normalizeName($candidate->nama) === $this->normalizeName($row['satuan'])
-                        || mb_strtoupper(trim($candidate->kode)) === mb_strtoupper(trim($row['satuan']))
-                    )) ?? $units->first(fn (Satuan $candidate): bool => $candidate->is_aktif
-                        && ! $candidate->trashed()
-                        && mb_strtoupper(trim($candidate->kode)) === mb_strtoupper($unitCandidate['kode'])
-                        && $this->normalizeName($candidate->nama) === $this->normalizeName($unitCandidate['nama']));
+                    && $unitMatchesName($candidate));
                 $inactiveUnit = $units->first(fn (Satuan $candidate): bool => (
                     ! $candidate->is_aktif
                     || $candidate->trashed()
-                ) && (
-                    $this->normalizeName($candidate->nama) === $this->normalizeName($row['satuan'])
-                    || mb_strtoupper(trim($candidate->kode)) === mb_strtoupper(trim($row['satuan']))
-                    || (
-                        mb_strtoupper(trim($candidate->kode)) === mb_strtoupper($unitCandidate['kode'])
-                        && $this->normalizeName($candidate->nama) === $this->normalizeName($unitCandidate['nama'])
-                    )
-                ));
-                $unitCodeConflict = $units->first(fn (Satuan $candidate): bool => $candidate->is_aktif
-                    && ! $candidate->trashed()
-                    && mb_strtoupper(trim($candidate->kode)) === mb_strtoupper($unitCandidate['kode'])
-                    && $this->normalizeName($candidate->nama) !== $this->normalizeName($unitCandidate['nama'])
-                    && $this->normalizeName($candidate->nama) !== $this->normalizeName($row['satuan'])
-                    && mb_strtoupper(trim($candidate->kode)) !== mb_strtoupper(trim($row['satuan'])));
+                ) && $unitMatchesName($candidate));
 
                 if ($issues === [] && $inactiveCategory instanceof KategoriBarang && ! $category instanceof KategoriBarang) {
                     $issues[] = "Kategori “{$row['kategori']}” sedang nonaktif.";
@@ -563,16 +553,16 @@ final class MasterBarangImportService
                     $issues[] = "Satuan “{$row['satuan']}” sedang nonaktif.";
                 }
 
-                if ($issues === [] && $unitCodeConflict instanceof Satuan && ! $unit instanceof Satuan) {
-                    $issues[] = "Kode satuan “{$unitCandidate['kode']}” sudah dipakai “{$unitCodeConflict->nama}”.";
-                }
-
-                if ($issues === [] && $unitCandidate['kode'] === '') {
+                if ($issues === [] && $unitCandidate['nama'] === '') {
                     $issues[] = 'Satuan tidak valid; gunakan nama atau singkatan satuan.';
                 }
 
-                if ($issues === [] && ! $unit instanceof Satuan && mb_strlen($unitCandidate['kode']) > 20) {
-                    $issues[] = 'Kode satuan otomatis melebihi 20 karakter; persingkat nama satuan.';
+                if ($issues === [] && ! $unit instanceof Satuan && mb_strlen($unitCandidate['nama']) > 30) {
+                    $issues[] = 'Nama satuan maksimal 30 karakter.';
+                }
+
+                if ($issues === [] && ! $unit instanceof Satuan && mb_strlen($unitCandidate['nama_panjang']) > 50) {
+                    $issues[] = 'Nama panjang satuan maksimal 50 karakter.';
                 }
 
                 if ($issues !== []) {
@@ -601,7 +591,7 @@ final class MasterBarangImportService
             }
 
             if ($category instanceof KategoriBarang) {
-                $categoryId = $category->id;
+                $categoryId = $category->getKey();
                 $categoryName = $category->nama;
             } else {
                 $categoryId = null;
@@ -611,15 +601,16 @@ final class MasterBarangImportService
                 }
             }
             if ($unit instanceof Satuan) {
-                $unitId = $unit->id;
+                $unitId = $unit->getKey();
                 $unitName = $unit->nama;
-                $unitCode = $unit->kode;
+                if ($issues === [] && ! $this->isBlank($row)) {
+                    $preparationNotes[] = "Menggunakan satuan katalog: {$unitName}.";
+                }
             } else {
                 $unitId = null;
                 $unitName = $unitCandidate['nama'];
-                $unitCode = $unitCandidate['kode'];
                 if ($issues === [] && ! $this->isBlank($row)) {
-                    $preparationNotes[] = "Satuan baru akan dibuat: {$unitName} ({$unitCode}).";
+                    $preparationNotes[] = "Satuan baru akan dibuat: {$unitName}.";
                 }
             }
             $summary[$status]++;
@@ -628,7 +619,6 @@ final class MasterBarangImportService
                 'satuan' => $unitName,
                 'kategori_id' => $categoryId,
                 'satuan_id' => $unitId,
-                'satuan_kode' => $unitCode,
                 'kategori_nama' => $categoryName,
                 'satuan_nama' => $unitName,
                 'preparation_notes' => $preparationNotes,
@@ -650,7 +640,7 @@ final class MasterBarangImportService
         }
 
         $category = KategoriBarang::withTrashed()
-            ->whereRaw('LOWER(nama) = ?', [$normalizedName])
+            ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedName])
             ->first();
 
         if ($category instanceof KategoriBarang) {
@@ -664,55 +654,53 @@ final class MasterBarangImportService
         }
 
         return $createdCategories[$normalizedName] = KategoriBarang::create([
-            'nama' => trim($name),
+            'nama' => trim((string) preg_replace('/\s+/u', ' ', $name)),
             'is_aktif' => true,
         ]);
     }
 
-    private function resolveImportUnit(string $name, string $code, array &$createdUnits): Satuan
+    private function resolveImportUnit(string $name, array &$createdUnits): Satuan
     {
-        $normalizedCode = mb_strtolower(trim($code));
-        if (isset($createdUnits[$normalizedCode])) {
-            return $createdUnits[$normalizedCode];
+        $normalizedKey = $this->normalizeName($name);
+        if (isset($createdUnits[$normalizedKey])) {
+            return $createdUnits[$normalizedKey];
         }
 
+        $names = SatuanService::resolveNames($name);
+        $candidates = array_values(array_unique(array_filter([
+            $normalizedKey,
+            $this->normalizeName($names['nama']),
+            $this->normalizeName($names['nama_panjang']),
+        ], static fn (string $value): bool => $value !== '')));
+
         $unit = Satuan::withTrashed()
-            ->whereRaw('UPPER(kode) = ?', [mb_strtoupper($normalizedCode)])
+            ->where(function ($query) use ($candidates): void {
+                $query->whereRaw('LOWER(TRIM(nama)) = ?', [$candidates[0]]);
+                foreach ($candidates as $candidate) {
+                    $query->orWhereRaw('LOWER(TRIM(nama)) = ?', [$candidate])
+                        ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$candidate]);
+                }
+            })
+            ->lockForUpdate()
             ->first();
 
         if ($unit instanceof Satuan) {
-            if (
-                ! $unit->is_aktif
-                || $unit->trashed()
-                || $this->normalizeName($unit->nama) !== $this->normalizeName($name)
-            ) {
-                throw ValidationException::withMessages([
-                    'rows' => "Kode satuan “{$code}” sudah digunakan atau tidak aktif. Tidak ada data yang disimpan; periksa ulang satuan.",
-                ]);
-            }
-
-            return $createdUnits[$normalizedCode] = $unit;
-        }
-
-        $sameName = Satuan::withTrashed()
-            ->whereRaw('LOWER(nama) = ?', [$this->normalizeName($name)])
-            ->first();
-
-        if ($sameName instanceof Satuan) {
-            if (! $sameName->is_aktif || $sameName->trashed()) {
+            if (! $unit->is_aktif || $unit->trashed()) {
                 throw ValidationException::withMessages([
                     'rows' => "Satuan “{$name}” sudah tidak aktif. Tidak ada data yang disimpan; aktifkan satuan lalu periksa ulang.",
                 ]);
             }
 
-            return $createdUnits[$normalizedCode] = $sameName;
+            return $createdUnits[$normalizedKey] = $unit;
         }
 
-        return $createdUnits[$normalizedCode] = Satuan::create([
-            'kode' => $normalizedCode,
-            'nama' => trim($name),
+        $unit = Satuan::create([
+            'nama' => $names['nama'],
+            'nama_panjang' => $names['nama_panjang'],
             'is_aktif' => true,
         ]);
+
+        return $createdUnits[$normalizedKey] = $unit;
     }
 
     private function normalizeImportUnit(string $value): array
@@ -759,13 +747,13 @@ final class MasterBarangImportService
             'kategori.required' => 'Kategori wajib diisi.',
             'kategori.max' => 'Nama kategori maksimal 100 karakter.',
             'satuan.required' => 'Satuan wajib diisi.',
-            'satuan.max' => 'Nama satuan maksimal 100 karakter.',
+            'satuan.max' => 'Nama satuan maksimal 50 karakter.',
             'deskripsi.max' => 'Deskripsi maksimal 10.000 karakter.',
         ];
 
         $validator = Validator::make($row, [
             'kategori' => ['required', 'string', 'max:100'],
-            'satuan' => ['required', 'string', 'max:100'],
+            'satuan' => ['required', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string', 'max:10000'],
         ], $messages);
 

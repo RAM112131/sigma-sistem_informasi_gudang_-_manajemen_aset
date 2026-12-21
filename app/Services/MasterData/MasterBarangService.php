@@ -121,8 +121,8 @@ final class MasterBarangService
             $unitSuggestions = Satuan::query()
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['kode', 'nama'])
-                ->flatMap(static fn (Satuan $unit): array => [$unit->nama, $unit->kode])
+                ->get(['nama', 'nama_panjang'])
+                ->flatMap(static fn (Satuan $unit): array => [$unit->nama, $unit->nama_panjang])
                 ->filter()
                 ->unique()
                 ->values();
@@ -215,8 +215,8 @@ final class MasterBarangService
                 'is_aktif',
             ])
             ->with([
-                'kategori:id,nama',
-                'satuan:id,nama,kode',
+                'kategori:id_kategori,nama',
+                'satuan:id_satuan,nama',
                 'stoks:id,unit_bisnis_id,barang_id,lokasi_id,qty,is_aktif',
                 'stoks.unitBisnis:id,nama',
             ])
@@ -247,13 +247,13 @@ final class MasterBarangService
         $kategoris = Cache::remember('ref:kategoris:active', 300, static fn (): array => KategoriBarang::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id', 'nama'])
+            ->get(['id_kategori', 'nama'])
             ->map(static fn (KategoriBarang $item): array => $item->getAttributes())
             ->all());
         $satuans = Cache::remember('ref:satuans:active', 300, static fn (): array => Satuan::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama'])
+            ->get(['id_satuan', 'nama', 'nama_panjang'])
             ->map(static fn (Satuan $item): array => $item->getAttributes())
             ->all());
 
@@ -365,11 +365,11 @@ final class MasterBarangService
             $kategori = KategoriBarang::query()
                 ->whereKey((int) ($input['kategori_id'] ?? 0))
                 ->where('is_aktif', true)
-                ->first(['id', 'nama']);
+                ->first(['id_kategori', 'nama']);
             $satuan = Satuan::query()
                 ->whereKey((int) ($input['satuan_id'] ?? 0))
                 ->where('is_aktif', true)
-                ->first(['id', 'nama', 'kode']);
+                ->first(['id_satuan', 'nama', 'nama_panjang']);
 
             if (! $kategori instanceof KategoriBarang || ! $satuan instanceof Satuan) {
                 $errors = [];
@@ -409,8 +409,8 @@ final class MasterBarangService
                 $barang = Barang::query()->create([
                     'kode' => $normalizedCode,
                     'nama' => $nama,
-                    'kategori_id' => (int) $kategori->id,
-                    'satuan_id' => (int) $satuan->id,
+                    'kategori_id' => (int) $kategori->getKey(),
+                    'satuan_id' => (int) $satuan->getKey(),
                     'minimum_stok' => 0,
                     'harga_satuan' => $input['harga_satuan'] ?? 0,
                     'deskripsi' => filled($input['deskripsi'] ?? null) ? trim((string) $input['deskripsi']) : null,
@@ -423,7 +423,7 @@ final class MasterBarangService
                 $this->ensureUnitBisnisAccess($barang, $validUnitIds, $minimumStok, $hppTerakhir);
             }
 
-            return $barang->fresh(['kategori:id,nama', 'satuan:id,nama,kode']);
+            return $barang->fresh(['kategori:id_kategori,nama', 'satuan:id_satuan,nama,nama_panjang']);
         });
 
         self::clearReferenceCache();

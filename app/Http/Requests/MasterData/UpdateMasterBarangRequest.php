@@ -62,8 +62,8 @@ final class UpdateMasterBarangRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'nama' => ['required', 'string', 'max:255'],
-            'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
-            'satuan_id' => ['required', Rule::exists('satuans', 'id')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
+            'kategori_id' => ['required', Rule::exists('kategori_barangs', 'id_kategori')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
+            'satuan_id' => ['required', Rule::exists('satuans', 'id_satuan')->where(static fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at'))],
             'deskripsi' => ['nullable', 'string'],
             'is_aktif' => ['required', 'boolean'],
             'unit_bisnis_ids' => $this->isSuperAdminActor()

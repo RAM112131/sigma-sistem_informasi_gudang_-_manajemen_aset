@@ -21,7 +21,6 @@ use InvalidArgumentException;
 
 final class RecordingMonitoringService
 {
-    
     public function getDashboardData(UnitBisnis $unit): array
     {
         $totalItems = Stok::query()->where('unit_bisnis_id', $unit->id)->count();
@@ -63,7 +62,7 @@ final class RecordingMonitoringService
             ->with([
                 'details:id,penerimaan_id,barang_id,qty_real,satuan_id',
                 'details.barang:id,kode,nama',
-                'details.satuan:id,nama',
+                'details.satuan:id_satuan,nama',
                 'supplier:id,nama',
                 'pencatat:id,name',
                 'pelaksanaFisik:id,name',
@@ -83,7 +82,7 @@ final class RecordingMonitoringService
             ->with([
                 'details:id,pengeluaran_id,barang_id,qty,satuan_id,divisi_peminta_id,kategori_penggunaan,keterangan_detail',
                 'details.barang:id,kode,nama',
-                'details.satuan:id,nama',
+                'details.satuan:id_satuan,nama',
                 'details.divisiPeminta:id,nama',
                 'pencatat:id,name',
                 'pelaksanaFisik:id,name',
@@ -113,7 +112,6 @@ final class RecordingMonitoringService
             ->paginate(15);
     }
 
-    
     public function getPengeluaranFormData(UnitBisnis $unit, User $user): array
     {
         $allowedDivisiIds = $user->allowedRecordingDivisiIds();
@@ -139,7 +137,7 @@ final class RecordingMonitoringService
             ->get(['id', 'kode', 'nama']);
 
         $barangs = Barang::query()
-            ->with('satuan:id,nama,simbol')
+            ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'satuan_id']);
@@ -152,7 +150,6 @@ final class RecordingMonitoringService
         ];
     }
 
-    
     public function recordPengeluaranByRecording(UnitBisnis $unit, User $recordingUser, array $validated): Pengeluaran
     {
         $allowedDivisiIds = $recordingUser->allowedRecordingDivisiIds();

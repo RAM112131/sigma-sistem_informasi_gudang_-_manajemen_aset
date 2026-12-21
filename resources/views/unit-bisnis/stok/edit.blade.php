@@ -51,7 +51,7 @@
                         <select id="stock-item-category" name="kategori_id">
                             <option value="">Tanpa Kategori</option>
                             @foreach ($kategoriList as $kategori)
-                                <option value="{{ $kategori->id }}" @selected((string) old('kategori_id', $barang->kategori_id) === (string) $kategori->id)>{{ $kategori->nama }}
+                                <option value="{{ $kategori->getKey() }}" @selected((string) old('kategori_id', $barang->kategori_id) === (string) $kategori->getKey())>{{ $kategori->nama }}
                                 </option>
                             @endforeach
                         </select>
@@ -64,7 +64,7 @@
                         <select id="stock-item-unit" name="satuan_id">
                             <option value="">Tanpa Satuan</option>
                             @foreach ($satuanList as $satuan)
-                                <option value="{{ $satuan->id }}" @selected((string) old('satuan_id', $barang->satuan_id) === (string) $satuan->id)>{{ $satuan->nama }}
+                                <option value="{{ $satuan->getKey() }}" @selected((string) old('satuan_id', $barang->satuan_id) === (string) $satuan->getKey())>{{ $satuan->nama }}
                                 </option>
                             @endforeach
                         </select>

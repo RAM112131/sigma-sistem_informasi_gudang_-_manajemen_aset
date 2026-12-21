@@ -18,8 +18,8 @@ export function createQuickAddModal(config = {}) {
 
 
         newKategoriNama: '',
-        newSatuanKode: '',
         newSatuanNama: '',
+        newSatuanNamaPanjang: '',
         unitAliases: config.unitAliases || {},
 
 
@@ -50,7 +50,7 @@ export function createQuickAddModal(config = {}) {
 
         init() {
             this.$watch('namaBarang', (val) => this.checkSimilarity(val));
-            this.$watch('newSatuanKode', () => this.updateQuickAddSatuanName());
+            this.$watch('newSatuanNama', () => this.updateQuickAddSatuanName());
         },
 
         destroy() {
@@ -94,16 +94,29 @@ export function createQuickAddModal(config = {}) {
         },
 
         updateQuickAddSatuanName() {
-            const value = String(this.newSatuanKode ?? '').trim();
+            const value = String(this.newSatuanNama ?? '').trim();
             if (!value) {
-                this.newSatuanNama = '';
+                this.newSatuanNamaPanjang = '';
                 return;
             }
 
             const normalized = value.toLocaleLowerCase('id-ID');
             const alias = this.unitAliases[normalized];
-            this.newSatuanNama = alias?.nama ??
+            this.newSatuanNamaPanjang = alias?.nama_panjang ??
                 value.toLocaleLowerCase('id-ID').replace(/(^|\s)\S/g, (character) => character.toLocaleUpperCase('id-ID'));
+        },
+
+        resolveSatuanNames(value) {
+            const trimmed = String(value ?? '').trim();
+            if (!trimmed) {
+                return { nama: '', nama_panjang: '' };
+            }
+
+            const alias = this.unitAliases[trimmed.toLocaleLowerCase('id-ID')];
+            const longName = alias?.nama_panjang ??
+                trimmed.toLocaleLowerCase('id-ID').replace(/(^|\s)\S/g, (character) => character.toLocaleUpperCase('id-ID'));
+
+            return { nama: longName, nama_panjang: longName };
         },
 
         cancelSimilarityCheck() {
@@ -172,7 +185,7 @@ export function createQuickAddModal(config = {}) {
         },
 
         selectKategori(kategori) {
-            this.kategoriId = kategori.id;
+            this.kategoriId = kategori.id_kategori ?? kategori.id;
             this.kategoriSearch = kategori.nama;
         },
 
@@ -213,7 +226,7 @@ export function createQuickAddModal(config = {}) {
                     return null;
                 }
 
-                if (!this.kategoris.some((k) => k.id === data.kategori.id)) {
+                if (!this.kategoris.some((k) => (k.id_kategori ?? k.id) === (data.kategori.id_kategori ?? data.kategori.id))) {
                     this.kategoris.push(data.kategori);
                 }
                 this.selectKategori(data.kategori);
@@ -234,13 +247,14 @@ export function createQuickAddModal(config = {}) {
                 return this.satuans.slice(0, 8);
             }
             return this.satuans.filter((satuan) =>
-                satuan.nama.toLowerCase().includes(query) || satuan.kode.toLowerCase().includes(query),
+                String(satuan.nama ?? '').toLowerCase().includes(query) ||
+                String(satuan.nama_panjang ?? '').toLowerCase().includes(query),
             ).slice(0, 8);
         },
 
         selectSatuan(satuan) {
-            this.satuanId = satuan.id;
-            this.satuanSearch = `${satuan.nama} (${satuan.kode})`;
+            this.satuanId = satuan.id_satuan ?? satuan.id;
+            this.satuanSearch = satuan.nama;
         },
 
         findMatchingSatuan(query) {
@@ -248,15 +262,16 @@ export function createQuickAddModal(config = {}) {
             if (!normalized) {
                 return null;
             }
+            const resolved = this.resolveSatuanNames(normalized);
+            const candidates = [normalized, resolved.nama.toLowerCase(), resolved.nama_panjang.toLowerCase()];
             return this.satuans.find((sat) =>
-                sat.nama.trim().toLowerCase() === normalized ||
-                sat.kode.trim().toLowerCase() === normalized ||
-                `${sat.nama} (${sat.kode})`.trim().toLowerCase() === normalized,
+                candidates.includes(String(sat.nama ?? '').trim().toLowerCase()) ||
+                candidates.includes(String(sat.nama_panjang ?? '').trim().toLowerCase()),
             ) || null;
         },
 
         openNewSatuan() {
-            this.newSatuanKode = this.satuanSearch.trim();
+            this.newSatuanNama = this.satuanSearch.trim();
             this.updateQuickAddSatuanName();
             this.errorMessage = '';
             this.openAddSatuan = true;
@@ -277,16 +292,20 @@ export function createQuickAddModal(config = {}) {
 
             this.satuanCreating = true;
             this.errorMessage = '';
-            const kode = nama.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20);
+            const names = this.resolveSatuanNames(nama);
 
             try {
-                const { ok, data } = await this.postJson(this.quickAddUrls.satuan, { kode, nama });
+                const { ok, data } = await this.postJson(this.quickAddUrls.satuan, {
+                    nama: names.nama,
+                    nama_panjang: names.nama_panjang,
+                });
                 if (!ok || !data.success) {
                     this.errorMessage = this.extractErrorMessage(data, 'Satuan gagal ditambahkan.');
                     return null;
                 }
 
-                if (!this.satuans.some((s) => s.id === data.satuan.id)) {
+                const createdId = data.satuan?.id_satuan ?? data.satuan?.id;
+                if (!this.satuans.some((s) => (s.id_satuan ?? s.id) === createdId)) {
                     this.satuans.push(data.satuan);
                 }
                 this.selectSatuan(data.satuan);
@@ -369,11 +388,10 @@ export function createQuickAddModal(config = {}) {
                     nama: this.newKategoriNama.trim(),
                 });
                 if (ok && data.success) {
-                    if (!this.kategoris.some((k) => k.id === data.kategori.id)) {
+                    if (!this.kategoris.some((k) => (k.id_kategori ?? k.id) === (data.kategori.id_kategori ?? data.kategori.id))) {
                         this.kategoris.push(data.kategori);
                     }
-                    this.kategoriId = data.kategori.id;
-                    this.kategoriSearch = data.kategori.nama;
+                    this.selectKategori(data.kategori);
                     this.openAddKategori = false;
                     this.newKategoriNama = '';
                 } else {
@@ -388,25 +406,27 @@ export function createQuickAddModal(config = {}) {
         },
 
         async submitSatuan() {
-            if (!this.newSatuanKode.trim() || !this.newSatuanNama.trim() || this.satuanCreating) {
+            if (!this.newSatuanNama.trim() || !this.newSatuanNamaPanjang.trim() || this.satuanCreating) {
                 return;
             }
             this.satuanCreating = true;
             this.errorMessage = '';
+            const names = this.resolveSatuanNames(this.newSatuanNama.trim());
+            const namaPanjang = this.newSatuanNamaPanjang.trim();
             try {
                 const { ok, data } = await this.postJson(this.quickAddUrls.satuan, {
-                    kode: this.newSatuanKode.trim(),
-                    nama: this.newSatuanNama.trim(),
+                    nama: names.nama,
+                    nama_panjang: namaPanjang,
                 });
                 if (ok && data.success) {
-                    if (!this.satuans.some((s) => s.id === data.satuan.id)) {
+                    const createdId = data.satuan.id_satuan ?? data.satuan.id;
+                    if (!this.satuans.some((s) => (s.id_satuan ?? s.id) === createdId)) {
                         this.satuans.push(data.satuan);
                     }
-                    this.satuanId = data.satuan.id;
-                    this.satuanSearch = `${data.satuan.nama} (${data.satuan.kode})`;
+                    this.selectSatuan(data.satuan);
                     this.openAddSatuan = false;
-                    this.newSatuanKode = '';
                     this.newSatuanNama = '';
+                    this.newSatuanNamaPanjang = '';
                 } else {
                     this.errorMessage = this.extractErrorMessage(data, 'Gagal menyimpan satuan.');
                 }

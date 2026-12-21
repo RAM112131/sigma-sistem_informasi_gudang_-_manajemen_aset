@@ -25,10 +25,10 @@ final class PermintaanBarangControllerTest extends TestCase
         $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');
         $assignedUnit = $this->createUnitBisnis('TEST-GU-2', 'Gudang Umum Dua');
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'REQ-GU-001',
             'nama' => 'Baut',
             'is_aktif' => true,

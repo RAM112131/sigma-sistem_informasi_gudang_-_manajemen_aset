@@ -7,7 +7,6 @@ namespace App\Services\MasterData;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Services\SemanticSearchService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +17,9 @@ class KategoriService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
+    /**
+     * @return array<string, mixed>
+     */
     public function getListingData(
         string $search = '',
         ?string $status = null,
@@ -50,8 +51,8 @@ class KategoriService
 
         if ($categoryDrawer !== null) {
             $categoryBarangQuery = Barang::query()
-                ->with('satuan:id,nama')
-                ->where('kategori_id', $categoryDrawer->id);
+                ->with('satuan:id_satuan,nama')
+                ->where('kategori_id', $categoryDrawer->getKey());
 
             if ($drawerSearch !== '') {
                 ($this->semanticSearch ?? app(SemanticSearchService::class))
@@ -71,27 +72,67 @@ class KategoriService
         ];
     }
 
-    
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function create(array $attributes): KategoriBarang
     {
+        $name = $this->normalizeName((string) ($attributes['nama'] ?? ''));
+        $this->ensureUniqueName($name);
+
         return DB::transaction(static fn (): KategoriBarang => KategoriBarang::create([
-            'nama' => trim($attributes['nama']),
+            'nama' => $name,
             'deskripsi' => $attributes['deskripsi'] ?? null,
             'is_aktif' => (bool) ($attributes['is_aktif'] ?? true),
         ]));
     }
 
-    
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function update(KategoriBarang $kategori, array $attributes): KategoriBarang
     {
-        return DB::transaction(static function () use ($kategori, $attributes): KategoriBarang {
+        $name = $this->normalizeName((string) ($attributes['nama'] ?? ''));
+        $this->ensureUniqueName($name, (int) $kategori->getKey());
+
+        return DB::transaction(static function () use ($kategori, $attributes, $name): KategoriBarang {
             $kategori->update([
-                'nama' => trim($attributes['nama']),
+                'nama' => $name,
                 'deskripsi' => $attributes['deskripsi'] ?? null,
                 'is_aktif' => (bool) ($attributes['is_aktif'] ?? $kategori->is_aktif),
             ]);
 
             return $kategori;
+        });
+    }
+
+    public function findOrCreateActive(string $name): KategoriBarang
+    {
+        $normalizedName = $this->normalizeName($name);
+
+        if ($normalizedName === '') {
+            throw ValidationException::withMessages([
+                'nama' => 'Nama kategori wajib diisi.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($normalizedName): KategoriBarang {
+            $existing = KategoriBarang::withTrashed()
+                ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower($normalizedName)])
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing instanceof KategoriBarang) {
+                if ($existing->trashed() || ! $existing->is_aktif) {
+                    throw ValidationException::withMessages([
+                        'nama' => "Kategori “{$existing->nama}” sedang nonaktif.",
+                    ]);
+                }
+
+                return $existing;
+            }
+
+            return $this->create(['nama' => $normalizedName, 'is_aktif' => true]);
         });
     }
 
@@ -115,5 +156,32 @@ class KategoriService
 
             $kategori->delete();
         });
+    }
+
+    private function normalizeName(string $name): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $name));
+    }
+
+    private function ensureUniqueName(string $name, ?int $ignoreId = null): void
+    {
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'nama' => 'Nama kategori wajib diisi.',
+            ]);
+        }
+
+        $query = KategoriBarang::withTrashed()
+            ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower($name)]);
+
+        if ($ignoreId !== null) {
+            $query->whereKeyNot($ignoreId);
+        }
+
+        if ($query->exists()) {
+            throw ValidationException::withMessages([
+                'nama' => 'Nama kategori sudah ada.',
+            ]);
+        }
     }
 }

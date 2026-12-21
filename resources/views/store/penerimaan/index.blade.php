@@ -77,7 +77,13 @@
             'validationErrors' => $errors->getMessages(),
             'barangsList' => $barangsPayload,
             'satuansList' => $satuans
-                ->map(fn($s) => ['id' => $s->id, 'nama' => $s->nama, 'kode' => $s->kode])
+                ->map(
+                    fn($s) => [
+                        'id_satuan' => $s->id_satuan,
+                        'nama' => $s->nama,
+                        'nama_panjang' => $s->nama_panjang,
+                    ],
+                )
                 ->values(),
             'historyDateFrom' => $dateFrom,
             'historyDateTo' => $dateTo,
@@ -504,8 +510,9 @@
                                         row.satuan_nama = found.satuan_nama;
                                     }
                                 }
-                                const satuan = this.satuansList.find(item => String(item.id) === String(
-                                    row.satuan_id));
+                                const satuan = this.satuansList.find(item => String(item.id_satuan) ===
+                                    String(
+                                        row.satuan_id));
                                 row.satuan_search = row.satuan_id ? (satuan?.nama || row.satuan_nama ||
                                     '') : '';
                                 row.showDropdown = false;
@@ -618,7 +625,7 @@
                     },
 
                     chooseUnit(row, satuan) {
-                        row.satuan_id = satuan.id;
+                        row.satuan_id = satuan.id_satuan;
                         row.satuan_nama = satuan.nama;
                         row.satuan_search = satuan.nama;
                         const groupIndex = this.sourceGroups.findIndex(group => group.items.includes(row));
@@ -643,7 +650,7 @@
 
                         return this.satuansList.filter(satuan =>
                             this.normalizeSearch(satuan.nama).includes(normalizedQuery) ||
-                            this.normalizeSearch(satuan.kode || '').includes(normalizedQuery)
+                            this.normalizeSearch(satuan.nama_panjang || '').includes(normalizedQuery)
                         ).slice(0, 10);
                     },
 
@@ -653,7 +660,7 @@
 
                         const existing = this.satuansList.find(satuan =>
                             this.normalizeSearch(satuan.nama) === this.normalizeSearch(nama) ||
-                            this.normalizeSearch(satuan.kode || '') === this.normalizeSearch(nama)
+                            this.normalizeSearch(satuan.nama_panjang || '') === this.normalizeSearch(nama)
                         );
                         if (existing) {
                             this.chooseUnit(row, existing);
@@ -662,8 +669,6 @@
 
                         this.unitCreating = true;
                         this.unitDropdownError = '';
-                        const kode = nama.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0,
-                            20);
 
                         try {
                             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute(
@@ -676,8 +681,8 @@
                                     'Accept': 'application/json',
                                 },
                                 body: JSON.stringify({
-                                    kode,
-                                    nama
+                                    nama,
+                                    nama_panjang: nama,
                                 }),
                             });
                             const data = await response.json();
@@ -687,11 +692,12 @@
                             }
 
                             const satuan = {
-                                id: data.satuan.id,
+                                id_satuan: data.satuan.id_satuan,
                                 nama: data.satuan.nama,
-                                kode: data.satuan.kode,
+                                nama_panjang: data.satuan.nama_panjang,
                             };
-                            if (!this.satuansList.some(item => String(item.id) === String(satuan.id))) {
+                            if (!this.satuansList.some(item => String(item.id_satuan) === String(satuan
+                                .id_satuan))) {
                                 this.satuansList.push(satuan);
                             }
                             this.chooseUnit(row, satuan);
@@ -1251,18 +1257,21 @@
 
             <div x-show="unitDropdownOpen && unitDropdownRow" x-cloak data-receipt-unit :style="unitDropdownStyle"
                 style="overflow-y:auto;background:var(--surface-card);border:1px solid var(--surface-border);border-radius:7px;box-shadow:0 12px 28px rgba(0,0,0,.22);">
-                <template x-for="satuan in filteredReceiptSatuans(unitDropdownRow?.satuan_search)" :key="satuan.id">
+                <template x-for="satuan in filteredReceiptSatuans(unitDropdownRow?.satuan_search)"
+                    :key="satuan.id_satuan">
                     <button type="button" role="option"
-                        :aria-selected="String(unitDropdownRow?.satuan_id) === String(satuan.id)" @mousedown.prevent
+                        :aria-selected="String(unitDropdownRow?.satuan_id) === String(satuan.id_satuan)" @mousedown.prevent
                         @click="chooseUnit(unitDropdownRow, satuan)"
                         style="display:block;width:100%;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--surface-border);background:var(--surface-card);cursor:pointer;">
-                        <span x-text="satuan.nama"></span><small x-show="satuan.kode"
-                            style="margin-left:4px;color:var(--text-muted);" x-text="'(' + satuan.kode + ')'"></small>
+                        <span x-text="satuan.nama"></span><small
+                            x-show="satuan.nama_panjang && satuan.nama_panjang !== satuan.nama"
+                            style="margin-left:4px;color:var(--text-muted);"
+                            x-text="'(' + satuan.nama_panjang + ')'"></small>
                     </button>
                 </template>
                 @if (auth()->user()?->can('satuan.create') ?? false)
                     <button type="button"
-                        x-show="unitDropdownRow?.satuan_search?.trim() && !filteredReceiptSatuans(unitDropdownRow?.satuan_search).some(satuan => satuan.nama.toLowerCase() === unitDropdownRow.satuan_search.trim().toLowerCase() || satuan.kode.toLowerCase() === unitDropdownRow.satuan_search.trim().toLowerCase())"
+                        x-show="unitDropdownRow?.satuan_search?.trim() && !filteredReceiptSatuans(unitDropdownRow?.satuan_search).some(satuan => satuan.nama.toLowerCase() === unitDropdownRow.satuan_search.trim().toLowerCase() || (satuan.nama_panjang || '').toLowerCase() === unitDropdownRow.satuan_search.trim().toLowerCase())"
                         @mousedown.prevent @click="addReceiptSatuan(unitDropdownRow)" :disabled="unitCreating"
                         style="display:block;width:100%;padding:9px 10px;text-align:left;border:0;background:var(--surface-base);color:var(--brand-primary);cursor:pointer;font-weight:700;">
                         <span x-show="!unitCreating">+ Tambah Satuan “<span

@@ -17,7 +17,6 @@ class AdminGuReportService
         private readonly OpnameDiscrepancyReportService $opnameDiscrepancyReportService,
     ) {}
 
-    
     public function pageData(array $filters): array
     {
         $normalized = $this->normalizeFilters($filters);
@@ -26,7 +25,7 @@ class AdminGuReportService
         $categories = KategoriBarang::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
-            ->get(['id', 'nama']);
+            ->get(['id_kategori', 'nama']);
 
         $startDate = $period->copy()->toDateString();
         $endDate = $period->copy()->endOfMonth()->toDateString();
@@ -57,7 +56,6 @@ class AdminGuReportService
         ];
     }
 
-    
     public function exportData(array $filters): array
     {
         $normalized = $this->normalizeFilters($filters);
@@ -71,7 +69,6 @@ class AdminGuReportService
         ];
     }
 
-    
     private function report(array $filters, bool $paginate): array
     {
         return match ($filters['tab']) {
@@ -82,7 +79,6 @@ class AdminGuReportService
         };
     }
 
-    
     private function normalizeFilters(array $filters): array
     {
         return [

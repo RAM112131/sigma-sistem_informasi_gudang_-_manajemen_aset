@@ -27,7 +27,6 @@ class LaporanQueryService
         return $awalBulan->isSameMonth($bulanIni) ? now()->day : $awalBulan->daysInMonth;
     }
 
-    
     public function stokPerTanggal(
         string $periode,
         int $tanggal,
@@ -42,7 +41,7 @@ class LaporanQueryService
         $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
 
         return Barang::query()
-            ->with(['kategori:id,nama', 'satuan:id,nama'])
+            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
             ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
             ->orderBy('nama')
@@ -65,7 +64,6 @@ class LaporanQueryService
             );
     }
 
-    
     public function stokPerTanggalPreview(
         string $periode,
         int $tanggal,
@@ -84,7 +82,7 @@ class LaporanQueryService
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
         $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
         $query = Barang::query()
-            ->with(['kategori:id,nama', 'satuan:id,nama'])
+            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
             ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
             ->orderBy('nama')
@@ -128,7 +126,6 @@ class LaporanQueryService
         ];
     }
 
-    
     public function stokPerTanggalQuery(
         string $periode,
         int $tanggal,
@@ -148,7 +145,7 @@ class LaporanQueryService
 
         $query = Barang::query()
             ->leftJoinSub($saldoPerBarang, 'saldo_barang', 'saldo_barang.barang_id', '=', 'barangs.id')
-            ->with(['kategori:id,nama', 'satuan:id,nama'])
+            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('barangs.is_aktif', true)
             ->select([
                 'barangs.id',
@@ -172,7 +169,6 @@ class LaporanQueryService
         return $query;
     }
 
-    
     private function saldoPerBarang(Carbon $tanggalCutoff): array
     {
         $cacheKey = sprintf(
@@ -239,7 +235,7 @@ class LaporanQueryService
         return DB::table('detail_transfer_stoks AS dts')
             ->join('transfer_stoks AS transfer', 'transfer.id', '=', 'dts.transfer_stok_id')
             ->leftJoin('barangs AS barang', 'barang.id', '=', 'dts.barang_id')
-            ->leftJoin('satuans AS satuan', 'satuan.id', '=', 'barang.satuan_id')
+            ->leftJoin('satuans AS satuan', 'satuan.id_satuan', '=', 'barang.satuan_id')
             ->leftJoin('unit_bisnis AS tujuan', 'tujuan.id', '=', 'transfer.unit_tujuan_id')
             ->leftJoin('users AS pengirim', 'pengirim.id', '=', 'transfer.dikirim_oleh')
             ->whereIn('transfer.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
@@ -265,7 +261,6 @@ class LaporanQueryService
         return $this->penerimaanRows($periode, $tanggal, ['Tunai', 'Transfer']);
     }
 
-    
     private function penerimaanRows(
         string $periode,
         int $tanggal,
@@ -276,7 +271,7 @@ class LaporanQueryService
         return DB::table('detail_penerimaans AS detail')
             ->join('penerimaans AS header', 'header.id', '=', 'detail.penerimaan_id')
             ->leftJoin('barangs AS barang', 'barang.id', '=', 'detail.barang_id')
-            ->leftJoin('satuans AS satuan', 'satuan.id', '=', 'detail.satuan_id')
+            ->leftJoin('satuans AS satuan', 'satuan.id_satuan', '=', 'detail.satuan_id')
             ->leftJoin('suppliers AS sup', 'sup.id', '=', 'header.supplier_id')
             ->leftJoin('users AS penerima', 'penerima.id', '=', 'header.dicatat_oleh')
             ->where('header.status', 'posted')
@@ -299,7 +294,6 @@ class LaporanQueryService
             ->orderBy('detail.id');
     }
 
-    
     private function batasHari(string $periode, int $tanggal): array
     {
         $awalBulan = Carbon::parse($periode.'-01')->startOfMonth();

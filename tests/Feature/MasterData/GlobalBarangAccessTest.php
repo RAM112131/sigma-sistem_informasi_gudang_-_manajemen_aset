@@ -44,7 +44,7 @@ final class GlobalBarangAccessTest extends TestCase
             'is_aktif' => false,
         ]);
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $user = $this->createUserWithPermissions(['barang.create'], unitBisnis: $unitA);
         $user->update(['unit_bisnis_ids' => [$unitA->id, $unitB->id, $inactiveUnit->id]]);
 
@@ -52,8 +52,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'itm-multi-001',
                 'nama' => 'Barang Multi Unit',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'unit_bisnis_ids' => [$inactiveUnit->id],
             ])
             ->assertRedirect(route('master.barang.index'));
@@ -79,7 +79,7 @@ final class GlobalBarangAccessTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-SA', 'Gudang Umum SA', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $superAdmin = $this->createSuperAdmin();
 
         $this->actingAs($superAdmin)
@@ -87,8 +87,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'ITM-SA-NO-UNIT',
                 'nama' => 'Barang SA Tanpa Unit',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertSessionHasErrors(['unit_bisnis_ids']);
 
@@ -98,8 +98,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'ITM-SA-WITH-UNIT',
                 'nama' => 'Barang SA Dengan Unit',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'unit_bisnis_ids' => [$unit->id],
             ])
             ->assertRedirect(route('master.barang.index'));
@@ -116,7 +116,7 @@ final class GlobalBarangAccessTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-REC', 'Gudang Umum Recording', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $recording = $this->createUserWithPermissions(
             ['barang.read'],
             roleName: 'Recording Gudang Umum',
@@ -127,16 +127,16 @@ final class GlobalBarangAccessTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'ITM-REC-001',
                 'nama' => 'Barang Recording',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertForbidden();
 
         $this->actingAs($recording)
             ->postJson('/api/quick-add/barang', [
                 'nama' => 'Barang Recording Quick Add',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertForbidden();
 
@@ -148,7 +148,7 @@ final class GlobalBarangAccessTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-UNIQ', 'Gudang Umum Unik', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $user = $this->createUserWithPermissions(['barang.create', 'barang.update'], unitBisnis: $unit);
         $first = $this->makeBarang('UNIQ-001', 'Klem Kabel', $category, $unitOfMeasure);
         $second = $this->makeBarang('UNIQ-002', 'Selang Air', $category, $unitOfMeasure);
@@ -160,8 +160,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'uniq-001',
                 'nama' => 'Barang Kode Beda Nama Sama',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertSessionHasErrors(['kode']);
 
@@ -170,8 +170,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->post(route('master.barang.store'), [
                 'kode' => 'UNIQ-003',
                 'nama' => '  klem   kabel ',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertSessionHasErrors(['nama']);
 
@@ -180,8 +180,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->put(route('master.barang.update', $second), [
                 'kode' => 'uniq-001',
                 'nama' => 'Selang Air',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
             ])
             ->assertSessionHasErrors(['kode']);
@@ -191,8 +191,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->put(route('master.barang.update', $second), [
                 'kode' => 'UNIQ-002',
                 'nama' => 'KLEM KABEL',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
             ])
             ->assertSessionHasErrors(['nama']);
@@ -210,7 +210,7 @@ final class GlobalBarangAccessTest extends TestCase
         $unitA = $this->createUnitBisnis('TEST-GU-REV-A', 'Gudang Umum Revoke A', 'gudang_umum');
         $unitB = $this->createUnitBisnis('TEST-GU-REV-B', 'Gudang Umum Revoke B', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = $this->makeBarang('REVOKE-001', 'Barang Revoke', $category, $unitOfMeasure);
         $stokA = $this->attachStok($barang, $unitA, ['qty' => 5]);
         $this->attachStok($barang, $unitB);
@@ -219,8 +219,8 @@ final class GlobalBarangAccessTest extends TestCase
         $payload = [
             'kode' => 'REVOKE-001',
             'nama' => 'Barang Revoke',
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'is_aktif' => true,
             'unit_bisnis_ids' => [$unitB->id],
             'unit_bisnis_ids_submitted' => 1,
@@ -272,7 +272,7 @@ final class GlobalBarangAccessTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-EMPTY', 'Gudang Umum Empty', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = $this->makeBarang('EMPTY-UNIT-001', 'Barang Unit Kosong', $category, $unitOfMeasure);
         $this->attachStok($barang, $unit);
         $superAdmin = $this->createSuperAdmin();
@@ -282,8 +282,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->put(route('master.barang.update', $barang), [
                 'kode' => 'EMPTY-UNIT-001',
                 'nama' => 'Barang Unit Kosong',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'is_aktif' => true,
                 'unit_bisnis_ids' => [],
                 'unit_bisnis_ids_submitted' => 1,
@@ -301,7 +301,7 @@ final class GlobalBarangAccessTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-DEL', 'Gudang Umum Delete', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = $this->makeBarang('STOK-REVOKE-001', 'Barang Stok Revoke', $category, $unitOfMeasure);
         $this->attachStok($barang, $unit, ['qty' => 4]);
         $user = $this->createUserWithPermissions(
@@ -327,7 +327,7 @@ final class GlobalBarangAccessTest extends TestCase
         $unitA = $this->createUnitBisnis('TEST-GU-LIST-A', 'Gudang Umum List A', 'gudang_umum');
         $unitB = $this->createUnitBisnis('TEST-GU-LIST-B', 'Gudang Umum List B', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $registered = $this->makeBarang('LIST-REG-001', 'Barang Terdaftar', $category, $unitOfMeasure);
         $unregistered = $this->makeBarang('LIST-UNREG-001', 'Barang Belum Terdaftar', $category, $unitOfMeasure);
         $inactive = $this->makeBarang('LIST-INACTIVE-001', 'Barang Akses Nonaktif', $category, $unitOfMeasure);
@@ -358,7 +358,7 @@ final class GlobalBarangAccessTest extends TestCase
         $unitA = $this->createUnitBisnis('TEST-GU-STOK-A', 'Gudang Umum Stok A', 'gudang_umum');
         $unitB = $this->createUnitBisnis('TEST-GU-STOK-B', 'Gudang Umum Stok B', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $active = $this->makeBarang('STOK-ACTIVE-001', 'Barang Aktif Unit A', $category, $unitOfMeasure);
         $inactive = $this->makeBarang('STOK-INACTIVE-001', 'Barang Nonaktif Unit A', $category, $unitOfMeasure);
         $missing = $this->makeBarang('STOK-MISSING-001', 'Barang Tanpa Stok', $category, $unitOfMeasure);
@@ -399,7 +399,7 @@ final class GlobalBarangAccessTest extends TestCase
         $unit = $this->createUnitBisnis('TEST-GU-AWAL', 'Gudang Umum Awal', 'gudang_umum');
         $store = $this->createUnitBisnis('TEST-STORE-AWAL', 'Tamanhati Store Awal', 'store');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $inactiveBarang = $this->makeBarang('AWAL-INACTIVE-001', 'Barang Awal Nonaktif', $category, $unitOfMeasure);
         $missingBarang = $this->makeBarang('AWAL-MISSING-001', 'Barang Awal Tanpa Akses', $category, $unitOfMeasure);
         $this->attachStok($inactiveBarang, $unit, ['is_aktif' => false]);
@@ -480,7 +480,7 @@ final class GlobalBarangAccessTest extends TestCase
         $unitA = $this->createUnitBisnis('TEST-GU-IMP-A', 'Gudang Umum Import A', 'gudang_umum');
         $unitB = $this->createUnitBisnis('TEST-GU-IMP-B', 'Gudang Umum Import B', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan', 'is_aktif' => true]);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs', 'is_aktif' => true]);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs', 'is_aktif' => true]);
         $existing = $this->makeBarang('IMP-EXIST-001', 'Barang Import Lama', $category, $unitOfMeasure);
         $nameOwner = $this->makeBarang('IMP-OTHER-001', 'Barang Lain Lama', $category, $unitOfMeasure);
         $this->attachStok($existing, $unitA);
@@ -549,7 +549,7 @@ final class GlobalBarangAccessTest extends TestCase
         $store = $this->createUnitBisnis('TEST-STORE-AUDIT', 'Tamanhati Store Audit', 'store');
         $unit = $this->createUnitBisnis('TEST-GU-AUDIT', 'Gudang Umum Audit', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $clean = $this->makeBarang('AUDIT-CLEAN-001', 'Barang Audit Bersih', $category, $unitOfMeasure);
         $this->attachStok($clean, $store);
 
@@ -608,7 +608,7 @@ final class GlobalBarangAccessTest extends TestCase
             'is_aktif' => false,
         ]);
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $adminGu = $this->createUserWithPermissions(
             ['barang.create'],
             roleName: 'Admin Gudang Umum',
@@ -619,8 +619,8 @@ final class GlobalBarangAccessTest extends TestCase
         $this->actingAs($adminGu)
             ->postJson('/api/quick-add/barang', [
                 'nama' => 'Barang Quick Add Unit',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
                 'minimum_stok' => 4,
             ])
             ->assertOk()
@@ -652,7 +652,7 @@ final class GlobalBarangAccessTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-QA-DUP', 'Gudang Umum QA Dup', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $existing = $this->makeBarang('QA-EXIST-001', 'Selang Air', $category, $unitOfMeasure);
         $adminStore = $this->createUserWithPermissions(
             ['barang.create'],
@@ -663,8 +663,8 @@ final class GlobalBarangAccessTest extends TestCase
         $this->actingAs($adminStore)
             ->postJson('/api/quick-add/barang', [
                 'nama' => 'selang   air',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['nama']);
@@ -673,8 +673,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->postJson('/api/quick-add/barang', [
                 'kode' => 'qa-exist-001',
                 'nama' => 'Selang Lain',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['kode']);
@@ -683,8 +683,8 @@ final class GlobalBarangAccessTest extends TestCase
             ->postJson('/api/quick-add/barang', [
                 'kode' => 'qa-exist-001',
                 'nama' => 'SELANG AIR',
-                'kategori_id' => $category->id,
-                'satuan_id' => $unitOfMeasure->id,
+                'kategori_id' => $category->getKey(),
+                'satuan_id' => $unitOfMeasure->getKey(),
             ])
             ->assertOk()
             ->assertJsonPath('barang.id', $existing->id);
@@ -707,12 +707,12 @@ final class GlobalBarangAccessTest extends TestCase
             'is_aktif' => false,
         ]);
         $category = KategoriBarang::query()->create(['nama' => 'Peralatan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $superAdmin = $this->createSuperAdmin();
         $basePayload = [
             'nama' => 'Barang Quick Add SA',
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
         ];
 
         $this->actingAs($superAdmin)
@@ -762,8 +762,8 @@ final class GlobalBarangAccessTest extends TestCase
         Satuan $unitOfMeasure,
     ): Barang {
         return Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => $kode,
             'nama' => $nama,
             'is_aktif' => true,

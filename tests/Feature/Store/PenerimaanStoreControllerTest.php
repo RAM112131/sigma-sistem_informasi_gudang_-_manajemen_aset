@@ -24,10 +24,10 @@ final class PenerimaanStoreControllerTest extends TestCase
     {
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
         $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'RCV-STORE-001',
             'nama' => 'Sarung Tangan',
             'is_aktif' => true,
@@ -53,7 +53,7 @@ final class PenerimaanStoreControllerTest extends TestCase
                     'items' => [[
                         'barang_id' => $barang->id,
                         'qty_diterima' => 5,
-                        'satuan_id' => $unitOfMeasure->id,
+                        'satuan_id' => $unitOfMeasure->getKey(),
                         'harga_satuan' => 2500,
                         'kondisi' => 'Baik',
                     ]],

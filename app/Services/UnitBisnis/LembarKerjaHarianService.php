@@ -35,7 +35,7 @@ final class LembarKerjaHarianService
     public function getWorkspaceData(UnitBisnis $unit, string $tanggal): array
     {
         $hppHistories = HppHistory::query()
-            ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id,nama,simbol'])
+            ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->whereDate('tanggal_efektif', $tanggal)
             ->orderBy('barang_id')
@@ -63,7 +63,7 @@ final class LembarKerjaHarianService
 
         $suppliers = Supplier::query()->where('is_aktif', true)->orderBy('nama')->get(['id', 'kode', 'nama']);
         $barangs = Barang::query()
-            ->with('satuan:id,nama,simbol')
+            ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
@@ -87,7 +87,7 @@ final class LembarKerjaHarianService
             ->get();
 
         $draftPenerimaans = Penerimaan::query()
-            ->with(['supplier:id,nama', 'pembelian:id,nomor_po', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama'])
+            ->with(['supplier:id,nama', 'pembelian:id,nomor_po', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('status', 'draft')
             ->latest('tanggal_penerimaan')
@@ -95,7 +95,7 @@ final class LembarKerjaHarianService
             ->get();
 
         $pendingPengeluarans = Pengeluaran::query()
-            ->with(['pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id,nama', 'details.divisiPeminta:id,nama'])
+            ->with(['pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama', 'details.divisiPeminta:id,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
             ->latest('tanggal_pengeluaran')

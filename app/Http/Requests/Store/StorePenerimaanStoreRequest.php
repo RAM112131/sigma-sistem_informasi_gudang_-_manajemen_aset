@@ -34,7 +34,6 @@ final class StorePenerimaanStoreRequest extends FormRequest
         $this->merge(['source_groups' => $sourceGroups]);
     }
 
-    
     public function rules(
         PenerimaanStoreService $penerimaanService,
     ): array {
@@ -84,7 +83,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
             'source_groups.*.items.*.qty_rusak' => ['nullable', 'integer', 'min:0'],
             'source_groups.*.items.*.qty_kurang' => ['nullable', 'integer', 'min:0'],
             'source_groups.*.items.*.qty_lebih' => ['nullable', 'integer', 'min:0'],
-            'source_groups.*.items.*.satuan_id' => ['required', 'exists:satuans,id'],
+            'source_groups.*.items.*.satuan_id' => ['required', 'exists:satuans,id_satuan'],
             'source_groups.*.items.*.harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'source_groups.*.items.*.total_harga' => ['nullable', 'numeric', 'min:0'],
             'source_groups.*.items.*.kondisi' => ['nullable', 'string', 'in:Baik,Rusak,Kurang,Rusak dan Kurang,Lebih,Rusak dan Lebih'],
@@ -95,7 +94,6 @@ final class StorePenerimaanStoreRequest extends FormRequest
         return array_merge($rules, $penerimaanService->conditionalValidationRules($sourceGroups));
     }
 
-    
     public function messages(): array
     {
         return [

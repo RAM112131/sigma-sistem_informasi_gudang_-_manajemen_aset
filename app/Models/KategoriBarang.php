@@ -16,14 +16,14 @@ class KategoriBarang extends Model
 
     protected $table = 'kategori_barangs';
 
+    protected $primaryKey = 'id_kategori';
+
     protected $fillable = [
-        'kode',
         'nama',
         'deskripsi',
         'is_aktif',
     ];
 
-    
     protected function casts(): array
     {
         return [

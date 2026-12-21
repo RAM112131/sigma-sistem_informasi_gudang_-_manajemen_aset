@@ -303,11 +303,11 @@ final class LembarKerjaHarianControllerTest extends TestCase
     private function createBarang(string $kode): Barang
     {
         $kategori = KategoriBarang::query()->create(['nama' => 'Kategori '.$kode]);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
 
         return Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => $kode,
             'nama' => 'Barang '.$kode,
             'is_aktif' => true,

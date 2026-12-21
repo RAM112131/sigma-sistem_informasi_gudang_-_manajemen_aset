@@ -40,17 +40,17 @@
                                 <tbody>
                                     @forelse($satuans as $satuan)
                                         @php
-                                            $editSatuanModalKey = 'satuan-edit-' . $satuan->id;
+                                            $editSatuanModalKey = 'satuan-edit-' . $satuan->getKey();
                                             $isEditSatuanError =
                                                 $errors->any() && old('_modal') === $editSatuanModalKey;
-                                            $toggleSatuanModalKey = 'satuan-toggle-' . $satuan->id;
+                                            $toggleSatuanModalKey = 'satuan-toggle-' . $satuan->getKey();
                                             $hasMasterBarangUsage = $satuan->master_barangs_count > 0;
                                         @endphp
                                         <tr>
                                             <td class="catalog-row-number">{{ $satuans->firstItem() + $loop->index }}
                                             </td>
-                                            <td><code class="satuan-code">{{ $satuan->kode }}</code></td>
                                             <td style="font-weight: 700;">{{ $satuan->nama }}</td>
+                                            <td>{{ $satuan->nama_panjang }}</td>
                                             <td class="satuan-usage-count">
                                                 {{ number_format($satuan->master_barangs_count) }}
                                                 barang</td>
@@ -80,16 +80,9 @@
                                                             @endif
                                                         @endcan
                                                         @can('satuan.delete')
-                                                            <form
-                                                                action="{{ route('master.satuan.destroy', ['satuan' => $satuan, 'tab' => 'satuan']) }}"
-                                                                method="POST"
-                                                                onsubmit="return confirm('Hapus satuan {{ addslashes($satuan->kode) }}?')"
-                                                                style="display: inline;">
-                                                                @csrf
-                                                                @method('DELETE')
-                                                                <button type="submit" class="btn btn-outline btn-sm"
-                                                                    style="color: var(--status-critical, #e53e3e);">Hapus</button>
-                                                            </form>
+                                                            <button type="button" class="btn btn-outline btn-sm"
+                                                                style="color: var(--status-critical, #e53e3e);"
+                                                                @click="deleteModal = true; deleteUrl = @js(route('master.satuan.destroy', ['satuan' => $satuan, 'tab' => 'satuan'])); deleteTarget = @js($satuan->nama)">Hapus</button>
                                                         @endcan
                                                     </div>
                                                 </td>
@@ -102,9 +95,9 @@
                                                     @click.self="modal = null">
                                                     <section class="modal-card satuan-modal-card" role="dialog"
                                                         aria-modal="true"
-                                                        aria-labelledby="edit-satuan-title-{{ $satuan->id }}">
+                                                        aria-labelledby="edit-satuan-title-{{ $satuan->getKey() }}">
                                                         <header class="modal-header">
-                                                            <h2 id="edit-satuan-title-{{ $satuan->id }}"
+                                                            <h2 id="edit-satuan-title-{{ $satuan->getKey() }}"
                                                                 class="modal-title">
                                                                 Edit Satuan</h2>
                                                             <button type="button" class="modal-close"
@@ -120,60 +113,16 @@
                                                                 value="{{ $editSatuanModalKey }}">
                                                             <div class="modal-body">
                                                                 <div class="form-group">
-                                                                    <label for="edit-satuan-kode-{{ $satuan->id }}"
+                                                                    <label for="edit-satuan-nama-{{ $satuan->getKey() }}"
                                                                         class="form-label">Satuan <span
                                                                             aria-hidden="true">*</span></label>
-                                                                    @if ($hasMasterBarangUsage)
-                                                                        <div class="satuan-code-lock">
-                                                                            <input
-                                                                                id="edit-satuan-kode-{{ $satuan->id }}"
-                                                                                name="kode" class="form-control"
-                                                                                value="{{ $satuan->kode }}" readonly
-                                                                                required maxlength="20">
-                                                                            <svg aria-hidden="true" width="17"
-                                                                                height="17" viewBox="0 0 24 24"
-                                                                                fill="none" stroke="currentColor"
-                                                                                stroke-width="2">
-                                                                                <rect x="3" y="11" width="18"
-                                                                                    height="11" rx="2" />
-                                                                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                                                                            </svg>
-                                                                        </div>
-                                                                        <small class="satuan-field-helper">Satuan tidak
-                                                                            dapat
-                                                                            diubah karena sudah dipakai
-                                                                            {{ number_format($satuan->master_barangs_count) }}
-                                                                            barang</small>
-                                                                    @else
-                                                                        <input id="edit-satuan-kode-{{ $satuan->id }}"
-                                                                            name="kode" class="form-control"
-                                                                            value="{{ $isEditSatuanError ? old('kode', $satuan->kode) : $satuan->kode }}"
-                                                                            required maxlength="20"
-                                                                            @input="updateSatuanEditFields($event, '{{ $satuan->id }}')">
-                                                                        <small class="satuan-field-helper">Masukkan
-                                                                            singkatan atau
-                                                                            nama yang dikenali; nama panjang akan
-                                                                            disesuaikan
-                                                                            otomatis.</small>
-                                                                    @endif
-                                                                    @if ($isEditSatuanError)
-                                                                        @error('kode')
-                                                                            <small
-                                                                                class="satuan-field-error">{{ $message }}</small>
-                                                                        @enderror
-                                                                    @endif
-                                                                </div>
-                                                                <div class="form-group">
-                                                                    <label for="edit-satuan-nama-{{ $satuan->id }}"
-                                                                        class="form-label">Nama Panjang <span
-                                                                            aria-hidden="true">*</span></label>
-                                                                    <input id="edit-satuan-nama-{{ $satuan->id }}"
+                                                                    <input id="edit-satuan-nama-{{ $satuan->getKey() }}"
                                                                         name="nama" class="form-control"
                                                                         value="{{ $isEditSatuanError ? old('nama', $satuan->nama) : $satuan->nama }}"
-                                                                        required maxlength="100"
+                                                                        required maxlength="30"
                                                                         @if ($isEditSatuanError && $errors->has('nama')) aria-invalid="true" @endif>
-                                                                    <small class="satuan-field-helper">Contoh nama panjang:
-                                                                        Kilogram</small>
+                                                                    <small class="satuan-field-helper">Gunakan nama
+                                                                        panjang baku, misalnya “Buah” atau “Liter”.</small>
                                                                     @if ($isEditSatuanError)
                                                                         @error('nama')
                                                                             <small
@@ -182,10 +131,31 @@
                                                                     @endif
                                                                 </div>
                                                                 <div class="form-group">
+                                                                    <label
+                                                                        for="edit-satuan-nama-panjang-{{ $satuan->getKey() }}"
+                                                                        class="form-label">Nama Panjang <span
+                                                                            aria-hidden="true">*</span></label>
+                                                                    <input
+                                                                        id="edit-satuan-nama-panjang-{{ $satuan->getKey() }}"
+                                                                        name="nama_panjang" class="form-control"
+                                                                        value="{{ $isEditSatuanError ? old('nama_panjang', $satuan->nama_panjang) : $satuan->nama_panjang }}"
+                                                                        required maxlength="50"
+                                                                        @if ($isEditSatuanError && $errors->has('nama_panjang')) aria-invalid="true" @endif>
+                                                                    <small class="satuan-field-helper">Nama panjang baku
+                                                                        seperti “Kilogram” atau “Buah”.</small>
+                                                                    @if ($isEditSatuanError)
+                                                                        @error('nama_panjang')
+                                                                            <small
+                                                                                class="satuan-field-error">{{ $message }}</small>
+                                                                        @enderror
+                                                                    @endif
+                                                                </div>
+                                                                <div class="form-group">
                                                                     <input type="hidden" name="is_aktif" value="0">
                                                                     <label class="satuan-status-toggle"
-                                                                        for="edit-satuan-aktif-{{ $satuan->id }}">
-                                                                        <input id="edit-satuan-aktif-{{ $satuan->id }}"
+                                                                        for="edit-satuan-aktif-{{ $satuan->getKey() }}">
+                                                                        <input
+                                                                            id="edit-satuan-aktif-{{ $satuan->getKey() }}"
                                                                             type="checkbox" name="is_aktif"
                                                                             value="1" @checked($isEditSatuanError ? old('is_aktif', $satuan->is_aktif) == '1' : $satuan->is_aktif)>
                                                                         Status Aktif
@@ -211,16 +181,16 @@
                                                         x-transition @click.self="modal = null">
                                                         <section class="modal-card satuan-modal-card" role="dialog"
                                                             aria-modal="true"
-                                                            aria-labelledby="deactivate-satuan-title-{{ $satuan->id }}">
+                                                            aria-labelledby="deactivate-satuan-title-{{ $satuan->getKey() }}">
                                                             <header class="modal-header">
-                                                                <h2 id="deactivate-satuan-title-{{ $satuan->id }}"
+                                                                <h2 id="deactivate-satuan-title-{{ $satuan->getKey() }}"
                                                                     class="modal-title">Nonaktifkan Satuan</h2>
                                                                 <button type="button" class="modal-close"
                                                                     aria-label="Tutup dialog nonaktifkan satuan"
                                                                     @click="modal = null">&times;</button>
                                                             </header>
                                                             <div class="modal-body">
-                                                                <p>Satuan '{{ $satuan->kode }}' tidak akan muncul di
+                                                                <p>Satuan '{{ $satuan->nama }}' tidak akan muncul di
                                                                     pilihan
                                                                     barang baru. Barang yang sudah memakainya tetap aman.
                                                                 </p>
@@ -299,19 +269,17 @@
                                 <input type="hidden" name="_modal" value="satuan-create">
                                 <div class="modal-body">
                                     <div class="form-group">
-                                        <label for="create-satuan-input" class="form-label">Satuan <span
+                                        <label for="create-satuan-input" class="form-label">Satuan atau Singkatan <span
                                                 aria-hidden="true">*</span></label>
                                         <input id="create-satuan-input" name="satuan_input" class="form-control"
                                             value="{{ $errors->any() && old('_modal') === 'satuan-create' ? old('satuan_input', old('kode')) : '' }}"
-                                            required maxlength="100" @input="updateSatuanCreateFields($event)"
-                                            @if ($errors->any() && old('_modal') === 'satuan-create' && $errors->has('kode')) aria-invalid="true" @endif>
-                                        <input id="create-satuan-kode" type="hidden" name="kode"
-                                            value="{{ $errors->any() && old('_modal') === 'satuan-create' ? old('kode') : '' }}">
+                                            required maxlength="30" @input="updateSatuanCreateFields($event)"
+                                            @if ($errors->any() && old('_modal') === 'satuan-create' && $errors->has('nama')) aria-invalid="true" @endif>
                                         <small id="create-satuan-preview" class="satuan-field-helper"
                                             aria-live="polite">Ketik nama panjang seperti “Liter” atau singkatannya seperti
-                                            “ltr”; sistem akan menyiapkan pasangan satuannya.</small>
+                                            “ltr”; sistem akan menyimpan nama panjang bakunya.</small>
                                         @if ($errors->any() && old('_modal') === 'satuan-create')
-                                            @error('kode')
+                                            @error('nama')
                                                 <small class="satuan-field-error">{{ $message }}</small>
                                             @enderror
                                         @endif
@@ -319,14 +287,14 @@
                                     <div class="form-group">
                                         <label for="create-satuan-nama" class="form-label">Nama Panjang <span
                                                 aria-hidden="true">*</span></label>
-                                        <input id="create-satuan-nama" name="nama" class="form-control"
-                                            value="{{ $errors->any() && old('_modal') === 'satuan-create' ? old('nama') : '' }}"
-                                            required maxlength="100"
-                                            @if ($errors->any() && old('_modal') === 'satuan-create' && $errors->has('nama')) aria-invalid="true" @endif>
-                                        <small class="satuan-field-helper">Satuan yang dikenali memakai nama panjang baku;
-                                            satuan baru yang belum dikenal bisa disesuaikan.</small>
+                                        <input id="create-satuan-nama" name="nama_panjang" class="form-control"
+                                            value="{{ $errors->any() && old('_modal') === 'satuan-create' ? old('nama_panjang', old('nama')) : '' }}"
+                                            required maxlength="50"
+                                            @if ($errors->any() && old('_modal') === 'satuan-create' && $errors->has('nama_panjang')) aria-invalid="true" @endif>
+                                        <small class="satuan-field-helper">Singkatan dan nama panjang selalu memakai nama
+                                            panjang baku; satuan baru yang belum dikenal bisa disesuaikan.</small>
                                         @if ($errors->any() && old('_modal') === 'satuan-create')
-                                            @error('nama')
+                                            @error('nama_panjang')
                                                 <small class="satuan-field-error">{{ $message }}</small>
                                             @enderror
                                         @endif

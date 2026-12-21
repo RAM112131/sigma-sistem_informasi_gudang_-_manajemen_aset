@@ -64,14 +64,8 @@
                                             </form>
                                         @endif
                                         @if ($canDeleteSupplier)
-                                            <form action="{{ route('master.supplier.destroy', $supplier) }}"
-                                                method="POST"
-                                                onsubmit="return confirm('Hapus supplier {{ addslashes($supplier->nama) }}?');"
-                                                style="display:inline;">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm"
+                                                @click="deleteModal = true; deleteUrl = @js(route('master.supplier.destroy', $supplier)); deleteTarget = @js($supplier->nama)">Hapus</button>
                                         @endif
                                     </div>
                                 </td>

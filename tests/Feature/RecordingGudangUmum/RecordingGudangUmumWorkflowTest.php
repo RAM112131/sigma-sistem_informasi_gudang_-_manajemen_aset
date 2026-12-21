@@ -127,11 +127,11 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
     private function createBarang(string $kode): Barang
     {
         $kategori = KategoriBarang::query()->create(['nama' => 'Kategori '.$kode]);
-        $satuan = Satuan::query()->create(['kode' => $kode, 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->firstOrCreate(['nama' => 'Pcs'], ['nama_panjang' => 'Pcs']);
 
         return Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => $kode,
             'nama' => 'Sarung Tangan',
             'is_aktif' => true,

@@ -52,7 +52,7 @@ final class StokService
             static fn (): array => KategoriBarang::query()
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'nama'])
+                ->get(['id_kategori', 'nama'])
                 ->map(static fn (KategoriBarang $item): array => $item->getAttributes())
                 ->all(),
         );
@@ -62,7 +62,7 @@ final class StokService
             static fn (): array => Satuan::query()
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'kode', 'nama'])
+                ->get(['id_satuan', 'nama', 'nama_panjang'])
                 ->map(static fn (Satuan $item): array => $item->getAttributes())
                 ->all(),
         );
@@ -163,11 +163,11 @@ final class StokService
             'kategoriList' => KategoriBarang::query()
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'nama']),
+                ->get(['id_kategori', 'nama']),
             'satuanList' => Satuan::query()
                 ->where('is_aktif', true)
                 ->orderBy('nama')
-                ->get(['id', 'nama']),
+                ->get(['id_satuan', 'nama', 'nama_panjang']),
             'lokasiList' => $unit instanceof UnitBisnis
                 ? LokasiPenyimpanan::query()
                     ->where('unit_bisnis_id', $unit->id)
@@ -861,8 +861,8 @@ final class StokService
                 'stoks.lokasi_id as stok_row_lokasi_id',
             ])
             ->with([
-                'kategori:id,nama',
-                'satuan:id,nama',
+                'kategori:id_kategori,nama',
+                'satuan:id_satuan,nama',
             ]);
 
         if ($search !== '') {
@@ -998,7 +998,7 @@ final class StokService
             $pageBarangs = $pageIds->isEmpty()
                 ? collect()
                 : (clone $query)
-                    ->with(['kategori:id,nama', 'satuan:id,nama'])
+                    ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
                     ->whereKey($pageIds)
                     ->get()
                     ->keyBy('id');
@@ -1097,8 +1097,8 @@ final class StokService
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('is_aktif', true))
             ->with([
-                'satuan:id,nama,kode',
-                'kategori:id,nama',
+                'satuan:id_satuan,nama',
+                'kategori:id_kategori,nama',
                 'stoks' => static fn ($query) => $query
                     ->where('unit_bisnis_id', $unit->id)
                     ->where('is_aktif', true)

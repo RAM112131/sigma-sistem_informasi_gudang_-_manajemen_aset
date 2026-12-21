@@ -13,8 +13,8 @@
     ];
     $storeImportKategoriList = ($kategoriList ?? collect())->pluck('nama')->filter()->unique()->values();
     $storeImportSatuanList = ($satuanList ?? collect())
-        ->filter(static fn($satuan): bool => filled($satuan->kode ?? $satuan->nama))
-        ->unique(static fn($satuan): string => (string) ($satuan->kode ?: $satuan->nama))
+        ->filter(static fn($satuan): bool => filled($satuan->nama ?? $satuan->nama_panjang))
+        ->unique(static fn($satuan): string => (string) ($satuan->nama ?: $satuan->nama_panjang))
         ->values();
     $storeImportLokasiList = ($lokasiList ?? collect())
         ->where('is_aktif', true)
@@ -40,8 +40,8 @@
         </datalist>
         <datalist id="ssi-unit-suggestions">
             @foreach ($storeImportSatuanList as $satuanOption)
-                <option value="{{ $satuanOption->kode ?: $satuanOption->nama }}">
-                    {{ $satuanOption->kode ? "{$satuanOption->kode} — {$satuanOption->nama}" : $satuanOption->nama }}
+                <option value="{{ $satuanOption->nama ?: $satuanOption->nama_panjang }}">
+                    {{ $satuanOption->nama ?: $satuanOption->nama_panjang }}
                 </option>
             @endforeach
         </datalist>

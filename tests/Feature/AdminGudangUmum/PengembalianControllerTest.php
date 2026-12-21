@@ -52,10 +52,10 @@ final class PengembalianControllerTest extends TestCase
     {
         $unit = $this->createUnitBisnis();
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
-        $satuan = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $kategori->id,
-            'satuan_id' => $satuan->id,
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
             'kode' => 'RETURN-GU-001',
             'nama' => 'Kunci Pas',
             'is_aktif' => true,

@@ -18,7 +18,6 @@ class DivisionMatrixReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    
     public function report(string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'matriks', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
@@ -61,7 +60,7 @@ class DivisionMatrixReportService
                 ->groupBy('d.barang_id');
 
             $itemsQuery = DB::table('barangs as b')
-                ->leftJoin('satuans as u', 'u.id', '=', 'b.satuan_id')
+                ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregates, 'm', 'm.barang_id', '=', 'b.id')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
@@ -136,7 +135,6 @@ class DivisionMatrixReportService
         });
     }
 
-    
     private function applyItemFilters(Builder $query, array $filters): void
     {
         if (! empty($filters['category_id'])) {

@@ -16,13 +16,14 @@ class Satuan extends Model
 
     protected $table = 'satuans';
 
+    protected $primaryKey = 'id_satuan';
+
     protected $fillable = [
-        'kode',
         'nama',
+        'nama_panjang',
         'is_aktif',
     ];
 
-    
     protected function casts(): array
     {
         return [

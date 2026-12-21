@@ -18,7 +18,7 @@ return new class extends Migration
             $table->decimal('qty_receipt', 18, 4)->nullable();
             $table->decimal('qty_real', 18, 4);
             $table->decimal('qty_return', 18, 4)->default(0);
-            $table->foreignId('satuan_id')->nullable()->constrained('satuans')->nullOnDelete();
+            $table->foreignId('satuan_id')->nullable()->constrained('satuans', 'id_satuan')->nullOnDelete();
             $table->decimal('cost', 20, 6)->default(0);
             $table->decimal('total_netto', 20, 4)->default(0);
             $table->string('user_create_text', 150)->nullable();

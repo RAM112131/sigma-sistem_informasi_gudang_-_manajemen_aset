@@ -21,7 +21,6 @@ final class StorePengeluaranHarianRequest extends FormRequest
             && Gate::forUser($this->user())->allows('create', Pengeluaran::class);
     }
 
-    
     public function rules(): array
     {
         return [
@@ -34,7 +33,7 @@ final class StorePengeluaranHarianRequest extends FormRequest
             'catatan' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.barang_id' => ['required', 'integer', $this->activeBarangRule()],
-            'items.*.satuan_id' => ['nullable', 'integer', 'exists:satuans,id'],
+            'items.*.satuan_id' => ['nullable', 'integer', 'exists:satuans,id_satuan'],
             'items.*.qty' => ['required', 'numeric', 'gt:0'],
             'items.*.divisi_peminta_id' => ['nullable', 'integer', $this->activeReceivingDivisiRule()],
             'items.*.kategori_penggunaan' => [
@@ -46,7 +45,6 @@ final class StorePengeluaranHarianRequest extends FormRequest
         ];
     }
 
-    
     public function after(): array
     {
         return [

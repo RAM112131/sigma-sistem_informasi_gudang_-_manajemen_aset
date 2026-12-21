@@ -44,7 +44,7 @@ final class AdminGudangUmumService
 
         return Cache::remember($cacheKey, 30, function () use ($chartStartDate, $chartEndDate, $chartPeriod): array {
             $barangs = Barang::query()
-                ->with(['satuan:id,nama', 'kategori:id,nama'])
+                ->with(['satuan:id_satuan,nama', 'kategori:id_kategori,nama'])
                 ->where('is_aktif', true)
                 ->get(['id', 'kode', 'nama', 'minimum_stok', 'satuan_id', 'kategori_id', 'harga_satuan']);
             $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis');
@@ -258,7 +258,7 @@ final class AdminGudangUmumService
         Pengeluaran::query()
             ->where('status', 'posted')
             ->whereDate('posted_at', today())
-            ->with(['details.barang:id,kode,nama,harga_satuan', 'details.satuan:id,nama'])
+            ->with(['details.barang:id,kode,nama,harga_satuan', 'details.satuan:id_satuan,nama'])
             ->orderByDesc('posted_at')
             ->orderByDesc('id')
             ->limit(20)
@@ -323,7 +323,7 @@ final class AdminGudangUmumService
             ->with([
                 'unitBisnis:id,nama',
                 'details' => fn ($details) => $details
-                    ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id,nama'])
+                    ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id_satuan,nama'])
                     ->orderBy('id'),
             ]);
 
@@ -343,7 +343,7 @@ final class AdminGudangUmumService
 
         $barangs = Barang::query()
             ->where('is_aktif', true)
-            ->with(['kategori:id,nama', 'satuan:id,nama'])
+            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->orderBy('nama')
             ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
         $stokStoreTersedia = $this->pengeluaranStoreService->availableStock($barangs->modelKeys());
@@ -424,7 +424,7 @@ final class AdminGudangUmumService
                 'unitAsal:id,nama',
                 'unitTujuan:id,nama',
                 'details.barang:id,kode,nama,satuan_id',
-                'details.barang.satuan:id,nama',
+                'details.barang.satuan:id_satuan,nama',
             ])
             ->when(
                 $unit instanceof UnitBisnis,

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MasterData;
 
+use App\Models\KategoriBarang;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class StoreKategoriRequest extends FormRequest
 {
@@ -17,7 +17,20 @@ final class StoreKategoriRequest extends FormRequest
             : 'kategori.update');
     }
 
-    
+    protected function prepareForValidation(): void
+    {
+        $nama = $this->input('nama');
+
+        if (is_string($nama)) {
+            $this->merge([
+                'nama' => trim((string) preg_replace('/\s+/u', ' ', $nama)),
+            ]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -25,14 +38,36 @@ final class StoreKategoriRequest extends FormRequest
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('kategori_barangs', 'nama')->ignore($this->route('kategori')),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $normalized = mb_strtolower(trim((string) $value));
+
+                    if ($normalized === '') {
+                        return;
+                    }
+
+                    $query = KategoriBarang::withTrashed()
+                        ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalized]);
+
+                    $current = $this->route('kategori');
+                    if ($current instanceof KategoriBarang) {
+                        $query->whereKeyNot($current->getKey());
+                    } elseif (is_int($current) || is_string($current)) {
+                        $query->whereKeyNot($current);
+                    }
+
+                    if ($query->exists()) {
+                        $fail('Nama kategori sudah ada.');
+                    }
+                },
             ],
             'deskripsi' => ['nullable', 'string', 'max:200'],
             'is_aktif' => ['sometimes', 'boolean'],
         ];
     }
 
-    
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [

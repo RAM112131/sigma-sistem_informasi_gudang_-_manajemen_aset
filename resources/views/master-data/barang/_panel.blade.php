@@ -21,7 +21,7 @@
                             aria-label="Kategori Master">
                             <option value="">Semua Kategori</option>
                             @foreach ($kategoriList as $kategori)
-                                <option value="{{ $kategori->id }}" @selected(($filters['kategori_id'] ?? '') == $kategori->id)>
+                                <option value="{{ $kategori->getKey() }}" @selected(($filters['kategori_id'] ?? '') == $kategori->getKey())>
                                     {{ $kategori->nama }}</option>
                             @endforeach
                         </select>
@@ -30,7 +30,7 @@
                         <select id="filter-satuan" name="satuan_id" data-filter-label="Satuan" aria-label="Satuan Ukur">
                             <option value="">Semua Satuan</option>
                             @foreach ($satuanList as $satuan)
-                                <option value="{{ $satuan->id }}" @selected(($filters['satuan_id'] ?? '') == $satuan->id)>
+                                <option value="{{ $satuan->getKey() }}" @selected(($filters['satuan_id'] ?? '') == $satuan->getKey())>
                                     {{ $satuan->nama }}</option>
                             @endforeach
                         </select>
@@ -145,16 +145,9 @@
                                                                 </form>
                                                             @endcan
                                                             @can('barang.delete')
-                                                                <form
-                                                                    action="{{ route('master.barang.destroy', $masterBarang) }}"
-                                                                    method="POST" data-turbo="false"
-                                                                    onsubmit="return confirm('Hapus master barang ' + {{ \Illuminate\Support\Js::from($masterBarang->nama) }} + '?')"
-                                                                    style="display: inline;">
-                                                                    @csrf
-                                                                    @method('DELETE')
-                                                                    <button type="submit" class="btn btn-outline btn-sm"
-                                                                        style="color: var(--status-critical, #e53e3e);">Hapus</button>
-                                                                </form>
+                                                                <button type="button" class="btn btn-outline btn-sm"
+                                                                    style="color: var(--status-critical, #e53e3e);"
+                                                                    @click="deleteModal = true; deleteUrl = @js(route('master.barang.destroy', $masterBarang)); deleteTarget = @js($masterBarang->nama)">Hapus</button>
                                                             @endcan
                                                         </div>
                                                     @else
@@ -220,8 +213,9 @@
                                                                                 name="kategori_id" class="form-control"
                                                                                 required>
                                                                                 @foreach ($kategoriList as $kategori)
-                                                                                    <option value="{{ $kategori->id }}"
-                                                                                        @selected(($isEditFormError ? old('kategori_id', $masterBarang->kategori_id) : $masterBarang->kategori_id) == $kategori->id)>
+                                                                                    <option
+                                                                                        value="{{ $kategori->getKey() }}"
+                                                                                        @selected(($isEditFormError ? old('kategori_id', $masterBarang->kategori_id) : $masterBarang->kategori_id) == $kategori->getKey())>
                                                                                         {{ $kategori->nama }}</option>
                                                                                 @endforeach
                                                                             </select>
@@ -236,10 +230,10 @@
                                                                                 name="satuan_id" class="form-control"
                                                                                 required>
                                                                                 @foreach ($satuanList as $satuan)
-                                                                                    <option value="{{ $satuan->id }}"
-                                                                                        @selected(($isEditFormError ? old('satuan_id', $masterBarang->satuan_id) : $masterBarang->satuan_id) == $satuan->id)>
+                                                                                    <option
+                                                                                        value="{{ $satuan->getKey() }}"
+                                                                                        @selected(($isEditFormError ? old('satuan_id', $masterBarang->satuan_id) : $masterBarang->satuan_id) == $satuan->getKey())>
                                                                                         {{ $satuan->nama }}
-                                                                                        ({{ $satuan->kode }})
                                                                                     </option>
                                                                                 @endforeach
                                                                             </select>
@@ -318,16 +312,9 @@
                                                                             type="submit">{{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                                                     </form>
                                                                     @can('barang.delete')
-                                                                        <form class="master-barang-inline-form"
-                                                                            action="{{ route('master.barang.destroy', $masterBarang) }}"
-                                                                            method="POST" data-turbo="false"
-                                                                            onsubmit="return confirm('Hapus master barang ' + {{ \Illuminate\Support\Js::from($masterBarang->nama) }} + '?')">
-                                                                            @csrf
-                                                                            @method('DELETE')
-                                                                            <button class="btn btn-outline btn-sm"
-                                                                                style="color: var(--status-critical, #e53e3e);"
-                                                                                type="submit">Hapus</button>
-                                                                        </form>
+                                                                        <button type="button" class="btn btn-outline btn-sm"
+                                                                            style="color: var(--status-critical, #e53e3e);"
+                                                                            @click="modal = null; deleteModal = true; deleteUrl = @js(route('master.barang.destroy', $masterBarang)); deleteTarget = @js($masterBarang->nama)">Hapus</button>
                                                                     @endcan
                                                                 </div>
                                                                 <button type="button" class="btn btn-outline"
@@ -444,7 +431,7 @@
                                         <select id="new-kategori" name="kategori_id" class="form-control" required>
                                             <option value="">Pilih kategori</option>
                                             @foreach ($kategoriList as $kategori)
-                                                <option value="{{ $kategori->id }}" @selected($errors->any() && old('_modal') === 'create' && old('kategori_id') == $kategori->id)>
+                                                <option value="{{ $kategori->getKey() }}" @selected($errors->any() && old('_modal') === 'create' && old('kategori_id') == $kategori->getKey())>
                                                     {{ $kategori->nama }}</option>
                                             @endforeach
                                         </select>
@@ -455,8 +442,8 @@
                                         <select id="new-satuan" name="satuan_id" class="form-control" required>
                                             <option value="">Pilih satuan</option>
                                             @foreach ($satuanList as $satuan)
-                                                <option value="{{ $satuan->id }}" @selected($errors->any() && old('_modal') === 'create' && old('satuan_id') == $satuan->id)>
-                                                    {{ $satuan->nama }} ({{ $satuan->kode }})</option>
+                                                <option value="{{ $satuan->getKey() }}" @selected($errors->any() && old('_modal') === 'create' && old('satuan_id') == $satuan->getKey())>
+                                                    {{ $satuan->nama }}</option>
                                             @endforeach
                                         </select>
                                     </div>

@@ -63,19 +63,29 @@ final class QuickAddController extends Controller
         return response()->json([
             'success' => true,
             'message' => "Kategori '{$kategori->nama}' berhasil dibuat.",
-            'kategori' => ['id' => $kategori->id, 'nama' => $kategori->nama],
+            'kategori' => [
+                'id_kategori' => $kategori->getKey(),
+                'nama' => $kategori->nama,
+            ],
         ]);
     }
 
     public function storeSatuan(StoreQuickAddSatuanRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $satuan = $this->quickAddService->findOrCreateSatuan($validated['kode'], $validated['nama'] ?? null);
+        $satuan = $this->quickAddService->findOrCreateSatuan(
+            $validated['nama'],
+            $validated['nama_panjang'] ?? null,
+        );
 
         return response()->json([
             'success' => true,
-            'message' => "Satuan '{$satuan->nama}' ({$satuan->kode}) berhasil dibuat.",
-            'satuan' => ['id' => $satuan->id, 'kode' => $satuan->kode, 'nama' => $satuan->nama],
+            'message' => "Satuan '{$satuan->nama}' berhasil disiapkan.",
+            'satuan' => [
+                'id_satuan' => $satuan->getKey(),
+                'nama' => $satuan->nama,
+                'nama_panjang' => $satuan->nama_panjang,
+            ],
         ]);
     }
 

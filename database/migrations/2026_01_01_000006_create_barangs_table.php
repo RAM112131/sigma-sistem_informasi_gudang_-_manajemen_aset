@@ -12,11 +12,10 @@ return new class extends Migration
     {
         Schema::create('barangs', function (Blueprint $table): void {
             $table->id();
-            $table->string('scope', 32)->default('store');
             $table->string('kode', 50)->unique();
             $table->string('nama', 200);
-            $table->foreignId('kategori_id')->nullable()->constrained('kategori_barangs')->nullOnDelete();
-            $table->foreignId('satuan_id')->nullable()->constrained('satuans')->nullOnDelete();
+            $table->foreignId('kategori_id')->nullable()->constrained('kategori_barangs', 'id_kategori')->nullOnDelete();
+            $table->foreignId('satuan_id')->nullable()->constrained('satuans', 'id_satuan')->nullOnDelete();
             $table->integer('minimum_stok')->default(0);
             $table->decimal('harga_satuan', 20, 4)->default(0);
             $table->text('deskripsi')->nullable();
@@ -24,8 +23,6 @@ return new class extends Migration
             $table->boolean('is_aktif')->default(true);
             $table->timestamps();
             $table->softDeletes();
-
-            $table->index(['scope', 'is_aktif', 'deleted_at', 'nama'], 'barangs_scope_active_deleted_name_idx');
         });
     }
 

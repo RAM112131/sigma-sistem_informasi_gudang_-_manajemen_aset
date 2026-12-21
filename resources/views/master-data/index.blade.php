@@ -28,45 +28,31 @@
     @endphp
     <div class="master-barang-page" x-data="{
         modal: @js($errors->any() ? old('_modal') : ($activeBarangView === 'add' ? 'create' : null)),
+        deleteModal: false,
+        deleteUrl: '',
+        deleteTarget: '',
         catalogSearch: @js($filters['search'] ?? ''),
         unitAliases: @js($unitAliases),
         updateSatuanCreateFields(event) {
             const value = String(event.target.value ?? '').trim();
-            const codeInput = document.getElementById('create-satuan-kode');
             const nameInput = document.getElementById('create-satuan-nama');
             const preview = document.getElementById('create-satuan-preview');
     
             if (!value) {
-                codeInput.value = '';
                 nameInput.value = '';
                 nameInput.readOnly = false;
-                preview.textContent = 'Kode singkat dan nama panjang akan terisi otomatis.';
+                preview.textContent = 'Ketik nama panjang seperti “Liter” atau singkatannya seperti “ltr”; sistem akan menyimpan nama panjang bakunya.';
                 return;
             }
     
             const normalized = value.toLocaleLowerCase('id-ID');
             const alias = this.unitAliases[normalized];
-            const slug = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .toLocaleLowerCase('id-ID').replace(/[^a-z0-9]+/g, '');
-            const unit = alias ?? {
-                kode: slug,
-                nama: value.toLocaleLowerCase('id-ID').replace(/(^|\s)\S/g, character => character.toLocaleUpperCase('id-ID')),
-            };
-    
-            codeInput.value = unit.kode;
-            nameInput.value = unit.nama;
-            nameInput.readOnly = Boolean(alias);
-            preview.textContent = `Akan disimpan sebagai ${unit.kode} — ${unit.nama}.`;
-        },
-        updateSatuanEditFields(event, satuanId) {
-            const value = String(event.target.value ?? '').trim();
-            const alias = this.unitAliases[value.toLocaleLowerCase('id-ID')];
-            const nameInput = document.getElementById(`edit-satuan-nama-${satuanId}`);
-            const generatedName = alias?.nama ??
+            const longName = alias?.nama_panjang ??
                 value.toLocaleLowerCase('id-ID').replace(/(^|\s)\S/g, character => character.toLocaleUpperCase('id-ID'));
     
-            nameInput.value = generatedName;
+            nameInput.value = longName;
             nameInput.readOnly = Boolean(alias);
+            preview.textContent = `Akan disimpan sebagai satuan ${longName}.`;
         },
         highlightCatalogMatch(value) {
             const text = String(value ?? '');
@@ -238,5 +224,10 @@
         @if ($activeTab === 'supplier')
             @include('master-data.supplier._panel')
         @endif
+
+        @include('super-admin.partials.delete-modal', [
+            'title' => 'Hapus Data Master?',
+            'description' => 'Tindakan ini tidak dapat dibatalkan. Anda akan menghapus:',
+        ])
     </div>
 @endsection

@@ -8,7 +8,6 @@ use App\Models\Satuan;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SatuanService
@@ -17,77 +16,146 @@ class SatuanService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
+    /**
+     * Alias singkatan/varian ke nama panjang baku.
+     *
+     * @var array<string, string>
+     */
     private const array UNIT_ALIASES = [
-        'liter' => ['kode' => 'ltr', 'nama' => 'Liter'],
-        'litre' => ['kode' => 'ltr', 'nama' => 'Liter'],
-        'liters' => ['kode' => 'ltr', 'nama' => 'Liter'],
-        'litres' => ['kode' => 'ltr', 'nama' => 'Liter'],
-        'ltr' => ['kode' => 'ltr', 'nama' => 'Liter'],
-        'kilogram' => ['kode' => 'kg', 'nama' => 'Kilogram'],
-        'kilograms' => ['kode' => 'kg', 'nama' => 'Kilogram'],
-        'kg' => ['kode' => 'kg', 'nama' => 'Kilogram'],
-        'gram' => ['kode' => 'g', 'nama' => 'Gram'],
-        'gr' => ['kode' => 'g', 'nama' => 'Gram'],
-        'g' => ['kode' => 'g', 'nama' => 'Gram'],
-        'meter' => ['kode' => 'm', 'nama' => 'Meter'],
-        'metre' => ['kode' => 'm', 'nama' => 'Meter'],
-        'm' => ['kode' => 'm', 'nama' => 'Meter'],
-        'centimeter' => ['kode' => 'cm', 'nama' => 'Centimeter'],
-        'centimetre' => ['kode' => 'cm', 'nama' => 'Centimeter'],
-        'cm' => ['kode' => 'cm', 'nama' => 'Centimeter'],
-        'millimeter' => ['kode' => 'mm', 'nama' => 'Millimeter'],
-        'millimetre' => ['kode' => 'mm', 'nama' => 'Millimeter'],
-        'mm' => ['kode' => 'mm', 'nama' => 'Millimeter'],
-        'mililiter' => ['kode' => 'ml', 'nama' => 'Mililiter'],
-        'milliliter' => ['kode' => 'ml', 'nama' => 'Mililiter'],
-        'ml' => ['kode' => 'ml', 'nama' => 'Mililiter'],
-        'buah' => ['kode' => 'pcs', 'nama' => 'Pcs'],
-        'piece' => ['kode' => 'pcs', 'nama' => 'Pcs'],
-        'pieces' => ['kode' => 'pcs', 'nama' => 'Pcs'],
-        'pc' => ['kode' => 'pcs', 'nama' => 'Pcs'],
-        'pcs' => ['kode' => 'pcs', 'nama' => 'Pcs'],
-        'box' => ['kode' => 'box', 'nama' => 'Box'],
-        'bx' => ['kode' => 'box', 'nama' => 'Box'],
-        'dus' => ['kode' => 'dus', 'nama' => 'Dus'],
-        'dos' => ['kode' => 'dus', 'nama' => 'Dus'],
-        'pak' => ['kode' => 'pak', 'nama' => 'Pak'],
-        'pack' => ['kode' => 'pak', 'nama' => 'Pak'],
-        'roll' => ['kode' => 'roll', 'nama' => 'Roll'],
-        'rol' => ['kode' => 'roll', 'nama' => 'Roll'],
-        'lembar' => ['kode' => 'lbr', 'nama' => 'Lembar'],
-        'lbr' => ['kode' => 'lbr', 'nama' => 'Lembar'],
-        'batang' => ['kode' => 'btg', 'nama' => 'Batang'],
-        'btg' => ['kode' => 'btg', 'nama' => 'Batang'],
-        'botol' => ['kode' => 'btl', 'nama' => 'Botol'],
-        'btl' => ['kode' => 'btl', 'nama' => 'Botol'],
-        'set' => ['kode' => 'set', 'nama' => 'Set'],
+        'liter' => 'Liter',
+        'litre' => 'Liter',
+        'liters' => 'Liter',
+        'litres' => 'Liter',
+        'ltr' => 'Liter',
+        'kilogram' => 'Kilogram',
+        'kilograms' => 'Kilogram',
+        'kg' => 'Kilogram',
+        'gram' => 'Gram',
+        'gr' => 'Gram',
+        'g' => 'Gram',
+        'meter' => 'Meter',
+        'metre' => 'Meter',
+        'mtr' => 'Meter',
+        'm' => 'Meter',
+        'centimeter' => 'Centimeter',
+        'centimetre' => 'Centimeter',
+        'cm' => 'Centimeter',
+        'millimeter' => 'Millimeter',
+        'millimetre' => 'Millimeter',
+        'mm' => 'Millimeter',
+        'mililiter' => 'Mililiter',
+        'milliliter' => 'Mililiter',
+        'ml' => 'Mililiter',
+        'buah' => 'Buah',
+        'bh' => 'Buah',
+        'bungkus' => 'Bungkus',
+        'bks' => 'Bungkus',
+        'box' => 'Box',
+        'bx' => 'Box',
+        'botol' => 'Botol',
+        'btl' => 'Botol',
+        'buku' => 'Buku',
+        'dus' => 'Dus',
+        'dos' => 'Dus',
+        'ekor' => 'Ekor',
+        'galon' => 'Galon',
+        'gln' => 'Galon',
+        'kaleng' => 'Kaleng',
+        'klg' => 'Kaleng',
+        'pack' => 'Pack',
+        'pak' => 'Pack',
+        'pieces' => 'Pieces',
+        'piece' => 'Pieces',
+        'pcs' => 'Pieces',
+        'pc' => 'Pieces',
+        'pasang' => 'Pasang',
+        'psg' => 'Pasang',
+        'rim' => 'Rim',
+        'roll' => 'Roll',
+        'rol' => 'Roll',
+        'set' => 'Set',
+        'tabung' => 'Tabung',
+        'balok' => 'Balok',
+        'lembar' => 'Lembar',
+        'lbr' => 'Lembar',
+        'batang' => 'Batang',
+        'btg' => 'Batang',
     ];
 
-    
+    /**
+     * @return array<string, array{nama:string, nama_panjang:string}>
+     */
     public static function aliases(): array
     {
-        return self::UNIT_ALIASES;
-    }
+        $aliases = [];
 
-    
-    public static function normalizeInput(string $value): array
-    {
-        $value = trim($value);
-        $normalizedValue = mb_strtolower($value);
-
-        if (isset(self::UNIT_ALIASES[$normalizedValue])) {
-            return self::UNIT_ALIASES[$normalizedValue];
+        foreach (self::UNIT_ALIASES as $alias => $longName) {
+            $aliases[$alias] = [
+                'nama' => $longName,
+                'nama_panjang' => $longName,
+            ];
         }
 
+        return $aliases;
+    }
+
+    /**
+     * @return array{nama:string, nama_panjang:string}
+     */
+    public static function normalizeInput(string $value): array
+    {
+        $normalizedValue = trim((string) preg_replace('/\s+/u', ' ', $value));
+        $lookup = mb_strtolower($normalizedValue);
+
+        if (isset(self::UNIT_ALIASES[$lookup])) {
+            $longName = self::UNIT_ALIASES[$lookup];
+
+            return [
+                'nama' => $longName,
+                'nama_panjang' => $longName,
+            ];
+        }
+
+        $displayName = mb_convert_case($normalizedValue, MB_CASE_TITLE, 'UTF-8');
+
         return [
-            'kode' => mb_strtolower(Str::slug($value, '')),
-            'nama' => mb_convert_case($value, MB_CASE_TITLE, 'UTF-8'),
+            'nama' => $displayName,
+            'nama_panjang' => $displayName,
         ];
     }
 
     public static function isKnownAlias(string $value): bool
     {
-        return isset(self::UNIT_ALIASES[mb_strtolower(trim($value))]);
+        $normalizedValue = trim((string) preg_replace('/\s+/u', ' ', $value));
+
+        return isset(self::UNIT_ALIASES[mb_strtolower($normalizedValue)]);
+    }
+
+    public static function canonicalName(string $value): string
+    {
+        return self::normalizeInput($value)['nama'];
+    }
+
+    /**
+     * Singkatan dan nama panjang selalu memakai nama panjang baku.
+     *
+     * @return array{nama:string, nama_panjang:string}
+     */
+    public static function resolveNames(string $value, ?string $providedLongName = null): array
+    {
+        $normalized = self::normalizeInput($value);
+
+        if (self::isKnownAlias($value)) {
+            return $normalized;
+        }
+
+        $provided = trim((string) $providedLongName);
+        $longName = $provided !== '' ? $provided : $normalized['nama_panjang'];
+
+        return [
+            'nama' => $longName,
+            'nama_panjang' => $longName,
+        ];
     }
 
     public function getListingData(
@@ -109,36 +177,35 @@ class SatuanService
         return $query->latest()->paginate($perPage)->withQueryString();
     }
 
-    
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function create(array $attributes): Satuan
     {
-        $normalized = self::normalizeInput($attributes['kode']);
-        $name = self::isKnownAlias($attributes['kode'])
-            ? $normalized['nama']
-            : (trim($attributes['nama'] ?? '') ?: $normalized['nama']);
+        $names = $this->resolveAttributeNames($attributes);
+        $this->ensureUniqueNames($names);
 
         return DB::transaction(static fn (): Satuan => Satuan::create([
-            'kode' => $normalized['kode'],
-            'nama' => $name,
-            'is_aktif' => $attributes['is_aktif'] ?? true,
+            'nama' => $names['nama'],
+            'nama_panjang' => $names['nama_panjang'],
+            'is_aktif' => (bool) ($attributes['is_aktif'] ?? true),
         ]));
     }
 
-    
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
     public function update(Satuan $satuan, array $attributes): Satuan
     {
-        return DB::transaction(static function () use ($satuan, $attributes): Satuan {
-            $updates = [
-                'kode' => strtolower($attributes['kode']),
-                'nama' => $attributes['nama'],
-                'is_aktif' => $attributes['is_aktif'] ?? $satuan->is_aktif,
-            ];
+        $names = $this->resolveAttributeNames($attributes, $satuan);
+        $this->ensureUniqueNames($names, (int) $satuan->getKey());
 
-            if ($satuan->barangs()->exists()) {
-                $updates['kode'] = $satuan->kode;
-            }
-
-            $satuan->update($updates);
+        return DB::transaction(static function () use ($satuan, $attributes, $names): Satuan {
+            $satuan->update([
+                'nama' => $names['nama'],
+                'nama_panjang' => $names['nama_panjang'],
+                'is_aktif' => (bool) ($attributes['is_aktif'] ?? $satuan->is_aktif),
+            ]);
 
             return $satuan;
         });
@@ -158,11 +225,74 @@ class SatuanService
         DB::transaction(static function () use ($satuan): void {
             if ($satuan->barangs()->exists()) {
                 throw ValidationException::withMessages([
-                    'satuan' => "Satuan '{$satuan->kode}' masih digunakan oleh data barang sehingga tidak dapat dihapus. Nonaktifkan satuan tersebut.",
+                    'satuan' => "Satuan '{$satuan->nama}' masih digunakan oleh data barang sehingga tidak dapat dihapus. Nonaktifkan satuan tersebut.",
                 ]);
             }
 
             $satuan->delete();
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array{nama:string, nama_panjang:string}
+     */
+    private function resolveAttributeNames(array $attributes, ?Satuan $existing = null): array
+    {
+        $rawValue = null;
+        $providedLongName = null;
+
+        if (isset($attributes['satuan_input']) && trim((string) $attributes['satuan_input']) !== '') {
+            $rawValue = (string) $attributes['satuan_input'];
+            $providedLongName = isset($attributes['nama_panjang'])
+                ? (string) $attributes['nama_panjang']
+                : (isset($attributes['nama']) ? (string) $attributes['nama'] : null);
+        } elseif (isset($attributes['nama']) && trim((string) $attributes['nama']) !== '') {
+            $rawValue = (string) $attributes['nama'];
+            $providedLongName = isset($attributes['nama_panjang'])
+                ? (string) $attributes['nama_panjang']
+                : null;
+        } elseif (isset($attributes['kode']) && trim((string) $attributes['kode']) !== '') {
+            $rawValue = (string) $attributes['kode'];
+            $providedLongName = isset($attributes['nama']) ? (string) $attributes['nama'] : null;
+        } elseif ($existing instanceof Satuan) {
+            $rawValue = $existing->nama;
+            $providedLongName = $existing->nama_panjang;
+        }
+
+        if ($rawValue === null || trim($rawValue) === '') {
+            throw ValidationException::withMessages([
+                'nama' => 'Nama satuan wajib diisi.',
+            ]);
+        }
+
+        return self::resolveNames($rawValue, $providedLongName);
+    }
+
+    /**
+     * @param  array{nama:string, nama_panjang:string}  $names
+     */
+    private function ensureUniqueNames(array $names, ?int $ignoreId = null): void
+    {
+        $normalizedShort = mb_strtolower(trim($names['nama']));
+        $normalizedLong = mb_strtolower(trim($names['nama_panjang']));
+
+        $query = Satuan::withTrashed()
+            ->where(function ($query) use ($normalizedShort, $normalizedLong): void {
+                $query->whereRaw('LOWER(TRIM(nama)) = ?', [$normalizedShort])
+                    ->orWhereRaw('LOWER(TRIM(nama)) = ?', [$normalizedLong])
+                    ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$normalizedShort])
+                    ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$normalizedLong]);
+            });
+
+        if ($ignoreId !== null) {
+            $query->whereKeyNot($ignoreId);
+        }
+
+        if ($query->exists()) {
+            throw ValidationException::withMessages([
+                'nama' => 'Satuan sudah terdaftar.',
+            ]);
+        }
     }
 }

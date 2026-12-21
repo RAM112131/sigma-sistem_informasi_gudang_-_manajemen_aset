@@ -32,12 +32,12 @@ final class StockImportGlobalMasterTest extends TestCase
     {
         $unit = $this->createUnitBisnis('TEST-GU-IMPORT', 'Gudang Umum Import Stok', 'gudang_umum');
         $category = KategoriBarang::query()->create(['nama' => 'Perkakas', 'is_aktif' => true]);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs', 'is_aktif' => true]);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs', 'is_aktif' => true]);
         $user = User::factory()->create();
 
         $existing = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'IMP-EX-001',
             'nama' => 'Barang Lama Import',
             'minimum_stok' => 7,
@@ -54,8 +54,8 @@ final class StockImportGlobalMasterTest extends TestCase
         ]);
 
         $inactive = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'IMP-OFF-001',
             'nama' => 'Barang Nonaktif Import',
             'is_aktif' => true,
@@ -68,8 +68,8 @@ final class StockImportGlobalMasterTest extends TestCase
         ]);
 
         $legacyWithoutStok = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'IMP-LEGACY-001',
             'nama' => 'Barang Tanpa Baris Stok',
             'is_aktif' => true,

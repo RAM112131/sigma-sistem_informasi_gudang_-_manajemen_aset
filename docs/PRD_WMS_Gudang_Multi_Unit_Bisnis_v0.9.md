@@ -577,19 +577,26 @@ Tipe data menggunakan notasi umum MySQL. `BIGINT` dapat diganti UUID/ULID jika s
 ### `KATEGORI_BARANGS`
 | Atribut | Tipe | Keterangan |
 |---|---|---|
-| id | BIGINT PK | ID kategori |
-| kode_kategori | VARCHAR(30) UNIQUE | Kode |
-| nama_kategori | VARCHAR(120) | Jenis barang pada Excel |
+| id_kategori | BIGINT PK | ID kategori (primary key); tidak ada kolom kode kategori |
+| nama | VARCHAR(100) UNIQUE (case-insensitive) | Nama kategori; unik global tanpa membedakan huruf besar/kecil melalui indeks `LOWER(TRIM(nama))` |
 | deskripsi | TEXT NULL | Keterangan |
-| status | BOOLEAN | Aktif |
+| is_aktif | BOOLEAN DEFAULT TRUE | Aktif |
+| created_at, updated_at | TIMESTAMP | Audit waktu |
+| deleted_at | TIMESTAMP NULL | Soft delete |
+
+> Kategori tidak memakai `kode`. Nama kategori wajib diisi, dinormalisasi spasi, dan unik case-insensitive; label UI "Nama Kategori" memetakan langsung ke kolom `nama`.
 
 ### `SATUANS`
 | Atribut | Tipe | Keterangan |
 |---|---|---|
-| id | BIGINT PK | ID satuan |
-| kode_satuan | VARCHAR(20) UNIQUE | Kode |
-| nama_satuan | VARCHAR(50) | pcs, Bh, Pcs, Btl, Pack, Rim, dll. |
-| status | BOOLEAN | Aktif |
+| id_satuan | BIGINT PK | ID satuan (primary key); tidak ada kolom kode satuan |
+| nama | VARCHAR(30) UNIQUE (case-insensitive) | Nama satuan baku; selalu berisi nama panjang kanonik (mis. `Buah`, `Liter`); unik melalui indeks `LOWER(TRIM(nama))` |
+| nama_panjang | VARCHAR(50) UNIQUE (case-insensitive) | Nama panjang baku; disamakan dengan `nama`; unik melalui indeks `LOWER(TRIM(nama_panjang))` |
+| is_aktif | BOOLEAN DEFAULT TRUE | Aktif |
+| created_at, updated_at | TIMESTAMP | Audit waktu |
+| deleted_at | TIMESTAMP NULL | Soft delete |
+
+> Singkatan/alias satuan dinormalisasi ke nama panjang baku sebelum disimpan, baik pada master, quick-add, maupun impor: `bh` → `Buah`, `ltr` → `Liter`, `kg` → `Kilogram`, `pcs` → `Pieces`, dan sejenisnya. Singkatan tidak disimpan sebagai nama satuan.
 
 ### `BARANGS`
 | Atribut | Tipe | Keterangan |
@@ -597,8 +604,8 @@ Tipe data menggunakan notasi umum MySQL. `BIGINT` dapat diganti UUID/ULID jika s
 | id | BIGINT PK | ID internal |
 | kode_barang | VARCHAR(50) UNIQUE | KODE BARANG Excel; unik global case-insensitive |
 | nama_barang | VARCHAR(200) UNIQUE (logical, case-insensitive) | NAMA BARANG Excel; unik global case-insensitive |
-| kategori_barang_id | BIGINT FK | `KATEGORI_BARANGS.id` aktif |
-| satuan_id | BIGINT FK | `SATUANS.id` aktif |
+| kategori_id | BIGINT FK | `KATEGORI_BARANGS.id_kategori` aktif |
+| satuan_id | BIGINT FK | `SATUANS.id_satuan` aktif |
 | minimum_stok | INTEGER DEFAULT 0 | Nilai minimum global/default; bukan batas operasional per unit |
 | harga_satuan | DECIMAL(20,4) DEFAULT 0 | Harga referensi global; tidak ditimpa oleh impor data unit |
 | deskripsi | TEXT NULL | Deskripsi tambahan |
@@ -1288,5 +1295,6 @@ Nomor PR/PO eksternal yang dicatat pada WMS tidak memiliki status workflow di WM
 - Memperbarui bagian 2.1, 2.3, 4.1–4.4, 5.1, 7.1, 8.2, 8.3, 9, dan 11/11.1 sesuai keputusan master barang global dan akses via `STOKS`.
 - Menegaskan `UNIQUE(unit_bisnis_id, barang_id)` pada `STOKS`; `lokasi_id` adalah rak utama, bukan bagian kunci unik. Pencabutan akses menonaktifkan `is_aktif` dan hanya boleh saat qty 0 serta tanpa riwayat transaksi.
 - Menegaskan quick-add pada form stok awal/penerimaan serta impor stok awal tidak menimpa data master global.
+- Revisi master kategori dan satuan: `KATEGORI_BARANGS` memakai PK `id_kategori` tanpa kolom kode; `SATUANS` memakai PK `id_satuan` tanpa kolom kode dengan `nama` VARCHAR(30) dan `nama_panjang` VARCHAR(50). Kedua nama satuan selalu berisi nama panjang kanonik hasil normalisasi alias (`bh` → `Buah`, `ltr` → `Liter`), dan keunikan nama kategori/satuan ditegakkan case-insensitive.
 
 **Catatan akhir v0.9:** Revisi ini menggantikan interpretasi v0.8 pada bagian master barang dan akses unit. Ketentuan lain dari v0.8 tetap berlaku. WMS difokuskan pada digitalisasi pencatatan persediaan dan administrasi GU. Proses PR/PO dan approval tetap berada di sistem perusahaan. Formula HPP harian Excel dipertahankan sebagai baseline. Item RG-01 sampai RG-06 harus disahkan sebelum fitur terkait diaktifkan.

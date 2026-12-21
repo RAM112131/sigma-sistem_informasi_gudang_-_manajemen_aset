@@ -33,7 +33,6 @@ final class UpdateUnitStockRequest extends FormRequest
         }
     }
 
-    
     public function rules(): array
     {
         $barang = $this->route('barang');
@@ -51,14 +50,14 @@ final class UpdateUnitStockRequest extends FormRequest
             'kategori_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('kategori_barangs', 'id')->where(
+                Rule::exists('kategori_barangs', 'id_kategori')->where(
                     fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at')
                 ),
             ],
             'satuan_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('satuans', 'id')->where(
+                Rule::exists('satuans', 'id_satuan')->where(
                     fn ($query) => $query->where('is_aktif', true)->whereNull('deleted_at')
                 ),
             ],

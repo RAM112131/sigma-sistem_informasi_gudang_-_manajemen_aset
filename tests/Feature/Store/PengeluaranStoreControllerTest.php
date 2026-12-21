@@ -25,10 +25,10 @@ final class PengeluaranStoreControllerTest extends TestCase
     {
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
         $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ISSUE-STORE-001',
             'nama' => 'Kabel',
             'harga_satuan' => 1000,
@@ -92,10 +92,10 @@ final class PengeluaranStoreControllerTest extends TestCase
     {
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
         $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
-        $unitOfMeasure = Satuan::query()->create(['kode' => 'pcs', 'nama' => 'Pcs']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
         $barang = Barang::query()->create([
-            'kategori_id' => $category->id,
-            'satuan_id' => $unitOfMeasure->id,
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
             'kode' => 'ISSUE-STORE-002',
             'nama' => 'Pita',
             'is_aktif' => true,

@@ -8,7 +8,6 @@ use App\Models\Satuan;
 use App\Services\MasterData\SatuanService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class StoreSatuanRequest extends FormRequest
 {
@@ -19,65 +18,91 @@ final class StoreSatuanRequest extends FormRequest
             : 'satuan.update');
     }
 
-    
-    public function rules(): array
+    protected function prepareForValidation(): void
     {
-        
-        $satuan = $this->route('satuan');
-        $codeRules = ['required', 'string', 'max:20'];
+        $rawValue = null;
+        $providedLongName = null;
 
-        if ($satuan?->barangs()->exists()) {
-            $codeRules[] = Rule::in([$satuan->kode, strtolower($satuan->kode)]);
-        } else {
-            $uniqueCodeRule = Rule::unique('satuans', 'kode');
-
-            if ($satuan !== null) {
-                $uniqueCodeRule->ignore($satuan->id);
-            }
-
-            $codeRules[] = $uniqueCodeRule;
+        if (is_string($this->input('satuan_input')) && trim((string) $this->input('satuan_input')) !== '') {
+            $rawValue = (string) $this->input('satuan_input');
+            $providedLongName = is_string($this->input('nama_panjang'))
+                ? (string) $this->input('nama_panjang')
+                : (is_string($this->input('nama')) ? (string) $this->input('nama') : null);
+        } elseif (is_string($this->input('nama')) && trim((string) $this->input('nama')) !== '') {
+            $rawValue = (string) $this->input('nama');
+            $providedLongName = is_string($this->input('nama_panjang'))
+                ? (string) $this->input('nama_panjang')
+                : null;
+        } elseif (is_string($this->input('kode')) && trim((string) $this->input('kode')) !== '') {
+            $rawValue = (string) $this->input('kode');
+            $providedLongName = is_string($this->input('nama')) ? (string) $this->input('nama') : null;
         }
 
+        if ($rawValue === null || trim($rawValue) === '') {
+            return;
+        }
+
+        $resolved = SatuanService::resolveNames($rawValue, $providedLongName);
+
+        $this->merge([
+            'nama' => $resolved['nama'],
+            'nama_panjang' => $resolved['nama_panjang'],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
         return [
-            'kode' => $codeRules,
-            'nama' => ['required', 'string', 'max:100'],
             'satuan_input' => ['nullable', 'string', 'max:100'],
+            'nama' => [
+                'required',
+                'string',
+                'max:30',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $short = mb_strtolower(trim((string) $value));
+                    $long = mb_strtolower(trim((string) $this->input('nama_panjang', $value)));
+
+                    if ($short === '') {
+                        return;
+                    }
+
+                    $query = Satuan::withTrashed()
+                        ->where(function ($query) use ($short, $long): void {
+                            $query->whereRaw('LOWER(TRIM(nama)) = ?', [$short])
+                                ->orWhereRaw('LOWER(TRIM(nama)) = ?', [$long])
+                                ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$short])
+                                ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$long]);
+                        });
+
+                    $satuan = $this->route('satuan');
+                    if ($satuan instanceof Satuan) {
+                        $query->whereKeyNot($satuan->getKey());
+                    } elseif (is_int($satuan) || is_string($satuan)) {
+                        $query->whereKeyNot($satuan);
+                    }
+
+                    if ($query->exists()) {
+                        $fail('Satuan sudah terdaftar.');
+                    }
+                },
+            ],
+            'nama_panjang' => ['required', 'string', 'max:50'],
             'is_aktif' => ['sometimes', 'boolean'],
         ];
     }
 
-    
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
-            'kode.unique' => 'Satuan sudah terdaftar.',
-            'kode.in' => 'Satuan tidak dapat diubah karena sudah dipakai barang.',
+            'nama.unique' => 'Satuan sudah terdaftar.',
+            'nama.max' => 'Nama satuan maksimal 30 karakter.',
+            'nama_panjang.max' => 'Nama panjang satuan maksimal 50 karakter.',
         ];
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $enteredUnit = $this->input('satuan_input', $this->input('kode'));
-        if (! is_string($enteredUnit)) {
-            return;
-        }
-
-        $normalized = SatuanService::normalizeInput($enteredUnit);
-        $satuan = $this->route('satuan');
-        $isNewSatuan = ! ($satuan instanceof Satuan);
-        $existingCode = $satuan instanceof Satuan ? strtolower($satuan->kode) : null;
-        $unitChanged = $existingCode !== null && strtolower(trim($enteredUnit)) !== $existingCode;
-        $enteredName = $this->input('nama');
-
-        $this->merge([
-            'kode' => $isNewSatuan || $unitChanged
-                ? $normalized['kode']
-                : strtolower(trim($enteredUnit)),
-            'nama' => ($isNewSatuan || $unitChanged) && SatuanService::isKnownAlias($enteredUnit)
-                ? $normalized['nama']
-                : (is_string($enteredName) && trim($enteredName) !== ''
-                    ? trim($enteredName)
-                    : $normalized['nama']),
-        ]);
     }
 }
