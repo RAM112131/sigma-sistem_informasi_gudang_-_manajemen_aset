@@ -22,7 +22,7 @@ final readonly class SupplierService
         int $perPage = 20,
     ): LengthAwarePaginator {
         $query = Supplier::query()
-            ->select(['id_supplier', 'nama', 'kontak', 'telepon', 'email', 'alamat', 'is_aktif'])
+            ->select(['id_supplier', 'nama', 'telepon', 'email', 'alamat', 'is_aktif'])
             ->when($status !== null && $status !== '', static fn (Builder $query): Builder => $query->where('is_aktif', (bool) $status));
 
         if ($search !== '') {
@@ -39,7 +39,6 @@ final readonly class SupplierService
     {
         return DB::transaction(static fn (): Supplier => Supplier::query()->create([
             'nama' => trim((string) $attributes['nama']),
-            'kontak' => isset($attributes['kontak']) ? trim((string) $attributes['kontak']) : null,
             'telepon' => isset($attributes['telepon']) ? trim((string) $attributes['telepon']) : null,
             'email' => isset($attributes['email']) ? trim((string) $attributes['email']) : null,
             'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,
@@ -52,7 +51,6 @@ final readonly class SupplierService
         return DB::transaction(static function () use ($supplier, $attributes): Supplier {
             $supplier->update([
                 'nama' => trim((string) $attributes['nama']),
-                'kontak' => isset($attributes['kontak']) ? trim((string) $attributes['kontak']) : null,
                 'telepon' => isset($attributes['telepon']) ? trim((string) $attributes['telepon']) : null,
                 'email' => isset($attributes['email']) ? trim((string) $attributes['email']) : null,
                 'alamat' => isset($attributes['alamat']) ? trim((string) $attributes['alamat']) : null,

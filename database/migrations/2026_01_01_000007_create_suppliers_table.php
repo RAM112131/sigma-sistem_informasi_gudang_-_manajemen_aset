@@ -13,7 +13,6 @@ return new class extends Migration
         Schema::create('suppliers', function (Blueprint $table): void {
             $table->id('id_supplier');
             $table->string('nama', 180);
-            $table->string('kontak', 120)->nullable();
             $table->string('telepon', 40)->nullable();
             $table->string('email', 150)->nullable();
             $table->text('alamat')->nullable();

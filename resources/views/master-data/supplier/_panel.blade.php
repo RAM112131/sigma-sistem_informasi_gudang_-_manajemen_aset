@@ -1,6 +1,6 @@
 <section class="catalog-section" aria-label="Master data supplier">
     <x-search.filter-bar :action="route('master.barang.index')" target="#master-supplier-results" :search-value="$filters['search'] ?? ''"
-        placeholder="Cari nama, kontak, telepon, email, atau alamat supplier..." aria-label="Cari dan filter supplier"
+        placeholder="Cari nama, telepon, email, atau alamat supplier..." aria-label="Cari dan filter supplier"
         :reset-url="route('master.barang.index', ['tab' => 'supplier'])" :hidden="['tab' => 'supplier']">
         <label for="supplier-status-filter" class="sr-only">Status</label>
         <select id="supplier-status-filter" name="status" data-filter-label="Status" aria-label="Status">
@@ -15,9 +15,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>ID Supplier</th>
                         <th>Nama Supplier</th>
-                        <th>Kontak</th>
                         <th>Telepon</th>
                         <th>Email</th>
                         <th>Alamat</th>
@@ -30,9 +28,7 @@
                 <tbody>
                     @forelse ($suppliers as $supplier)
                         <tr>
-                            <td>{{ $supplier->id_supplier }}</td>
                             <td><strong>{{ $supplier->nama }}</strong></td>
-                            <td>{{ $supplier->kontak ?: '—' }}</td>
                             <td>{{ $supplier->telepon ?: '—' }}</td>
                             <td>{{ $supplier->email ?: '—' }}</td>
                             <td>{{ $supplier->alamat ?: '—' }}</td>
@@ -97,13 +93,6 @@
                                                     </div>
                                                     <div class="form-group">
                                                         <label class="form-label"
-                                                            for="edit-supplier-kontak-{{ $supplier->id_supplier }}">Kontak</label>
-                                                        <input id="edit-supplier-kontak-{{ $supplier->id_supplier }}"
-                                                            name="kontak" class="form-control"
-                                                            value="{{ $supplier->kontak }}" maxlength="120">
-                                                    </div>
-                                                    <div class="form-group">
-                                                        <label class="form-label"
                                                             for="edit-supplier-telepon-{{ $supplier->id_supplier }}">Telepon</label>
                                                         <input id="edit-supplier-telepon-{{ $supplier->id_supplier }}"
                                                             name="telepon" class="form-control"
@@ -137,7 +126,7 @@
                         @endif
                     @empty
                         <tr>
-                            <td colspan="{{ $canUpdateSupplier || $canDeleteSupplier ? 8 : 7 }}"
+                            <td colspan="{{ $canUpdateSupplier || $canDeleteSupplier ? 6 : 5 }}"
                                 class="text-center text-slate-500">
                                 Belum ada data supplier.
                             </td>
@@ -174,12 +163,7 @@
                                     <input id="create-supplier-nama" name="nama" class="form-control"
                                         value="{{ old('nama') }}" maxlength="180" required>
                                 </div>
-                                <div class="form-group">
-                                    <label class="form-label" for="create-supplier-kontak">Kontak</label>
-                                    <input id="create-supplier-kontak" name="kontak" class="form-control"
-                                        value="{{ old('kontak') }}" maxlength="120">
-                                </div>
-                                <div class="form-group">
+                                <div class="form-group md:col-span-2">
                                     <label class="form-label" for="create-supplier-telepon">Telepon</label>
                                     <input id="create-supplier-telepon" name="telepon" class="form-control"
                                         value="{{ old('telepon') }}" maxlength="40">

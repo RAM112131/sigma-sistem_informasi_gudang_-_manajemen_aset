@@ -83,7 +83,7 @@ return [
         'suppliers' => [
             'mode' => 'text',
             'model' => Supplier::class,
-            'columns' => ['nama', 'kontak', 'telepon', 'email', 'alamat'],
+            'columns' => ['nama', 'telepon', 'email', 'alamat'],
             'relations' => [],
             'eager' => [],
         ],

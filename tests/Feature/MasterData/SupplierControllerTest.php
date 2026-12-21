@@ -21,9 +21,9 @@ final class SupplierControllerTest extends TestCase
         $this->assertTrue(Schema::hasColumn('suppliers', 'id_supplier'));
         $this->assertFalse(Schema::hasColumn('suppliers', 'id'));
         $this->assertFalse(Schema::hasColumn('suppliers', 'kode'));
+        $this->assertFalse(Schema::hasColumn('suppliers', 'kontak'));
         $this->assertTrue(Schema::hasColumns('suppliers', [
             'nama',
-            'kontak',
             'telepon',
             'email',
             'alamat',
@@ -39,7 +39,6 @@ final class SupplierControllerTest extends TestCase
         $this->actingAs($user)
             ->post(route('master.supplier.store'), [
                 'nama' => 'Supplier Satu',
-                'kontak' => 'Budi',
                 'telepon' => '08123456789',
                 'email' => 'sales@example.test',
                 'alamat' => 'Jl. Contoh No. 1',
@@ -49,7 +48,6 @@ final class SupplierControllerTest extends TestCase
         $supplier = Supplier::query()->where('nama', 'Supplier Satu')->firstOrFail();
         $this->assertDatabaseHas('suppliers', [
             'id_supplier' => $supplier->id_supplier,
-            'kontak' => 'Budi',
             'telepon' => '08123456789',
             'email' => 'sales@example.test',
             'alamat' => 'Jl. Contoh No. 1',
@@ -68,8 +66,9 @@ final class SupplierControllerTest extends TestCase
             ->get(route('master.barang.index', ['tab' => 'supplier']))
             ->assertOk()
             ->assertSee($supplier->nama)
-            ->assertSee((string) $supplier->id_supplier)
-            ->assertDontSee('Kode Supplier');
+            ->assertDontSee('ID Supplier')
+            ->assertDontSee('Kode Supplier')
+            ->assertDontSee('Kontak');
     }
 
     public function test_update_request_changes_supplier_contact_details(): void
@@ -84,7 +83,6 @@ final class SupplierControllerTest extends TestCase
         $this->actingAs($user)
             ->put(route('master.supplier.update', $supplier), [
                 'nama' => 'Supplier Baru',
-                'kontak' => 'Siti',
                 'telepon' => '021777888',
                 'email' => 'contact@example.test',
                 'alamat' => 'Jl. Baru No. 2',
@@ -94,7 +92,6 @@ final class SupplierControllerTest extends TestCase
         $this->assertDatabaseHas('suppliers', [
             'id_supplier' => $supplier->id_supplier,
             'nama' => 'Supplier Baru',
-            'kontak' => 'Siti',
             'telepon' => '021777888',
             'email' => 'contact@example.test',
             'alamat' => 'Jl. Baru No. 2',
@@ -154,12 +151,11 @@ final class SupplierControllerTest extends TestCase
             ->from(route('master.barang.index'))
             ->post(route('master.supplier.store'), [
                 'nama' => str_repeat('a', 181),
-                'kontak' => str_repeat('b', 121),
                 'telepon' => str_repeat('1', 41),
                 'email' => str_repeat('c', 143).'@example.test',
                 'alamat' => str_repeat('d', 1001),
             ])
-            ->assertSessionHasErrors(['nama', 'kontak', 'telepon', 'email', 'alamat']);
+            ->assertSessionHasErrors(['nama', 'telepon', 'email', 'alamat']);
 
         $this->assertDatabaseCount('suppliers', 0);
     }

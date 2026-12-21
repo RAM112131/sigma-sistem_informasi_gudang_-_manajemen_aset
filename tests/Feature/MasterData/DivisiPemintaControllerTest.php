@@ -68,7 +68,7 @@ final class DivisiPemintaControllerTest extends TestCase
             ->get(route('master.barang.index', ['tab' => 'area']))
             ->assertOk()
             ->assertSee($division->nama)
-            ->assertSee((string) $division->id_divisi_peminta);
+            ->assertDontSee('>ID<', false);
     }
 
     public function test_update_request_changes_a_recipient_division_name(): void

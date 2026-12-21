@@ -27,7 +27,6 @@ final class SaveSupplierRequest extends FormRequest
     {
         return [
             'nama' => ['required', 'string', 'max:180'],
-            'kontak' => ['nullable', 'string', 'max:120'],
             'telepon' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:150'],
             'alamat' => ['nullable', 'string', 'max:1000'],

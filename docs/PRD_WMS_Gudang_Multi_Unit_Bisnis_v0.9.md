@@ -620,14 +620,13 @@ Tipe data menggunakan notasi umum MySQL. `BIGINT` dapat diganti UUID/ULID jika s
 |---|---|---|
 | id_supplier | BIGINT PK | ID supplier |
 | nama | VARCHAR(180) | Nama supplier |
-| kontak | VARCHAR(120) NULL | Nama kontak/person |
 | telepon | VARCHAR(40) NULL | Telepon |
 | email | VARCHAR(150) NULL | Email |
 | alamat | TEXT NULL | Alamat |
 | is_aktif | BOOLEAN DEFAULT TRUE | Status aktif |
 | created_at, updated_at, deleted_at | TIMESTAMP | Audit waktu dan soft delete |
 
-> `SUPPLIERS` adalah master global (tanpa `unit_bisnis_id`) dan tidak memakai kolom kode supplier; identitas memakai `id_supplier`. Panjang kolom diselaraskan dengan validasi form: `nama` 180, `kontak` 120, `telepon` 40, `email` 150, `alamat` TEXT.
+> `SUPPLIERS` adalah master global (tanpa `unit_bisnis_id`) dan tidak memakai kolom kode supplier; identitas memakai `id_supplier`. Panjang kolom diselaraskan dengan validasi form: `nama` 180, `telepon` 40, `email` 150, `alamat` TEXT.
 
 ### `DIVISI_PEMINTAS`
 | Atribut | Tipe | Keterangan |
@@ -1294,6 +1293,6 @@ Nomor PR/PO eksternal yang dicatat pada WMS tidak memiliki status workflow di WM
 - Menegaskan `UNIQUE(unit_bisnis_id, barang_id)` pada `STOKS`; `lokasi_id` adalah rak utama, bukan bagian kunci unik. Pencabutan akses menonaktifkan `is_aktif` dan hanya boleh saat qty 0 serta tanpa riwayat transaksi.
 - Menegaskan quick-add pada form stok awal/penerimaan serta impor stok awal tidak menimpa data master global.
 - Revisi master kategori dan satuan: `KATEGORI_BARANGS` memakai PK `id_kategori` tanpa kolom kode; `SATUANS` memakai PK `id_satuan` tanpa kolom kode dengan `nama` VARCHAR(30) dan `nama_panjang` VARCHAR(50). Kedua nama satuan selalu berisi nama panjang kanonik hasil normalisasi alias (`bh` → `Buah`, `ltr` → `Liter`), dan keunikan nama kategori/satuan ditegakkan case-insensitive.
-- Revisi master divisi dan supplier: `DIVISI_PEMINTAS` memakai PK `id_divisi_peminta` tanpa kode, `jenis_entitas`, `dapat_mengajukan`, `dapat_menerima`, dan `nama_penanggung_jawab`; nama unik per unit case-insensitive. `SUPPLIERS` memakai PK `id_supplier` tanpa kode supplier dengan kolom `nama` 180, `kontak` 120, `telepon` 40, `email` 150, `alamat` TEXT, `is_aktif`, dan soft delete. Permission default: Super Admin dan AdminGU CRUD penuh area/supplier; AdminStore tanpa akses default (dapat diberi Super Admin per unit); RecordingGU hanya `area.read` dan `supplier.read`.
+- Revisi master divisi dan supplier: `DIVISI_PEMINTAS` memakai PK `id_divisi_peminta` tanpa kode, `jenis_entitas`, `dapat_mengajukan`, `dapat_menerima`, dan `nama_penanggung_jawab`; nama unik per unit case-insensitive. `SUPPLIERS` memakai PK `id_supplier` tanpa kode supplier dengan kolom `nama` 180, `telepon` 40, `email` 150, `alamat` TEXT, `is_aktif`, dan soft delete. Permission default: Super Admin dan AdminGU CRUD penuh area/supplier; AdminStore tanpa akses default (dapat diberi Super Admin per unit); RecordingGU hanya `area.read` dan `supplier.read`.
 
 **Catatan akhir v0.9:** Revisi ini menggantikan interpretasi v0.8 pada bagian master barang dan akses unit. Ketentuan lain dari v0.8 tetap berlaku. WMS difokuskan pada digitalisasi pencatatan persediaan dan administrasi GU. Proses PR/PO dan approval tetap berada di sistem perusahaan. Formula HPP harian Excel dipertahankan sebagai baseline. Item RG-01 sampai RG-06 harus disahkan sebelum fitur terkait diaktifkan.

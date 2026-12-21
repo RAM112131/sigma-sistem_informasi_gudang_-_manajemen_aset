@@ -68,7 +68,6 @@
                     <thead>
                         <tr>
                             <th scope="col" class="catalog-row-number">No</th>
-                            <th scope="col">ID</th>
                             <th scope="col">Nama</th>
                             <th scope="col">Keterangan</th>
                             <th scope="col">Status</th>
@@ -81,7 +80,6 @@
                         @forelse($areas as $area)
                             <tr>
                                 <td class="catalog-row-number">{{ $areas->firstItem() + $loop->index }}</td>
-                                <td>{{ $area->id_divisi_peminta }}</td>
                                 <td>
                                     <span class="area-master-name">{{ $area->nama }}</span>
                                     @if ($area->unit_bisnis_nama)
@@ -193,7 +191,7 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 6 : 5 }}"
+                                <td colspan="{{ $canUpdateArea || $canDeleteArea ? 5 : 4 }}"
                                     class="area-master-empty">
                                     @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
                                         Tidak ada area yang cocok dengan pencarian atau filter.

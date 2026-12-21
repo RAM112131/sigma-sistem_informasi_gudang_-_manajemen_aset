@@ -21,7 +21,6 @@ class Supplier extends Model
 
     protected $fillable = [
         'nama',
-        'kontak',
         'telepon',
         'email',
         'alamat',
