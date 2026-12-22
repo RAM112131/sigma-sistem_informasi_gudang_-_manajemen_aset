@@ -123,18 +123,12 @@ button {
     display: none;
 }
 
-.header-mobile-cta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #08786b, #056157);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(5, 97, 87, 0.18);
+.header-mobile-tagline {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
 }
 
 /* Buttons */
@@ -1054,33 +1048,40 @@ h2 {
     font-size: 11.5px;
 }
 
-/* Mobile bottom navigation */
+/* Mobile floating pill navigation */
 .bottom-nav {
     position: fixed;
-    inset-inline: 0;
-    bottom: 0;
+    left: 50%;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
     z-index: 40;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    min-height: var(--bottom-nav-h);
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--line);
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    padding: 5px;
+    border: 1px solid rgba(7, 91, 82, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 28px rgba(9, 47, 49, 0.14);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
 }
 
 .bottom-nav-item {
-    display: flex;
-    flex-direction: column;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-height: 56px;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
     color: var(--muted);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    transition: transform 0.15s ease, color 0.18s ease;
+    white-space: nowrap;
+    transition: transform 0.15s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .bottom-nav-item:active {
@@ -1088,11 +1089,13 @@ h2 {
 }
 
 .bottom-nav-item svg {
-    width: 21px;
-    height: 21px;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
 }
 
 .bottom-nav-item.is-active {
+    background: rgba(8, 123, 109, 0.12);
     color: var(--teal);
     font-weight: 700;
 }
@@ -1170,7 +1173,7 @@ h2 {
     }
 
     .bottom-nav,
-    .header-mobile-cta,
+    .header-mobile-tagline,
     .stepper-tabs,
     .stepper-nav {
         display: none;
