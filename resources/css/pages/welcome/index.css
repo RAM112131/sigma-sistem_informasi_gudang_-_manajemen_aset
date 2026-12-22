@@ -291,6 +291,7 @@ h1 .highlight {
 
 /* Hero visual & interactive carousel */
 .hero-visual {
+    position: relative;
     width: 100%;
 }
 
@@ -1333,13 +1334,13 @@ h2 {
 
     .module-stat {
         top: 96px;
-        right: max(32px, calc((100% - 1120px) / 2));
+        right: max(24px, calc((100% - 1120px) / 2));
         z-index: 6;
     }
 
     .hero-carousel-controls {
         left: auto;
-        right: max(32px, calc((100% - 1120px) / 2));
+        right: max(24px, calc((100% - 1120px) / 2));
         bottom: clamp(86px, 7.2vw, 114px);
         transform: none;
         z-index: 6;

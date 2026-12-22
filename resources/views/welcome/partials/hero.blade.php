@@ -74,8 +74,8 @@
             </div>
         </div>
 
-        <div class="hero-visual">
-            <div class="hero-image-stage" data-hero-carousel role="region" aria-roledescription="carousel"
+        <div class="hero-visual" data-hero-carousel>
+            <div class="hero-image-stage" role="region" aria-roledescription="carousel"
                 aria-label="Foto suasana operasional gudang SIGMA">
                 <img class="warehouse-hero-image is-active" src="{{ asset('images/image2.avif') }}"
                     alt="Area gudang dengan rak, palet, dan forklift" width="1024" height="572" loading="eager"
@@ -86,40 +86,40 @@
                 <img class="warehouse-hero-image" data-src="{{ asset('images/image3.avif') }}"
                     alt="Petugas mencatat persediaan gudang menggunakan tablet" width="1024" height="559"
                     decoding="async" aria-hidden="true">
+            </div>
 
-                <div class="module-stat" aria-label="{{ $activeModuleCount }} modul aktif">
-                    <svg class="stat-cube" viewBox="0 0 36 40" fill="none" aria-hidden="true">
-                        <path d="M18 2 32 10v18L18 36 4 28V10L18 2Z" stroke="currentColor" stroke-width="3" />
-                        <path d="M4 10 18 18 32 10M18 18v18M18 2v16" stroke="currentColor" stroke-width="3" />
+            <div class="module-stat" aria-label="{{ $activeModuleCount }} modul aktif">
+                <svg class="stat-cube" viewBox="0 0 36 40" fill="none" aria-hidden="true">
+                    <path d="M18 2 32 10v18L18 36 4 28V10L18 2Z" stroke="currentColor" stroke-width="3" />
+                    <path d="M4 10 18 18 32 10M18 18v18M18 2v16" stroke="currentColor" stroke-width="3" />
+                </svg>
+                <div class="stat-text">
+                    <strong class="stat-number">{{ $activeModuleCount }}</strong>
+                    <span class="stat-label">Modul Aktif</span>
+                </div>
+            </div>
+
+            <div class="hero-carousel-controls">
+                <button class="carousel-arrow" type="button" data-carousel-prev aria-label="Foto sebelumnya">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6" />
                     </svg>
-                    <div class="stat-text">
-                        <strong class="stat-number">{{ $activeModuleCount }}</strong>
-                        <span class="stat-label">Modul Aktif</span>
-                    </div>
+                </button>
+                <div class="hero-dots" role="tablist" aria-label="Pilih foto gudang">
+                    <button type="button" class="hero-dot is-active" data-carousel-dot="0"
+                        aria-label="Foto 1 dari 3" aria-current="true"></button>
+                    <button type="button" class="hero-dot" data-carousel-dot="1" aria-label="Foto 2 dari 3"
+                        aria-current="false"></button>
+                    <button type="button" class="hero-dot" data-carousel-dot="2" aria-label="Foto 3 dari 3"
+                        aria-current="false"></button>
                 </div>
-
-                <div class="hero-carousel-controls">
-                    <button class="carousel-arrow" type="button" data-carousel-prev aria-label="Foto sebelumnya">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m15 18-6-6 6-6" />
-                        </svg>
-                    </button>
-                    <div class="hero-dots" role="tablist" aria-label="Pilih foto gudang">
-                        <button type="button" class="hero-dot is-active" data-carousel-dot="0"
-                            aria-label="Foto 1 dari 3" aria-current="true"></button>
-                        <button type="button" class="hero-dot" data-carousel-dot="1" aria-label="Foto 2 dari 3"
-                            aria-current="false"></button>
-                        <button type="button" class="hero-dot" data-carousel-dot="2" aria-label="Foto 3 dari 3"
-                            aria-current="false"></button>
-                    </div>
-                    <button class="carousel-arrow" type="button" data-carousel-next aria-label="Foto berikutnya">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m9 18 6-6-6-6" />
-                        </svg>
-                    </button>
-                </div>
+                <button class="carousel-arrow" type="button" data-carousel-next aria-label="Foto berikutnya">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6" />
+                    </svg>
+                </button>
             </div>
         </div>
     </div>
