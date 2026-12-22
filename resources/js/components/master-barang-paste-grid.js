@@ -317,21 +317,46 @@ export function createMasterBarangPasteGrid(config = {}) {
     },
 
     handlePaste(event, rowIndex, colIndex) {
-      const rawText = event.clipboardData?.getData('text/plain') || '';
-      if (!rawText.includes('\t') && !rawText.includes('\n') && !rawText.includes('\r')) {
+      const clipboard = event.clipboardData;
+      const htmlText = clipboard?.getData('text/html') || '';
+      const rawText = clipboard?.getData('text/plain') || '';
+      let matrix = [];
+
+      if (htmlText.includes('<tr') && htmlText.includes('<td')) {
+        const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+        const trs = Array.from(doc.querySelectorAll('tr'));
+        matrix = trs
+          .map((tr) =>
+            Array.from(tr.querySelectorAll('td, th')).map((cell) =>
+              (cell.textContent || '').replace(/\u00a0/g, ' ').trim(),
+            ),
+          )
+          .filter((cells) => cells.some((v) => v !== ''));
+      }
+
+      if (matrix.length === 0) {
+        if (!rawText.includes('\t') && !rawText.includes(';') && !rawText.includes('\n') && !rawText.includes('\r')) {
+          return;
+        }
+        const pastedLines = rawText
+          .split(/\r\n|\n|\r/)
+          .filter((line) => line.trim() !== '');
+        if (pastedLines.length === 0) {
+          return;
+        }
+        const delimiter = pastedLines.some((line) => line.includes('\t'))
+          ? '\t'
+          : pastedLines.some((line) => line.includes(';'))
+            ? ';'
+            : '\t';
+        matrix = pastedLines.map((line) => line.split(delimiter));
+      }
+
+      if (matrix.length === 0) {
         return;
       }
 
       event.preventDefault();
-      let pastedLines = rawText.split(/\r\n|\n|\r/);
-      while (pastedLines.length > 0 && pastedLines[pastedLines.length - 1] === '') {
-        pastedLines.pop();
-      }
-      if (pastedLines.length === 0) {
-        return;
-      }
-
-      let matrix = pastedLines.map((line) => line.split('\t'));
       if (matrix.length > 1 && isHeaderPasteRow(matrix[0])) {
         matrix = matrix.slice(1);
       }
@@ -357,6 +382,9 @@ export function createMasterBarangPasteGrid(config = {}) {
 
       this.page = Math.floor(rowIndex / this.pageSize) + 1;
       this.errorMessage = '';
+      if (matrix.length > 1 && this.activeRowIndex !== null) {
+        this.closeRowEditor();
+      }
       this.analyze();
     },
 

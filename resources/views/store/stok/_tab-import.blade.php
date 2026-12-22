@@ -211,27 +211,31 @@
                             <label class="mbi-field">
                                 <span>Kode barang <span class="mbi-required">*</span></span>
                                 <input type="text" class="form-control" x-model="activeRow().kode_barang"
-                                    @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 0)"
-                                    maxlength="100" placeholder="Contoh: STR-001">
+                                    @input="markRowDirty(activeRowIndex)"
+                                    @paste="handlePaste($event, activeRowIndex, 0)" maxlength="100"
+                                    placeholder="Contoh: STR-001">
                             </label>
                             <label class="mbi-field">
                                 <span>Nama barang <span class="mbi-required">*</span></span>
                                 <input type="text" class="form-control" x-model="activeRow().nama_barang"
-                                    @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 1)"
-                                    maxlength="255" placeholder="Nama lengkap barang">
+                                    @input="markRowDirty(activeRowIndex)"
+                                    @paste="handlePaste($event, activeRowIndex, 1)" maxlength="255"
+                                    placeholder="Nama lengkap barang">
                             </label>
                             <div class="mbi-field-row">
                                 <label class="mbi-field">
                                     <span>Kategori <span class="mbi-required">*</span></span>
                                     <input type="text" class="form-control" list="ssi-category-suggestions"
                                         x-model="activeRow().kategori" @input="markRowDirty(activeRowIndex)"
-                                        @paste="handleSheetPaste($event, 2)" maxlength="255" placeholder="Kategori">
+                                        @paste="handlePaste($event, activeRowIndex, 2)" maxlength="255"
+                                        placeholder="Kategori">
                                 </label>
                                 <label class="mbi-field">
                                     <span>Satuan <span class="mbi-required">*</span></span>
                                     <input type="text" class="form-control" list="ssi-unit-suggestions"
                                         x-model="activeRow().satuan" @input="markRowDirty(activeRowIndex)"
-                                        @paste="handleSheetPaste($event, 3)" maxlength="50" placeholder="Satuan">
+                                        @paste="handlePaste($event, activeRowIndex, 3)" maxlength="50"
+                                        placeholder="Satuan">
                                 </label>
                             </div>
                             <div class="mbi-field-row">
@@ -239,15 +243,15 @@
                                     <span>Qty <span class="mbi-required">*</span></span>
                                     <input type="number" min="0" step="1"
                                         class="form-control ssi-num-input" x-model="activeRow().qty"
-                                        @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 4)"
-                                        placeholder="0">
+                                        @input="markRowDirty(activeRowIndex)"
+                                        @paste="handlePaste($event, activeRowIndex, 4)" placeholder="0">
                                 </label>
                                 <label class="mbi-field">
                                     <span>Harga per unit</span>
                                     <input type="number" min="0" step="0.01"
                                         class="form-control ssi-num-input" x-model="activeRow().harga_satuan"
-                                        @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 5)"
-                                        placeholder="0">
+                                        @input="markRowDirty(activeRowIndex)"
+                                        @paste="handlePaste($event, activeRowIndex, 5)" placeholder="0">
                                 </label>
                             </div>
                             <div class="mbi-field-row">
@@ -255,22 +259,23 @@
                                     <span>Min. Stok</span>
                                     <input type="number" min="0" step="1"
                                         class="form-control ssi-num-input" x-model="activeRow().minimum_stok"
-                                        @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 6)"
-                                        placeholder="0">
+                                        @input="markRowDirty(activeRowIndex)"
+                                        @paste="handlePaste($event, activeRowIndex, 6)" placeholder="0">
                                 </label>
                                 <label class="mbi-field">
                                     <span>Lokasi / Rak</span>
                                     <input type="text" class="form-control" list="ssi-lokasi-suggestions"
                                         x-model="activeRow().lokasi" @input="markRowDirty(activeRowIndex)"
-                                        @paste="handleSheetPaste($event, 7)" maxlength="150"
+                                        @paste="handlePaste($event, activeRowIndex, 7)" maxlength="150"
                                         placeholder="Contoh: Rak A">
                                 </label>
                             </div>
                             <label class="mbi-field">
                                 <span>Catatan</span>
                                 <input type="text" class="form-control" x-model="activeRow().catatan"
-                                    @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 8)"
-                                    maxlength="1000" placeholder="Opsional">
+                                    @input="markRowDirty(activeRowIndex)"
+                                    @paste="handlePaste($event, activeRowIndex, 8)" maxlength="1000"
+                                    placeholder="Opsional">
                             </label>
                         </div>
                     </template>

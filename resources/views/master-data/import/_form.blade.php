@@ -215,26 +215,29 @@
                         <label class="mbi-field">
                             <span>Kode barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().kode_barang"
-                                @input="markRowDirty(activeRowIndex)" maxlength="100" placeholder="Contoh: BRG-001">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 0)"
+                                maxlength="100" placeholder="Contoh: BRG-001">
                         </label>
                         <label class="mbi-field">
                             <span>Nama barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().nama_barang"
-                                @input="markRowDirty(activeRowIndex)" maxlength="500"
-                                placeholder="Nama lengkap barang">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 1)"
+                                maxlength="500" placeholder="Nama lengkap barang">
                         </label>
                         <div class="mbi-field-row">
                             <label class="mbi-field">
                                 <span>Kategori <span class="mbi-required">*</span></span>
                                 <input type="text" class="form-control" list="mbi-category-suggestions"
                                     x-model="activeRow().kategori" @input="markRowDirty(activeRowIndex)"
-                                    maxlength="200" placeholder="Kategori">
+                                    @paste="handlePaste($event, activeRowIndex, 2)" maxlength="200"
+                                    placeholder="Kategori">
                             </label>
                             <label class="mbi-field">
                                 <span>Satuan <span class="mbi-required">*</span></span>
                                 <input type="text" class="form-control" list="mbi-unit-suggestions"
                                     x-model="activeRow().satuan" @input="markRowDirty(activeRowIndex)"
-                                    maxlength="200" placeholder="Satuan">
+                                    @paste="handlePaste($event, activeRowIndex, 3)" maxlength="200"
+                                    placeholder="Satuan">
                             </label>
                         </div>
                     </div>
