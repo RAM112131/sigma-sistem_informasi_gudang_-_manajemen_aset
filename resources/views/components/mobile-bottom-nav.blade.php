@@ -30,7 +30,7 @@
                 ['key' => 'admin.dashboard', 'label' => 'Beranda', 'icon' => 'home'],
                 ['key' => 'admin.users', 'label' => 'Pengguna', 'icon' => 'users'],
                 ['key' => 'admin.unit-bisnis', 'label' => 'Unit', 'icon' => 'warehouse'],
-                ['key' => 'admin.activity-log', 'label' => 'Audit', 'icon' => 'history'],
+                ['key' => 'admin.roles', 'label' => 'Role', 'icon' => 'shield'],
             ];
         }
     } elseif ($menuMap->has('store.dashboard')) {
@@ -79,6 +79,9 @@
         ->values();
 
     $totalColumns = $mobileSlots->count() + 1;
+    $anySlotActive = $mobileSlots->contains(
+        static fn(array $slot): bool => request()->routeIs($slot['route']) || request()->routeIs($slot['route'] . '.*'),
+    );
 @endphp
 
 @if ($mobileSlots->isNotEmpty())
@@ -155,7 +158,8 @@
 
         @if ($isSuperAdmin)
             <button type="button" x-data @click="$dispatch('open-sheet', 'mobile-menu-launcher')"
-                class="sigma-bottom-nav-item" aria-label="Buka semua menu modul" aria-haspopup="dialog"
+                class="sigma-bottom-nav-item {{ !$anySlotActive ? 'is-active' : '' }}"
+                aria-label="Buka semua menu modul" aria-haspopup="dialog"
                 aria-controls="mobile-menu-launcher-sheet-title">
                 <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
                 <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
