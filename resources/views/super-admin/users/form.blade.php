@@ -3,6 +3,7 @@
 @section('title', ($user !== null ? 'Ubah' : 'Tambah') . ' Pengguna — SIGMA')
 @section('mobile_title', $user !== null ? 'Ubah Pengguna' : 'Tambah Pengguna')
 @section('back_url', route('admin.users.index'))
+@section('hide_bottom_nav', '1')
 
 @section('content')
     @php

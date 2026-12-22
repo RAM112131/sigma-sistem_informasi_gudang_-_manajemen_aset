@@ -153,6 +153,85 @@ html {
     opacity: 1;
 }
 
+.sigma-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(var(--bottom-nav-cols, 4), minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--surface-border);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.sigma-bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 58px;
+    padding: 4px 2px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    appearance: none;
+    -webkit-appearance: none;
+    transition: color 0.16s ease;
+}
+
+.sigma-bottom-nav-item:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: -3px;
+    border-radius: 6px;
+}
+
+.sigma-bottom-nav-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.sigma-bottom-nav-item.is-active,
+.sigma-bottom-nav-item:hover {
+    color: var(--brand-primary);
+}
+
+.sigma-bottom-nav-item.is-active {
+    font-weight: 700;
+}
+
+.sigma-bottom-nav-indicator {
+    width: 22px;
+    height: 3px;
+    margin-bottom: 2px;
+    border-radius: 999px;
+    background: transparent;
+}
+
+.sigma-bottom-nav-item.is-active .sigma-bottom-nav-indicator {
+    background: var(--brand-primary);
+}
+
+.sigma-bottom-nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .nav-group-toggle {
     display: flex;
     width: 100%;
@@ -177,12 +256,22 @@ html {
     transition: transform 0.18s ease;
 }
 
+@media (min-width: 1025px) {
+    .sigma-bottom-nav {
+        display: none;
+    }
+}
+
 @media (max-width: 1024px) {
     html {
         scroll-padding-top: calc(56px + 16px);
     }
 
     .main-content {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    body.no-bottom-nav .main-content {
         padding-bottom: max(24px, env(safe-area-inset-bottom));
     }
 
@@ -209,6 +298,7 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .sigma-bottom-nav-item,
     .nav-group-chevron,
     .sigma-header-popover-link {
         transition: none !important;

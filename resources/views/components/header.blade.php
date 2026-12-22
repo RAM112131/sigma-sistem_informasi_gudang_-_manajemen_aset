@@ -26,13 +26,6 @@
             </button>
         @endif
 
-        @if (!empty($activeUnitLabel))
-            <div class="sigma-unit-pill">
-                <span class="sigma-unit-dot" aria-hidden="true"></span>
-                <span>Unit: {{ $activeUnitLabel }}</span>
-            </div>
-        @endif
-
         <span class="header-mobile-title">@yield('mobile_title', config('app.name', 'SIGMA'))</span>
     </div>
 
@@ -51,9 +44,6 @@
             <div x-show="notifOpen" x-cloak x-transition class="sigma-header-popover">
                 <div class="sigma-header-popover-head">
                     <p class="sigma-header-popover-eyebrow">Akses Cepat {{ $roleName }}</p>
-                    @if (!empty($activeUnitLabel))
-                        <p class="sigma-header-popover-unit">{{ $activeUnitLabel }}</p>
-                    @endif
                 </div>
                 <div class="sigma-header-popover-list">
                     @forelse ($shortcuts as $item)
@@ -87,9 +77,6 @@
             <div class="user-dropdown" x-show="userOpen" x-cloak x-transition>
                 <div class="user-dropdown-header">
                     <div class="user-dropdown-name">{{ $currentUser?->name ?? 'Pengguna' }}</div>
-                    @if (!empty($activeUnitLabel))
-                        <div class="sigma-dropdown-unit">{{ $activeUnitLabel }}</div>
-                    @endif
                 </div>
 
                 <form method="POST" action="{{ route('logout') }}">

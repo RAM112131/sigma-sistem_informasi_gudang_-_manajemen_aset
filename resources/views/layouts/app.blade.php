@@ -20,7 +20,8 @@
     @stack('styles')
 </head>
 
-<body x-data="{ sidebarOpen: false }" :class="{ 'sidebar-open': sidebarOpen }" @keydown.escape.window="sidebarOpen = false">
+<body class="@yield('hide_bottom_nav') {{ View::hasSection('hide_bottom_nav') ? 'no-bottom-nav' : '' }}" x-data="{ sidebarOpen: false }"
+    :class="{ 'sidebar-open': sidebarOpen }" @keydown.escape.window="sidebarOpen = false">
 
     <div class="app-shell">
 
@@ -71,6 +72,10 @@
         </div>
 
     </div>
+
+    @unless (View::hasSection('hide_bottom_nav'))
+        @include('components.mobile-bottom-nav')
+    @endunless
 
     @stack('scripts')
 </body>
