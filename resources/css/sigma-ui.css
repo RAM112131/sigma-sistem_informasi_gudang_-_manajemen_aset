@@ -160,7 +160,7 @@ html {
     left: 0;
     z-index: 40;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--bottom-nav-cols, 4), minmax(0, 1fr));
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--surface-border);
     background: rgba(255, 255, 255, 0.96);
@@ -174,17 +174,24 @@ html {
     align-items: center;
     justify-content: center;
     gap: 3px;
+    min-width: 0;
     min-height: 58px;
-    padding: 4px 6px 6px;
+    padding: 4px 2px 6px;
     border: 0;
     background: transparent;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     text-align: center;
     text-decoration: none;
     transition: color 0.16s ease;
+}
+
+.sigma-bottom-nav-item:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: -3px;
+    border-radius: 6px;
 }
 
 .sigma-bottom-nav-icon {

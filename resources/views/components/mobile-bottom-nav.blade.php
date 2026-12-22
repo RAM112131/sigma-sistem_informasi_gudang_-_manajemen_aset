@@ -4,11 +4,35 @@
     $isSuperAdmin = $currentUser?->hasAnyRole(['Super Admin', 'super_admin']) ?? false;
 
     if ($isSuperAdmin) {
-        $preferred = [
-            ['key' => 'admin.dashboard', 'label' => 'Beranda', 'icon' => 'home'],
-            ['key' => 'admin.users', 'label' => 'Pengguna', 'icon' => 'users'],
-            ['key' => 'admin.activity-log', 'label' => 'Audit', 'icon' => 'history'],
-        ];
+        if (request()->routeIs('store.*')) {
+            $preferred = [
+                ['key' => 'store.dashboard', 'label' => 'Store', 'icon' => 'home'],
+                ['key' => 'store.stok', 'label' => 'Stok', 'icon' => 'layers'],
+                ['key' => 'store.penerimaan', 'label' => 'Terima', 'icon' => 'receipt'],
+                ['key' => 'store.distribusi', 'label' => 'Keluar', 'icon' => 'truck'],
+            ];
+        } elseif (request()->routeIs('unit-bisnis.admin-gu.*')) {
+            $preferred = [
+                ['key' => 'unit.admin.dashboard', 'label' => 'Admin GU', 'icon' => 'home'],
+                ['key' => 'unit.admin.stok', 'label' => 'Stok', 'icon' => 'layers'],
+                ['key' => 'unit.admin.lembar_kerja', 'label' => 'Kerja', 'icon' => 'clipboard'],
+                ['key' => 'unit.opname', 'label' => 'Opname', 'icon' => 'clipboard-check'],
+            ];
+        } elseif (request()->routeIs('unit-bisnis.recording-gu.*')) {
+            $preferred = [
+                ['key' => 'unit.recording.dashboard', 'label' => 'Rec GU', 'icon' => 'home'],
+                ['key' => 'unit.recording.stok', 'label' => 'Stok', 'icon' => 'layers'],
+                ['key' => 'unit.penerimaan', 'label' => 'Terima', 'icon' => 'receipt'],
+                ['key' => 'unit.pengeluaran', 'label' => 'Keluar', 'icon' => 'truck'],
+            ];
+        } else {
+            $preferred = [
+                ['key' => 'admin.dashboard', 'label' => 'Beranda', 'icon' => 'home'],
+                ['key' => 'admin.users', 'label' => 'Pengguna', 'icon' => 'users'],
+                ['key' => 'admin.unit-bisnis', 'label' => 'Unit', 'icon' => 'warehouse'],
+                ['key' => 'admin.activity-log', 'label' => 'Audit', 'icon' => 'history'],
+            ];
+        }
     } elseif ($menuMap->has('store.dashboard')) {
         $preferred = [
             ['key' => 'store.dashboard', 'label' => 'Beranda', 'icon' => 'home'],
@@ -53,10 +77,12 @@
             ];
         })
         ->values();
+
+    $totalColumns = $mobileSlots->count() + 1;
 @endphp
 
 @if ($mobileSlots->isNotEmpty())
-    <nav class="sigma-bottom-nav" aria-label="Navigasi cepat mobile">
+    <nav class="sigma-bottom-nav" style="--bottom-nav-cols: {{ $totalColumns }};" aria-label="Navigasi cepat mobile">
         @foreach ($mobileSlots as $slot)
             @php
                 $isActive = request()->routeIs($slot['route']) || request()->routeIs($slot['route'] . '.*');
@@ -78,6 +104,16 @@
                             <path d="M17 15h1a3 3 0 0 1 3 3v2" />
                         @break
 
+                        @case('warehouse')
+                            <path d="m3 10 9-6 9 6v10H3V10Z" />
+                            <path d="M7 20v-6h10v6M7 10h.01M12 10h.01M17 10h.01" />
+                        @break
+
+                        @case('shield')
+                            <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
+                            <path d="m9 12 2 2 4-4" />
+                        @break
+
                         @case('history')
                             <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
                         @break
@@ -92,7 +128,15 @@
                         @break
 
                         @case('clipboard')
+                            <path d="M8 4h8v3H8V4ZM6 6H4v15h16V6h-2M8 12h8M8 16h5" />
+                        @break
+
+                        @case('clipboard-check')
                             <path d="M8 4h8v3H8V4ZM6 6H4v15h16V6h-2M8 14l2 2 5-5" />
+                        @break
+
+                        @case('arrows')
+                            <path d="M7 7h12l-3-3m3 3-3 3M17 17H5l3 3m-3-3 3-3" />
                         @break
 
                         @case('truck')
@@ -109,17 +153,33 @@
             </a>
         @endforeach
 
-        <button type="button" @click="sidebarOpen = true" class="sigma-bottom-nav-item"
-            aria-label="Buka semua menu navigasi" aria-controls="app-navigation"
-            :aria-expanded="sidebarOpen.toString()">
-            <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
-            <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-            <span class="sigma-bottom-nav-label">Menu</span>
-        </button>
+        @if ($isSuperAdmin)
+            <button type="button" x-data @click="$dispatch('open-sheet', 'mobile-menu-launcher')"
+                class="sigma-bottom-nav-item" aria-label="Buka semua menu modul" aria-haspopup="dialog"
+                aria-controls="mobile-menu-launcher-sheet-title">
+                <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
+                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                </svg>
+                <span class="sigma-bottom-nav-label">Menu</span>
+            </button>
+        @else
+            <button type="button" @click="sidebarOpen = true" class="sigma-bottom-nav-item"
+                aria-label="Buka semua menu navigasi" aria-controls="app-navigation"
+                :aria-expanded="sidebarOpen.toString()">
+                <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
+                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+                <span class="sigma-bottom-nav-label">Menu</span>
+            </button>
+        @endif
     </nav>
 @endif

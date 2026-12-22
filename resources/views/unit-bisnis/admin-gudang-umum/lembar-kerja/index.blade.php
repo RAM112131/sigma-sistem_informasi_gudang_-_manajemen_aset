@@ -41,7 +41,7 @@
             </button>
             <button type="button" @click="tab = 'penerimaan'" class="sigma-tab"
                 :class="tab === 'penerimaan' ? 'is-active' : ''">
-                Penerimaan ({{ $pendingTransfers->count() }} Transfer · {{ $draftPenerimaans->count() }} Draft)
+                Penerimaan ({{ $pendingStorePengeluarans->count() }} Pengeluaran Store · {{ $draftPenerimaans->count() }} Draft)
             </button>
             <button type="button" @click="tab = 'pengeluaran'" class="sigma-tab"
                 :class="tab === 'pengeluaran' ? 'is-active' : ''">
@@ -149,18 +149,26 @@
 
 
         <div x-show="tab === 'penerimaan'" x-cloak class="sigma-stack">
-            @if ($pendingTransfers->isNotEmpty())
+            @if ($pendingStorePengeluarans->isNotEmpty())
                 <div class="sigma-transfer-box">
-                    <h2 class="sigma-card-title">Transfer Store Menunggu Penerimaan Resmi Admin GU</h2>
-                    @foreach ($pendingTransfers as $trf)
+                    <h2 class="sigma-card-title">Pengeluaran Store Menunggu Penerimaan Resmi Admin GU</h2>
+                    @foreach ($pendingStorePengeluarans as $out)
                         <div class="sigma-transfer-item">
                             <div>
-                                <p class="font-bold">{{ $trf->nomor_sj }} &middot; dari {{ $trf->unitAsal?->nama }}</p>
-                                <p class="sigma-meta-line mt-1">PO {{ $trf->pembelian?->nomor_po ?? '-' }} &middot;
-                                    {{ $trf->details->count() }} item (HPP snapshot Store terbawa otomatis)</p>
+                                <p class="font-bold">{{ $out->nomor_pengeluaran }} &middot; dari {{ $out->unitBisnis?->nama }}</p>
+                                <p class="sigma-meta-line mt-1">
+                                    {{ $out->tanggal_pengeluaran?->format('d/m/Y') }} &middot;
+                                    {{ $out->details->count() }} item (HPP snapshot Store terbawa otomatis)
+                                </p>
+                                <p class="sigma-meta-line mt-1">
+                                    @foreach ($out->details as $detail)
+                                        {{ $detail->barang?->nama ?? '-' }}
+                                        ({{ number_format((float) $detail->qty_sisa, 2, ',', '.') }} sisa)@if (! $loop->last), @endif
+                                    @endforeach
+                                </p>
                             </div>
                             <form method="POST"
-                                action="{{ route('unit-bisnis.admin-gu.lembar-kerja.transfer.receive', $trf) }}"
+                                action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $out) }}"
                                 class="flex flex-wrap items-center gap-2">
                                 @csrf
                                 <select name="pelaksana_fisik_id" class="sigma-select">

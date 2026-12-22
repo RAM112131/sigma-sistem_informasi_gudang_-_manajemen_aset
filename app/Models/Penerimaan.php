@@ -23,6 +23,9 @@ final class Penerimaan extends Model
         'unit_bisnis_id',
         'pembelian_id',
         'transfer_id',
+        'pengeluaran_store_id',
+        'nomor_pr_eksternal',
+        'nomor_po_eksternal',
         'sumber_penerimaan',
         'supplier_id',
         'tanggal_penerimaan',
@@ -56,6 +59,11 @@ final class Penerimaan extends Model
     public function transfer(): BelongsTo
     {
         return $this->belongsTo(TransferStok::class, 'transfer_id');
+    }
+
+    public function pengeluaranStore(): BelongsTo
+    {
+        return $this->belongsTo(Pengeluaran::class, 'pengeluaran_store_id');
     }
 
     public function supplier(): BelongsTo

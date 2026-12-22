@@ -174,7 +174,7 @@ final class AdminGudangUmumService
 
         $supplierReceiptCountsByDate = DB::table('penerimaans')
             ->where('status', 'posted')
-            ->where('sumber_penerimaan', '!=', 'transfer_store')
+            ->whereNotIn('sumber_penerimaan', ['transfer_store', 'store'])
             ->whereBetween('tanggal_penerimaan', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->select('tanggal_penerimaan as movement_date')
             ->selectRaw('COUNT(*) AS total')
@@ -184,7 +184,7 @@ final class AdminGudangUmumService
 
         $transferReceiptCountsByDate = DB::table('penerimaans')
             ->where('status', 'posted')
-            ->where('sumber_penerimaan', 'transfer_store')
+            ->whereIn('sumber_penerimaan', ['transfer_store', 'store'])
             ->whereBetween('tanggal_penerimaan', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->select('tanggal_penerimaan as movement_date')
             ->selectRaw('COUNT(*) AS total')

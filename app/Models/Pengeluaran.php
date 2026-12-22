@@ -20,6 +20,9 @@ final class Pengeluaran extends Model
     protected $fillable = [
         'nomor_pengeluaran',
         'unit_bisnis_id',
+        'jenis_penerima',
+        'unit_tujuan_id',
+        'hpp_unit_snapshot',
         'tanggal_pengeluaran',
         'sumber_pencatatan',
         'nomor_bukti_asal',
@@ -39,6 +42,7 @@ final class Pengeluaran extends Model
         return [
             'tanggal_pengeluaran' => 'date',
             'tanggal_bukti_asal' => 'date',
+            'hpp_unit_snapshot' => 'decimal:6',
             'posted_at' => 'datetime',
         ];
     }
@@ -46,6 +50,11 @@ final class Pengeluaran extends Model
     public function unitBisnis(): BelongsTo
     {
         return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
+    }
+
+    public function unitTujuan(): BelongsTo
+    {
+        return $this->belongsTo(UnitBisnis::class, 'unit_tujuan_id');
     }
 
     public function pelaksanaFisik(): BelongsTo
@@ -76,5 +85,27 @@ final class Pengeluaran extends Model
     public function scopeForUnitBisnis(Builder $query, int $unitBisnisId): Builder
     {
         return $query->where('unit_bisnis_id', $unitBisnisId);
+    }
+
+    public function penerimaLabel(): string
+    {
+        return match ($this->jenis_penerima) {
+            'unit_bisnis' => $this->unitTujuan?->nama ?? 'Unit Bisnis',
+            'divisi' => $this->details
+                ->map(static fn (DetailPengeluaran $detail): ?string => $detail->divisiPeminta?->nama)
+                ->filter()
+                ->unique()
+                ->implode(', ') ?: 'Divisi / Area',
+            default => $this->penerimaNamaFromCatatan() ?: 'Karyawan',
+        };
+    }
+
+    public function penerimaNamaFromCatatan(): string
+    {
+        if (preg_match('/Penerima:\s*([^|]+)/i', (string) $this->catatan, $matches) === 1) {
+            return trim($matches[1]);
+        }
+
+        return '';
     }
 }

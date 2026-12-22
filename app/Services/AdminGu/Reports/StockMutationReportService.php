@@ -132,7 +132,7 @@ class StockMutationReportService
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
             ->where('h.status', 'posted')
-            ->where('h.sumber_penerimaan', '!=', 'transfer_store')
+            ->whereNotIn('h.sumber_penerimaan', ['transfer_store', 'store'])
             ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
@@ -147,7 +147,7 @@ class StockMutationReportService
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
             ->where('h.status', 'posted')
-            ->where('h.sumber_penerimaan', 'transfer_store')
+            ->whereIn('h.sumber_penerimaan', ['transfer_store', 'store'])
             ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(

@@ -175,37 +175,16 @@ Route::middleware('auth')->group(function () {
         });
 
 
-        Route::middleware('permission:store_pengeluaran.read|store_transfer.read')->group(function () {
-            Route::get('/permintaan', fn () => redirect()->route('store.pengeluaran.index', ['tab' => 'permintaan']))->name('permintaan.index');
-        });
-
-
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store_transfer.read|store_transfer.create')->group(function () {
+        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store.distribusi')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
             Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
         });
-        Route::middleware('permission:store_pengeluaran.create|store_transfer.create')->group(function () {
-            Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'buatPemindahanLangsung'])->name('pengeluaran.pemindahan.store');
-            Route::post('/pengeluaran/permintaan/{permintaan}/proses', [PengeluaranStoreController::class, 'prosesPermintaan'])->name('pengeluaran.permintaan.proses');
+        Route::middleware('permission:store_pengeluaran.create|store.distribusi')->group(function () {
+            Route::post('/pengeluaran', [PengeluaranStoreController::class, 'store'])->name('pengeluaran.store');
+            Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'store'])->name('pengeluaran.pemindahan.store');
         });
-
-
-        Route::prefix('transfer')->name('transfer.')->group(function (): void {
-            Route::get('/', fn () => redirect()->route('store.pengeluaran.index', ['tab' => 'permintaan']))
-                ->middleware('permission:store_transfer.read|store_transfer.create|store_pengeluaran.read')
-                ->name('index');
-            Route::get('/{transferStok}', [TransferStokController::class, 'show'])
-                ->middleware('permission:store_transfer.read|store_transfer.create|store_pengeluaran.read')
-                ->name('show');
-            Route::post('/', [TransferStokController::class, 'store'])
-                ->middleware('permission:store_transfer.create|store_pengeluaran.create')
-                ->name('store');
-            Route::post('/{transferStok}/prepare', [TransferStokController::class, 'prepare'])
-                ->middleware('permission:store_transfer.create|store_pengeluaran.create')
-                ->name('prepare');
-            Route::post('/{transferStok}/dispatch', [TransferStokController::class, 'dispatch'])
-                ->middleware('permission:store_transfer.create|store_pengeluaran.create')
-                ->name('dispatch');
+        Route::middleware('permission:store_pengeluaran.update|store_pengeluaran.create|store.distribusi')->group(function () {
+            Route::post('/pengeluaran/{pengeluaran}/post', [PengeluaranStoreController::class, 'post'])->name('pengeluaran.post');
         });
 
 
@@ -240,9 +219,9 @@ Route::middleware('auth')->group(function () {
                 Route::post('/penerimaan/{penerimaan}/post', [LembarKerjaController::class, 'postPenerimaan'])
                     ->middleware('permission:admin_gu.lembar_kerja.create')
                     ->name('penerimaan.post');
-                Route::post('/transfer/{transferStok}/terima', [LembarKerjaController::class, 'receiveTransfer'])
+                Route::post('/pengeluaran-store/{pengeluaran}/terima', [LembarKerjaController::class, 'receiveStorePengeluaran'])
                     ->middleware('permission:admin_gu.lembar_kerja.create')
-                    ->name('transfer.receive');
+                    ->name('pengeluaran-store.receive');
                 Route::post('/pengeluaran', [LembarKerjaController::class, 'storePengeluaran'])
                     ->middleware('permission:admin_gu.lembar_kerja.create')
                     ->name('pengeluaran.store');

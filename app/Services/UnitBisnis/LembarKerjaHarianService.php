@@ -102,11 +102,14 @@ final class LembarKerjaHarianService
             ->latest('id')
             ->get();
 
+        $pendingStorePengeluarans = $this->getPendingStorePengeluarans($unit);
+
         return compact(
             'unit',
             'tanggal',
             'hppHistories',
             'pendingTransfers',
+            'pendingStorePengeluarans',
             'pelaksanaFisiks',
             'suppliers',
             'barangs',
@@ -116,6 +119,56 @@ final class LembarKerjaHarianService
             'draftPenerimaans',
             'pendingPengeluarans',
         );
+    }
+
+    public function getPendingStorePengeluarans(UnitBisnis $unit): Collection
+    {
+        $pengeluarans = Pengeluaran::query()
+            ->with([
+                'unitBisnis:id,nama',
+                'pencatat:id,name',
+                'pelaksanaFisik:id,name',
+                'details.barang:id,kode,nama,satuan_id',
+                'details.barang.satuan:id_satuan,nama',
+                'details.divisiPeminta:id_divisi_peminta,nama',
+            ])
+            ->where('unit_tujuan_id', $unit->id)
+            ->where('jenis_penerima', 'unit_bisnis')
+            ->where('status', 'posted')
+            ->whereHas('details')
+            ->latest('tanggal_pengeluaran')
+            ->latest('id')
+            ->get();
+
+        if ($pengeluarans->isEmpty()) {
+            return collect();
+        }
+
+        $receivedByDetail = DetailPenerimaan::query()
+            ->join('penerimaans as p', 'p.id', '=', 'detail_penerimaans.penerimaan_id')
+            ->whereIn('p.pengeluaran_store_id', $pengeluarans->modelKeys())
+            ->whereIn('p.status', ['draft', 'posted'])
+            ->whereNotNull('detail_penerimaans.detail_pengeluaran_id')
+            ->selectRaw('detail_penerimaans.detail_pengeluaran_id, SUM(detail_penerimaans.qty_real) AS total')
+            ->groupBy('detail_penerimaans.detail_pengeluaran_id')
+            ->pluck('total', 'detail_pengeluaran_id');
+
+        return $pengeluarans
+            ->each(static function (Pengeluaran $pengeluaran) use ($receivedByDetail): void {
+                $hasRemaining = false;
+                foreach ($pengeluaran->details as $detail) {
+                    $received = (float) ($receivedByDetail[$detail->id] ?? 0);
+                    $remaining = max(0.0, round((float) $detail->qty - $received, 4));
+                    $detail->setAttribute('qty_diterima', $received);
+                    $detail->setAttribute('qty_sisa', $remaining);
+                    if ($remaining > 0) {
+                        $hasRemaining = true;
+                    }
+                }
+                $pengeluaran->setAttribute('has_remaining', $hasRemaining);
+            })
+            ->filter(static fn (Pengeluaran $pengeluaran): bool => (bool) $pengeluaran->getAttribute('has_remaining'))
+            ->values();
     }
 
     public function recordPenerimaanHarian(UnitBisnis $unit, User $adminGu, array $validated): Penerimaan
@@ -140,6 +193,9 @@ final class LembarKerjaHarianService
                 'unit_bisnis_id' => $unit->id,
                 'pembelian_id' => $validated['pembelian_id'] ?? null,
                 'transfer_id' => $validated['transfer_id'] ?? null,
+                'pengeluaran_store_id' => $validated['pengeluaran_store_id'] ?? null,
+                'nomor_pr_eksternal' => $validated['nomor_pr_eksternal'] ?? null,
+                'nomor_po_eksternal' => $validated['nomor_po_eksternal'] ?? null,
                 'sumber_penerimaan' => $validated['sumber_penerimaan'] ?? 'supplier',
                 'supplier_id' => $validated['supplier_id'] ?? null,
                 'tanggal_penerimaan' => $tanggal,
@@ -196,6 +252,153 @@ final class LembarKerjaHarianService
 
             if ($shouldPost && $header->pembelian_id !== null) {
                 $this->syncPembelianFulfillment((int) $header->pembelian_id, $header->details()->get());
+            }
+
+            foreach (array_unique($affectedBarangIds) as $barangId) {
+                $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
+            }
+
+            return $header->fresh(['details.barang']);
+        });
+    }
+
+    public function receiveStorePengeluaranFromStore(
+        UnitBisnis $unit,
+        User $adminGu,
+        Pengeluaran $pengeluaran,
+        ?int $pelaksanaFisikId = null,
+        ?string $tanggalPenerimaan = null,
+        array $receivedByDetailId = [],
+        ?string $catatan = null,
+    ): Penerimaan {
+        $tanggal = Carbon::parse($tanggalPenerimaan ?? now()->toDateString())->toDateString();
+        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
+
+        return DB::transaction(function () use (
+            $unit,
+            $adminGu,
+            $pengeluaran,
+            $pelaksanaFisikId,
+            $tanggal,
+            $receivedByDetailId,
+            $catatan,
+        ): Penerimaan {
+            $locked = Pengeluaran::query()
+                ->with(['details.barang', 'details.satuan'])
+                ->whereKey($pengeluaran->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $locked->unit_tujuan_id !== (int) $unit->id
+                || $locked->jenis_penerima !== 'unit_bisnis'
+                || $locked->status !== 'posted') {
+                throw new InvalidArgumentException('Pengeluaran Store tidak valid untuk diterima oleh unit ini.');
+            }
+
+            $this->assertValidPelaksana($unit, $pelaksanaFisikId);
+
+            $receivedByDetail = DetailPenerimaan::query()
+                ->join('penerimaans as p', 'p.id', '=', 'detail_penerimaans.penerimaan_id')
+                ->where('p.pengeluaran_store_id', $locked->id)
+                ->whereIn('p.status', ['draft', 'posted'])
+                ->whereNotNull('detail_penerimaans.detail_pengeluaran_id')
+                ->selectRaw('detail_penerimaans.detail_pengeluaran_id, SUM(detail_penerimaans.qty_real) AS total')
+                ->groupBy('detail_penerimaans.detail_pengeluaran_id')
+                ->pluck('total', 'detail_pengeluaran_id');
+
+            $prepared = [];
+            foreach ($locked->details as $index => $detail) {
+                $alreadyReceived = (float) ($receivedByDetail[$detail->id] ?? 0);
+                $remaining = max(0.0, round((float) $detail->qty - $alreadyReceived, 4));
+                if ($remaining <= 0) {
+                    continue;
+                }
+
+                $qtyToReceive = array_key_exists($detail->id, $receivedByDetailId)
+                    ? min($remaining, max(0.0, (float) $receivedByDetailId[$detail->id]))
+                    : $remaining;
+
+                if ($qtyToReceive <= 0) {
+                    continue;
+                }
+
+                $prepared[] = [
+                    'detail' => $detail,
+                    'qty' => round($qtyToReceive, 4),
+                    'index' => $index,
+                ];
+            }
+
+            if ($prepared === []) {
+                throw new InvalidArgumentException('Tidak ada item tersisa untuk diterima pada pengeluaran Store ini.');
+            }
+
+            $nomor = sprintf('RCV-STORE-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
+
+            $header = Penerimaan::query()->create([
+                'nomor_penerimaan' => $nomor,
+                'unit_bisnis_id' => $unit->id,
+                'pengeluaran_store_id' => $locked->id,
+                'sumber_penerimaan' => 'store',
+                'tanggal_penerimaan' => $tanggal,
+                'status' => 'posted',
+                'catatan' => trim((string) $catatan) !== ''
+                    ? trim((string) $catatan)
+                    : "Penerimaan dari Pengeluaran Store ({$locked->nomor_pengeluaran})",
+                'pelaksana_fisik_id' => $pelaksanaFisikId,
+                'dicatat_oleh' => $adminGu->id,
+                'posted_by' => $adminGu->id,
+                'posted_at' => now(),
+            ]);
+
+            $affectedBarangIds = [];
+
+            foreach ($prepared as $row) {
+                /** @var DetailPengeluaran $detail */
+                $detail = $row['detail'];
+                $barang = $detail->barang;
+                if (! $barang instanceof Barang) {
+                    continue;
+                }
+
+                $qtyToReceive = (float) $row['qty'];
+                $cost = (float) ($detail->hpp_unit_snapshot ?? $detail->hpp_unit_saat_transaksi ?? 0);
+
+                $detailPenerimaan = DetailPenerimaan::query()->create([
+                    'penerimaan_id' => $header->id,
+                    'detail_pengeluaran_id' => $detail->id,
+                    'barang_id' => $barang->id,
+                    'deskripsi_barang' => $barang->nama,
+                    'qty_receipt' => $qtyToReceive,
+                    'qty_real' => $qtyToReceive,
+                    'qty_return' => 0,
+                    'satuan_id' => $detail->satuan_id ?? $barang->satuan_id,
+                    'cost' => $cost,
+                    'total_netto' => round($qtyToReceive * $cost, 4),
+                    'user_create_text' => $adminGu->name,
+                    'date_create_source' => now(),
+                    'catatan' => $detail->keterangan_detail,
+                    'urutan_sumber' => ((int) $row['index']) + 1,
+                ]);
+
+                $this->stockLedgerService->recordIncomingReceipt(
+                    unit: $unit,
+                    barang: $barang,
+                    qty: $qtyToReceive,
+                    hargaSatuan: $cost,
+                    tanggal: $tanggal,
+                    referensiType: Penerimaan::class,
+                    referensiId: $header->id,
+                    catatan: "Penerimaan Store ({$locked->nomor_pengeluaran})",
+                    userId: $adminGu->id,
+                    referensiDetailId: $detailPenerimaan->id,
+                    jenisMutasi: MutasiStok::JENIS_MASUK,
+                );
+                $affectedBarangIds[] = $barang->id;
+            }
+
+            if ($affectedBarangIds === []) {
+                throw new InvalidArgumentException('Tidak ada item tersedia untuk diterima pada pengeluaran Store ini.');
             }
 
             foreach (array_unique($affectedBarangIds) as $barangId) {

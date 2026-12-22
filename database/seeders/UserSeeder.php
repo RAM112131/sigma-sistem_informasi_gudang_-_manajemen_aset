@@ -17,7 +17,6 @@ class UserSeeder extends Seeder
 {
     private const SEEDED_ROLE_NAMES = [
         'Super Admin',
-        'SVP',
         'Admin Gudang Store',
         'Admin Gudang Umum',
         'Recording Gudang Umum',
@@ -96,18 +95,6 @@ class UserSeeder extends Seeder
                 ->update(['unit_bisnis_id' => $sukahatiUnit->id]);
         }
 
-        $svp = User::withTrashed()->updateOrCreate(
-            ['username' => 'svp'],
-            [
-                'name' => 'SVP Operasional',
-                'password' => 'password',
-                'is_aktif' => true,
-                'unit_bisnis_ids' => null,
-                'deleted_at' => null,
-            ]
-        );
-        $svp->syncRoles([Role::findByName('SVP', 'web')]);
-
         $rolePermissions = [
             'Admin Gudang Store' => [
                 'store.dashboard',
@@ -115,7 +102,6 @@ class UserSeeder extends Seeder
                 'store_stok.read', 'store_stok.create',
                 'store_penerimaan.read', 'store_penerimaan.create', 'store_penerimaan.update', 'store_penerimaan.delete',
                 'store_pengeluaran.read', 'store_pengeluaran.create', 'store_pengeluaran.update', 'store_pengeluaran.delete',
-                'store_transfer.read', 'store_transfer.create',
                 'store_laporan.read', 'store_laporan.export',
             ],
             'Admin Gudang Umum' => [

@@ -49,8 +49,10 @@ final class PengeluaranStoreControllerTest extends TestCase
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
-            ->post(route('store.pengeluaran.pemindahan.store'), [
-                'nomor_keluar' => 'ISSUE-STORE-0001',
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'ISSUE-STORE-0001',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
                 'pemohon' => 'Teknisi',
                 'petugas' => 'Petugas Store',
                 'catatan' => 'Pemakaian internal',
@@ -66,7 +68,7 @@ final class PengeluaranStoreControllerTest extends TestCase
             'id' => $issue->id,
             'unit_bisnis_id' => $store->id,
             'status' => 'posted',
-            'sumber_pencatatan' => 'internal_store',
+            'sumber_pencatatan' => 'dokumen_internal',
         ]);
         $this->assertDatabaseHas('detail_pengeluarans', [
             'pengeluaran_id' => $issue->id,
@@ -117,8 +119,10 @@ final class PengeluaranStoreControllerTest extends TestCase
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
-            ->post(route('store.pengeluaran.pemindahan.store'), [
-                'nomor_keluar' => 'ISSUE-STORE-0003',
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'ISSUE-STORE-0003',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
                 'pemohon' => 'Teknisi',
                 'petugas' => 'Petugas Store',
                 'catatan' => 'Pemakaian internal',
@@ -225,8 +229,10 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertJsonPath('data.0.stok_tersedia', 10);
 
         $this->actingAs($user)
-            ->post(route('store.pengeluaran.pemindahan.store'), [
-                'nomor_keluar' => 'ISSUE-STORE-NEG-0001',
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'ISSUE-STORE-NEG-0001',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
                 'pemohon' => 'Teknisi',
                 'petugas' => 'Petugas Store',
                 'catatan' => 'Tanpa HPP awal',
@@ -320,7 +326,9 @@ final class PengeluaranStoreControllerTest extends TestCase
 
         $this->actingAs($user)
             ->from(route('store.pengeluaran.index'))
-            ->post(route('store.pengeluaran.pemindahan.store'), [
+            ->post(route('store.pengeluaran.store'), [
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
                 'pemohon' => 'Teknisi',
                 'items' => [['barang_id' => $barang->id, 'qty' => 3]],
             ])
@@ -337,7 +345,7 @@ final class PengeluaranStoreControllerTest extends TestCase
     public function test_user_without_store_issue_permission_cannot_create_an_internal_issue(): void
     {
         $this->actingAs(User::factory()->create())
-            ->post(route('store.pengeluaran.pemindahan.store'), [])
+            ->post(route('store.pengeluaran.store'), [])
             ->assertForbidden();
     }
 }

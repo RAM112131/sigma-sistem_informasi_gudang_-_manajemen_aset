@@ -55,6 +55,47 @@ final class LembarKerjaController extends Controller
             ->with('success', "Penerimaan {$header->nomor_penerimaan} ({$header->status}) berhasil dicatat.");
     }
 
+    public function receiveStorePengeluaran(Request $request, Pengeluaran $pengeluaran): RedirectResponse
+    {
+        Gate::authorize('create', [Penerimaan::class, 'unit_bisnis']);
+
+        $user = $request->user();
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($user === null || $unit === null, 403);
+
+        $validated = $request->validate([
+            'pelaksana_fisik_id' => ['nullable', 'integer', 'exists:users,id'],
+            'tanggal_penerimaan' => ['nullable', 'date'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+            'items' => ['nullable', 'array'],
+            'items.*.qty' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $receivedByDetailId = collect($validated['items'] ?? [])
+            ->mapWithKeys(static fn (array $item, int|string $detailId): array => [
+                (int) $detailId => (float) ($item['qty'] ?? 0),
+            ])
+            ->all();
+
+        try {
+            $header = $this->lembarKerjaService->receiveStorePengeluaranFromStore(
+                $unit,
+                $user,
+                $pengeluaran,
+                $validated['pelaksana_fisik_id'] ?? null,
+                $validated['tanggal_penerimaan'] ?? null,
+                $receivedByDetailId,
+                $validated['catatan'] ?? null,
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan'])
+            ->with('success', "Pengeluaran Store {$pengeluaran->nomor_pengeluaran} diterima sebagai {$header->nomor_penerimaan} menggunakan HPP snapshot Store.");
+    }
+
     public function receiveTransfer(Request $request, TransferStok $transferStok): RedirectResponse
     {
         Gate::authorize('receive', $transferStok);

@@ -11,7 +11,14 @@ final class SearchBarangStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['store_stok.read', 'store.read']);
+        return PermissionAccess::allows($this->user(), [
+            'store_stok.read',
+            'store.read',
+            'store_pengeluaran.read',
+            'store_pengeluaran.create',
+            'store_pengeluaran.update',
+            'store.distribusi',
+        ]);
     }
 
     

@@ -27,10 +27,13 @@ final class StorePenerimaanHarianRequest extends FormRequest
         return [
             'nomor_penerimaan' => ['nullable', 'string', 'max:60'],
             'tanggal_penerimaan' => ['required', 'date'],
-            'sumber_penerimaan' => ['nullable', 'string', Rule::in(['supplier', 'transfer_store', 'lainnya'])],
+            'sumber_penerimaan' => ['nullable', 'string', Rule::in(['supplier', 'store', 'transfer_store', 'lainnya'])],
             'supplier_id' => ['nullable', 'integer', $this->activeSupplierRule()],
             'pembelian_id' => ['nullable', 'integer', 'exists:pembelians,id'],
             'transfer_id' => ['nullable', 'integer', 'exists:transfer_stoks,id'],
+            'pengeluaran_store_id' => ['nullable', 'integer', 'exists:pengeluarans,id'],
+            'nomor_pr_eksternal' => ['nullable', 'string', 'max:80'],
+            'nomor_po_eksternal' => ['nullable', 'string', 'max:80'],
             'pelaksana_fisik_id' => ['nullable', 'integer', 'exists:users,id'],
             'status' => ['nullable', 'string', Rule::in(['draft', 'posted'])],
             'catatan' => ['nullable', 'string', 'max:1000'],
@@ -60,8 +63,16 @@ final class StorePenerimaanHarianRequest extends FormRequest
                 $sumber = (string) ($this->input('sumber_penerimaan') ?: 'supplier');
                 $canBypassPo = PermissionAccess::allows($this->user(), 'penerimaan.without_po');
 
+                if ($sumber === 'store' && ! $this->filled('pengeluaran_store_id')) {
+                    $validator->errors()->add('pengeluaran_store_id', 'Dokumen pengeluaran Store wajib dipilih untuk penerimaan dari Store.');
+                }
+
                 if ($sumber === 'transfer_store' && ! $this->filled('transfer_id')) {
                     $validator->errors()->add('transfer_id', 'Dokumen transfer Store wajib dipilih untuk penerimaan dari transfer.');
+                }
+
+                if ($sumber === 'store' && $this->filled('transfer_id')) {
+                    $validator->errors()->add('transfer_id', 'Penerimaan dari Store tidak memakai dokumen transfer lama.');
                 }
 
                 if ($sumber === 'lainnya' && ! $canBypassPo) {

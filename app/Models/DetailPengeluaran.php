@@ -22,6 +22,7 @@ final class DetailPengeluaran extends Model
         'divisi_peminta_id',
         'keterangan_detail',
         'kategori_penggunaan',
+        'hpp_unit_snapshot',
         'hpp_unit_saat_transaksi',
         'nilai_pengeluaran',
     ];
@@ -31,6 +32,7 @@ final class DetailPengeluaran extends Model
     {
         return [
             'qty' => 'decimal:4',
+            'hpp_unit_snapshot' => 'decimal:6',
             'hpp_unit_saat_transaksi' => 'decimal:6',
             'nilai_pengeluaran' => 'decimal:4',
         ];

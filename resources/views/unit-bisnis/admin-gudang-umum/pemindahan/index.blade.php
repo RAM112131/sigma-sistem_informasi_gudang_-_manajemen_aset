@@ -1,202 +1,94 @@
 @extends('layouts.app')
 
-@section('title', 'Status Kiriman Store — ' . config('app.name', 'SIGMA'))
+@section('title', 'Penerimaan Barang Store — ' . config('app.name', 'SIGMA'))
 
 @section('content')
     <div class="sigma-stack pb-24">
-        <x-ui.page-header title="Status Kiriman Store" :subtitle="'Pantau kiriman barang dari Gudang Store menuju ' . $gudang->nama . '.'" :badge="$gudang->nama" />
+        <x-ui.page-header title="Penerimaan Barang Store" :subtitle="'Daftar pengeluaran Store yang ditujukan ke ' . $gudang->nama . ' dan menunggu penerimaan resmi Admin GU.'" :badge="$gudang->nama" />
 
-        @if ($errors->any())
-            <x-ui.alert type="danger" title="Penerimaan belum dapat disimpan">
-                <ul class="mt-1">
-                    @foreach ($errors->all() as $error)
-                        <li>&bull; {{ $error }}</li>
-                    @endforeach
-                </ul>
-            </x-ui.alert>
-        @endif
-
-        <x-ui.card>
-            <div class="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h2 class="sigma-card-title">Daftar Kiriman</h2>
-                    <p class="sigma-card-subtitle">Gudang tujuan: {{ $gudang->nama }}</p>
-                </div>
-                <form method="GET" action="{{ route($listingRoute) }}" class="flex flex-wrap items-end gap-2">
-                    <div>
-                        <label for="status" class="sigma-label">Status kiriman</label>
-                        <select id="status" name="status" class="sigma-select">
-                            <option value="dikirim" @selected($status === 'dikirim')>Dalam Perjalanan</option>
-                            <option value="diterima" @selected($status === 'diterima')>Telah Diterima</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="sigma-btn sigma-btn-primary">Tampilkan</button>
-                </form>
-            </div>
-        </x-ui.card>
-
-        @if (isset($v07Transfers) && $v07Transfers->isNotEmpty())
-            <x-ui.card title="Transfer Stok Store (PO Internal Store Disetujui SVP)"
-                subtitle="Penerimaan resmi Admin GU memakai HPP snapshot dari Tamanhati Store." :flush="true">
-
-                <div class="sigma-mobile-list">
-                    @foreach ($v07Transfers as $trf)
-                        <div class="sigma-mobile-item sigma-stack-sm">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <p class="font-bold">{{ $trf->nomor_sj }}</p>
-                                    <p class="sigma-meta-line mt-1">PO {{ $trf->pembelian?->nomor_po ?? '-' }} &middot;
-                                        {{ $trf->unitAsal?->nama ?? '-' }}</p>
-                                </div>
-                                <x-ui.status-badge :status="$trf->status" />
-                            </div>
-                            @if ($trf->status === 'DIKIRIM')
-                                <form method="POST"
-                                    action="{{ route('unit-bisnis.admin-gu.lembar-kerja.transfer.receive', $trf) }}">
-                                    @csrf
-                                    <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-full">
-                                        Terima &amp; Post ke HPP
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-
-
-                <div class="sigma-desktop-table">
-                    <table class="sigma-table">
-                        <thead>
-                            <tr>
-                                <th>Nomor SJ</th>
-                                <th>PO</th>
-                                <th>Asal</th>
-                                <th>Status</th>
-                                <th class="sigma-text-right">Aksi Admin GU</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($v07Transfers as $trf)
-                                <tr>
-                                    <td class="font-bold">{{ $trf->nomor_sj }}</td>
-                                    <td>{{ $trf->pembelian?->nomor_po ?? '-' }}</td>
-                                    <td>{{ $trf->unitAsal?->nama ?? '-' }}</td>
-                                    <td>
-                                        <x-ui.status-badge :status="$trf->status" />
-                                    </td>
-                                    <td class="sigma-text-right">
-                                        @if ($trf->status === 'DIKIRIM')
-                                            <form method="POST"
-                                                action="{{ route('unit-bisnis.admin-gu.lembar-kerja.transfer.receive', $trf) }}">
-                                                @csrf
-                                                <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
-                                                    Terima &amp; Post ke HPP
-                                                </button>
-                                            </form>
-                                        @else
-                                            <x-ui.status-badge status="DITERIMA" label="Sudah Diterima" />
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </x-ui.card>
-        @endif
-
-        @unless ($canConfirmReceipt)
-            <x-ui.alert type="info">
-                Penerimaan transfer Store ke Gudang Umum diposting secara resmi oleh Admin GU melalui halaman Lembar Kerja
-                Harian atau tombol Terima di atas.
-            </x-ui.alert>
-        @endunless
-
-        <x-ui.card :flush="true">
-
+        <x-ui.card title="Pengeluaran Store Menunggu Penerimaan"
+            subtitle="Penerimaan resmi Admin GU memakai HPP snapshot dari Store." :flush="true">
             <div class="sigma-mobile-list">
-                @forelse ($transfers as $transfer)
-                    @php
-                        $statusUpper = strtoupper((string) $transfer->status);
-                    @endphp
+                @forelse ($pendingStorePengeluarans as $out)
                     <div class="sigma-mobile-item sigma-stack-sm">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <p class="font-bold">{{ $transfer->nomor_sj }}</p>
-                                <p class="sigma-meta-line mt-1">{{ $transfer->unitAsal?->nama ?? 'Gudang Store' }} &middot;
-                                    PO {{ $transfer->pembelian?->nomor_po ?? 'Langsung' }}</p>
+                                <p class="font-bold">{{ $out->nomor_pengeluaran }}</p>
+                                <p class="sigma-meta-line mt-1">
+                                    {{ $out->unitBisnis?->nama ?? 'Gudang Store' }} &middot;
+                                    {{ $out->tanggal_pengeluaran?->format('d/m/Y') ?? '-' }}
+                                </p>
                             </div>
-                            <x-ui.status-badge :status="$statusUpper === 'DITERIMA' ? 'DITERIMA' : 'DIKIRIM'" :label="$statusUpper === 'DITERIMA' ? 'Telah Diterima' : 'Dalam Perjalanan'" />
+                            <x-ui.status-badge status="DIKIRIM" label="Menunggu Diterima" />
                         </div>
                         <div class="sigma-kv-box">
-                            @foreach ($transfer->details as $detail)
+                            @foreach ($out->details as $detail)
                                 <span class="truncate">{{ $detail->barang?->nama ?? '-' }}</span>
-                                <span
-                                    class="sigma-text-right font-bold tabular-nums">{{ number_format((float) $detail->qty_dikirim, 2, ',', '.') }}
-                                    {{ $detail->barang?->satuan?->nama ?? '' }}</span>
+                                <span class="sigma-text-right font-bold tabular-nums">
+                                    {{ number_format((float) $detail->qty_sisa, 2, ',', '.') }}
+                                    {{ $detail->barang?->satuan?->nama ?? '' }}
+                                </span>
                             @endforeach
                         </div>
+                        <form method="POST"
+                            action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $out) }}">
+                            @csrf
+                            <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-full">
+                                Terima &amp; Post ke HPP
+                            </button>
+                        </form>
                     </div>
                 @empty
-                    <x-ui.empty-state title="Tidak ada kiriman dengan status ini" />
+                    <x-ui.empty-state title="Tidak ada pengeluaran Store yang menunggu penerimaan" />
                 @endforelse
             </div>
-
 
             <div class="sigma-desktop-table">
                 <table class="sigma-table">
                     <thead>
                         <tr>
-                            <th>Nomor SJ</th>
-                            <th>Ref. PO</th>
+                            <th>Nomor Pengeluaran</th>
+                            <th>Asal</th>
                             <th>Rincian Barang</th>
-                            <th>Total Qty Dikirim</th>
-                            <th>Status</th>
+                            <th>Tanggal</th>
+                            <th class="sigma-text-right">Aksi Admin GU</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse ($transfers as $transfer)
-                            @php
-                                $statusUpper = strtoupper((string) $transfer->status);
-                            @endphp
+                        @forelse ($pendingStorePengeluarans as $out)
                             <tr>
-                                <td>
-                                    <div class="font-bold">{{ $transfer->nomor_sj }}</div>
-                                    <div class="sigma-meta-line">{{ $transfer->unitAsal?->nama ?? 'Gudang Store' }}</div>
-                                </td>
-                                <td>{{ $transfer->pembelian?->nomor_po ?? 'Langsung' }}</td>
+                                <td class="font-bold">{{ $out->nomor_pengeluaran }}</td>
+                                <td>{{ $out->unitBisnis?->nama ?? '-' }}</td>
                                 <td class="text-xs">
-                                    @foreach ($transfer->details as $detail)
+                                    @foreach ($out->details as $detail)
                                         <div>
                                             <strong>{{ $detail->barang?->nama ?? '-' }}</strong>
-                                            ({{ number_format((float) $detail->qty_dikirim, 2, ',', '.') }}
+                                            ({{ number_format((float) $detail->qty_sisa, 2, ',', '.') }}
                                             {{ $detail->barang?->satuan?->nama ?? '' }})
                                         </div>
                                     @endforeach
                                 </td>
-                                <td class="tabular-nums font-semibold">
-                                    {{ number_format((float) $transfer->details->sum('qty_dikirim'), 2, ',', '.') }}
-                                </td>
-                                <td>
-                                    <x-ui.status-badge :status="$statusUpper === 'DITERIMA' ? 'DITERIMA' : 'DIKIRIM'" :label="$statusUpper === 'DITERIMA' ? 'Telah Diterima' : 'Dalam Perjalanan'" />
+                                <td>{{ $out->tanggal_pengeluaran?->format('d/m/Y') ?? '-' }}</td>
+                                <td class="sigma-text-right">
+                                    <form method="POST"
+                                        action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $out) }}">
+                                        @csrf
+                                        <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
+                                            Terima &amp; Post ke HPP
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="5">
-                                    <x-ui.empty-state title="Tidak ada kiriman dengan status ini" />
+                                    <x-ui.empty-state title="Tidak ada pengeluaran Store yang menunggu penerimaan" />
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-
-            @if ($transfers->hasPages())
-                <x-slot:footer>
-                    {{ $transfers->links() }}
-                </x-slot:footer>
-            @endif
         </x-ui.card>
     </div>
 @endsection

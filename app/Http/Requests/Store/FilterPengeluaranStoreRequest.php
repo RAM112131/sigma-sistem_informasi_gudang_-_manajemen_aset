@@ -13,18 +13,16 @@ final class FilterPengeluaranStoreRequest extends FormRequest
     {
         return PermissionAccess::allows($this->user(), [
             'store_pengeluaran.read',
+            'store_pengeluaran.create',
+            'store_pengeluaran.update',
             'store.distribusi',
-            'store_transfer.read',
         ]);
     }
 
-    
     public function rules(): array
     {
         return [
-            'tab' => ['nullable', 'in:pemindahan,permintaan,langsung,histori'],
-            'permintaan_id' => ['nullable', 'integer'],
-            'po_id' => ['nullable', 'integer'],
+            'tab' => ['nullable', 'in:langsung,pemindahan,histori,permintaan'],
             'status' => ['nullable', 'string', 'max:40'],
             'search' => ['nullable', 'string', 'max:255'],
             'q' => ['nullable', 'string', 'max:255'],

@@ -17,6 +17,7 @@ final class DetailPenerimaan extends Model
 
     protected $fillable = [
         'penerimaan_id',
+        'detail_pengeluaran_id',
         'barang_id',
         'deskripsi_barang',
         'qty_receipt',
@@ -49,6 +50,11 @@ final class DetailPenerimaan extends Model
     public function penerimaan(): BelongsTo
     {
         return $this->belongsTo(Penerimaan::class, 'penerimaan_id');
+    }
+
+    public function detailPengeluaran(): BelongsTo
+    {
+        return $this->belongsTo(DetailPengeluaran::class, 'detail_pengeluaran_id');
     }
 
     public function barang(): BelongsTo
