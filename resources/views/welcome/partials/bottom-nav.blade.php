@@ -1,4 +1,4 @@
-<nav class="bottom-nav" aria-label="Navigasi bagian halaman">
+<nav class="bottom-nav" aria-label="Navigasi mobile">
     <a class="bottom-nav-item is-active" href="#beranda" data-nav-target="beranda" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round" aria-hidden="true">
@@ -26,5 +26,13 @@
             <path d="M7.5 12h2M14.5 12h2" />
         </svg>
         <span>Alur</span>
+    </a>
+    <a class="bottom-nav-item" href="{{ auth()->check() ? $dashboardRoute : route('login') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 17l5-5-5-5M15 12H3" />
+            <path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+        </svg>
+        <span>{{ auth()->check() ? 'Dashboard' : 'Masuk' }}</span>
     </a>
 </nav>
