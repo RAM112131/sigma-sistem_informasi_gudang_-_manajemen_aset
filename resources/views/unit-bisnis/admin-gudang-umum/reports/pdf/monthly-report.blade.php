@@ -218,7 +218,8 @@
         </table>
     @elseif($filters['tab'] === 'pemasukan')
         <h2>Rekap Pemasukan</h2>
-        <p>Transfer Store: {{ $formatMoney($report['kpi']['store_value']) }} ({{ $report['kpi']['store_documents'] }}
+        <p>Pengeluaran Store: {{ $formatMoney($report['kpi']['store_value']) }}
+            ({{ $report['kpi']['store_documents'] }}
             dokumen) · Pembelian Umum: {{ $formatMoney($report['kpi']['purchase_value']) }}
             ({{ $report['kpi']['purchase_documents'] }} dokumen) · Total:
             {{ $formatMoney($report['kpi']['total_value']) }}</p>
@@ -282,7 +283,7 @@
                 @endforeach
             </tbody>
         </table>
-        <h2>B · Barang Rusak dari Penerimaan / Transfer Store</h2>
+        <h2>B · Barang Rusak dari Penerimaan / Pengeluaran Store</h2>
         <table>
             <thead>
                 <tr>

@@ -255,10 +255,8 @@
                         <span class="gu-eyebrow">Kontrol persediaan</span>
                         <h2>Kontrol Stok di Bawah Minimum</h2>
                     </div>
-                    <a class="gu-stock-action gu-stock-action-header"
-                        href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}">Ajukan Permintaan</a>
                 </div>
-                <p class="gu-card-description">Prioritas pengajuan kebutuhan barang ke Tamanhati Store.</p>
+                <p class="gu-card-description">Daftar barang dengan stok di bawah batas minimum unit ini.</p>
 
                 <div class="gu-list gu-stock-list" role="region"
                     aria-label="Daftar stok di bawah minimum, gulir untuk melihat seluruh item" tabindex="0"

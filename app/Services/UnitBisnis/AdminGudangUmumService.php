@@ -7,32 +7,18 @@ namespace App\Services\UnitBisnis;
 use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
-use App\Models\DetailPermintaan;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
-use App\Models\PermintaanBarang;
-use App\Models\TransferStok;
-use App\Models\UnitBisnis;
-use App\Models\User;
-use App\Services\SemanticSearchService;
-use App\Services\Shared\UnitBisnisContextResolver;
-use App\Services\Store\PengeluaranStoreService;
 use App\Services\Store\StokService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 final class AdminGudangUmumService
 {
     public function __construct(
-        private readonly PengeluaranStoreService $pengeluaranStoreService,
         private readonly StokService $stokService,
-        private readonly UnitBisnisContextResolver $unitResolver,
-        private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
     public function getDashboardData(
@@ -105,7 +91,7 @@ final class AdminGudangUmumService
                     'active_sku_count' => $barangs->count(),
                     'minimum_configured_sku_count' => $minimumConfiguredSkuCount,
                     'received_today_count' => Penerimaan::query()
-                        ->whereIn('sumber_penerimaan', ['store', 'transfer_store'])
+                        ->where('sumber_penerimaan', 'store')
                         ->where('status', 'posted')
                         ->whereDate('tanggal_penerimaan', today())
                         ->count(),
@@ -183,7 +169,7 @@ final class AdminGudangUmumService
 
         $supplierReceiptCountsByDate = DB::table('penerimaans')
             ->where('status', 'posted')
-            ->whereNotIn('sumber_penerimaan', ['transfer_store', 'store'])
+            ->where('sumber_penerimaan', '!=', 'store')
             ->whereBetween('tanggal_penerimaan', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->select('tanggal_penerimaan as movement_date')
             ->selectRaw('COUNT(*) AS total')
@@ -191,9 +177,9 @@ final class AdminGudangUmumService
             ->get()
             ->mapWithKeys(static fn (object $row): array => [(string) $row->movement_date => (int) $row->total]);
 
-        $transferReceiptCountsByDate = DB::table('penerimaans')
+        $storeReceiptCountsByDate = DB::table('penerimaans')
             ->where('status', 'posted')
-            ->whereIn('sumber_penerimaan', ['transfer_store', 'store'])
+            ->where('sumber_penerimaan', 'store')
             ->whereBetween('tanggal_penerimaan', [$periodStart->toDateString(), $periodEnd->toDateString()])
             ->select('tanggal_penerimaan as movement_date')
             ->selectRaw('COUNT(*) AS total')
@@ -212,7 +198,7 @@ final class AdminGudangUmumService
 
         $incomingTransactionCounts = $dateRange
             ->map(static fn ($date): int => (int) $supplierReceiptCountsByDate->get($date->toDateString(), 0)
-                + (int) $transferReceiptCountsByDate->get($date->toDateString(), 0))
+                + (int) $storeReceiptCountsByDate->get($date->toDateString(), 0))
             ->all();
         $outgoingTransactionCounts = $dateRange
             ->map(static fn ($date): int => (int) $outgoingTransactionCountsByDate->get($date->toDateString(), 0))
@@ -313,157 +299,5 @@ final class AdminGudangUmumService
     private static function formatQuantity(float $quantity): string
     {
         return rtrim(rtrim(number_format($quantity, 3, ',', '.'), '0'), ',');
-    }
-
-    public function getPermintaanPageData(array $filters, User $user): array
-    {
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        if (! $unit instanceof UnitBisnis) {
-            throw ValidationException::withMessages([
-                'unit_bisnis' => 'Unit bisnis aktif tidak ditemukan untuk pengguna ini.',
-            ]);
-        }
-
-        $status = $filters['status'] ?? '';
-        $search = trim($filters['search'] ?? '');
-
-        $query = PermintaanBarang::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->with([
-                'unitBisnis:id,nama',
-                'details' => fn ($details) => $details
-                    ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id_satuan,nama'])
-                    ->orderBy('id'),
-            ]);
-
-        if ($status !== '') {
-            $query->where('status', $status);
-        }
-
-        if ($search !== '') {
-            ($this->semanticSearch ?? app(SemanticSearchService::class))
-                ->apply($query, 'permintaan_barangs', $search);
-        }
-
-        $permintaans = $query
-            ->orderByDesc('created_at')
-            ->paginate(15)
-            ->withQueryString();
-
-        $barangs = Barang::query()
-            ->where('is_aktif', true)
-            ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id']);
-        $stokStoreTersedia = $this->pengeluaranStoreService->availableStock($barangs->modelKeys());
-
-        $nextNomorPr = PermintaanBarang::generateNomorPr('UNIT');
-
-        return compact('permintaans', 'barangs', 'stokStoreTersedia', 'status', 'search', 'nextNomorPr');
-    }
-
-    public function searchPermintaanBarang(string $search): Collection
-    {
-        return $this->pengeluaranStoreService->searchBarang(
-            trim($search),
-            limit: 10,
-        );
-    }
-
-    public function createPermintaanBarang(User $user, array $validated): PermintaanBarang
-    {
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        if (! $unit instanceof UnitBisnis) {
-            throw ValidationException::withMessages([
-                'unit_bisnis' => 'Unit bisnis aktif tidak ditemukan untuk pengguna ini.',
-            ]);
-        }
-
-        $barangIds = collect($validated['items'])->pluck('barang_id')->unique()->values();
-        $barangs = Barang::query()
-            ->where('is_aktif', true)
-            ->whereIn('id', $barangIds)
-            ->get(['id', 'satuan_id'])
-            ->keyBy('id');
-
-        if ($barangIds->count() !== count($validated['items']) || $barangs->count() !== $barangIds->count()) {
-            throw ValidationException::withMessages([
-                'items' => 'Pilih barang aktif yang tersedia pada katalog.',
-            ]);
-        }
-
-        $nomorPr = ! empty($validated['nomor_pr'])
-            ? trim((string) $validated['nomor_pr'])
-            : PermintaanBarang::generateNomorPr('UNIT');
-
-        if (PermintaanBarang::where('nomor_permintaan', $nomorPr)->exists()) {
-            $nomorPr = PermintaanBarang::generateNomorPr('UNIT');
-        }
-
-        return DB::transaction(function () use ($validated, $user, $nomorPr, $unit): PermintaanBarang {
-            $permintaan = PermintaanBarang::create([
-                'nomor_permintaan' => $nomorPr,
-                'unit_bisnis_id' => $unit->id,
-                'divisi_peminta_id' => $validated['divisi_peminta_id'] ?? null,
-                'tanggal_permintaan' => now(),
-                'jenis_permintaan' => 'kebutuhan_internal',
-                'alasan' => $validated['catatan'] ?? null,
-                'status' => 'diajukan',
-                'dibuat_oleh' => $user->getKey(),
-            ]);
-
-            foreach ($validated['items'] as $item) {
-                DetailPermintaan::create([
-                    'permintaan_id' => $permintaan->getKey(),
-                    'barang_id' => $item['barang_id'],
-                    'qty_diminta' => $item['qty_diminta'],
-                    'catatan' => $item['catatan'] ?? null,
-                ]);
-            }
-
-            return $permintaan;
-        });
-    }
-
-    public function getTransferListing(string $status, ?UnitBisnis $unit = null): LengthAwarePaginator
-    {
-        return TransferStok::query()
-            ->with([
-                'pembelian:id,nomor_po',
-                'unitAsal:id,nama',
-                'unitTujuan:id,nama',
-                'details.barang:id,kode,nama,satuan_id',
-                'details.barang.satuan:id_satuan,nama',
-            ])
-            ->when(
-                $unit instanceof UnitBisnis,
-                static fn (Builder $query): Builder => $query->where('unit_tujuan_id', $unit->id),
-            )
-            ->whereRaw('LOWER(status) = ?', [strtolower($status)])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(15)
-            ->withQueryString();
-    }
-
-    public function getTransferPageData(?string $status, ?UnitBisnis $unit = null): array
-    {
-        $status ??= 'dikirim';
-
-        $v07Transfers = $unit instanceof UnitBisnis
-            ? TransferStok::query()
-                ->with(['unitAsal:id,nama', 'pembelian:id,nomor_po', 'details.barang:id,kode,nama'])
-                ->where('unit_tujuan_id', $unit->id)
-                ->latest('tanggal')
-                ->limit(25)
-                ->get()
-            : collect();
-
-        return [
-            'gudang' => $unit,
-            'transfers' => $this->getTransferListing($status, $unit),
-            'v07Transfers' => $v07Transfers,
-            'status' => $status,
-        ];
     }
 }

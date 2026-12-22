@@ -9,7 +9,6 @@ use App\Support\Authorization\PermissionAccess;
 
 final class MenuService
 {
-    
     public function visibleFor(User $user): array
     {
         $user->loadMissing(['permissions', 'roles.permissions']);
@@ -38,7 +37,6 @@ final class MenuService
             ->all();
     }
 
-    
     public function permissionNames(): array
     {
         return collect($this->definitions())
@@ -49,7 +47,6 @@ final class MenuService
             ->all();
     }
 
-    
     public function moduleMetadata(): array
     {
         $metadata = [];
@@ -80,7 +77,6 @@ final class MenuService
         return $menus->first()['route'] ?? null;
     }
 
-    
     public function definitions(): array
     {
         return [
@@ -91,7 +87,6 @@ final class MenuService
             ['key' => 'admin.activity-log', 'label' => 'Log Aktivitas', 'route_name' => 'admin.activity-log.index', 'module_key' => 'admin.activity-log', 'group_key' => 'admin', 'group_label' => 'Administrasi Sistem', 'icon' => 'history', 'navigation_permission' => 'admin.activity-log.read', 'permissions' => ['admin.activity-log.read']],
             ['key' => 'master.barang', 'label' => 'Master Data', 'route_name' => 'master.barang.index', 'module_key' => 'barang', 'group_key' => 'master', 'group_label' => 'Master Data & Katalog', 'icon' => 'box', 'navigation_permission' => 'barang.read', 'permissions' => ['barang.read', 'barang.create', 'barang.update', 'barang.delete', 'barang.import', 'kategori.read', 'kategori.create', 'kategori.update', 'kategori.delete', 'satuan.read', 'satuan.create', 'satuan.update', 'satuan.delete', 'area.read', 'area.create', 'area.update', 'area.delete', 'supplier.read', 'supplier.create', 'supplier.update', 'supplier.delete']],
 
-
             ['key' => 'store.dashboard', 'label' => 'Dashboard Store', 'route_name' => 'store.dashboard', 'module_key' => 'store', 'group_key' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'dashboard', 'navigation_permission' => 'store.dashboard', 'permissions' => ['store.dashboard']],
             ['key' => 'store.stok', 'label' => 'Stok Gudang Store', 'route_name' => 'store.stok.index', 'module_key' => 'store_stok', 'group_key' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'layers', 'navigation_permission' => 'store_stok.read', 'permissions' => ['store_stok.read', 'store_stok.create']],
             ['key' => 'store.penerimaan', 'label' => 'Penerimaan Store', 'route_name' => 'store.penerimaan.index', 'module_key' => 'store_penerimaan', 'group_key' => 'store', 'group_label' => 'Operasional Store', 'icon' => 'receipt', 'navigation_permission' => 'store_penerimaan.read', 'permissions' => ['store_penerimaan.read', 'store_penerimaan.create', 'store_penerimaan.update', 'store_penerimaan.delete']],
@@ -100,9 +95,8 @@ final class MenuService
 
             ['key' => 'unit.admin.dashboard', 'label' => 'Dashboard Admin GU', 'route_name' => 'unit-bisnis.admin-gu.dashboard', 'module_key' => 'admin_gu', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'dashboard', 'navigation_permission' => 'admin_gu.dashboard', 'permissions' => ['admin_gu.dashboard']],
             ['key' => 'unit.admin.lembar_kerja', 'label' => 'Lembar Kerja & Rekonsiliasi', 'route_name' => 'unit-bisnis.admin-gu.lembar-kerja.index', 'module_key' => 'admin_gu.lembar_kerja', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'clipboard-check', 'navigation_permission' => 'admin_gu.lembar_kerja.read', 'permissions' => ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create']],
-            ['key' => 'unit.admin.permintaan', 'label' => 'Permintaan ke Store', 'route_name' => 'unit-bisnis.admin-gu.permintaan.index', 'module_key' => 'admin_gu.permintaan_barang', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'receipt', 'navigation_permission' => 'admin_gu.permintaan_barang.read', 'permissions' => ['admin_gu.permintaan_barang.read', 'admin_gu.permintaan_barang.create']],
             ['key' => 'unit.admin.stok', 'label' => 'Stok Unit', 'route_name' => 'unit-bisnis.stok.index', 'module_key' => 'admin_gu.stok', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'box', 'navigation_permission' => 'admin_gu.stok.read', 'permissions' => ['admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.export', 'admin_gu.stok.update', 'admin_gu.stok.delete']],
-            ['key' => 'unit.admin.transfer', 'label' => 'Penerimaan Barang Store', 'route_name' => 'unit-bisnis.admin-gu.pemindahan.index', 'module_key' => 'admin_gu.pemindahan', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'arrows', 'navigation_permission' => 'admin_gu.pemindahan.read', 'permissions' => ['admin_gu.pemindahan.read']],
+            ['key' => 'unit.admin.pemindahan', 'label' => 'Penerimaan Barang Store', 'route_name' => 'unit-bisnis.admin-gu.pemindahan.index', 'module_key' => 'admin_gu.pemindahan', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'arrows', 'navigation_permission' => 'admin_gu.pemindahan.read', 'permissions' => ['admin_gu.pemindahan.read']],
             ['key' => 'unit.opname', 'label' => 'Stok Opname', 'route_name' => 'unit-bisnis.admin-gu.stok-opname.index', 'module_key' => 'admin_gu.stok_opname', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'clipboard-check', 'navigation_permission' => 'admin_gu.stok_opname.read', 'permissions' => ['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update']],
             ['key' => 'unit.admin.pengembalian', 'label' => 'Pengembalian Sisa', 'route_name' => 'unit-bisnis.admin-gu.pengembalian.index', 'module_key' => 'admin_gu.pengembalian', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'history', 'navigation_permission' => 'admin_gu.pengembalian.read', 'permissions' => ['admin_gu.pengembalian.read', 'admin_gu.pengembalian.create']],
             ['key' => 'unit.admin.periode', 'label' => 'Periode & Penutupan', 'route_name' => 'unit-bisnis.admin-gu.periode.index', 'module_key' => 'admin_gu.periode', 'group_key' => 'admin_gu', 'group_label' => 'Admin Gudang Umum', 'icon' => 'checklist', 'navigation_permission' => 'admin_gu.periode.read', 'permissions' => ['admin_gu.periode.read', 'admin_gu.periode.close']],

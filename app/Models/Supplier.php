@@ -34,11 +34,6 @@ class Supplier extends Model
         ];
     }
 
-    public function pembelians(): HasMany
-    {
-        return $this->hasMany(Pembelian::class, 'supplier_id');
-    }
-
     public function penerimaans(): HasMany
     {
         return $this->hasMany(Penerimaan::class, 'supplier_id');

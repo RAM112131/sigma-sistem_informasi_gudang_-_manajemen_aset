@@ -648,10 +648,7 @@ final class MasterBarangService
         }
 
         $detailHeaders = [
-            'detail_transfer_stoks' => ['transfer_stok_id', 'transfer_stoks', 'id', ['unit_asal_id', 'unit_tujuan_id']],
             'detail_stok_opname' => ['stok_opname_id', 'stok_opnames', 'id', ['unit_bisnis_id']],
-            'detail_permintaans' => ['permintaan_id', 'permintaan_barangs', 'id', ['unit_bisnis_id']],
-            'detail_pembelians' => ['pembelian_id', 'pembelians', 'id', ['unit_bisnis_id', 'tujuan_unit_bisnis_id']],
             'detail_penerimaans' => ['penerimaan_id', 'penerimaans', 'id', ['unit_bisnis_id']],
             'detail_pengeluarans' => ['pengeluaran_id', 'pengeluarans', 'id', ['unit_bisnis_id']],
             'detail_pengembalians' => ['pengembalian_id', 'pengembalians', 'id', ['unit_bisnis_id']],

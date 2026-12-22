@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Traits\HasSemanticSearch;
 use App\Traits\Loggable;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,12 +17,10 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    
     use HasFactory, HasRoles, HasSemanticSearch, Loggable, Notifiable, SoftDeletes {
         roles as protected rolesWithoutBusinessUnitScope;
     }
 
-    
     protected $fillable = [
         'name',
         'username',
@@ -36,13 +33,11 @@ class User extends Authenticatable
         'last_login_at',
     ];
 
-    
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    
     protected function casts(): array
     {
         return [
@@ -62,16 +57,6 @@ class User extends Authenticatable
     public function auditLogs(): MorphMany
     {
         return $this->morphMany(AuditLog::class, 'causer');
-    }
-
-    public function permintaanBarangs(): HasMany
-    {
-        return $this->hasMany(PermintaanBarang::class, 'dibuat_oleh');
-    }
-
-    public function pembelians(): HasMany
-    {
-        return $this->hasMany(Pembelian::class, 'dibuat_oleh');
     }
 
     public function penerimaans(): HasMany
@@ -122,7 +107,6 @@ class User extends Authenticatable
         return $text;
     }
 
-    
     public function allowedRecordingKategoriPenggunaan(): array
     {
         $scopes = is_array($this->recording_scopes) ? $this->recording_scopes : [];
@@ -132,7 +116,6 @@ class User extends Authenticatable
         )));
     }
 
-    
     public function allowedRecordingDivisiIds(): array
     {
         $scopes = is_array($this->recording_scopes) ? $this->recording_scopes : [];

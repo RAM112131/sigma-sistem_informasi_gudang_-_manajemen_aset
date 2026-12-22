@@ -77,7 +77,7 @@
         <div class="border-b border-slate-200 px-4 py-4 sm:px-5">
             <h2 class="text-base font-bold text-slate-900">B · Barang Rusak &amp; Karantina</h2>
             <p class="mt-1 text-xs text-slate-500">Daftar berasal dari catatan kerusakan pada penerimaan supplier dan
-                transfer Store yang sudah diverifikasi.</p>
+                pengeluaran Store yang sudah diverifikasi.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="report-table min-w-[980px] w-full text-left text-xs">

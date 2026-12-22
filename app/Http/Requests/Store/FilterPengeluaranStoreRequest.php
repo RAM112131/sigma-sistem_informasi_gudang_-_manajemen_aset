@@ -22,7 +22,7 @@ final class FilterPengeluaranStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tab' => ['nullable', 'in:langsung,pemindahan,histori,permintaan'],
+            'tab' => ['nullable', 'in:langsung,histori'],
             'status' => ['nullable', 'string', 'max:40'],
             'search' => ['nullable', 'string', 'max:255'],
             'q' => ['nullable', 'string', 'max:255'],

@@ -38,9 +38,6 @@ final class PengeluaranStoreController extends Controller
         $canPostPengeluaran = $this->pengeluaranService->canPost($user);
 
         $tab = $filters['tab'] ?? ($canCreatePengeluaran ? 'langsung' : 'histori');
-        if (in_array($tab, ['pemindahan', 'permintaan'], true)) {
-            $tab = $canCreatePengeluaran ? 'langsung' : 'histori';
-        }
         if (! in_array($tab, ['langsung', 'histori'], true)) {
             $tab = 'histori';
         }

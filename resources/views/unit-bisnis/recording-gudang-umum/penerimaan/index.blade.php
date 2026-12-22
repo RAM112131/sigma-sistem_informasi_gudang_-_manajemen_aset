@@ -18,7 +18,7 @@
                                 <p class="font-bold">{{ $rcv->nomor_penerimaan }}</p>
                                 <p class="sigma-meta-line mt-1">
                                     {{ $rcv->tanggal_penerimaan?->format('d/m/Y') ?? '-' }} &middot;
-                                    {{ $rcv->supplier?->nama ?? ($rcv->sumber_penerimaan === 'transfer_store' ? 'Transfer Store' : ($rcv->sumber_penerimaan === 'store' ? 'Pengeluaran Store' : '-')) }}
+                                    {{ $rcv->supplier?->nama ?? ($rcv->sumber_penerimaan === 'store' ? 'Pengeluaran Store' : '-') }}
                                 </p>
                             </div>
                             <x-ui.status-badge :status="$rcv->status" />
@@ -57,7 +57,7 @@
                                 <td class="font-bold">{{ $rcv->nomor_penerimaan }}</td>
                                 <td class="tabular-nums text-slate-600">
                                     {{ $rcv->tanggal_penerimaan?->format('d/m/Y') ?? '-' }}</td>
-                                <td>{{ $rcv->supplier?->nama ?? ($rcv->sumber_penerimaan === 'transfer_store' ? 'Transfer Store' : ($rcv->sumber_penerimaan === 'store' ? 'Pengeluaran Store' : '-')) }}
+                                <td>{{ $rcv->supplier?->nama ?? ($rcv->sumber_penerimaan === 'store' ? 'Pengeluaran Store' : '-') }}
                                 </td>
                                 <td class="text-slate-600">{{ $rcv->pelaksanaFisik?->name ?? '-' }}</td>
                                 <td>

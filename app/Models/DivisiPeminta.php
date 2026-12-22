@@ -37,11 +37,6 @@ class DivisiPeminta extends Model
         return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
     }
 
-    public function permintaanBarangs(): HasMany
-    {
-        return $this->hasMany(PermintaanBarang::class, 'divisi_peminta_id');
-    }
-
     public function detailPengeluarans(): HasMany
     {
         return $this->hasMany(DetailPengeluaran::class, 'divisi_peminta_id');

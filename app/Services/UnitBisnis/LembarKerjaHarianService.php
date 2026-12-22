@@ -5,18 +5,15 @@ declare(strict_types=1);
 namespace App\Services\UnitBisnis;
 
 use App\Models\Barang;
-use App\Models\DetailPembelian;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
 use App\Models\DivisiPeminta;
 use App\Models\HppHistory;
 use App\Models\KwhRecord;
 use App\Models\MutasiStok;
-use App\Models\Pembelian;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\Supplier;
-use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
@@ -192,7 +189,6 @@ final class LembarKerjaHarianService
             $header = Penerimaan::query()->create([
                 'nomor_penerimaan' => $nomor,
                 'unit_bisnis_id' => $unit->id,
-                'transfer_id' => $validated['transfer_id'] ?? null,
                 'pengeluaran_store_id' => $validated['pengeluaran_store_id'] ?? null,
                 'nomor_pr_eksternal' => $validated['nomor_pr_eksternal'] ?? null,
                 'nomor_po_eksternal' => $validated['nomor_po_eksternal'] ?? null,
@@ -420,136 +416,6 @@ final class LembarKerjaHarianService
         });
     }
 
-    public function receiveTransferFromStore(
-        UnitBisnis $unit,
-        User $adminGu,
-        TransferStok $transfer,
-        ?int $pelaksanaFisikId = null,
-        ?string $tanggalPenerimaan = null,
-        array $receivedByDetailId = [],
-    ): Penerimaan {
-        $tanggal = Carbon::parse($tanggalPenerimaan ?? now()->toDateString())->toDateString();
-        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
-
-        return DB::transaction(function () use (
-            $unit,
-            $adminGu,
-            $transfer,
-            $pelaksanaFisikId,
-            $tanggal,
-            $receivedByDetailId,
-        ): Penerimaan {
-            $lockedTransfer = TransferStok::query()
-                ->with(['details.barang'])
-                ->whereKey($transfer->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ((int) $lockedTransfer->unit_tujuan_id !== (int) $unit->id
-                || ! in_array(strtoupper((string) $lockedTransfer->status), ['DIKIRIM', 'DITERIMA_SEBAGIAN'], true)) {
-                throw new InvalidArgumentException('Transfer tidak valid untuk diterima oleh unit ini.');
-            }
-
-            $this->assertValidPelaksana($unit, $pelaksanaFisikId);
-
-            $nomor = sprintf('RCV-TRF-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
-
-            $header = Penerimaan::query()->create([
-                'nomor_penerimaan' => $nomor,
-                'unit_bisnis_id' => $unit->id,
-                'pembelian_id' => $lockedTransfer->pembelian_id,
-                'transfer_id' => $lockedTransfer->id,
-                'sumber_penerimaan' => 'transfer_store',
-                'tanggal_penerimaan' => $tanggal,
-                'status' => 'posted',
-                'catatan' => "Penerimaan Transfer Store ({$lockedTransfer->nomor_sj})",
-                'pelaksana_fisik_id' => $pelaksanaFisikId,
-                'dicatat_oleh' => $adminGu->id,
-                'posted_by' => $adminGu->id,
-                'posted_at' => now(),
-            ]);
-
-            $affectedBarangIds = [];
-            $hasPendingRemaining = false;
-
-            foreach ($lockedTransfer->details as $index => $detail) {
-                $remaining = max(0.0, round((float) $detail->qty_dikirim - (float) $detail->qty_diterima, 4));
-
-                if ($remaining <= 0) {
-                    continue;
-                }
-
-                $qtyToReceive = isset($receivedByDetailId[$detail->id])
-                    ? min($remaining, max(0.0, (float) $receivedByDetailId[$detail->id]))
-                    : $remaining;
-
-                $newReceived = round((float) $detail->qty_diterima + $qtyToReceive, 4);
-                if ($newReceived + 0.0001 < (float) $detail->qty_dikirim) {
-                    $hasPendingRemaining = true;
-                }
-
-                if ($qtyToReceive <= 0) {
-                    continue;
-                }
-
-                $cost = (float) $detail->hpp_asal_snapshot;
-                $detail->update(['qty_diterima' => $newReceived]);
-
-                $detailPenerimaan = DetailPenerimaan::query()->create([
-                    'penerimaan_id' => $header->id,
-                    'barang_id' => $detail->barang_id,
-                    'deskripsi_barang' => $detail->barang?->nama,
-                    'qty_receipt' => $qtyToReceive,
-                    'qty_real' => $qtyToReceive,
-                    'qty_return' => 0,
-                    'satuan_id' => $detail->satuan_id ?? $detail->barang?->satuan_id,
-                    'cost' => $cost,
-                    'total_netto' => round($qtyToReceive * $cost, 4),
-                    'user_create_text' => $adminGu->name,
-                    'date_create_source' => now(),
-                    'urutan_sumber' => $index + 1,
-                ]);
-
-                if ($detail->barang instanceof Barang) {
-                    $this->stockLedgerService->recordIncomingReceipt(
-                        unit: $unit,
-                        barang: $detail->barang,
-                        qty: $qtyToReceive,
-                        hargaSatuan: $cost,
-                        tanggal: $tanggal,
-                        referensiType: Penerimaan::class,
-                        referensiId: $header->id,
-                        catatan: "Penerimaan Transfer ({$lockedTransfer->nomor_sj})",
-                        userId: $adminGu->id,
-                        referensiDetailId: $detailPenerimaan->id,
-                        jenisMutasi: MutasiStok::JENIS_TRANSFER_MASUK,
-                    );
-                    $affectedBarangIds[] = $detail->barang->id;
-                }
-            }
-
-            if ($affectedBarangIds === []) {
-                throw new InvalidArgumentException('Tidak ada item tersisa untuk diterima pada transfer ini.');
-            }
-
-            $lockedTransfer->update([
-                'status' => $hasPendingRemaining ? 'DITERIMA_SEBAGIAN' : 'DITERIMA',
-                'diterima_oleh' => $adminGu->id,
-                'diterima_at' => now(),
-            ]);
-
-            if ($lockedTransfer->pembelian_id !== null) {
-                $this->syncPembelianFulfillment((int) $lockedTransfer->pembelian_id, $header->details()->get());
-            }
-
-            foreach (array_unique($affectedBarangIds) as $barangId) {
-                $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
-            }
-
-            return $header->fresh(['details.barang']);
-        });
-    }
-
     public function recordPengeluaranHarian(UnitBisnis $unit, User $adminGu, array $validated): Pengeluaran
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_pengeluaran'])->toDateString();
@@ -666,10 +532,6 @@ final class LembarKerjaHarianService
                 'posted_by' => $adminGu->id,
                 'posted_at' => now(),
             ]);
-
-            if ($locked->pembelian_id !== null) {
-                $this->syncPembelianFulfillment((int) $locked->pembelian_id, $locked->details);
-            }
 
             foreach (array_unique($affectedBarangIds) as $barangId) {
                 $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
@@ -832,43 +694,6 @@ final class LembarKerjaHarianService
 
         if (! $exists) {
             throw new InvalidArgumentException('Pelaksana fisik tidak terdaftar atau tidak aktif pada unit bisnis ini.');
-        }
-    }
-
-    private function syncPembelianFulfillment(int $pembelianId, Collection $receiptDetails): void
-    {
-        $pembelian = Pembelian::query()
-            ->with('details')
-            ->whereKey($pembelianId)
-            ->lockForUpdate()
-            ->first();
-
-        if (! $pembelian instanceof Pembelian) {
-            return;
-        }
-
-        foreach ($receiptDetails as $receiptDetail) {
-
-            $poDetail = $pembelian->details->firstWhere('barang_id', $receiptDetail->barang_id);
-            if ($poDetail instanceof DetailPembelian) {
-                $poDetail->update([
-                    'qty_diterima' => round((float) $poDetail->qty_diterima + (float) $receiptDetail->qty_real, 4),
-                ]);
-            }
-        }
-
-        $pembelian->refresh()->load('details');
-        $allFulfilled = $pembelian->details->every(
-            static fn (DetailPembelian $detail): bool => (float) $detail->qty_diterima + 0.0001 >= (float) $detail->qty_diminta
-        );
-        $anyFulfilled = $pembelian->details->contains(
-            static fn (DetailPembelian $detail): bool => (float) $detail->qty_diterima > 0
-        );
-
-        if ($anyFulfilled) {
-            $pembelian->update([
-                'status' => $allFulfilled ? 'SELESAI' : 'SEBAGIAN_DITERIMA',
-            ]);
         }
     }
 }

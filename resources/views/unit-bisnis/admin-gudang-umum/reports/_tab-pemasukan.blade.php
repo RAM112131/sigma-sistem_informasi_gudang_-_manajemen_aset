@@ -1,7 +1,7 @@
 <section class="space-y-4">
     <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
         <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <p class="text-xs font-semibold text-slate-500">Transfer dari Gudang Store</p>
+            <p class="text-xs font-semibold text-slate-500">Penerimaan dari Pengeluaran Store</p>
             <p class="mt-2 text-xl font-bold text-[#145C54] tabular-nums">
                 {{ $formatMoney($report['kpi']['store_value']) }}</p>
             <p class="mt-1 text-xs text-slate-500">{{ number_format($report['kpi']['store_documents']) }} dokumen</p>
@@ -32,7 +32,7 @@
             <select name="source_type" onchange="this.form.requestSubmit()"
                 class="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none focus:border-[#145C54] focus:ring-2 focus:ring-[#145C54]/15">
                 <option value="">Semua sumber</option>
-                <option value="store_transfer" @selected($filters['source_type'] === 'store_transfer')>Transfer Gudang Store</option>
+                <option value="store" @selected($filters['source_type'] === 'store')>Pengeluaran Store</option>
                 <option value="direct_purchase" @selected($filters['source_type'] === 'direct_purchase')>Pembelian Umum (Supplier)</option>
             </select>
         </label>
@@ -66,7 +66,7 @@
                                 {{ \Illuminate\Support\Carbon::parse($document['verified_at'])->format('d/m/Y H:i') }}
                             </td>
                             <td class="px-3 py-3">{{ $document['source_name'] }}<span
-                                    class="mt-0.5 block text-[10px] text-slate-400">{{ $document['source_type'] === 'store_transfer' ? 'Transfer Store' : 'Pembelian Umum' }}</span>
+                                    class="mt-0.5 block text-[10px] text-slate-400">{{ $document['source_type'] === 'store' ? 'Pengeluaran Store' : 'Pembelian Umum' }}</span>
                             </td>
                             <td class="px-3 py-3 text-slate-600">{{ $document['reference_number'] }}</td>
                             <td class="px-3 py-3 {{ $numberClass($document['sku_count']) }}">

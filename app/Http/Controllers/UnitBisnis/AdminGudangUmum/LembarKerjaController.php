@@ -10,7 +10,6 @@ use App\Http\Requests\UnitBisnis\AdminGudangUmum\StorePenerimaanHarianRequest;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\StorePengeluaranHarianRequest;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
-use App\Models\TransferStok;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\UnitBisnis\LembarKerjaHarianService;
 use Illuminate\Http\RedirectResponse;
@@ -94,30 +93,6 @@ final class LembarKerjaController extends Controller
         return redirect()
             ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan'])
             ->with('success', "Pengeluaran Store {$pengeluaran->nomor_pengeluaran} diterima sebagai {$header->nomor_penerimaan} menggunakan HPP snapshot Store.");
-    }
-
-    public function receiveTransfer(Request $request, TransferStok $transferStok): RedirectResponse
-    {
-        Gate::authorize('receive', $transferStok);
-
-        $user = $request->user();
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        abort_if($user === null || $unit === null, 403);
-
-        try {
-            $header = $this->lembarKerjaService->receiveTransferFromStore(
-                $unit,
-                $user,
-                $transferStok,
-                $request->integer('pelaksana_fisik_id') ?: null,
-            );
-        } catch (InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('unit-bisnis.admin-gu.lembar-kerja.index')
-            ->with('success', "Transfer {$transferStok->nomor_sj} diterima sebagai {$header->nomor_penerimaan} menggunakan HPP snapshot Store.");
     }
 
     public function storePengeluaran(StorePengeluaranHarianRequest $request): RedirectResponse

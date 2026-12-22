@@ -25,12 +25,12 @@ class InboundSourceReportService
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
 
             $direct = $this->sourceQuery($start, $end, $filters, 'supplier');
-            $transfers = $this->sourceQuery($start, $end, $filters, ['transfer_store', 'store']);
-            $storeSummary = $this->summarize($transfers);
+            $storeReceipts = $this->sourceQuery($start, $end, $filters, 'store');
+            $storeSummary = $this->summarize($storeReceipts);
             $purchaseSummary = $this->summarize($direct);
 
             $documentsQuery = DB::query()
-                ->fromSub($direct->unionAll($transfers), 'documents')
+                ->fromSub($direct->unionAll($storeReceipts), 'documents')
                 ->select([
                     'documents.document_number',
                     'documents.verified_at',
@@ -77,16 +77,14 @@ class InboundSourceReportService
     private function sourceQuery(string $start, string $end, array $filters, string|array $sumber): Builder
     {
         $sources = (array) $sumber;
-        $isStore = in_array('store', $sources, true) || in_array('transfer_store', $sources, true);
-        $sourceType = $isStore ? 'store_transfer' : 'direct_purchase';
+        $isStore = in_array('store', $sources, true);
+        $sourceType = $isStore ? 'store' : 'direct_purchase';
         $defaultName = $isStore ? 'Tamanhati Store' : 'Supplier Eksternal';
 
         $query = DB::table('penerimaans as h')
             ->join('detail_penerimaans as d', 'd.penerimaan_id', '=', 'h.id')
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
             ->leftJoin('suppliers as s', 's.id_supplier', '=', 'h.supplier_id')
-            ->leftJoin('pembelians as po', 'po.id', '=', 'h.pembelian_id')
-            ->leftJoin('transfer_stoks as tr', 'tr.id', '=', 'h.transfer_id')
             ->leftJoin('pengeluarans as ps', 'ps.id', '=', 'h.pengeluaran_store_id')
             ->where('h.status', 'posted')
             ->whereIn('h.sumber_penerimaan', $sources)
@@ -100,13 +98,13 @@ class InboundSourceReportService
                 'h.posted_at as verified_at',
             ])
             ->selectRaw('COALESCE(s.nama, ?) AS source_name', [$defaultName])
-            ->selectRaw("COALESCE(tr.nomor_sj, ps.nomor_pengeluaran, po.nomor_po, '—') AS reference_number")
+            ->selectRaw("COALESCE(ps.nomor_pengeluaran, h.nomor_po_eksternal, h.nomor_pr_eksternal, '—') AS reference_number")
             ->selectRaw('COUNT(DISTINCT d.barang_id) AS sku_count')
             ->selectRaw("CASE WHEN SUM(COALESCE(d.qty_return, 0)) > 0 THEN 'Retur' ELSE 'Sesuai' END AS physical_condition")
             ->selectRaw('COALESCE(SUM(COALESCE(NULLIF(d.total_netto, 0), d.qty_real * d.cost)), 0) AS total_value')
             ->selectRaw('h.catatan AS follow_up')
             ->selectRaw('? AS source_type', [$sourceType])
-            ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'tr.nomor_sj', 'ps.nomor_pengeluaran', 'po.nomor_po', 'h.catatan');
+            ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'ps.nomor_pengeluaran', 'h.nomor_po_eksternal', 'h.nomor_pr_eksternal', 'h.catatan');
     }
 
     private function summarize(Builder $receipts): array

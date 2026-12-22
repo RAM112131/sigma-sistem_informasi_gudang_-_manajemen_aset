@@ -59,31 +59,6 @@ class UnitBisnis extends Model
         return $this->hasMany(MutasiStok::class, 'unit_bisnis_id');
     }
 
-    public function permintaanBarangs(): HasMany
-    {
-        return $this->hasMany(PermintaanBarang::class, 'unit_bisnis_id');
-    }
-
-    public function pembelians(): HasMany
-    {
-        return $this->hasMany(Pembelian::class, 'unit_bisnis_id');
-    }
-
-    public function pembelianMasuks(): HasMany
-    {
-        return $this->hasMany(Pembelian::class, 'tujuan_unit_bisnis_id');
-    }
-
-    public function transferKeluar(): HasMany
-    {
-        return $this->hasMany(TransferStok::class, 'unit_asal_id');
-    }
-
-    public function transferMasuk(): HasMany
-    {
-        return $this->hasMany(TransferStok::class, 'unit_tujuan_id');
-    }
-
     public function penerimaans(): HasMany
     {
         return $this->hasMany(Penerimaan::class, 'unit_bisnis_id');

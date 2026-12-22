@@ -6,7 +6,6 @@ namespace App\Http\Requests\AdminGu;
 
 use App\Models\User;
 use App\Support\Authorization\PermissionAccess;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,7 +28,6 @@ final class ReportFilterRequest extends FormRequest
         ]);
     }
 
-    
     public function rules(): array
     {
         return [
@@ -37,7 +35,7 @@ final class ReportFilterRequest extends FormRequest
             'tab' => ['required', Rule::in(['mutasi', 'matriks', 'pemasukan', 'selisih'])],
             'category_id' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string', 'max:255'],
-            'source_type' => ['nullable', Rule::in(['store_transfer', 'direct_purchase'])],
+            'source_type' => ['nullable', Rule::in(['store', 'direct_purchase'])],
             'matrix_mode' => ['required', Rule::in(['qty', 'rupiah'])],
             'page' => ['nullable', 'integer', 'min:1'],
             'opname_page' => ['nullable', 'integer', 'min:1'],

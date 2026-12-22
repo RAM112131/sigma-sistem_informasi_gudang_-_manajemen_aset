@@ -25,7 +25,6 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as Admin
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LembarKerjaController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PermintaanBarangController as AdminGUPermintaanBarangController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
 use App\Http\Controllers\UnitBisnis\LokasiPenyimpananController as UnitBisnisLokasiPenyimpananController;
@@ -259,18 +258,6 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.stok_opname.read')
                         ->name('pdf');
                 });
-
-            Route::prefix('permintaan')->name('permintaan.')->group(function (): void {
-                Route::get('/', [AdminGUPermintaanBarangController::class, 'index'])
-                    ->middleware('permission:admin_gu.permintaan_barang.read|admin_gu.permintaan_barang.create')
-                    ->name('index');
-                Route::get('/barang-search', [AdminGUPermintaanBarangController::class, 'cariBarang'])
-                    ->middleware('permission:admin_gu.permintaan_barang.create')
-                    ->name('barang-search');
-                Route::post('/', [AdminGUPermintaanBarangController::class, 'store'])
-                    ->middleware('permission:admin_gu.permintaan_barang.create')
-                    ->name('store');
-            });
 
             Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])
                 ->middleware('permission:admin_gu.pemindahan.read')

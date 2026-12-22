@@ -57,21 +57,6 @@ class Barang extends Model
         return $this->hasMany(MutasiStok::class, 'barang_id');
     }
 
-    public function detailPermintaans(): HasMany
-    {
-        return $this->hasMany(DetailPermintaan::class, 'barang_id');
-    }
-
-    public function detailPembelians(): HasMany
-    {
-        return $this->hasMany(DetailPembelian::class, 'barang_id');
-    }
-
-    public function detailTransferStoks(): HasMany
-    {
-        return $this->hasMany(DetailTransferStok::class, 'barang_id');
-    }
-
     public function detailPenerimaans(): HasMany
     {
         return $this->hasMany(DetailPenerimaan::class, 'barang_id');

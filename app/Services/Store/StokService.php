@@ -7,7 +7,6 @@ namespace App\Services\Store;
 use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailStokOpname;
-use App\Models\DetailTransferStok;
 use App\Models\KategoriBarang;
 use App\Models\LokasiPenyimpanan;
 use App\Models\MutasiStok;
@@ -303,20 +302,6 @@ final class StokService
                     ->where('headers.status', '!=', 'posted'),
                 'headers.nomor_pengeluaran',
             ),
-            'Permintaan barang' => $this->transactionReferences(
-                DB::table('detail_permintaans as details')
-                    ->join('permintaan_barangs as headers', 'headers.id', '=', 'details.permintaan_id')
-                    ->where('details.barang_id', $barangId)
-                    ->whereNotIn('headers.status', ['selesai', 'ditolak', 'batal']),
-                'headers.nomor_permintaan',
-            ),
-            'Transfer stok' => $this->transactionReferences(
-                DB::table('detail_transfer_stoks as details')
-                    ->join('transfer_stoks as headers', 'headers.id', '=', 'details.transfer_stok_id')
-                    ->where('details.barang_id', $barangId)
-                    ->whereNotIn('headers.status', ['DITERIMA', 'diterima', 'batal']),
-                'headers.nomor_sj',
-            ),
             'Stok opname' => $this->transactionReferences(
                 DB::table('detail_stok_opname as details')
                     ->join('stok_opnames as headers', 'headers.id', '=', 'details.stok_opname_id')
@@ -519,18 +504,6 @@ final class StokService
                 ->select('details.barang_id')
                 ->selectRaw('CAST(NULL AS NUMERIC) AS awal, SUM(details.qty_real) AS masuk, CAST(NULL AS NUMERIC) AS keluar')
                 ->groupBy('details.barang_id');
-            $sources[] = DB::table('detail_transfer_stoks AS dts')
-                ->join('transfer_stoks AS ts', 'ts.id', '=', 'dts.transfer_stok_id')
-                ->where('ts.unit_asal_id', $unitBisnisId)
-                ->whereIn('dts.barang_id', $ids)
-                ->whereIn('ts.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
-                ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
-                    'COALESCE(ts.dikirim_at, ts.created_at) <= ?',
-                    [$cutoffAt],
-                ))
-                ->select('dts.barang_id')
-                ->selectRaw('CAST(NULL AS NUMERIC) AS awal, CAST(NULL AS NUMERIC) AS masuk, SUM(dts.qty_dikirim) AS keluar')
-                ->groupBy('dts.barang_id');
         } else {
             $sources[] = DB::table('detail_penerimaans AS details')
                 ->join('penerimaans AS headers', 'headers.id', '=', 'details.penerimaan_id')
@@ -682,8 +655,7 @@ final class StokService
                     [$label, $badge] = match ($mutasi->jenis_mutasi) {
                         MutasiStok::JENIS_STOK_AWAL => ['STOK AWAL', 'badge-neutral'],
                         MutasiStok::JENIS_MASUK => ['BARANG MASUK', 'badge-success'],
-                        MutasiStok::JENIS_TRANSFER_MASUK => ['TERIMA TRANSFER', 'badge-success'],
-                        MutasiStok::JENIS_TRANSFER_KELUAR, MutasiStok::JENIS_KELUAR => ['BARANG KELUAR', 'badge-critical'],
+                        MutasiStok::JENIS_KELUAR => ['BARANG KELUAR', 'badge-critical'],
                         MutasiStok::JENIS_PINDAH_LOKASI => ['PINDAH RAK', 'badge-neutral'],
                         MutasiStok::JENIS_OPNAME => ['STOK OPNAME', (float) $mutasi->qty_perubahan < 0 ? 'badge-critical' : 'badge-success'],
                         MutasiStok::JENIS_RETUR => ['PENGEMBALIAN', 'badge-warning'],
@@ -734,48 +706,8 @@ final class StokService
                     'petugas' => $detail->penerimaan->pencatat?->name ?? 'Admin Store',
                 ]);
 
-            $transfers = DetailTransferStok::query()
-                ->with(['transferStok:id,nomor_sj,supir_pengantar,dikirim_at,tanggal,created_at,unit_tujuan_id', 'transferStok.unitTujuan:id,nama'])
-                ->where('barang_id', $barang->id)
-                ->whereHas('transferStok', static fn (Builder $q): Builder => $q
-                    ->where('unit_asal_id', $unit->id)
-                    ->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
-                ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'hpp_asal_snapshot'])
-                ->map(fn (DetailTransferStok $detail) => [
-                    'tanggal' => $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
-                    'jenis' => 'BARANG KELUAR',
-                    'badge' => 'badge-critical',
-                    'ref' => $detail->transferStok->nomor_sj,
-                    'pihak' => $detail->transferStok->unitTujuan?->nama ?? 'Unit Bisnis',
-                    'masuk' => 0.0,
-                    'keluar' => (float) $detail->qty_dikirim,
-                    'harga_satuan' => (float) ($detail->hpp_asal_snapshot ?? 0),
-                    'nilai_mutasi' => round((float) $detail->qty_dikirim * (float) ($detail->hpp_asal_snapshot ?? 0), 4),
-                    'petugas' => $detail->transferStok->supir_pengantar ?? 'Driver Armada',
-                ]);
-
-            $merged = $initial->merge($details)->merge($transfers);
+            $merged = $initial->merge($details);
         } elseif ($unit instanceof UnitBisnis) {
-            $transfersIn = DetailTransferStok::query()
-                ->with(['transferStok:id,nomor_sj,status,supir_pengantar,diterima_at,dikirim_at,tanggal,created_at'])
-                ->where('barang_id', $barang->id)
-                ->whereHas('transferStok', static fn (Builder $q): Builder => $q
-                    ->where('unit_tujuan_id', $unit->id)
-                    ->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
-                ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'qty_diterima', 'hpp_asal_snapshot'])
-                ->map(fn (DetailTransferStok $detail) => [
-                    'tanggal' => $detail->transferStok->diterima_at ?? $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
-                    'jenis' => 'KIRIMAN DARI STORE',
-                    'badge' => 'badge-success',
-                    'ref' => $detail->transferStok->nomor_sj,
-                    'pihak' => 'Gudang Store',
-                    'masuk' => (float) ($detail->qty_diterima > 0 ? $detail->qty_diterima : $detail->qty_dikirim),
-                    'keluar' => 0.0,
-                    'harga_satuan' => (float) ($detail->hpp_asal_snapshot ?? 0),
-                    'nilai_mutasi' => round((float) ($detail->qty_diterima > 0 ? $detail->qty_diterima : $detail->qty_dikirim) * (float) ($detail->hpp_asal_snapshot ?? 0), 4),
-                    'petugas' => $detail->transferStok->supir_pengantar ?? 'Driver Ekspedisi',
-                ]);
-
             $opnameAdjustments = DetailStokOpname::query()
                 ->with(['stokOpname:id,nomor_opname,posted_by,periode,tanggal_opname', 'stokOpname.postedBy:id,name'])
                 ->where('barang_id', $barang->id)
@@ -799,7 +731,7 @@ final class StokService
                     ];
                 });
 
-            $merged = $initial->merge($transfersIn)->merge($opnameAdjustments);
+            $merged = $initial->merge($opnameAdjustments);
         } else {
             $merged = $initial;
         }

@@ -8,7 +8,6 @@ use App\Models\DivisiPeminta;
 use App\Models\KategoriBarang;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
-use App\Models\PermintaanBarang;
 use App\Models\Satuan;
 use App\Models\Supplier;
 use App\Models\UnitBisnis;
@@ -92,16 +91,6 @@ return [
             'model' => DivisiPeminta::class,
             'columns' => ['nama', 'keterangan'],
             'relations' => [],
-            'eager' => [],
-        ],
-        'permintaan_barangs' => [
-            'mode' => 'text',
-            'model' => PermintaanBarang::class,
-            'columns' => ['nomor_permintaan'],
-            'relations' => [
-                'peminta' => ['name'],
-                'details.barang' => ['nama', 'kode'],
-            ],
             'eager' => [],
         ],
         'pengeluarans' => [

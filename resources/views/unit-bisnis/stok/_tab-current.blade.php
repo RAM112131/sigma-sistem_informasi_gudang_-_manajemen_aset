@@ -259,22 +259,6 @@
                                             <span class="sr-only">Hapus</span>
                                         </button>
                                     @endif
-                                    @if (
-                                        $statusCode !== 'aman' &&
-                                            \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.permintaan_barang.create'))
-                                        <a class="physical-stock-action is-request"
-                                            href="{{ route('unit-bisnis.admin-gu.permintaan.index') }}"
-                                            aria-label="Minta stok {{ $brg->nama }}" title="Minta stok">
-                                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
-                                                stroke="currentColor" stroke-width="1.8">
-                                                <path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" />
-                                                <circle cx="10" cy="21" r="1" />
-                                                <circle cx="18" cy="21" r="1" />
-                                                <path d="M12 8v6m-3-3h6" />
-                                            </svg>
-                                            <span class="sr-only">Minta Stok</span>
-                                        </a>
-                                    @endif
                                 </div>
                             </td>
                         </tr>

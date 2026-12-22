@@ -21,8 +21,6 @@ final class Penerimaan extends Model
     protected $fillable = [
         'nomor_penerimaan',
         'unit_bisnis_id',
-        'pembelian_id',
-        'transfer_id',
         'pengeluaran_store_id',
         'nomor_pr_eksternal',
         'nomor_po_eksternal',
@@ -49,16 +47,6 @@ final class Penerimaan extends Model
     public function unitBisnis(): BelongsTo
     {
         return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
-    }
-
-    public function pembelian(): BelongsTo
-    {
-        return $this->belongsTo(Pembelian::class, 'pembelian_id');
-    }
-
-    public function transfer(): BelongsTo
-    {
-        return $this->belongsTo(TransferStok::class, 'transfer_id');
     }
 
     public function pengeluaranStore(): BelongsTo

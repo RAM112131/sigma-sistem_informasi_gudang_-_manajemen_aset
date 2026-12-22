@@ -23,17 +23,12 @@ class MutasiStok extends Model
 
     public const string JENIS_OPNAME = 'penyesuaian_opname';
 
-    public const string JENIS_TRANSFER_MASUK = 'transfer_masuk';
-
-    public const string JENIS_TRANSFER_KELUAR = 'transfer_keluar';
-
     public const string JENIS_PINDAH_LOKASI = 'pindah_lokasi';
 
     public const string JENIS_RETUR = 'retur';
 
     protected $table = 'mutasi_stoks';
 
-    
     protected $fillable = [
         'unit_bisnis_id',
         'barang_id',
@@ -56,7 +51,6 @@ class MutasiStok extends Model
         'status',
     ];
 
-    
     protected function casts(): array
     {
         return [
