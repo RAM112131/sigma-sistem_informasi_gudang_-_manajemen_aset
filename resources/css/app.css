@@ -617,22 +617,23 @@
     position: fixed;
     z-index: 1000;
     inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
     background: rgba(15, 23, 42, 0.62);
 }
 
 .sa-confirm-modal {
     display: grid;
-    width: min(100%, 440px);
+    width: 100%;
     gap: 12px;
-    padding: 22px;
+    padding: 20px 16px max(18px, env(safe-area-inset-bottom));
     border: 1px solid var(--surface-border);
-    border-radius: var(--radius-lg);
+    border-radius: 16px 16px 0 0;
     background: var(--surface-card);
     color: var(--text-primary);
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.22);
 }
 
 .sa-confirm-modal h2 {
@@ -655,9 +656,36 @@
 .sa-confirm-modal-actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 8px;
     margin-top: 4px;
+}
+
+.sa-confirm-modal-actions .btn {
+    flex: 1 1 0;
+    min-height: 46px;
+}
+
+@media (min-width: 640px) {
+    .sa-confirm-modal-backdrop {
+        align-items: center;
+        padding: 18px;
+    }
+
+    .sa-confirm-modal {
+        width: min(100%, 440px);
+        padding: 22px;
+        border-radius: var(--radius-lg);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+    }
+
+    .sa-confirm-modal-actions {
+        justify-content: flex-end;
+    }
+
+    .sa-confirm-modal-actions .btn {
+        flex: 0 0 auto;
+        min-height: 40px;
+    }
 }
 
 

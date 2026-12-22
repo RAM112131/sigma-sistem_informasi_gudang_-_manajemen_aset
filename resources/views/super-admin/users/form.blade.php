@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
 @section('title', ($user !== null ? 'Ubah' : 'Tambah') . ' Pengguna — SIGMA')
+@section('mobile_title', $user !== null ? 'Ubah Pengguna' : 'Tambah Pengguna')
+@section('hide_bottom_nav', '1')
 
 @section('content')
     @php
@@ -12,8 +14,15 @@
         $selectedUnitIds = is_array($selectedUnitIds) ? array_map('strval', $selectedUnitIds) : [];
         $activeUnitIds = $unitBisnisList->pluck('id')->map(static fn(mixed $id): string => (string) $id)->all();
         $selectedUnitIds = array_values(array_intersect(array_unique($selectedUnitIds), $activeUnitIds));
-        $isSuperAdminSelected =
-            in_array('Super Admin', $selectedRoles, true) || in_array('super_admin', $selectedRoles, true);
+        $unitOptions = $unitBisnisList
+            ->map(
+                static fn($unit): array => [
+                    'id' => (string) $unit->id,
+                    'label' => $unit->kode . ' — ' . $unit->nama,
+                ],
+            )
+            ->values()
+            ->all();
     @endphp
 
     <header class="page-header sa-user-form-header">
@@ -22,123 +31,16 @@
             <p class="page-subtitle">Tentukan kredensial, role, cakupan unit, dan status akun pengguna.</p>
         </div>
         @can('admin.users.read')
-            <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Kembali</a>
+            <a class="btn btn-outline sa-user-form-back" href="{{ route('admin.users.index') }}">Kembali</a>
         @endcan
     </header>
 
-    <form class="card sa-user-form" method="POST" x-data="{
+    <form class="card sa-user-form" method="POST" x-data="superAdminUserForm({
         isEditing: @js($isEditing),
         selectedRoles: @js($selectedRoles),
         selectedUnitIds: @js($selectedUnitIds),
-        unitOpen: false,
-        unitOptions: @js(
-    $unitBisnisList
-        ->map(
-            static fn($unit): array => [
-                'id' => (string) $unit->id,
-                'label' => $unit->kode . ' — ' . $unit->nama,
-            ],
-        )
-        ->values()
-        ->all(),
-),
-        password: '',
-        passwordConfirmation: '',
-        passwordTouched: false,
-        passwordConfirmationTouched: false,
-        showPassword: false,
-        showPasswordConfirmation: false,
-        init() {
-            const validIds = this.unitOptions.map((item) => item.id);
-            this.selectedUnitIds = [...new Set(
-                this.selectedUnitIds.filter((id) => validIds.includes(id)),
-            )];
-        },
-        passwordMeetsLength() {
-            return this.password.length >= 8;
-        },
-        passwordHasLetter() {
-            return /\p{L}/u.test(this.password);
-        },
-        passwordHasNumber() {
-            return /\d/.test(this.password);
-        },
-        confirmationMatches() {
-            return this.password !== '' &&
-                this.passwordConfirmation !== '' &&
-                this.password === this.passwordConfirmation;
-        },
-        passwordError() {
-            if (!this.passwordTouched) {
-                return '';
-            }
-            if (this.password === '') {
-                return this.isEditing ? '' : 'Kata sandi wajib diisi.';
-            }
-            if (this.password.length < 8) {
-                return 'Kata sandi minimal 8 karakter (saat ini ' + this.password.length + ' karakter).';
-            }
-            if (!/\p{L}/u.test(this.password)) {
-                return 'Kata sandi harus mengandung minimal satu huruf.';
-            }
-            if (!/\d/.test(this.password)) {
-                return 'Kata sandi harus mengandung minimal satu angka.';
-            }
-            return '';
-        },
-        confirmationError() {
-            if (this.password === '' && this.passwordConfirmation === '') {
-                return !this.isEditing && this.passwordConfirmationTouched ?
-                    'Konfirmasi kata sandi wajib diisi.' :
-                    '';
-            }
-            if (this.passwordConfirmation === '') {
-                return this.passwordConfirmationTouched ? 'Konfirmasi kata sandi wajib diisi.' : '';
-            }
-            if (this.password === '') {
-                return 'Isi kata sandi terlebih dahulu sebelum konfirmasi.';
-            }
-            if (this.password !== this.passwordConfirmation) {
-                return 'Konfirmasi kata sandi tidak cocok dengan kata sandi.';
-            }
-            return '';
-        },
-        handleSubmit(event) {
-            this.passwordTouched = true;
-            this.passwordConfirmationTouched = true;
-            if (this.passwordError() !== '' || this.confirmationError() !== '') {
-                event.preventDefault();
-                this.$nextTick(() => {
-                    (this.passwordError() !== '' ?
-                        this.$refs.passwordInput :
-                        this.$refs.passwordConfirmationInput)?.focus();
-                });
-            }
-        },
-        toggleUnit(unitId, checked) {
-            if (checked) {
-                if (!this.selectedUnitIds.includes(unitId)) {
-                    this.selectedUnitIds.push(unitId);
-                }
-                return;
-            }
-            this.selectedUnitIds = this.selectedUnitIds.filter((id) => id !== unitId);
-        },
-        unitSummary() {
-            const validIds = this.unitOptions.map((item) => item.id);
-            const selectedIds = [...new Set(
-                this.selectedUnitIds.filter((id) => validIds.includes(id)),
-            )];
-            if (selectedIds.length === 0) {
-                return 'Pilih unit bisnis';
-            }
-            if (selectedIds.length === 1) {
-                const unit = this.unitOptions.find((item) => item.id === selectedIds[0]);
-                return unit ? unit.label : '1 unit dipilih';
-            }
-            return selectedIds.length + ' unit dipilih';
-        }
-    }"
+        unitOptions: @js($unitOptions),
+    })"
         action="{{ $isEditing ? route('admin.users.update', $user) : route('admin.users.store') }}"
         @submit="handleSubmit($event)">
         @csrf
@@ -150,17 +52,17 @@
             <div class="form-group">
                 <label class="form-label" for="name">Nama</label>
                 <input class="form-control" id="name" name="name" value="{{ old('name', $user?->name) }}"
-                    maxlength="150" required>
+                    maxlength="150" autocomplete="name" required>
                 @error('name')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
+                    <p class="sa-user-role-assignment-error">{{ $message }}</p>
                 @enderror
             </div>
             <div class="form-group">
                 <label class="form-label" for="username">Username</label>
                 <input class="form-control" id="username" name="username" value="{{ old('username', $user?->username) }}"
-                    autocomplete="username" required>
+                    autocomplete="username" autocapitalize="none" required>
                 @error('username')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
+                    <p class="sa-user-role-assignment-error">{{ $message }}</p>
                 @enderror
             </div>
             <div class="form-group">
@@ -179,15 +81,13 @@
                     <button type="button" class="input-toggle-btn" @click="showPassword = !showPassword"
                         :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                         :aria-pressed="showPassword ? 'true' : 'false'">
-                        <svg x-show="!showPassword" style="width: 18px; height: 18px;" width="18" height="18"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                            aria-hidden="true">
+                        <svg x-show="!showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" class="icon-inline" aria-hidden="true">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                             <circle cx="12" cy="12" r="3" />
                         </svg>
-                        <svg x-show="showPassword" x-cloak style="width: 18px; height: 18px;" width="18" height="18"
-                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
-                            aria-hidden="true">
+                        <svg x-show="showPassword" x-cloak width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" class="icon-inline" aria-hidden="true">
                             <path
                                 d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                             <line x1="1" y1="1" x2="23" y2="23" />
@@ -224,7 +124,7 @@
                     </li>
                 </ul>
                 @error('password')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
+                    <p class="sa-user-role-assignment-error">{{ $message }}</p>
                 @enderror
             </div>
             <div class="form-group">
@@ -246,15 +146,15 @@
                         :aria-label="showPasswordConfirmation ? 'Sembunyikan konfirmasi kata sandi' :
                             'Tampilkan konfirmasi kata sandi'"
                         :aria-pressed="showPasswordConfirmation ? 'true' : 'false'">
-                        <svg x-show="!showPasswordConfirmation" style="width: 18px; height: 18px;" width="18"
-                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            class="icon-inline" aria-hidden="true">
+                        <svg x-show="!showPasswordConfirmation" width="18" height="18" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
+                            aria-hidden="true">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                             <circle cx="12" cy="12" r="3" />
                         </svg>
-                        <svg x-show="showPasswordConfirmation" x-cloak style="width: 18px; height: 18px;" width="18"
-                            height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            class="icon-inline" aria-hidden="true">
+                        <svg x-show="showPasswordConfirmation" x-cloak width="18" height="18" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
+                            aria-hidden="true">
                             <path
                                 d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
                             <line x1="1" y1="1" x2="23" y2="23" />
@@ -273,7 +173,7 @@
                     </li>
                 </ul>
                 @error('password_confirmation')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
+                    <p class="sa-user-role-assignment-error">{{ $message }}</p>
                 @enderror
             </div>
             <div class="form-group">
@@ -283,7 +183,7 @@
                     <option value="0" @selected((string) old('is_aktif', (int) ($user?->is_aktif ?? true)) === '0')>Nonaktif</option>
                 </select>
                 @error('is_aktif')
-                    <p class="text-sm text-red-700">{{ $message }}</p>
+                    <p class="sa-user-role-assignment-error">{{ $message }}</p>
                 @enderror
             </div>
             <div class="form-group sa-user-unit-selection">
@@ -291,26 +191,33 @@
                 <div class="sa-user-unit-multiselect" @click.outside="unitOpen = false"
                     @keydown.escape.window="unitOpen = false">
                     <button class="form-control sa-user-unit-trigger" id="unit_bisnis_ids" type="button"
-                        @click="unitOpen = !unitOpen"
-                        :disabled="selectedRoles.includes('Super Admin') || selectedRoles.includes('super_admin')"
-                        :aria-expanded="unitOpen">
+                        @click="openUnitPicker()" :disabled="isSuperAdminSelected()"
+                        :aria-expanded="unitOpen.toString()">
                         <span x-text="unitSummary()"></span>
-                        <span class="sa-user-unit-chevron" aria-hidden="true">⌄</span>
+                        <span class="sa-user-unit-chevron" aria-hidden="true">&#8964;</span>
                     </button>
                     <div class="sa-user-unit-menu" x-show="unitOpen" x-cloak x-transition>
                         @foreach ($unitBisnisList as $unit)
-                            <label class="sa-user-unit-choice" for="user-unit-{{ $unit->id }}">
-                                <input id="user-unit-{{ $unit->id }}" type="checkbox" name="unit_bisnis_ids[]"
-                                    value="{{ $unit->id }}" @checked(in_array((string) $unit->id, $selectedUnitIds, true))
+                            <label class="sa-user-unit-choice" for="user-unit-desktop-{{ $unit->id }}">
+                                <input id="user-unit-desktop-{{ $unit->id }}" type="checkbox"
+                                    value="{{ $unit->id }}"
+                                    :checked="selectedUnitIds.includes(@js((string) $unit->id))"
                                     @change="toggleUnit(@js((string) $unit->id), $event.target.checked)">
                                 <span>{{ $unit->kode }} — {{ $unit->nama }}</span>
                             </label>
                         @endforeach
                     </div>
                 </div>
-                @if ($isSuperAdminSelected)
-                    <p class="sa-user-global-scope">Cakupan global — seluruh unit bisnis</p>
-                @endif
+
+                {{-- Hidden inputs so selected units always submit cleanly on both mobile sheet & desktop dropdown --}}
+                <template x-for="unitId in selectedUnitIds" :key="unitId">
+                    <input type="hidden" name="unit_bisnis_ids[]" :value="unitId"
+                        :disabled="isSuperAdminSelected()">
+                </template>
+
+                <p class="sa-user-global-scope" x-show="isSuperAdminSelected()" x-cloak>
+                    Cakupan global — seluruh unit bisnis
+                </p>
                 @error('unit_bisnis_ids')
                     <p class="sa-user-role-assignment-error">{{ $message }}</p>
                 @enderror
@@ -333,24 +240,48 @@
                     @php
                         $isRoleSelected = in_array($role->name, $selectedRoles, true);
                     @endphp
-                    <section class="sa-user-role-assignment">
-                        <label class="sa-user-role-choice" for="role-{{ $role->id }}">
-                            <input id="role-{{ $role->id }}" type="checkbox" name="roles[]"
-                                value="{{ $role->name }}" @checked($isRoleSelected) x-model="selectedRoles">
-                            <span>{{ $role->name }}</span>
-                        </label>
-                    </section>
+                    <label class="sa-user-role-assignment sa-user-role-choice"
+                        :class="{ 'is-selected': selectedRoles.includes(@js($role->name)) }"
+                        for="role-{{ $role->id }}">
+                        <input id="role-{{ $role->id }}" type="checkbox" name="roles[]"
+                            value="{{ $role->name }}" @checked($isRoleSelected) x-model="selectedRoles">
+                        <span>{{ $role->name }}</span>
+                    </label>
                 @endforeach
             </div>
         </fieldset>
 
         <div class="sa-user-form-actions">
-            <button class="btn btn-primary"
-                type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Pengguna' }}</button>
             @can('admin.users.read')
-                <a class="btn btn-outline" href="{{ route('admin.users.index') }}">Batal</a>
+                <a class="btn btn-outline sa-user-form-btn" href="{{ route('admin.users.index') }}">Batal</a>
             @endcan
+            <button class="btn btn-primary sa-user-form-btn"
+                type="submit">{{ $isEditing ? 'Simpan Perubahan' : 'Buat Pengguna' }}</button>
         </div>
+
+        <x-ui.bottom-sheet name="sa-user-unit-picker" title="Pilih Unit Bisnis">
+            <div class="sa-unit-sheet">
+                <input type="search" x-model="unitSearch" class="form-control sa-unit-sheet-search"
+                    placeholder="Cari kode atau nama unit..." aria-label="Cari unit bisnis">
+                <div class="sa-unit-sheet-list">
+                    <template x-for="unit in filteredUnits()" :key="unit.id">
+                        <label class="sa-user-unit-choice sa-unit-sheet-row"
+                            :class="{ 'is-selected': selectedUnitIds.includes(unit.id) }">
+                            <input type="checkbox" :value="unit.id" :checked="selectedUnitIds.includes(unit.id)"
+                                @change="toggleUnit(unit.id, $event.target.checked)">
+                            <span x-text="unit.label"></span>
+                        </label>
+                    </template>
+                    <p class="sa-unit-sheet-empty" x-show="filteredUnits().length === 0">
+                        Tidak ada unit yang cocok.
+                    </p>
+                </div>
+                <button type="button" class="btn btn-primary sa-user-sheet-done"
+                    @click="$dispatch('close-sheet', 'sa-user-unit-picker')">
+                    Selesai (<span x-text="selectedUnitIds.length"></span>)
+                </button>
+            </div>
+        </x-ui.bottom-sheet>
     </form>
 
     @push('styles')

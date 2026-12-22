@@ -214,6 +214,7 @@ mark.sf-search-match {
         height: 44px;
         border-radius: 12px;
         background: #fff;
+        font-size: 16px;
     }
 
     .sf-mobile-actions {
@@ -229,7 +230,7 @@ mark.sf-search-match {
         align-items: center;
         justify-content: center;
         gap: 8px;
-        height: 42px;
+        height: 44px;
         padding: 0 14px;
         border: 1px solid var(--surface-border, #d7ddd9);
         border-radius: 12px;
@@ -286,7 +287,8 @@ mark.sf-search-match {
     .sf-desktop-filters.is-mobile-open input[type="date"],
     .sf-desktop-filters.is-mobile-open .sf-reset-btn {
         width: 100%;
-        height: 42px;
+        height: 44px;
+        font-size: 16px;
     }
 
     .sf-desktop-filters.is-mobile-open .sf-drawer-header,
