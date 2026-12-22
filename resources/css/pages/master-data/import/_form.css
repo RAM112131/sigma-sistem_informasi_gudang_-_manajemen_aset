@@ -829,7 +829,52 @@
             }
 
             .mbi-card-editor {
-                display: block;
+                display: grid;
+                gap: 10px;
+            }
+
+            .mbi-inline-paste {
+                display: grid;
+                gap: 8px;
+                min-width: 0;
+            }
+
+            .mbi-inline-paste-input {
+                width: 100%;
+                min-height: 58px;
+                max-height: 160px;
+                padding: 10px 12px;
+                border: 1.5px dashed #145c54;
+                border-radius: 10px;
+                background: #f2f8f6;
+                color: #1f2523;
+                font-family: inherit;
+                font-size: 16px;
+                line-height: 1.4;
+                resize: vertical;
+            }
+
+            .mbi-inline-paste-input::placeholder {
+                color: #3d6b64;
+                font-size: 13px;
+            }
+
+            .mbi-inline-paste-input:focus {
+                outline: none;
+                border-style: solid;
+                border-color: #145c54;
+                background: #fff;
+                box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.14);
+            }
+
+            .mbi-inline-paste-apply {
+                width: 100%;
+                min-height: 44px;
+                justify-content: center;
+            }
+
+            .mbi-inline-paste-error {
+                margin: 0;
             }
 
             .mbi-compact-list {

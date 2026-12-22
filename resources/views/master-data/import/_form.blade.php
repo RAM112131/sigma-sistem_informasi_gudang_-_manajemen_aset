@@ -157,17 +157,17 @@
         </div>
 
         <div class="mbi-card-editor" aria-label="Daftar baris Master Barang untuk mobile">
-            <div class="mbi-bulk-bar">
-                <button type="button" class="btn btn-outline mbi-bulk-btn" @click="openBulkPaste()">
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="8" y="2" width="8" height="4" rx="1" />
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                        <line x1="9" y1="12" x2="15" y2="12" />
-                        <line x1="9" y1="16" x2="13" y2="16" />
-                    </svg>
-                    <span>Tempel banyak baris sekaligus</span>
-                </button>
+            <div class="mbi-inline-paste">
+                <label class="sr-only" for="mbi-inline-paste-input">Tempel data dari Excel di sini</label>
+                <textarea id="mbi-inline-paste-input" rows="2" class="form-control mbi-inline-paste-input"
+                    x-model="bulkPasteText" autocapitalize="off" autocorrect="off" spellcheck="false"
+                    @paste="handleInlineBulkPaste($event)"
+                    placeholder="Tempel langsung dari Excel di sini (Kode, Nama, Kategori, Satuan)…"></textarea>
+                <button type="button" class="btn btn-primary btn-sm mbi-inline-paste-apply"
+                    x-show="bulkPasteLineCount() > 0" x-cloak @click="applyBulkPaste()"
+                    x-text="`Masukkan ${bulkPasteLineCount()} baris`"></button>
+                <p class="mbi-alert mbi-inline-paste-error" x-show="bulkPasteError !== ''" x-cloak role="alert"
+                    x-text="bulkPasteError"></p>
             </div>
             <div class="mbi-compact-list">
                 <template x-for="item in visibleRows()" :key="'mcard-' + item.index">

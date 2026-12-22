@@ -389,6 +389,35 @@ export function createMasterBarangPasteGrid(config = {}) {
       this.applyPastedText(rawText, targetIndex, colIndex);
     },
 
+    handleInlineBulkPaste(event) {
+      const rawText = event.clipboardData?.getData('text/plain') || '';
+      if (rawText.trim() === '') {
+        return;
+      }
+
+      event.preventDefault();
+      let startIndex = 0;
+      const lastFilled = this.rows.reduce(
+        (acc, row, idx) => (this.hasContent(row) ? idx : acc),
+        -1,
+      );
+      if (lastFilled >= 0) {
+        startIndex = lastFilled + 1;
+      }
+
+      const added = this.applyPastedText(rawText, startIndex, 0);
+      if (added === 0) {
+        this.bulkPasteError = 'Tidak ada baris valid yang dapat dibaca.';
+        return;
+      }
+
+      this.bulkPasteText = '';
+      this.bulkPasteError = '';
+      if (event.target) {
+        event.target.value = '';
+      }
+    },
+
     bulkPasteLineCount() {
       return String(this.bulkPasteText || '')
         .split(/\r\n|\n|\r/)
