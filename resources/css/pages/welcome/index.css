@@ -1222,7 +1222,10 @@ h2 {
     }
 
     .hero {
-        padding: 108px 0 112px;
+        min-height: 600px;
+        display: flex;
+        align-items: center;
+        padding: 104px 0 96px;
         background:
             radial-gradient(ellipse 42% 72% at 5% 22%, rgba(190, 226, 214, 0.62), transparent 76%),
             radial-gradient(ellipse 30% 34% at 33% 2%, rgba(235, 205, 158, 0.19), transparent 80%),
@@ -1236,18 +1239,75 @@ h2 {
     }
 
     .hero-bottom-wave {
+        z-index: 4;
         height: clamp(78px, 6.5vw, 108px);
     }
 
     .hero-inner {
-        display: grid;
-        grid-template-columns: 0.95fr 1.05fr;
-        align-items: center;
-        gap: 36px;
+        position: static;
+        display: block;
+    }
+
+    .hero-copy {
+        position: relative;
+        z-index: 5;
+        max-width: 510px;
+    }
+
+    .hero-visual {
+        position: static;
     }
 
     .hero-image-stage {
-        aspect-ratio: 16 / 10;
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: auto;
+        z-index: 1;
+        width: clamp(520px, 53vw, 900px);
+        height: 100%;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.2) 9%, #000 26%);
+        mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.2) 9%, #000 26%);
+    }
+
+    .hero-image-stage::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        background: linear-gradient(
+            90deg,
+            rgba(247, 248, 243, 0.96) 0%,
+            rgba(247, 248, 243, 0.48) 12%,
+            transparent 32%
+        );
+    }
+
+    .warehouse-hero-image {
+        object-position: right center;
+    }
+
+    .module-stat {
+        top: 96px;
+        right: max(32px, calc((100% - 1120px) / 2));
+        z-index: 6;
+    }
+
+    .hero-carousel-controls {
+        left: auto;
+        right: max(32px, calc((100% - 1120px) / 2));
+        bottom: clamp(86px, 7.2vw, 114px);
+        transform: none;
+        z-index: 6;
+        padding: 2px 6px;
+        background: rgba(7, 45, 42, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.22);
     }
 
     .modules-section {
