@@ -157,6 +157,18 @@
         </div>
 
         <div class="mbi-card-editor" aria-label="Daftar baris Master Barang untuk mobile">
+            <div class="mbi-bulk-bar">
+                <button type="button" class="btn btn-outline mbi-bulk-btn" @click="openBulkPaste()">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="8" y="2" width="8" height="4" rx="1" />
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        <line x1="9" y1="12" x2="15" y2="12" />
+                        <line x1="9" y1="16" x2="13" y2="16" />
+                    </svg>
+                    <span>Tempel banyak baris sekaligus</span>
+                </button>
+            </div>
             <div class="mbi-compact-list">
                 <template x-for="item in visibleRows()" :key="'mcard-' + item.index">
                     <button type="button" class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }"
@@ -211,26 +223,27 @@
                         <label class="mbi-field">
                             <span>Kode barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().kode_barang"
-                                @input="markRowDirty(activeRowIndex)" maxlength="100" placeholder="Contoh: BRG-001">
+                                @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 0)"
+                                maxlength="100" placeholder="Contoh: BRG-001">
                         </label>
                         <label class="mbi-field">
                             <span>Nama barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().nama_barang"
-                                @input="markRowDirty(activeRowIndex)" maxlength="500"
-                                placeholder="Nama lengkap barang">
+                                @input="markRowDirty(activeRowIndex)" @paste="handleSheetPaste($event, 1)"
+                                maxlength="500" placeholder="Nama lengkap barang">
                         </label>
                         <div class="mbi-field-row">
                             <label class="mbi-field">
                                 <span>Kategori <span class="mbi-required">*</span></span>
                                 <input type="text" class="form-control" list="mbi-category-suggestions"
                                     x-model="activeRow().kategori" @input="markRowDirty(activeRowIndex)"
-                                    maxlength="200" placeholder="Kategori">
+                                    @paste="handleSheetPaste($event, 2)" maxlength="200" placeholder="Kategori">
                             </label>
                             <label class="mbi-field">
                                 <span>Satuan <span class="mbi-required">*</span></span>
                                 <input type="text" class="form-control" list="mbi-unit-suggestions"
                                     x-model="activeRow().satuan" @input="markRowDirty(activeRowIndex)"
-                                    maxlength="200" placeholder="Satuan">
+                                    @paste="handleSheetPaste($event, 3)" maxlength="200" placeholder="Satuan">
                             </label>
                         </div>
                     </div>
@@ -241,6 +254,34 @@
                     <button type="button" class="btn btn-outline mbi-row-remove" @click="removeActiveRow()">
                         Hapus Baris
                     </button>
+                </div>
+            </div>
+        </x-ui.bottom-sheet>
+
+        <x-ui.bottom-sheet name="mbi-bulk-paste" title="Tempel Banyak Baris">
+            <div class="mbi-sheet-body">
+                <p class="mbi-bulk-hint">
+                    Salin baris dari Excel / Google Sheets (atau pisahkan dengan <strong>Tab</strong> /
+                    <strong>titik koma ;</strong>), lalu tempel di kotak bawah. Baris judul dilewati otomatis.
+                </p>
+                <p class="mbi-bulk-cols">
+                    Urutan kolom: <strong>Kode, Nama, Kategori, Satuan</strong>
+                </p>
+                <label class="mbi-field">
+                    <span class="sr-only">Data yang ditempel</span>
+                    <textarea x-ref="bulkPasteInput" class="form-control mbi-bulk-textarea" x-model="bulkPasteText" autocapitalize="off"
+                        autocorrect="off" spellcheck="false"
+                        placeholder="BRG-001&#9;Air Mineral&#9;Minuman&#9;Dus&#10;BRG-002&#9;Beras 5Kg&#9;Sembako&#9;Karung"></textarea>
+                </label>
+                <p class="mbi-bulk-count" x-show="bulkPasteLineCount() > 0" x-cloak
+                    x-text="`${bulkPasteLineCount()} baris terdeteksi`"></p>
+                <p class="mbi-alert" x-show="bulkPasteError !== ''" x-cloak role="alert" x-text="bulkPasteError"
+                    style="margin: 0;"></p>
+                <div class="mbi-sheet-actions">
+                    <button type="button" class="btn btn-primary" @click="applyBulkPaste()">
+                        Masukkan ke Daftar
+                    </button>
+                    <button type="button" class="btn btn-outline" @click="closeBulkPaste()">Batal</button>
                 </div>
             </div>
         </x-ui.bottom-sheet>

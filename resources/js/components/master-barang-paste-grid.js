@@ -64,6 +64,8 @@ export function createMasterBarangPasteGrid(config = {}) {
     errorMessage: '',
     activeNote: null,
     activeRowIndex: null,
+    bulkPasteText: '',
+    bulkPasteError: '',
     debounceTimer: null,
     abortController: null,
 
@@ -316,22 +318,23 @@ export function createMasterBarangPasteGrid(config = {}) {
       this.scheduleAnalyze(650);
     },
 
-    handlePaste(event, rowIndex, colIndex) {
-      const rawText = event.clipboardData?.getData('text/plain') || '';
-      if (!rawText.includes('\t') && !rawText.includes('\n') && !rawText.includes('\r')) {
-        return;
-      }
-
-      event.preventDefault();
-      let pastedLines = rawText.split(/\r\n|\n|\r/);
-      while (pastedLines.length > 0 && pastedLines[pastedLines.length - 1] === '') {
+    applyPastedText(rawText, rowIndex = 0, colIndex = 0) {
+      let pastedLines = String(rawText || '').split(/\r\n|\n|\r/);
+      while (pastedLines.length > 0 && pastedLines[pastedLines.length - 1].trim() === '') {
         pastedLines.pop();
       }
+      pastedLines = pastedLines.filter((line) => line.trim() !== '');
       if (pastedLines.length === 0) {
-        return;
+        return 0;
       }
 
-      let matrix = pastedLines.map((line) => line.split('\t'));
+      const delimiter = pastedLines.some((line) => line.includes('\t'))
+        ? '\t'
+        : pastedLines.some((line) => line.includes(';'))
+          ? ';'
+          : '\t';
+
+      let matrix = pastedLines.map((line) => line.split(delimiter));
       if (matrix.length > 1 && isHeaderPasteRow(matrix[0])) {
         matrix = matrix.slice(1);
       }
@@ -358,6 +361,78 @@ export function createMasterBarangPasteGrid(config = {}) {
       this.page = Math.floor(rowIndex / this.pageSize) + 1;
       this.errorMessage = '';
       this.analyze();
+      return matrix.length;
+    },
+
+    handlePaste(event, rowIndex, colIndex) {
+      const rawText = event.clipboardData?.getData('text/plain') || '';
+      if (!rawText.includes('\t') && !rawText.includes('\n') && !rawText.includes('\r')) {
+        return;
+      }
+
+      event.preventDefault();
+      this.applyPastedText(rawText, rowIndex, colIndex);
+    },
+
+    handleSheetPaste(event, colIndex) {
+      const rawText = event.clipboardData?.getData('text/plain') || '';
+      if (!rawText.includes('\t') && !rawText.includes('\n') && !rawText.includes('\r')) {
+        return;
+      }
+      if (this.activeRowIndex === null) {
+        return;
+      }
+
+      event.preventDefault();
+      const targetIndex = this.activeRowIndex;
+      this.closeRowEditor();
+      this.applyPastedText(rawText, targetIndex, colIndex);
+    },
+
+    bulkPasteLineCount() {
+      return String(this.bulkPasteText || '')
+        .split(/\r\n|\n|\r/)
+        .filter((line) => line.trim() !== '').length;
+    },
+
+    openBulkPaste() {
+      this.bulkPasteError = '';
+      this.$dispatch('open-sheet', 'mbi-bulk-paste');
+      this.$nextTick(() => {
+        this.$refs.bulkPasteInput?.focus();
+      });
+    },
+
+    closeBulkPaste() {
+      this.$dispatch('close-sheet', 'mbi-bulk-paste');
+      this.bulkPasteError = '';
+    },
+
+    applyBulkPaste() {
+      const text = String(this.bulkPasteText || '').trim();
+      if (text === '') {
+        this.bulkPasteError = 'Tempel data dari Excel / Google Sheets terlebih dahulu.';
+        return;
+      }
+
+      let startIndex = 0;
+      const lastFilled = this.rows.reduce(
+        (acc, row, idx) => (this.hasContent(row) ? idx : acc),
+        -1,
+      );
+      if (lastFilled >= 0) {
+        startIndex = lastFilled + 1;
+      }
+
+      const added = this.applyPastedText(text, startIndex, 0);
+      if (added === 0) {
+        this.bulkPasteError = 'Tidak ada baris valid yang dapat dibaca.';
+        return;
+      }
+
+      this.bulkPasteText = '';
+      this.bulkPasteError = '';
+      this.closeBulkPaste();
     },
 
     scheduleAnalyze(delayMs = 500) {
