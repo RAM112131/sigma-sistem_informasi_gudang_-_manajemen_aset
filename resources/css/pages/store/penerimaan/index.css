@@ -986,35 +986,9 @@
                         background: transparent;
                     }
 
-                    .receipt-reference-grid {
-                        display: grid;
-                        grid-template-columns: repeat(2, minmax(0, 1fr));
-                        gap: 8px;
-                        margin-top: 8px;
-                    }
-
-                    .receipt-reference-grid .form-group {
-                        margin: 0;
-                    }
-
-                    .receipt-reference-grid .form-label {
-                        margin-bottom: 4px;
-                        font-size: .72rem;
-                    }
-
-                    .receipt-reference-grid .form-control {
-                        min-height: 34px;
-                        padding: 6px 8px;
-                        font-size: .8rem;
-                    }
-
                     @media (max-width: 900px) {
                         .receipt-meta-grid {
                             grid-template-columns: repeat(2, minmax(0, 1fr));
-                        }
-
-                        .receipt-reference-grid {
-                            grid-template-columns: minmax(0, 1fr);
                         }
                     }
 

@@ -97,8 +97,6 @@ final readonly class PenerimaanStoreService
                 'dicatat_oleh',
                 'tanggal_penerimaan',
                 'status',
-                'nomor_pr_eksternal',
-                'nomor_po_eksternal',
             ])
             ->with([
                 'details:id,penerimaan_id,barang_id,qty_real,qty_return,cost,total_netto',
@@ -209,8 +207,6 @@ final readonly class PenerimaanStoreService
                     'unit_bisnis_id' => $storeUnit->id,
                     'sumber_penerimaan' => 'supplier',
                     'supplier_id' => $supplierModel->id_supplier,
-                    'nomor_pr_eksternal' => $sourceGroup['nomor_pr_eksternal'] ?? null,
-                    'nomor_po_eksternal' => $sourceGroup['nomor_po_eksternal'] ?? null,
                     'tanggal_penerimaan' => $date->toDateString(),
                     'status' => $status,
                     'catatan' => $validated['catatan'] ?? $sourceGroup['catatan_rekap'] ?? null,
@@ -339,8 +335,6 @@ final readonly class PenerimaanStoreService
                     $group['tanpa_surat_jalan'] ?? ($index === 0 ? $tanpaSj : false),
                 );
                 $group['alasan_tanpa_sj'] = $group['alasan_tanpa_sj'] ?? ($index === 0 ? $alasanTanpaSj : null);
-                $group['nomor_pr_eksternal'] = $this->normalizeExternalReference($group['nomor_pr_eksternal'] ?? null);
-                $group['nomor_po_eksternal'] = $this->normalizeExternalReference($group['nomor_po_eksternal'] ?? null);
                 $group['items'] = $this->normalizeReceiptItems($group['items'] ?? []);
             }
             unset($group);
@@ -350,8 +344,6 @@ final readonly class PenerimaanStoreService
 
         return [[
             'po_referensi' => $data['po_referensi'] ?? null,
-            'nomor_pr_eksternal' => $this->normalizeExternalReference($data['nomor_pr_eksternal'] ?? null),
-            'nomor_po_eksternal' => $this->normalizeExternalReference($data['nomor_po_eksternal'] ?? null),
             'sumber_supplier' => $data['sumber_supplier'] ?? null,
             'pemesan' => $data['pemesan'] ?? null,
             'pengambil_barang' => $data['pengambil_barang'] ?? null,
@@ -461,8 +453,6 @@ final readonly class PenerimaanStoreService
 
             return [
                 'sumber_supplier' => $group['sumber_supplier'] ?? null,
-                'nomor_pr_eksternal' => $this->normalizeExternalReference($group['nomor_pr_eksternal'] ?? null),
-                'nomor_po_eksternal' => $this->normalizeExternalReference($group['nomor_po_eksternal'] ?? null),
                 'nomor_rcv_prefix' => $group['nomor_rcv_prefix'],
                 'nomor_penerimaan_preview' => $group['nomor_penerimaan_preview'],
                 'pemesan' => $group['pemesan'],
@@ -606,13 +596,6 @@ final readonly class PenerimaanStoreService
     private function isZeroOrEmpty(mixed $value): bool
     {
         return blank($value) || (is_numeric($value) && (float) $value === 0.0);
-    }
-
-    private function normalizeExternalReference(mixed $value): ?string
-    {
-        $reference = trim((string) $value);
-
-        return $reference === '' ? null : $reference;
     }
 
     private function findStoreUnit(?int $unitBisnisId): ?UnitBisnis
