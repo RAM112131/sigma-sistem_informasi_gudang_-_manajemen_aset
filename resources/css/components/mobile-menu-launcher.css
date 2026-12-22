@@ -98,7 +98,7 @@
 
 .sigma-launcher-chip {
     display: inline-flex;
-    min-height: 38px;
+    min-height: 44px;
     flex: 0 0 auto;
     align-items: center;
     padding: 0 14px;
@@ -242,5 +242,6 @@
     .sigma-launcher-chip,
     .sigma-launcher-tile {
         transition: none !important;
+        transform: none !important;
     }
 }

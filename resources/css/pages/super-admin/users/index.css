@@ -112,7 +112,7 @@
 
 .sa-users-status-chip {
     display: inline-flex;
-    min-height: 40px;
+    min-height: 44px;
     flex: 0 0 auto;
     align-items: center;
     padding: 0 14px;
@@ -492,5 +492,6 @@
     .sa-users-status-chip,
     .sa-user-card {
         transition: none !important;
+        transform: none !important;
     }
 }

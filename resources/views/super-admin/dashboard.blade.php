@@ -22,7 +22,8 @@
 @endphp
 
 @section('content')
-    <div class="sa-dashboard" data-sa-dashboard x-data="superAdminDashboard({ defaultTab: @js($defaultChartTab) })">
+    <div class="sa-dashboard" data-sa-dashboard x-data="superAdminDashboard({ defaultTab: @js($defaultChartTab) })"
+        @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) $dispatch('close-sheet', 'sa-activity-detail')">
         <header class="sa-page-heading">
             <h1>Dashboard Super Admin</h1>
             <p>Ringkasan penggunaan sistem, hak akses, dan aktivitas administrasi.</p>
@@ -267,31 +268,33 @@
                 </article>
             </section>
 
-            <x-ui.bottom-sheet name="sa-activity-detail" title="Detail Aktivitas">
-                <div class="sa-sheet-detail" x-show="selectedActivity">
-                    <div class="sa-sheet-detail-head">
-                        <span class="badge badge-brand" x-text="selectedActivity?.action"></span>
-                        <time class="sa-sheet-detail-time" x-text="selectedActivity?.time"></time>
-                    </div>
-
-                    <dl class="sa-sheet-detail-list">
-                        <div>
-                            <dt>Deskripsi</dt>
-                            <dd x-text="selectedActivity?.description"></dd>
+            <div class="sa-activity-detail-sheet-wrap">
+                <x-ui.bottom-sheet name="sa-activity-detail" title="Detail Aktivitas">
+                    <div class="sa-sheet-detail" x-show="selectedActivity">
+                        <div class="sa-sheet-detail-head">
+                            <span class="badge badge-brand" x-text="selectedActivity?.action"></span>
+                            <time class="sa-sheet-detail-time" x-text="selectedActivity?.time"></time>
                         </div>
-                        <div>
-                            <dt>Pelaku</dt>
-                            <dd x-text="selectedActivity?.causer"></dd>
-                        </div>
-                    </dl>
 
-                    <div class="sa-sheet-detail-actions">
-                        <a href="{{ route('admin.activity-log.index') }}" class="btn btn-primary sa-sheet-cta">
-                            Buka Log Audit
-                        </a>
+                        <dl class="sa-sheet-detail-list">
+                            <div>
+                                <dt>Deskripsi</dt>
+                                <dd x-text="selectedActivity?.description"></dd>
+                            </div>
+                            <div>
+                                <dt>Pelaku</dt>
+                                <dd x-text="selectedActivity?.causer"></dd>
+                            </div>
+                        </dl>
+
+                        <div class="sa-sheet-detail-actions">
+                            <a href="{{ route('admin.activity-log.index') }}" class="btn btn-primary sa-sheet-cta">
+                                Buka Log Audit
+                            </a>
+                        </div>
                     </div>
-                </div>
-            </x-ui.bottom-sheet>
+                </x-ui.bottom-sheet>
+            </div>
         @endif
     </div>
 

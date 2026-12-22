@@ -511,10 +511,10 @@
 
 .sa-perm-active-chip {
     display: inline-flex;
-    min-height: 32px;
+    min-height: 44px;
     align-items: center;
     gap: 6px;
-    padding: 0 10px;
+    padding: 0 12px;
     border: 0;
     border-radius: 999px;
     background: rgba(20, 92, 84, 0.12);
@@ -704,7 +704,7 @@
 
 .sa-perm-filter-chip {
     display: inline-flex;
-    min-height: 40px;
+    min-height: 44px;
     flex: 0 0 auto;
     align-items: center;
     padding: 0 14px;
@@ -744,7 +744,7 @@
 }
 
 .sa-access-bulk-btn {
-    min-height: 40px;
+    min-height: 44px;
 }
 
 /* Mobile Permission Cards */
@@ -780,8 +780,8 @@
 
 .sa-perm-row-toggle {
     flex: 0 0 auto;
-    min-height: 36px;
-    padding: 0 10px;
+    min-height: 44px;
+    padding: 0 12px;
     border: 1px solid var(--sa-access-border);
     border-radius: var(--radius);
     background: var(--sa-access-background);
@@ -1110,5 +1110,6 @@
     .sa-perm-accordion-chevron,
     .sa-perm-pill {
         transition: none !important;
+        transform: none !important;
     }
 }

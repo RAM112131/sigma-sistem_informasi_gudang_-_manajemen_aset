@@ -194,7 +194,7 @@ mark.sf-search-match {
     font-weight: 700;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
     .sf-card {
         padding: 12px;
     }

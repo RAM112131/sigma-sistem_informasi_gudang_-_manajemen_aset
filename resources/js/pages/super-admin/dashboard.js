@@ -27,6 +27,9 @@ export function createSuperAdminDashboard({ defaultTab = null } = {}) {
         },
 
         openActivity(payload) {
+            if (!window.matchMedia('(max-width: 1023px)').matches) {
+                return;
+            }
             this.selectedActivity = payload;
             this.$dispatch('open-sheet', 'sa-activity-detail');
         },

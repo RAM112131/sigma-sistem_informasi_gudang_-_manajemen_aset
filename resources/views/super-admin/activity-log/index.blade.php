@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
 @section('title', 'Log Aktivitas — SIGMA')
+@section('mobile_title', 'Log Aktivitas')
 
 @section('content')
-    <div class="sa-activity-log-page" x-data="{ changeModalId: null }">
-        <header class="page-header">
+    <div class="sa-activity-log-page" x-data="{ changeModalId: null }" @keydown.escape.window="changeModalId = null">
+        <header class="page-header sa-log-header">
             <div>
                 <h1 class="page-title">Log Aktivitas</h1>
                 <p class="page-subtitle">Riwayat perubahan akun, role, dan permission.</p>
@@ -16,8 +17,8 @@
         @endif
 
         <x-search.filter-bar :action="route('admin.activity-log.index')" target="#sa-activity-log-results" :search-value="$filters['search'] ?? ''"
-            placeholder="Cari pelaku, aksi, atau ringkasan..." aria-label="Cari aktivitas" :reset-url="route('admin.activity-log.index')" :suggest-endpoint="route('admin.activity-log.search')"
-            :suggest-min-length="3">
+            placeholder="Cari pelaku, aksi, atau ringkasan..." aria-label="Cari aktivitas" :reset-url="route('admin.activity-log.index')"
+            :suggest-endpoint="route('admin.activity-log.search')" :suggest-min-length="3">
             <label class="sr-only" for="log-date-from">Tanggal mulai</label>
             <input id="log-date-from" type="date" name="date_from" data-filter-label="Dari" aria-label="Tanggal mulai"
                 value="{{ $filters['date_from'] ?? '' }}">
@@ -52,8 +53,81 @@
             );
         @endphp
 
-        <section id="sa-activity-log-results" class="card">
-            <div class="table-responsive">
+        <section id="sa-activity-log-results" class="sa-log-panel">
+            {{-- Mobile Activity Cards (< 1024px) --}}
+            <div class="sa-log-cards" aria-label="Daftar log aktivitas">
+                @forelse ($logs as $log)
+                    @php
+                        $changeDetail = $changeDetails[$log->id] ?? [
+                            'rows' => [],
+                            'field_count' => 0,
+                            'summary' => '',
+                        ];
+                        $clientDetail = $clientDetails[$log->id] ?? [
+                            'ip' => \App\Support\ClientInfo::ip(null),
+                            'device' => \App\Support\ClientInfo::device(null),
+                        ];
+                    @endphp
+                    <article class="sa-log-card">
+                        <header class="sa-log-card-top">
+                            <code class="sa-log-card-action">@include('components.search-highlight', [
+                                'value' => $log->action,
+                                'query' => $filters['search'] ?? '',
+                            ])</code>
+                            <time datetime="{{ $log->created_at?->toIso8601String() }}" class="sa-log-card-time">
+                                {{ $log->created_at?->format('d M, H:i') }}
+                            </time>
+                        </header>
+
+                        <p class="sa-log-card-desc">
+                            @include('components.search-highlight', [
+                                'value' => $log->description ?? 'Tanpa deskripsi',
+                                'query' => $filters['search'] ?? '',
+                            ])
+                        </p>
+
+                        <div class="sa-log-card-meta">
+                            <span>
+                                <strong>@include('components.search-highlight', [
+                                    'value' => $log->causer?->name ?? 'Akun tidak tersedia',
+                                    'query' => $filters['search'] ?? '',
+                                ])</strong>
+                            </span>
+                            <span>
+                                @include('components.search-highlight', [
+                                    'value' => class_basename((string) $log->subject_type),
+                                    'query' => $filters['search'] ?? '',
+                                ]) #{{ $log->subject_id }}
+                            </span>
+                            <span>{{ $clientDetail['ip']['display'] }}</span>
+                        </div>
+
+                        @if ($changeDetail['field_count'] > 0)
+                            <button type="button" class="sa-log-change-trigger sa-log-card-btn"
+                                @click="changeModalId = {{ $log->id }}" aria-haspopup="dialog">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                                </svg>
+                                <span>Lihat rincian</span>
+                                <span class="sa-log-change-count">{{ $changeDetail['summary'] }}</span>
+                            </button>
+                        @else
+                            <span class="sa-log-change-none">Tanpa rincian perubahan</span>
+                        @endif
+                    </article>
+                @empty
+                    <div class="sa-log-empty-state">
+                        <strong>Belum ada aktivitas yang cocok</strong>
+                        <span>Coba ubah kata kunci atau rentang tanggal filter.</span>
+                        <a href="{{ route('admin.activity-log.index') }}" class="btn btn-outline btn-sm sa-log-reset-btn">
+                            Reset filter
+                        </a>
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Desktop Table (>= 1024px) --}}
+            <div class="table-responsive sa-log-table-wrap">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -140,13 +214,24 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-slate-500">Belum ada aktivitas yang cocok.</td>
+                                <td colspan="7">
+                                    <div class="sa-log-empty-state">
+                                        <strong>Belum ada aktivitas yang cocok</strong>
+                                        <span>Coba ubah kata kunci atau rentang tanggal filter.</span>
+                                        <a href="{{ route('admin.activity-log.index') }}"
+                                            class="btn btn-outline btn-sm sa-log-reset-btn">
+                                            Reset filter
+                                        </a>
+                                    </div>
+                                </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            <div class="mt-4">{{ $logs->links() }}</div>
+            @if ($logs->hasPages())
+                <div class="sa-log-pagination">{{ $logs->links() }}</div>
+            @endif
         </section>
 
         @foreach ($logs as $log)
@@ -162,6 +247,7 @@
                     x-transition.opacity @click.self="changeModalId = null" role="presentation">
                     <section class="sa-log-change-modal" role="dialog" aria-modal="true"
                         aria-labelledby="sa-log-change-title-{{ $log->id }}" @click.stop>
+                        <span class="sa-log-sheet-handle" aria-hidden="true"></span>
                         <header class="sa-log-change-modal-header">
                             <div>
                                 <span class="sa-log-change-eyebrow">Rincian Perubahan</span>
@@ -254,7 +340,8 @@
                         </div>
 
                         <footer class="sa-log-change-modal-footer">
-                            <button type="button" class="btn btn-outline" @click="changeModalId = null">Tutup</button>
+                            <button type="button" class="btn btn-outline sa-log-modal-close-btn"
+                                @click="changeModalId = null">Tutup</button>
                         </footer>
                     </section>
                 </div>

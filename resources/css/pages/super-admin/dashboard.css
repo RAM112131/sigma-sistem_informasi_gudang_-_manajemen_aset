@@ -527,6 +527,10 @@
 }
 
 @media (min-width: 1024px) {
+    .sa-activity-detail-sheet-wrap {
+        display: none;
+    }
+
     .sa-kpi-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 16px;
@@ -558,5 +562,6 @@
     .sa-dashboard * {
         scroll-behavior: auto !important;
         transition: none !important;
+        transform: none !important;
     }
 }
