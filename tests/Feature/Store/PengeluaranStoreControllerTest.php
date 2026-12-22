@@ -342,6 +342,89 @@ final class PengeluaranStoreControllerTest extends TestCase
         ]);
     }
 
+    public function test_store_expense_draft_reserves_available_stock_and_posts_once(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-DRAFT-001',
+            'nama' => 'Selang',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 5,
+            'nilai_persediaan' => 5000,
+            'hpp_terakhir' => 1000,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_pengeluaran.create', 'store_pengeluaran.read'],
+            'Store Draft Tester',
+            $store,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'ISSUE-DRAFT-0001',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'status' => 'draft',
+                'items' => [['barang_id' => $barang->id, 'qty' => 2]],
+            ])
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $draft = Pengeluaran::query()->where('nomor_pengeluaran', 'ISSUE-DRAFT-0001')->firstOrFail();
+        $this->assertSame('draft', $draft->status);
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $store->id, 'barang_id' => $barang->id, 'qty' => 5]);
+        $this->assertDatabaseMissing('mutasi_stoks', [
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'jenis_mutasi' => MutasiStok::JENIS_KELUAR,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'ISSUE-DRAFT-0002',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'status' => 'draft',
+                'items' => [['barang_id' => $barang->id, 'qty' => 4]],
+            ])
+            ->assertSessionHasErrors(['items']);
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.post', $draft))
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $this->assertDatabaseHas('pengeluarans', ['id' => $draft->id, 'status' => 'posted']);
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $store->id, 'barang_id' => $barang->id, 'qty' => 3]);
+        $this->assertSame(1, MutasiStok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $barang->id)
+            ->where('jenis_mutasi', MutasiStok::JENIS_KELUAR)
+            ->count());
+
+        $this->actingAs($user)
+            ->from(route('store.pengeluaran.index', ['tab' => 'histori']))
+            ->post(route('store.pengeluaran.post', $draft))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $store->id, 'barang_id' => $barang->id, 'qty' => 3]);
+        $this->assertSame(1, MutasiStok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $barang->id)
+            ->where('jenis_mutasi', MutasiStok::JENIS_KELUAR)
+            ->count());
+    }
+
     public function test_user_without_store_issue_permission_cannot_create_an_internal_issue(): void
     {
         $this->actingAs(User::factory()->create())

@@ -41,13 +41,6 @@ final class LembarKerjaHarianService
             ->orderBy('barang_id')
             ->get();
 
-        $pendingTransfers = TransferStok::query()
-            ->with(['unitAsal:id,nama', 'pembelian:id,nomor_po', 'details.barang:id,kode,nama,satuan_id'])
-            ->where('unit_tujuan_id', $unit->id)
-            ->whereIn('status', ['DIKIRIM', 'DITERIMA_SEBAGIAN'])
-            ->latest('dikirim_at')
-            ->get();
-
         $pelaksanaIds = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
             ->whereIn('roles.name', ['Recording Gudang Umum', 'Admin Gudang Umum'])
@@ -108,7 +101,6 @@ final class LembarKerjaHarianService
             'unit',
             'tanggal',
             'hppHistories',
-            'pendingTransfers',
             'pendingStorePengeluarans',
             'pelaksanaFisiks',
             'suppliers',
@@ -174,6 +166,24 @@ final class LembarKerjaHarianService
     public function recordPenerimaanHarian(UnitBisnis $unit, User $adminGu, array $validated): Penerimaan
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_penerimaan'])->toDateString();
+
+        if (($validated['sumber_penerimaan'] ?? null) === 'store') {
+            $pengeluaran = Pengeluaran::query()->find($validated['pengeluaran_store_id'] ?? 0);
+            if (! $pengeluaran instanceof Pengeluaran) {
+                throw new InvalidArgumentException('Dokumen pengeluaran Store tidak ditemukan.');
+            }
+
+            return $this->receiveStorePengeluaranFromStore(
+                $unit,
+                $adminGu,
+                $pengeluaran,
+                isset($validated['pelaksana_fisik_id']) ? (int) $validated['pelaksana_fisik_id'] : null,
+                $tanggal,
+                [],
+                $validated['catatan'] ?? null,
+            );
+        }
+
         $status = (string) ($validated['status'] ?? 'posted');
         $shouldPost = $status === 'posted';
 
@@ -297,6 +307,13 @@ final class LembarKerjaHarianService
 
             $this->assertValidPelaksana($unit, $pelaksanaFisikId);
 
+            $detailIds = $locked->details->modelKeys();
+            foreach (array_keys($receivedByDetailId) as $requestedDetailId) {
+                if (! in_array((int) $requestedDetailId, array_map('intval', $detailIds), true)) {
+                    throw new InvalidArgumentException('Detail pengeluaran Store yang akan diterima tidak ditemukan.');
+                }
+            }
+
             $receivedByDetail = DetailPenerimaan::query()
                 ->join('penerimaans as p', 'p.id', '=', 'detail_penerimaans.penerimaan_id')
                 ->where('p.pengeluaran_store_id', $locked->id)
@@ -315,8 +332,16 @@ final class LembarKerjaHarianService
                 }
 
                 $qtyToReceive = array_key_exists($detail->id, $receivedByDetailId)
-                    ? min($remaining, max(0.0, (float) $receivedByDetailId[$detail->id]))
+                    ? max(0.0, (float) $receivedByDetailId[$detail->id])
                     : $remaining;
+
+                if ($qtyToReceive > $remaining + 0.0001) {
+                    throw new InvalidArgumentException(
+                        "Qty diterima untuk {$detail->barang?->nama} melebihi sisa pengeluaran Store ({$remaining})."
+                    );
+                }
+
+                $qtyToReceive = min($remaining, round($qtyToReceive, 4));
 
                 if ($qtyToReceive <= 0) {
                     continue;
@@ -324,7 +349,7 @@ final class LembarKerjaHarianService
 
                 $prepared[] = [
                     'detail' => $detail,
-                    'qty' => round($qtyToReceive, 4),
+                    'qty' => $qtyToReceive,
                     'index' => $index,
                 ];
             }

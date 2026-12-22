@@ -4,8 +4,6 @@
 @section('mobile_title', 'Dashboard')
 
 @php
-    $canUsers = auth()->user()?->can('admin.users.read') ?? false;
-    $canUnits = auth()->user()?->can('admin.unit-bisnis.read') ?? false;
     $canRoles = auth()->user()?->can('admin.roles.read') ?? false;
     $canActivity = auth()->user()?->can('admin.activity-log.read') ?? false;
 
@@ -29,46 +27,6 @@
             <h1>Dashboard Super Admin</h1>
             <p>Ringkasan penggunaan sistem, hak akses, dan aktivitas administrasi.</p>
         </header>
-
-        @if ($canUsers || $canUnits || $canRoles || $canActivity)
-            <nav class="sa-quick-actions" aria-label="Aksi cepat Super Admin">
-                @if ($canUsers)
-                    <a href="{{ route('admin.users.index') }}" class="sa-quick-chip">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" />
-                            <circle cx="10" cy="7.5" r="3.5" />
-                        </svg>
-                        <span>Kelola Pengguna</span>
-                    </a>
-                @endif
-                @if ($canUnits)
-                    <a href="{{ route('admin.unit-bisnis.index') }}" class="sa-quick-chip">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="m3 10 9-6 9 6v10H3V10Z" />
-                            <path d="M9 20v-6h6v6" />
-                        </svg>
-                        <span>Unit Bisnis</span>
-                    </a>
-                @endif
-                @if ($canRoles)
-                    <a href="{{ route('admin.roles.index') }}" class="sa-quick-chip">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 3 20 6v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3Z" />
-                            <path d="m9 12 2 2 4-4" />
-                        </svg>
-                        <span>Role &amp; Izin</span>
-                    </a>
-                @endif
-                @if ($canActivity)
-                    <a href="{{ route('admin.activity-log.index') }}" class="sa-quick-chip">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
-                        </svg>
-                        <span>Log Audit</span>
-                    </a>
-                @endif
-            </nav>
-        @endif
 
         <section class="sa-kpi-grid" aria-label="Ringkasan penggunaan sistem">
             @can('admin.users.read')

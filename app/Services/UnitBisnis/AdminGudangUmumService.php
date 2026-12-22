@@ -87,18 +87,27 @@ final class AdminGudangUmumService
                 ?: ($second['minimum_stok'] <=> $first['minimum_stok'])
                 ?: strcmp($first['nama'], $second['nama']));
 
-            $pendingTransferQuery = TransferStok::query()
-                ->whereIn('status', ['DIKIRIM', 'dikirim']);
+            $pendingReceiptCount = Pengeluaran::query()
+                ->where('jenis_penerima', 'unit_bisnis')
+                ->where('status', 'posted')
+                ->whereHas('details', static function (Builder $detailQuery): void {
+                    $detailQuery->whereRaw(
+                        'detail_pengeluarans.qty > COALESCE((SELECT SUM(dp.qty_real) FROM detail_penerimaans dp INNER JOIN penerimaans p ON p.id = dp.penerimaan_id WHERE dp.detail_pengeluaran_id = detail_pengeluarans.id AND p.status IN (?, ?)), 0)',
+                        ['draft', 'posted'],
+                    );
+                })
+                ->count();
 
             return [
                 'stats' => [
-                    'pending_receipt_count' => (clone $pendingTransferQuery)->count(),
+                    'pending_receipt_count' => $pendingReceiptCount,
                     'low_stock_count' => count($lowStockItems),
                     'active_sku_count' => $barangs->count(),
                     'minimum_configured_sku_count' => $minimumConfiguredSkuCount,
-                    'received_today_count' => TransferStok::query()
-                        ->whereIn('status', ['DITERIMA', 'diterima'])
-                        ->whereDate('diterima_at', today())
+                    'received_today_count' => Penerimaan::query()
+                        ->whereIn('sumber_penerimaan', ['store', 'transfer_store'])
+                        ->where('status', 'posted')
+                        ->whereDate('tanggal_penerimaan', today())
                         ->count(),
                     'estimated_inventory_value' => $barangs->isNotEmpty() && $unpricedSkuCount === 0
                         ? round($estimatedInventoryValue, 2)

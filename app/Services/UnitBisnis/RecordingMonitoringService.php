@@ -7,11 +7,9 @@ namespace App\Services\UnitBisnis;
 use App\Models\Barang;
 use App\Models\DetailPengeluaran;
 use App\Models\DivisiPeminta;
-use App\Models\Pembelian;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\Stok;
-use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -30,20 +28,14 @@ final class RecordingMonitoringService
             ->where('minimum_stok', '>', 0)
             ->count();
 
-        $recentPos = Pembelian::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('tujuan_type', 'internal_store')
-            ->withCount('details')
-            ->latest('tanggal')
-            ->latest('id')
-            ->limit(8)
-            ->get();
-
-        $incomingTransfers = TransferStok::query()
-            ->with(['unitAsal:id,nama', 'pembelian:id,nomor_po'])
+        $incomingStorePengeluarans = Pengeluaran::query()
+            ->with(['unitBisnis:id,nama'])
             ->withCount('details')
             ->where('unit_tujuan_id', $unit->id)
-            ->latest('tanggal')
+            ->where('jenis_penerima', 'unit_bisnis')
+            ->where('status', 'posted')
+            ->latest('tanggal_pengeluaran')
+            ->latest('id')
             ->limit(8)
             ->get();
 
@@ -51,8 +43,7 @@ final class RecordingMonitoringService
             'unit' => $unit,
             'totalItems' => $totalItems,
             'lowStockCount' => $lowStockCount,
-            'recentPos' => $recentPos,
-            'incomingTransfers' => $incomingTransfers,
+            'incomingStorePengeluarans' => $incomingStorePengeluarans,
         ];
     }
 

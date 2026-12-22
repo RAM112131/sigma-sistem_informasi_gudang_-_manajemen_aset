@@ -276,6 +276,16 @@ final readonly class PengeluaranStoreService
                 }
 
                 $saldo = (float) $stok->qty;
+                if (! $shouldPost) {
+                    $reserved = (float) DetailPengeluaran::query()
+                        ->join('pengeluarans as p', 'p.id', '=', 'detail_pengeluarans.pengeluaran_id')
+                        ->where('p.unit_bisnis_id', $storeUnit->id)
+                        ->where('p.status', 'draft')
+                        ->where('detail_pengeluarans.barang_id', $barang->id)
+                        ->sum('detail_pengeluarans.qty');
+                    $saldo = max(0.0, $saldo - $reserved);
+                }
+
                 if ($saldo + 0.0001 < $qty) {
                     throw ValidationException::withMessages([
                         'items' => "Stok Store tidak mencukupi untuk {$barang->nama} (tersedia {$saldo}, diminta {$qty}).",

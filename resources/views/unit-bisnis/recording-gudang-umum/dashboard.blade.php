@@ -24,7 +24,7 @@
                 hint="Lihat stok fisik &rarr;" />
             <x-ui.stat-card label="Stok di Bawah Minimum" :value="$lowStockCount" tone="warning" :href="route('unit-bisnis.stok.index', ['status' => 'kritis'])"
                 hint="Perlu perhatian &rarr;" />
-            <x-ui.stat-card label="Pengiriman dari Store" :value="$incomingTransfers->count()" tone="success" :href="route('unit-bisnis.recording-gu.penerimaan.index')"
+            <x-ui.stat-card label="Pengeluaran dari Store" :value="$incomingStorePengeluarans->count()" tone="success" :href="route('unit-bisnis.recording-gu.penerimaan.index')"
                 hint="Monitoring penerimaan &rarr;" />
         </div>
 
@@ -46,18 +46,19 @@
                 </div>
             </x-ui.card>
 
-            <x-ui.card title="Pengiriman dari Store" :flush="true">
-                @forelse ($incomingTransfers as $trf)
+            <x-ui.card title="Pengeluaran dari Store" :flush="true">
+                @forelse ($incomingStorePengeluarans as $out)
                     <div class="sigma-list-row">
                         <div class="min-w-0">
-                            <p class="truncate font-bold">{{ $trf->nomor_sj }}</p>
-                            <p class="sigma-meta-line mt-1">{{ $trf->unitAsal?->nama }} &middot; PO
-                                {{ $trf->pembelian?->nomor_po ?? '-' }}</p>
+                            <p class="truncate font-bold">{{ $out->nomor_pengeluaran }}</p>
+                            <p class="sigma-meta-line mt-1">{{ $out->unitBisnis?->nama ?? 'Gudang Store' }} &middot;
+                                {{ $out->tanggal_pengeluaran?->format('d/m/Y') ?? '-' }} &middot;
+                                {{ $out->details_count }} item</p>
                         </div>
-                        <x-ui.status-badge :status="$trf->status" />
+                        <x-ui.status-badge :status="$out->status" />
                     </div>
                 @empty
-                    <x-ui.empty-state title="Belum ada pengiriman dari Store" />
+                    <x-ui.empty-state title="Belum ada pengeluaran dari Store" />
                 @endforelse
             </x-ui.card>
         </div>

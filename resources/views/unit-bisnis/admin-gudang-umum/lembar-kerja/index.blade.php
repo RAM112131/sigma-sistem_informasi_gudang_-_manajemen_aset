@@ -41,7 +41,8 @@
             </button>
             <button type="button" @click="tab = 'penerimaan'" class="sigma-tab"
                 :class="tab === 'penerimaan' ? 'is-active' : ''">
-                Penerimaan ({{ $pendingStorePengeluarans->count() }} Pengeluaran Store · {{ $draftPenerimaans->count() }} Draft)
+                Penerimaan ({{ $pendingStorePengeluarans->count() }} Pengeluaran Store · {{ $draftPenerimaans->count() }}
+                Draft)
             </button>
             <button type="button" @click="tab = 'pengeluaran'" class="sigma-tab"
                 :class="tab === 'pengeluaran' ? 'is-active' : ''">
@@ -155,7 +156,8 @@
                     @foreach ($pendingStorePengeluarans as $out)
                         <div class="sigma-transfer-item">
                             <div>
-                                <p class="font-bold">{{ $out->nomor_pengeluaran }} &middot; dari {{ $out->unitBisnis?->nama }}</p>
+                                <p class="font-bold">{{ $out->nomor_pengeluaran }} &middot; dari
+                                    {{ $out->unitBisnis?->nama }}</p>
                                 <p class="sigma-meta-line mt-1">
                                     {{ $out->tanggal_pengeluaran?->format('d/m/Y') }} &middot;
                                     {{ $out->details->count() }} item (HPP snapshot Store terbawa otomatis)
@@ -163,7 +165,10 @@
                                 <p class="sigma-meta-line mt-1">
                                     @foreach ($out->details as $detail)
                                         {{ $detail->barang?->nama ?? '-' }}
-                                        ({{ number_format((float) $detail->qty_sisa, 2, ',', '.') }} sisa)@if (! $loop->last), @endif
+                                        ({{ number_format((float) $detail->qty_sisa, 2, ',', '.') }} sisa)
+                                        @if (!$loop->last)
+                                            ,
+                                        @endif
                                     @endforeach
                                 </p>
                             </div>

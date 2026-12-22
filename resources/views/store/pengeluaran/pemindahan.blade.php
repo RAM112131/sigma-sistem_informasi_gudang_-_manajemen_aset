@@ -33,44 +33,48 @@
 
     @php
         $oldItems = collect(old('items', []))
-            ->map(static fn ($item): array => [
-                'id' => ! empty($item['barang_id']) ? (int) $item['barang_id'] : null,
-                'query' => '',
-                'code' => '',
-                'name' => ! empty($item['barang_id']) ? 'Barang #' . (int) $item['barang_id'] : '',
-                'kategori' => '—',
-                'satuan' => '—',
-                'stok_tersedia' => 0,
-                'harga_satuan' => 0,
-                'qty' => (float) ($item['qty'] ?? 1),
-                'divisi_peminta_id' => (string) ($item['divisi_peminta_id'] ?? ''),
-                'keterangan_detail' => (string) ($item['keterangan_detail'] ?? ''),
-                'results' => [],
-                'selected' => ! empty($item['barang_id']),
-                'loading' => false,
-                'hasSearched' => false,
-            ])
+            ->map(
+                static fn($item): array => [
+                    'id' => !empty($item['barang_id']) ? (int) $item['barang_id'] : null,
+                    'query' => '',
+                    'code' => '',
+                    'name' => !empty($item['barang_id']) ? 'Barang #' . (int) $item['barang_id'] : '',
+                    'kategori' => '—',
+                    'satuan' => '—',
+                    'stok_tersedia' => 0,
+                    'harga_satuan' => 0,
+                    'qty' => (float) ($item['qty'] ?? 1),
+                    'divisi_peminta_id' => (string) ($item['divisi_peminta_id'] ?? ''),
+                    'keterangan_detail' => (string) ($item['keterangan_detail'] ?? ''),
+                    'results' => [],
+                    'selected' => !empty($item['barang_id']),
+                    'loading' => false,
+                    'hasSearched' => false,
+                ],
+            )
             ->values()
             ->all();
 
         if ($oldItems === []) {
-            $oldItems = [[
-                'id' => null,
-                'query' => '',
-                'code' => '',
-                'name' => '',
-                'kategori' => '—',
-                'satuan' => '—',
-                'stok_tersedia' => 0,
-                'harga_satuan' => 0,
-                'qty' => 1,
-                'divisi_peminta_id' => '',
-                'keterangan_detail' => '',
-                'results' => [],
-                'selected' => false,
-                'loading' => false,
-                'hasSearched' => false,
-            ]];
+            $oldItems = [
+                [
+                    'id' => null,
+                    'query' => '',
+                    'code' => '',
+                    'name' => '',
+                    'kategori' => '—',
+                    'satuan' => '—',
+                    'stok_tersedia' => 0,
+                    'harga_satuan' => 0,
+                    'qty' => 1,
+                    'divisi_peminta_id' => '',
+                    'keterangan_detail' => '',
+                    'results' => [],
+                    'selected' => false,
+                    'loading' => false,
+                    'hasSearched' => false,
+                ],
+            ];
         }
     @endphp
 
@@ -148,7 +152,8 @@
         <div class="page-header mb-4">
             <div>
                 <h1 class="page-title">Buat Pengeluaran Store</h1>
-                <p class="page-subtitle">Catat pengeluaran barang dari Gudang Store ke divisi, karyawan, atau unit bisnis lain
+                <p class="page-subtitle">Catat pengeluaran barang dari Gudang Store ke divisi, karyawan, atau unit bisnis
+                    lain
                     (termasuk Gudang Umum).</p>
             </div>
         </div>
@@ -170,13 +175,14 @@
             <form action="{{ route('store.pengeluaran.store') }}" method="POST">
                 @csrf
 
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;">
+                <div
+                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;">
                     <div>
                         <label class="form-label" for="nomor-pengeluaran">No. Dokumen Keluar</label>
                         <input id="nomor-pengeluaran" type="text" name="nomor_pengeluaran" class="form-control"
                             value="{{ old('nomor_pengeluaran', $nomorKeluar) }}"
-                            style="font-family:monospace; font-size:0.84rem; font-weight:700; background:#F1F5F9;"
-                            readonly tabindex="-1">
+                            style="font-family:monospace; font-size:0.84rem; font-weight:700; background:#F1F5F9;" readonly
+                            tabindex="-1">
                     </div>
 
                     <div>
@@ -184,6 +190,28 @@
                                 style="color:#DC2626;">*</span></label>
                         <input id="tanggal-pengeluaran" type="date" name="tanggal_pengeluaran" class="form-control"
                             value="{{ old('tanggal_pengeluaran', now()->toDateString()) }}" required>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="nomor-bukti-asal">No. Bukti Pengiriman / Pengeluaran</label>
+                        <input id="nomor-bukti-asal" type="text" name="nomor_bukti_asal" class="form-control"
+                            value="{{ old('nomor_bukti_asal') }}" placeholder="Contoh: SJ-001 / BPB-012">
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="tanggal-bukti-asal">Tanggal Bukti</label>
+                        <input id="tanggal-bukti-asal" type="date" name="tanggal_bukti_asal" class="form-control"
+                            value="{{ old('tanggal_bukti_asal') }}">
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="sumber-pencatatan">Sumber Pencatatan</label>
+                        <select id="sumber-pencatatan" name="sumber_pencatatan" class="form-control">
+                            <option value="dokumen_internal" @selected(old('sumber_pencatatan', 'dokumen_internal') === 'dokumen_internal')>
+                                Dokumen Internal</option>
+                            <option value="bukti_kertas" @selected(old('sumber_pencatatan') === 'bukti_kertas')>Bukti Kertas</option>
+                            <option value="impor_excel" @selected(old('sumber_pencatatan') === 'impor_excel')>Impor Excel</option>
+                        </select>
                     </div>
 
                     <div>
@@ -263,8 +291,10 @@
                                     <th style="padding:10px 12px; text-align:right; width:130px;">Harga per unit</th>
                                     <th style="padding:10px 12px; text-align:center; width:130px;">Qty Dikeluarkan</th>
                                     <th style="padding:10px 12px; text-align:right; width:140px;">Total harga</th>
-                                    <th x-show="jenisPenerima === 'divisi'" style="padding:10px 12px; text-align:left; width:180px;">
+                                    <th x-show="jenisPenerima === 'divisi'"
+                                        style="padding:10px 12px; text-align:left; width:180px;">
                                         Divisi / Area</th>
+                                    <th style="padding:10px 12px; text-align:left; min-width:180px;">Keterangan</th>
                                     <th style="padding:10px 12px; text-align:center; width:45px;"></th>
                                 </tr>
                             </thead>
@@ -282,7 +312,8 @@
                                                         <div x-show="item.loading"
                                                             style="padding:12px; font-size:0.82rem; color:#64748B; text-align:center;">
                                                             Sedang mencari barang...</div>
-                                                        <template x-if="!item.loading && item.results && item.results.length > 0">
+                                                        <template
+                                                            x-if="!item.loading && item.results && item.results.length > 0">
                                                             <div>
                                                                 <template x-for="b in item.results" :key="b.id">
                                                                     <button type="button" @click="selectBarang(index, b)"
@@ -290,9 +321,12 @@
                                                                         <div style="font-weight:700; color:#0F172A;"
                                                                             x-html="highlight(b.nama, item.query)"></div>
                                                                         <div style="font-size:0.78rem; color:#64748B;">
-                                                                            Kode: <span x-html="highlight(b.kode, item.query)"></span>
-                                                                            <span aria-hidden="true">·</span> Harga per unit:
-                                                                            <span x-text="Number(b.harga_satuan || 0) > 0 ? 'Rp ' + Number(b.harga_satuan).toLocaleString('id-ID') : '—'"></span>
+                                                                            Kode: <span
+                                                                                x-html="highlight(b.kode, item.query)"></span>
+                                                                            <span aria-hidden="true">·</span> Harga per
+                                                                            unit:
+                                                                            <span
+                                                                                x-text="Number(b.harga_satuan || 0) > 0 ? 'Rp ' + Number(b.harga_satuan).toLocaleString('id-ID') : '—'"></span>
                                                                         </div>
                                                                     </button>
                                                                 </template>
@@ -349,14 +383,22 @@
                                             <span
                                                 x-text="item.selected && Number(item.qty || 0) > 0 ? 'Rp ' + Math.round(Number(item.qty || 0) * Number(item.harga_satuan || 0)).toLocaleString('id-ID') : '—'"></span>
                                         </td>
-                                        <td x-show="jenisPenerima === 'divisi'" style="padding:10px 12px; vertical-align:middle;">
+                                        <td x-show="jenisPenerima === 'divisi'"
+                                            style="padding:10px 12px; vertical-align:middle;">
                                             <select :name="'items[' + index + '][divisi_peminta_id]'" class="form-control"
-                                                x-model="item.divisi_peminta_id" :required="jenisPenerima === 'divisi'">
+                                                x-model="item.divisi_peminta_id"
+                                                :required="jenisPenerima === 'divisi'">
                                                 <option value="">Pilih divisi</option>
                                                 @foreach ($divisis as $divisi)
-                                                    <option value="{{ $divisi->id_divisi_peminta }}">{{ $divisi->nama }}</option>
+                                                    <option value="{{ $divisi->id_divisi_peminta }}">{{ $divisi->nama }}
+                                                    </option>
                                                 @endforeach
                                             </select>
+                                        </td>
+                                        <td style="padding:10px 12px; vertical-align:middle;">
+                                            <input type="text" class="form-control"
+                                                :name="'items[' + index + '][keterangan_detail]'"
+                                                x-model="item.keterangan_detail" placeholder="Keterangan pemakaian...">
                                         </td>
                                         <td style="padding:10px 12px; text-align:center; vertical-align:middle;">
                                             <button type="button" @click="removeItem(index)"
@@ -382,7 +424,8 @@
                     <span style="font-size:0.82rem; color:var(--text-muted);">Harga per unit dan total harga mengikuti HPP
                         stok Store sendiri.</span>
                     <div style="display:flex; gap:10px;">
-                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}" class="btn btn-outline">Reset</a>
+                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}"
+                            class="btn btn-outline">Reset</a>
                         <button type="submit" class="btn btn-primary" style="font-weight:700;" :disabled="!canSubmit">
                             Simpan Pengeluaran
                         </button>

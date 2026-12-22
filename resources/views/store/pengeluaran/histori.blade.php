@@ -13,7 +13,7 @@
         $dNomor = $doc->nomor_pengeluaran;
         $dWaktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
         $dPenerima = $doc->penerimaLabel();
-        $dPetugas = $doc->pelaksanaFisik?->name ?? $doc->pencatat?->name ?? 'Admin Store';
+        $dPetugas = $doc->pelaksanaFisik?->name ?? ($doc->pencatat?->name ?? 'Admin Store');
 
         $docsJsonMap[$dNomor] = [
             'nomorKeluar' => $dNomor,
@@ -30,7 +30,7 @@
             'items' => $dItems
                 ->values()
                 ->map(static function ($it, $idx): array {
-                    $hargaSatuan = (float) ($it->hpp_unit_snapshot ?? $it->hpp_unit_saat_transaksi ?? 0);
+                    $hargaSatuan = (float) ($it->hpp_unit_snapshot ?? ($it->hpp_unit_saat_transaksi ?? 0));
                     $totalHarga = (float) ($it->nilai_pengeluaran ?? round((float) $it->qty * $hargaSatuan, 4));
 
                     return [
@@ -38,7 +38,7 @@
                         'kode' => $it->barang?->kode ?? '—',
                         'nama' => $it->barang?->nama ?? '—',
                         'kategori' => $it->barang?->kategori?->nama ?? '—',
-                        'satuan' => $it->satuan?->nama ?? $it->barang?->satuan?->nama ?? '—',
+                        'satuan' => $it->satuan?->nama ?? ($it->barang?->satuan?->nama ?? '—'),
                         'qty' => (float) $it->qty,
                         'harga_satuan' => $hargaSatuan,
                         'total_harga' => $totalHarga,
@@ -107,10 +107,9 @@
 
         @include('store.pengeluaran.partials.tabs')
 
-        <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results"
-            :search-value="$search" placeholder="Cari no. dokumen, barang, kode, penerima, catatan..."
-            aria-label="Cari histori pengeluaran" :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])"
-            :hidden="['tab' => 'histori']">
+        <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results" :search-value="$search"
+            placeholder="Cari no. dokumen, barang, kode, penerima, catatan..." aria-label="Cari histori pengeluaran"
+            :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])" :hidden="['tab' => 'histori']">
             <label for="histori-status-filter" class="sr-only">Filter status pengeluaran</label>
             <select id="histori-status-filter" name="status" data-filter-label="Status"
                 aria-label="Filter status pengeluaran">
@@ -120,8 +119,8 @@
             </select>
 
             <label for="histori-tgl-awal" class="sr-only">Tanggal awal</label>
-            <input id="histori-tgl-awal" type="date" name="tgl_awal" data-filter-label="Dari"
-                aria-label="Tanggal awal" value="{{ $tglAwal ?? '' }}">
+            <input id="histori-tgl-awal" type="date" name="tgl_awal" data-filter-label="Dari" aria-label="Tanggal awal"
+                value="{{ $tglAwal ?? '' }}">
 
             <label for="histori-tgl-akhir" class="sr-only">Tanggal akhir</label>
             <input id="histori-tgl-akhir" type="date" name="tgl_akhir" data-filter-label="Sampai"
@@ -130,7 +129,8 @@
 
         <div id="store-pengeluaran-results">
             <div class="expense-history-summary" role="status">
-                Menampilkan <strong>{{ $pengeluaranList->firstItem() ?? 0 }}–{{ $pengeluaranList->lastItem() ?? 0 }}</strong>
+                Menampilkan
+                <strong>{{ $pengeluaranList->firstItem() ?? 0 }}–{{ $pengeluaranList->lastItem() ?? 0 }}</strong>
                 dari <strong>{{ $pengeluaranList->total() }}</strong> dokumen pengeluaran
             </div>
 
@@ -141,7 +141,7 @@
                         $items = $doc->details ?? collect();
                         $nomorKeluar = $doc->nomor_pengeluaran;
                         $penerima = $doc->penerimaLabel();
-                        $petugas = $doc->pelaksanaFisik?->name ?? $doc->pencatat?->name ?? 'Admin Store';
+                        $petugas = $doc->pelaksanaFisik?->name ?? ($doc->pencatat?->name ?? 'Admin Store');
                         $waktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
                         $statusLower = strtolower((string) $doc->status);
                     @endphp
@@ -219,13 +219,17 @@
                                     <tbody>
                                         @foreach ($items as $item)
                                             @php
-                                                $hargaSatuan = (float) ($item->hpp_unit_snapshot ?? $item->hpp_unit_saat_transaksi ?? 0);
-                                                $totalHarga = (float) ($item->nilai_pengeluaran ?? round((float) $item->qty * $hargaSatuan, 4));
+                                                $hargaSatuan =
+                                                    (float) ($item->hpp_unit_snapshot ??
+                                                        ($item->hpp_unit_saat_transaksi ?? 0));
+                                                $totalHarga =
+                                                    (float) ($item->nilai_pengeluaran ??
+                                                        round((float) $item->qty * $hargaSatuan, 4));
                                             @endphp
                                             <tr>
                                                 <td><strong>{{ optional($item->barang)->nama ?? '—' }}</strong></td>
                                                 <td class="tabular">{{ optional($item->barang)->kode ?? '—' }}</td>
-                                                <td>{{ optional($item->satuan)->nama ?? optional(optional($item->barang)->satuan)->nama ?? '—' }}
+                                                <td>{{ optional($item->satuan)->nama ?? (optional(optional($item->barang)->satuan)->nama ?? '—') }}
                                                 </td>
                                                 <td class="tabular" style="text-align:center;font-weight:700;">
                                                     {{ number_format((float) $item->qty, 0, ',', '.') }}</td>

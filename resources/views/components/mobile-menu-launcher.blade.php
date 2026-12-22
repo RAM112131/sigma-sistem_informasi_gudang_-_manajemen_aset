@@ -65,8 +65,7 @@
             <div class="sigma-launcher-chips" role="tablist" aria-label="Filter grup modul">
                 <button type="button" role="tab" class="sigma-launcher-chip"
                     :class="{ 'is-active': activeGroup === 'all' }"
-                    :aria-selected="(activeGroup === 'all').toString()"
-                    @click="activeGroup = 'all'">
+                    :aria-selected="(activeGroup === 'all').toString()" @click="activeGroup = 'all'">
                     Semua
                 </button>
                 @foreach ($launcherGroups as $group)
@@ -81,8 +80,7 @@
 
             <div class="sigma-launcher-groups">
                 @foreach ($launcherGroups as $group)
-                    <section class="sigma-launcher-group"
-                        x-show="groupHasMatches(@js($group['key']))"
+                    <section class="sigma-launcher-group" x-show="groupHasMatches(@js($group['key']))"
                         x-cloak>
                         <h3 class="sigma-launcher-group-title">{{ $group['label'] }}</h3>
                         <div class="sigma-launcher-grid">

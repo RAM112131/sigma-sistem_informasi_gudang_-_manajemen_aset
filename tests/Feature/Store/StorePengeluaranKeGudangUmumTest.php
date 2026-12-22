@@ -11,6 +11,7 @@ use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\Satuan;
 use App\Models\Stok;
+use App\Services\UnitBisnis\LembarKerjaHarianService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesMenuUsers;
 use Tests\TestCase;
@@ -149,6 +150,84 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
             'barang_id' => $barang->id,
             'qty' => 4,
         ]);
+    }
+
+    public function test_gu_receives_store_expense_partially_and_rejects_over_receipt(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $gu = $this->createUnitBisnis('TEST-GU', 'Gudang Umum', 'gudang_umum');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'STORE-GU-PARTIAL-001',
+            'nama' => 'Tang',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'hpp_terakhir' => 1200,
+            'is_aktif' => true,
+        ]);
+        $storeUser = $this->createUserWithPermissions(
+            ['store_pengeluaran.create'],
+            'Store Partial Tester',
+            $store,
+        );
+        $guUser = $this->createUserWithPermissions(
+            ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'],
+            'GU Partial Tester',
+            $gu,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($storeUser)
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'OUT-STORE-GU-PARTIAL',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'unit_bisnis',
+                'unit_tujuan_id' => $gu->id,
+                'items' => [['barang_id' => $barang->id, 'qty' => 4]],
+            ])
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $pengeluaran = Pengeluaran::query()->where('nomor_pengeluaran', 'OUT-STORE-GU-PARTIAL')->firstOrFail();
+        $detail = $pengeluaran->details()->firstOrFail();
+
+        $this->actingAs($guUser)
+            ->from(route('unit-bisnis.admin-gu.lembar-kerja.index'))
+            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+                'tanggal_penerimaan' => '2026-12-16',
+                'items' => [$detail->id => ['qty' => 5]],
+            ])
+            ->assertSessionHas('error');
+        $this->assertDatabaseCount('penerimaans', 0);
+
+        $this->actingAs($guUser)
+            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+                'tanggal_penerimaan' => '2026-12-16',
+                'items' => [$detail->id => ['qty' => 2]],
+            ])
+            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']));
+
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 2]);
+        $pending = app(LembarKerjaHarianService::class)->getPendingStorePengeluarans($gu);
+        $this->assertCount(1, $pending);
+        $this->assertEquals(2.0, (float) $pending->first()->details->first()->qty_sisa);
+
+        $this->actingAs($guUser)
+            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+                'tanggal_penerimaan' => '2026-12-16',
+                'items' => [$detail->id => ['qty' => 2]],
+            ])
+            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']));
+
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 4]);
+        $this->assertSame(2, Penerimaan::query()->where('pengeluaran_store_id', $pengeluaran->id)->count());
+        $this->assertCount(0, app(LembarKerjaHarianService::class)->getPendingStorePengeluarans($gu));
     }
 
     public function test_gu_cannot_receive_store_expense_targeted_to_another_unit(): void

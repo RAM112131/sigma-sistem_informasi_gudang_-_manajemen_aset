@@ -90,8 +90,8 @@
             <a href="{{ route($slot['route']) }}" class="sigma-bottom-nav-item {{ $isActive ? 'is-active' : '' }}"
                 @if ($isActive) aria-current="page" @endif>
                 <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
-                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     @switch($slot['icon'])
                         @case('home')
                             <path d="M3 10.5 12 3l9 7.5" />

@@ -4,7 +4,9 @@
 
 @section('content')
     <div class="sigma-stack pb-24">
-        <x-ui.page-header title="Penerimaan Barang Store" :subtitle="'Daftar pengeluaran Store yang ditujukan ke ' . $gudang->nama . ' dan menunggu penerimaan resmi Admin GU.'" :badge="$gudang->nama" />
+        <x-ui.page-header title="Penerimaan Barang Store" :subtitle="'Daftar pengeluaran Store yang ditujukan ke ' .
+            $gudang->nama .
+            ' dan menunggu penerimaan resmi Admin GU.'" :badge="$gudang->nama" />
 
         <x-ui.card title="Pengeluaran Store Menunggu Penerimaan"
             subtitle="Penerimaan resmi Admin GU memakai HPP snapshot dari Store." :flush="true">
