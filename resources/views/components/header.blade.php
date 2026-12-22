@@ -1,9 +1,7 @@
 @php
     $currentUser = Auth::user();
     $roleName = $currentUser?->roles?->first()?->name ?? 'Tanpa peran';
-    $isSuperAdmin = $currentUser?->hasAnyRole(['Super Admin', 'super_admin']) ?? false;
     $shortcuts = collect($visibleMenus ?? [])->take(3);
-    $hasBottomNav = !View::hasSection('hide_bottom_nav') && !empty($visibleMenus);
     $hasBackUrl = View::hasSection('back_url');
 @endphp
 
@@ -17,9 +15,8 @@
                 </svg>
             </a>
         @else
-            <button type="button" class="mobile-toggle {{ $hasBottomNav ? 'is-hidden-with-bottom-nav' : '' }}"
-                @click="sidebarOpen = !sidebarOpen" aria-label="Toggle navigasi sidebar" aria-controls="app-navigation"
-                :aria-expanded="sidebarOpen.toString()">
+            <button type="button" class="mobile-toggle" @click="sidebarOpen = !sidebarOpen"
+                aria-label="Buka menu navigasi" aria-controls="app-navigation" :aria-expanded="sidebarOpen.toString()">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2" class="icon-inline">
                     <line x1="3" y1="12" x2="21" y2="12" />
@@ -40,20 +37,6 @@
     </div>
 
     <div class="header-right">
-        @if ($isSuperAdmin && !$hasBackUrl && !empty($visibleMenus))
-            <button type="button" class="header-menu-btn" x-data
-                @click="$dispatch('open-sheet', 'mobile-menu-launcher')" aria-label="Buka semua menu modul"
-                aria-haspopup="dialog" aria-controls="mobile-menu-launcher-sheet-title">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-                    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-                    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                </svg>
-            </button>
-        @endif
-
         <div class="sigma-header-popover-wrap header-desktop-only" x-data="{ notifOpen: false }">
             <button type="button" class="header-action-btn" @click="notifOpen = !notifOpen"
                 @click.away="notifOpen = false" aria-label="Akses cepat modul" :aria-expanded="notifOpen.toString()">

@@ -1,4 +1,4 @@
-<aside id="app-navigation" class="app-sidebar" :class="{ 'show': sidebarOpen }" x-cloak>
+<aside id="app-navigation" class="app-sidebar" :class="{ 'show': sidebarOpen }" aria-label="Menu navigasi utama" x-cloak>
 
     <div class="sidebar-header">
         <a href="{{ route('welcome') }}" class="sidebar-brand">
@@ -45,9 +45,12 @@
                         @canany($menu['permissions'] ?? [$menu['permission']])
                             @php
                                 $icon = $menu['icon'];
+                                $isActiveMenu =
+                                    request()->routeIs($menu['route']) || request()->routeIs($menu['route'] . '.*');
                             @endphp
                             <a href="{{ route($menu['route']) }}" @click="sidebarOpen = false"
-                                class="nav-item {{ request()->routeIs($menu['route']) || request()->routeIs($menu['route'] . '.*') ? 'active' : '' }}">
+                                class="nav-item {{ $isActiveMenu ? 'active' : '' }}"
+                                @if ($isActiveMenu) aria-current="page" @endif>
                                 <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
                                     fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
                                     aria-hidden="true">

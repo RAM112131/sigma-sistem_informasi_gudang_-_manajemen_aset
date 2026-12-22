@@ -8,7 +8,6 @@
 import { createStoreStockPasteGrid, createUnitStockPasteGrid } from './components/store-stock-paste-grid.js';
 import { createWarehouseStockPage } from './components/warehouse-stock-page.js';
 import { createSuperAdminDashboard } from './pages/super-admin/dashboard.js';
-import { createMobileMenuLauncher } from './components/mobile-menu-launcher.js';
 import { createSuperAdminUserForm } from './pages/super-admin/user-form.js';
 import { createSuperAdminRoleForm } from './pages/super-admin/role-form.js';
 
@@ -22,7 +21,6 @@ Alpine.data('storeStockPasteGrid', createStoreStockPasteGrid);
 Alpine.data('unitStockPasteGrid', createUnitStockPasteGrid);
 Alpine.data('warehouseStockPage', createWarehouseStockPage);
 Alpine.data('superAdminDashboard', createSuperAdminDashboard);
-Alpine.data('mobileMenuLauncher', createMobileMenuLauncher);
 Alpine.data('superAdminUserForm', createSuperAdminUserForm);
 Alpine.data('superAdminRoleForm', createSuperAdminRoleForm);
   Alpine.start();

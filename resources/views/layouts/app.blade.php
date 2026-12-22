@@ -75,7 +75,6 @@
 
     @unless (View::hasSection('hide_bottom_nav'))
         @include('components.mobile-bottom-nav')
-        @include('components.mobile-menu-launcher')
     @endunless
 
     @stack('scripts')

@@ -2019,7 +2019,24 @@ select.form-control {
 
     .sidebar-nav .nav-item,
     .sidebar-close-btn {
+        min-width: 44px;
         min-height: 44px;
+    }
+
+    .sidebar-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sidebar-footer {
+        padding-bottom: max(14px, env(safe-area-inset-bottom));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-sidebar {
+        transition: none !important;
     }
 }
 
