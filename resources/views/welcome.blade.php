@@ -19,7 +19,6 @@
         </main>
         @include('welcome.partials.footer')
     </div>
-    @include('welcome.partials.bottom-nav')
 </body>
 
 </html>

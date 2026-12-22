@@ -32,8 +32,54 @@
             @endauth
         </nav>
 
-        <a class="header-mobile-cta" href="{{ auth()->check() ? $dashboardRoute : route('login') }}">
-            {{ auth()->check() ? 'Dashboard' : 'Masuk' }}
-        </a>
+        <div class="header-mobile-actions">
+            <a class="header-mobile-cta" href="{{ auth()->check() ? $dashboardRoute : route('login') }}">
+                {{ auth()->check() ? 'Dashboard' : 'Masuk' }}
+            </a>
+            <button type="button" class="header-menu-toggle" data-mobile-menu-toggle aria-label="Buka menu navigasi"
+                aria-controls="mobile-nav-drawer" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="17" x2="20" y2="17" />
+                </svg>
+            </button>
+        </div>
     </div>
+
+    <div class="mobile-nav-backdrop" data-mobile-menu-backdrop hidden></div>
+    <nav id="mobile-nav-drawer" class="mobile-nav-drawer" data-mobile-menu-drawer aria-label="Menu navigasi mobile"
+        hidden>
+        <div class="mobile-nav-links">
+            <a class="mobile-nav-link is-active" href="#beranda" data-nav-target="beranda" data-mobile-menu-link
+                aria-current="page">
+                <span>Beranda</span>
+                <span aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a class="mobile-nav-link" href="#modul" data-nav-target="modul" data-mobile-menu-link>
+                <span>Modul Fitur</span>
+                <span aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a class="mobile-nav-link" href="#alur" data-nav-target="alur" data-mobile-menu-link>
+                <span>Alur Kerja</span>
+                <span aria-hidden="true">&rsaquo;</span>
+            </a>
+        </div>
+        <div class="mobile-nav-footer">
+            @auth
+                <a class="button button-primary mobile-nav-cta" href="{{ $dashboardRoute }}" data-mobile-menu-link>
+                    Buka Dashboard
+                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="button button-secondary mobile-nav-cta">Keluar</button>
+                </form>
+            @else
+                <a class="button button-primary mobile-nav-cta" href="{{ route('login') }}" data-mobile-menu-link>
+                    Masuk ke Sistem
+                </a>
+            @endauth
+        </div>
+    </nav>
 </header>

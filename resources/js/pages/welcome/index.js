@@ -226,7 +226,56 @@ function initScrollReveal() {
     });
 }
 
+// 0. Mobile Top Menu Drawer
+function initMobileMenu() {
+    const toggle = document.querySelector('[data-mobile-menu-toggle]');
+    const drawer = document.querySelector('[data-mobile-menu-drawer]');
+    const backdrop = document.querySelector('[data-mobile-menu-backdrop]');
+    const links = Array.from(document.querySelectorAll('[data-mobile-menu-link]'));
+    if (!toggle || !drawer || !backdrop) return;
+
+    const closeMenu = () => {
+        if (drawer.hidden) return;
+        drawer.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Buka menu navigasi');
+        document.body.style.overflow = '';
+        setTimeout(() => {
+            drawer.hidden = true;
+            backdrop.hidden = true;
+        }, prefersReducedMotion() ? 0 : 180);
+    };
+
+    const openMenu = () => {
+        drawer.hidden = false;
+        backdrop.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', 'Tutup menu navigasi');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => {
+            drawer.classList.add('is-open');
+            backdrop.classList.add('is-open');
+        });
+    };
+
+    toggle.addEventListener('click', () => {
+        if (drawer.hidden) openMenu();
+        else closeMenu();
+    });
+
+    backdrop.addEventListener('click', closeMenu);
+    links.forEach((link) => link.addEventListener('click', closeMenu));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+    });
+    window.addEventListener('resize', () => {
+        if (window.matchMedia('(min-width: 901px)').matches) closeMenu();
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initMobileMenu();
     initCarousel();
     initModules();
     initWorkflowStepper();
