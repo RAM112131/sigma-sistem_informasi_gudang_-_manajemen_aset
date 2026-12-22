@@ -33,6 +33,7 @@ export function createWarehouseStockPage(config = {}) {
 
     stockEditOpen: false,
     stockEditTrigger: null,
+    selectedStockDetail: null,
     stockEditForm: {
       id: '',
       action: '',
@@ -134,6 +135,39 @@ export function createWarehouseStockPage(config = {}) {
       this.stockEditTrigger = source || null;
       this.stockEditOpen = true;
       this.$nextTick(() => this.$refs.stockEditMinimum?.focus());
+    },
+
+    openStockDetail(payload) {
+      this.selectedStockDetail = payload || null;
+      this.$dispatch('open-sheet', 'store-stock-detail');
+    },
+
+    editSelectedStockDetail() {
+      const item = this.selectedStockDetail;
+      if (!item) return;
+      this.$dispatch('close-sheet', 'store-stock-detail');
+      this.stockEditForm = {
+        id: item.id || '',
+        action: item.action || '',
+        kode: item.kode || '',
+        nama: item.nama || '',
+        kategori: item.kategori || 'Umum',
+        satuan: item.satuan || '—',
+        saldo: item.saldo || '0',
+        lokasi_id: item.lokasi_id || '',
+        minimum_stok: String(item.minimum_stok ?? ''),
+        harga_satuan: String(item.harga_satuan ?? ''),
+      };
+      this.stockEditTrigger = null;
+      this.stockEditOpen = true;
+      this.$nextTick(() => this.$refs.stockEditMinimum?.focus());
+    },
+
+    openSelectedStockDetailHistory(trigger = null) {
+      const item = this.selectedStockDetail;
+      if (!item?.history_url) return;
+      this.$dispatch('close-sheet', 'store-stock-detail');
+      this.openStockHistory(item.history_url, trigger);
     },
 
     closeStockEdit() {

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Stok & Import Data Awal Gudang Store — SIGMA Armada')
+@section('mobile_title', 'Stok Store')
 
 @push('styles')
     @vite('resources/css/pages/store/stok/index.css')

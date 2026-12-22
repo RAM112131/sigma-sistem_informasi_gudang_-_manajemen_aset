@@ -237,69 +237,102 @@
                             fmod(abs($stokAktual), 1.0) > 0
                                 ? number_format($stokAktual, 2, ',', '.')
                                 : number_format($stokAktual, 0, ',', '.');
+                        $detailPayload = [
+                            'id' => (string) $brg->id,
+                            'action' => route('store.stok.lokasi.update', $brg->id),
+                            'history_url' => route('store.stok.kartu', $brg->id),
+                            'kode' => (string) $brg->kode,
+                            'nama' => (string) $brg->nama,
+                            'kategori' => (string) ($brg->kategori?->nama ?? 'Umum'),
+                            'satuan' => (string) ($brg->satuan?->nama ?? '—'),
+                            'saldo' => $qtyFmt,
+                            'lokasi_id' => (string) ($lokasi?->id ?? ''),
+                            'lokasi_nama' => $lokasi ? (string) $lokasi->nama : 'Belum ditentukan',
+                            'minimum_stok' => $minimumStok,
+                            'harga_satuan' => $hargaPerUnit,
+                            'harga_fmt' => $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—',
+                            'total_fmt' => $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—',
+                            'badge' => (string) $badge,
+                            'status_text' => (string) $statusText,
+                        ];
                     @endphp
-                    <article class="store-stock-mobile-card">
-                        <div class="store-stock-mobile-head">
-                            <div>
+                    <button type="button" class="store-stock-mobile-row"
+                        @click="openStockDetail(@js($detailPayload))"
+                        aria-label="Lihat detail {{ $brg->nama }}, stok {{ $qtyFmt }}">
+                        <div class="store-stock-row-main">
+                            <span class="store-stock-row-title"><x-search-highlight :value="$brg->nama"
+                                    :query="$highlightQuery" /></span>
+                            <span class="store-stock-row-meta">
                                 <span class="store-stock-code"><x-search-highlight :value="$brg->kode"
                                         :query="$highlightQuery" /></span>
-                                <h3><x-search-highlight :value="$brg->nama" :query="$highlightQuery" /></h3>
-                                <span class="store-stock-unit">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
-                            </div>
+                                <span aria-hidden="true">·</span>
+                                <span class="{{ $lokasi ? '' : 'is-muted' }}">
+                                    {{ $lokasi ? $lokasi->nama : 'Belum ada rak' }}
+                                </span>
+                            </span>
+                        </div>
+                        <div class="store-stock-row-side">
+                            <strong class="store-stock-row-qty tabular-nums">{{ $qtyFmt }}</strong>
                             <span class="badge {{ $badge }}">{{ $statusText }}</span>
                         </div>
-
-                        <div class="store-stock-mobile-grid">
-                            <div class="store-stock-mobile-stat">
-                                <span>Stok Saat Ini</span>
-                                <strong>{{ $qtyFmt }}</strong>
-                            </div>
-                            <div class="store-stock-mobile-stat">
-                                <span>Lokasi / Rak</span>
-                                @if ($lokasi)
-                                    <strong>{{ $lokasi->nama }}</strong>
-                                @else
-                                    <strong class="is-muted">Belum ditentukan</strong>
-                                @endif
-                            </div>
-                            <div class="store-stock-mobile-stat">
-                                <span>Minimum</span>
-                                <strong>{{ number_format($minimumStok, 0, ',', '.') }}</strong>
-                            </div>
-                            <div class="store-stock-mobile-stat">
-                                <span>Harga per unit</span>
-                                <strong>{{ $hargaPerUnit > 0 ? 'Rp ' . number_format($hargaPerUnit, 0, ',', '.') : '—' }}</strong>
-                            </div>
-                            <div class="store-stock-mobile-stat">
-                                <span>Total harga</span>
-                                <strong>{{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}</strong>
-                            </div>
-                        </div>
-
-                        <div class="store-stock-mobile-actions">
-                            @if ($canCreateStoreStok)
-                                <button type="button" class="btn btn-sm btn-outline"
-                                    data-action="{{ route('store.stok.lokasi.update', $brg->id) }}"
-                                    data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
-                                    data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
-                                    data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
-                                    data-lokasi-id="{{ $lokasi?->id ?? '' }}"
-                                    data-minimum-stok="{{ $minimumStok }}" data-harga-satuan="{{ $hargaPerUnit }}"
-                                    @click="openStockEdit($event.currentTarget)">
-                                    Edit
-                                </button>
-                            @endif
-                            <button type="button" class="btn btn-sm btn-primary"
-                                data-history-url="{{ route('store.stok.kartu', $brg->id) }}"
-                                @click="openStockHistory($event.currentTarget.dataset.historyUrl, $event.currentTarget)">
-                                Kartu Stok
-                            </button>
-                        </div>
-                    </article>
+                        <span class="store-stock-row-chevron" aria-hidden="true">&rsaquo;</span>
+                    </button>
                 @empty
                     <div class="store-stock-empty-cell">Tidak ada data stok ditemukan.</div>
                 @endforelse
             </div>
+
+            <x-ui.bottom-sheet name="store-stock-detail" title="Detail Barang">
+                <div class="store-stock-sheet-detail" x-show="selectedStockDetail">
+                    <div class="store-stock-sheet-head">
+                        <div class="min-w-0">
+                            <span class="store-stock-code" x-text="selectedStockDetail?.kode"></span>
+                            <h3 class="store-stock-sheet-title" x-text="selectedStockDetail?.nama"></h3>
+                            <span class="store-stock-unit" x-text="selectedStockDetail?.kategori"></span>
+                        </div>
+                        <span class="badge" :class="selectedStockDetail?.badge"
+                            x-text="selectedStockDetail?.status_text"></span>
+                    </div>
+
+                    <dl class="store-stock-sheet-grid">
+                        <div>
+                            <dt>Stok Saat Ini</dt>
+                            <dd class="tabular-nums">
+                                <strong x-text="selectedStockDetail?.saldo"></strong>
+                                <span class="store-stock-unit" x-text="selectedStockDetail?.satuan"></span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Lokasi / Rak</dt>
+                            <dd x-text="selectedStockDetail?.lokasi_nama"></dd>
+                        </div>
+                        <div>
+                            <dt>Minimum Stok</dt>
+                            <dd class="tabular-nums" x-text="selectedStockDetail?.minimum_stok"></dd>
+                        </div>
+                        <div>
+                            <dt>Harga per unit</dt>
+                            <dd class="tabular-nums" x-text="selectedStockDetail?.harga_fmt"></dd>
+                        </div>
+                        <div class="store-stock-sheet-full">
+                            <dt>Total harga</dt>
+                            <dd class="tabular-nums"><strong x-text="selectedStockDetail?.total_fmt"></strong></dd>
+                        </div>
+                    </dl>
+
+                    <div class="store-stock-sheet-actions">
+                        @if ($canCreateStoreStok)
+                            <button type="button" class="btn btn-outline" @click="editSelectedStockDetail()">
+                                Edit Stok / Rak
+                            </button>
+                        @endif
+                        <button type="button" class="btn btn-primary"
+                            @click="openSelectedStockDetailHistory($event.currentTarget)">
+                            Lihat Kartu Stok
+                        </button>
+                    </div>
+                </div>
+            </x-ui.bottom-sheet>
 
             <div class="store-stock-pagination">{{ $barangs->links() }}</div>
         </section>
