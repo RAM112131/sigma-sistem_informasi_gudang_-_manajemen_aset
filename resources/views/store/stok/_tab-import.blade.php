@@ -126,11 +126,12 @@
                     <label for="ssi-tanggal-acuan" class="ssi-meta-label">
                         Tanggal Acuan <span class="mbi-required">*</span>
                     </label>
-                    <input id="ssi-tanggal-acuan" type="date" class="form-input" x-model="tanggalAcuan" required>
+                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan"
+                        required>
                 </div>
                 <div class="ssi-meta-field ssi-meta-note">
                     <label for="ssi-catatan-umum" class="ssi-meta-label">Catatan Umum (opsional)</label>
-                    <input id="ssi-catatan-umum" type="text" class="form-input" x-model="catatanUmum"
+                    <input id="ssi-catatan-umum" type="text" class="form-control" x-model="catatanUmum"
                         maxlength="500" placeholder="Contoh: Stok opname awal Tamanhati Store">
                 </div>
             </div>
@@ -150,7 +151,130 @@
                     @click="setStatusFilter('fix')" x-text="`Perlu Diperbaiki (${filterCount('fix')})`"></button>
             </div>
 
-            <div class="mbi-grid-wrap ssi-grid-wrap">
+            <div class="mbi-card-editor" aria-label="Daftar baris Import Stok Awal untuk mobile">
+                <div class="mbi-compact-list">
+                    <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
+                        <button type="button" class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }"
+                            @click="openRowEditor(item.index)" :aria-label="`Edit baris ${item.index + 1}`">
+                            <div class="mbi-row-item-main">
+                                <div class="mbi-row-item-title-line">
+                                    <span class="mbi-row-num" x-text="`#${item.index + 1}`"></span>
+                                    <strong class="mbi-row-item-title"
+                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() }"
+                                        x-text="String(item.row.nama_barang || '').trim() || '(Belum diisi)'"></strong>
+                                </div>
+                                <span class="mbi-row-item-meta">
+                                    <span x-text="String(item.row.kode_barang || '').trim() || 'Tanpa kode'"></span>
+                                    <span aria-hidden="true">&middot;</span>
+                                    <span x-text="item.row.qty !== '' ? `Qty ${item.row.qty}` : 'Qty -'"></span>
+                                    <span aria-hidden="true">&middot;</span>
+                                    <span x-text="String(item.row.lokasi || '').trim() || 'Tanpa rak'"></span>
+                                </span>
+                            </div>
+                            <div class="mbi-row-item-side">
+                                <span class="mbi-status" :class="statusBadgeClass(item.row)"
+                                    x-text="item.row.status_label"></span>
+                            </div>
+                            <span class="mbi-row-item-chevron" aria-hidden="true">&rsaquo;</span>
+                        </button>
+                    </template>
+                </div>
+                <div class="mbi-card-empty" x-show="visibleRows().length === 0" x-cloak>
+                    Tidak ada baris dengan status ini.
+                </div>
+            </div>
+
+            <x-ui.bottom-sheet name="ssi-row-editor" title="Edit Baris Stok Awal">
+                <div class="mbi-sheet-body" x-show="activeRow() !== null">
+                    <div class="mbi-sheet-head">
+                        <span class="mbi-row-num"
+                            x-text="activeRowIndex !== null ? `Baris #${activeRowIndex + 1}` : ''"></span>
+                        <span class="mbi-status" :class="activeRow() ? statusBadgeClass(activeRow()) : ''"
+                            x-text="activeRow() ? activeRow().status_label : ''"></span>
+                    </div>
+
+                    <template x-if="activeRow() && hasRowNotes(activeRow())">
+                        <ul class="mbi-sheet-notes" :class="noteTone(activeRow())">
+                            <template x-for="(noteText, nIdx) in rowNotes(activeRow())" :key="'ssi-sn-' + nIdx">
+                                <li x-text="noteText"></li>
+                            </template>
+                        </ul>
+                    </template>
+
+                    <template x-if="activeRow()">
+                        <div class="mbi-row-card-fields">
+                            <label class="mbi-field">
+                                <span>Kode barang <span class="mbi-required">*</span></span>
+                                <input type="text" class="form-control" x-model="activeRow().kode_barang"
+                                    @input="markRowDirty(activeRowIndex)" maxlength="100"
+                                    placeholder="Contoh: STR-001">
+                            </label>
+                            <label class="mbi-field">
+                                <span>Nama barang <span class="mbi-required">*</span></span>
+                                <input type="text" class="form-control" x-model="activeRow().nama_barang"
+                                    @input="markRowDirty(activeRowIndex)" maxlength="255"
+                                    placeholder="Nama lengkap barang">
+                            </label>
+                            <div class="mbi-field-row">
+                                <label class="mbi-field">
+                                    <span>Kategori <span class="mbi-required">*</span></span>
+                                    <input type="text" class="form-control" list="ssi-category-suggestions"
+                                        x-model="activeRow().kategori" @input="markRowDirty(activeRowIndex)"
+                                        maxlength="255" placeholder="Kategori">
+                                </label>
+                                <label class="mbi-field">
+                                    <span>Satuan <span class="mbi-required">*</span></span>
+                                    <input type="text" class="form-control" list="ssi-unit-suggestions"
+                                        x-model="activeRow().satuan" @input="markRowDirty(activeRowIndex)"
+                                        maxlength="50" placeholder="Satuan">
+                                </label>
+                            </div>
+                            <div class="mbi-field-row">
+                                <label class="mbi-field">
+                                    <span>Qty <span class="mbi-required">*</span></span>
+                                    <input type="number" min="0" step="1"
+                                        class="form-control ssi-num-input" x-model="activeRow().qty"
+                                        @input="markRowDirty(activeRowIndex)" placeholder="0">
+                                </label>
+                                <label class="mbi-field">
+                                    <span>Harga per unit</span>
+                                    <input type="number" min="0" step="0.01"
+                                        class="form-control ssi-num-input" x-model="activeRow().harga_satuan"
+                                        @input="markRowDirty(activeRowIndex)" placeholder="0">
+                                </label>
+                            </div>
+                            <div class="mbi-field-row">
+                                <label class="mbi-field">
+                                    <span>Min. Stok</span>
+                                    <input type="number" min="0" step="1"
+                                        class="form-control ssi-num-input" x-model="activeRow().minimum_stok"
+                                        @input="markRowDirty(activeRowIndex)" placeholder="0">
+                                </label>
+                                <label class="mbi-field">
+                                    <span>Lokasi / Rak</span>
+                                    <input type="text" class="form-control" list="ssi-lokasi-suggestions"
+                                        x-model="activeRow().lokasi" @input="markRowDirty(activeRowIndex)"
+                                        maxlength="150" placeholder="Contoh: Rak A">
+                                </label>
+                            </div>
+                            <label class="mbi-field">
+                                <span>Catatan</span>
+                                <input type="text" class="form-control" x-model="activeRow().catatan"
+                                    @input="markRowDirty(activeRowIndex)" maxlength="1000" placeholder="Opsional">
+                            </label>
+                        </div>
+                    </template>
+
+                    <div class="mbi-sheet-actions">
+                        <button type="button" class="btn btn-primary" @click="closeRowEditor()">Selesai</button>
+                        <button type="button" class="btn btn-outline mbi-row-remove" @click="removeActiveRow()">
+                            Hapus Baris
+                        </button>
+                    </div>
+                </div>
+            </x-ui.bottom-sheet>
+
+            <div class="mbi-grid-wrap mbi-desktop-grid ssi-grid-wrap">
                 <table class="mbi-grid ssi-grid" aria-label="Grid import stok awal Gudang Store">
                     <colgroup>
                         <col class="ssi-col-row">

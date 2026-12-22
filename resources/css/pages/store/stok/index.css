@@ -1313,6 +1313,37 @@
             color: var(--text-primary);
         }
 
+        .ssi-meta-field input {
+            width: 100%;
+            min-height: 44px;
+            padding: 8px 12px;
+            border: 1px solid var(--surface-border);
+            border-radius: var(--radius);
+            background: var(--surface-card);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 16px;
+            line-height: 1.4;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .ssi-meta-field input::placeholder {
+            color: var(--text-subtle);
+        }
+
+        .ssi-meta-field input:focus {
+            outline: none;
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.14);
+        }
+
+        @media (min-width: 768px) {
+            .ssi-meta-field input {
+                min-height: 40px;
+                font-size: 14px;
+            }
+        }
+
         .ssi-grid-wrap {
             margin-top: 0;
         }

@@ -126,6 +126,7 @@ export function createStoreStockPasteGrid(config = {}) {
     errorMessage: '',
     successMessage: '',
     activeNote: null,
+    activeRowIndex: null,
     debounceTimer: null,
     abortController: null,
 
@@ -636,6 +637,35 @@ export function createStoreStockPasteGrid(config = {}) {
       } finally {
         this.uploadingExcel = false;
       }
+    },
+
+    activeRow() {
+      if (this.activeRowIndex === null || this.activeRowIndex < 0 || this.activeRowIndex >= this.rows.length) {
+        return null;
+      }
+      return this.rows[this.activeRowIndex];
+    },
+
+    openRowEditor(index) {
+      if (index < 0 || index >= this.rows.length) {
+        return;
+      }
+      this.activeRowIndex = index;
+      this.$dispatch('open-sheet', 'ssi-row-editor');
+    },
+
+    closeRowEditor() {
+      this.$dispatch('close-sheet', 'ssi-row-editor');
+      this.activeRowIndex = null;
+    },
+
+    removeActiveRow() {
+      if (this.activeRowIndex === null) {
+        return;
+      }
+      const idx = this.activeRowIndex;
+      this.closeRowEditor();
+      this.removeRow(idx);
     },
 
     async submitProcess() {
