@@ -3,7 +3,6 @@
 @section('title', ($unitBisnis !== null ? 'Ubah' : 'Tambah') . ' Unit Bisnis — SIGMA')
 @section('mobile_title', $unitBisnis !== null ? 'Ubah Unit' : 'Tambah Unit')
 @section('back_url', route('admin.unit-bisnis.index'))
-@section('hide_bottom_nav', '1')
 
 @section('content')
     @php

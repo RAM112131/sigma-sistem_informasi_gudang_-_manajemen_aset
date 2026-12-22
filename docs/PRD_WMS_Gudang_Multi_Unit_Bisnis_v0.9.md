@@ -24,17 +24,17 @@ WMS adalah aplikasi terpusat untuk mengelola persediaan Tamanhati Store dan Guda
 2. Menjamin satu kejadian barang masuk/keluar hanya menghasilkan satu pencatatan dan satu mutasi stok.
 3. Memisahkan pelaksana fisik, pencatat administrasi, dan pengelola stok Store; proses PR/PO tetap berada di sistem perusahaan.
 4. Mempertahankan perhitungan stok/HPP harian yang ada di workbook GU sampai pemilik proses menyetujui perubahan rumus.
-5. Menyediakan saldo per unit dan lokasi, kartu stok, histori HPP, stok opname, serta audit trail.
+5. Menyediakan saldo per unit dan lokasi, kartu stok, histori HPP, stok opname khusus Gudang Umum, serta audit trail.
 
 **Prinsip produk yang tidak boleh ditafsirkan berbeda oleh developer**
 - `ADMINGU` adalah **single system-entry owner** untuk seluruh data GU yang sekarang diinput dalam workbook: master barang, DATA USER, penerimaan/pembelian, pengeluaran, perhitungan saldo/HPP, stok fisik, rekap, dan KWH.
 - `RECORDINGGU` adalah **physical-operation owner** untuk GU. RecordingGU menyerahkan bukti/hasil pemeriksaan fisik kepada AdminGU dan tidak membuat transaksi penerimaan/pengeluaran/opname kedua di aplikasi.
 - `ADMINSTORE` menginput dan mem-posting transaksi persediaan Store. Aturan kepemilikan input AdminGU tidak berlaku untuk workbook/administrasi Store.
 - WMS tidak memiliki role SVP, modul PR/PO, maupun approval pengadaan.
-- Saldo stok hanya berubah dari transaksi berstatus `posted` atau penyesuaian opname yang telah disetujui. Menyimpan draft tidak mengubah stok.
+- Saldo stok hanya berubah dari transaksi berstatus `posted` atau penyesuaian opname GU yang telah disetujui. Menyimpan draft tidak mengubah stok.
 - Tidak digunakan tabel `USER_UNIT_BISNIS` dan `BARANG_UNIT_BISNIS` pada rancangan inti; akses barang per unit bisnis ditandai oleh baris `STOKS` aktif.
 
-**Dalam ruang lingkup**: master, penerimaan aktual, pengeluaran aktual, stok/HPP, opname, rekomendasi kebutuhan pengadaan, laporan persediaan, KWH, audit dan ekspor.
+**Dalam ruang lingkup**: master, penerimaan aktual, pengeluaran aktual, stok/HPP, opname GU, rekomendasi kebutuhan pengadaan, laporan persediaan, KWH, audit dan ekspor.
 
 **Di luar ruang lingkup**: pembuatan/pengajuan PR, pembuatan PO, persetujuan PR/PO, dan workflow pengadaan pada sistem perusahaan. WMS hanya menyimpan nomor PR/PO eksternal sebagai referensi bila diperlukan.
 
@@ -183,6 +183,8 @@ Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Kl
 6. Laporan Penerimaan, Pengeluaran, dan Persediaan Store dalam satu menu Laporan Store.
 7. Referensi dokumen PR/PO eksternal (opsional, hanya nomor referensi).
 
+**Tidak termasuk AdminStore:** Stok Opname. Konsep, menu, dokumen, dan alur stok opname hanya berlaku untuk Gudang Umum; Store tidak memiliki stok opname.
+
 ## 4.3 RECORDINGGU
 1. Dashboard Operasional GU.
 2. Monitoring Stok GU — read-only; RecordingGU tidak dapat membuat/mengubah master barang atau quick-add.
@@ -275,11 +277,12 @@ Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Kl
 4. Valuasi barang layak kembali direkomendasikan memakai HPP pengeluaran asal; barang rusak/karantina tidak tersedia untuk issue normal.
 5. Posting pengembalian stok hanya diaktifkan setelah kebijakan valuasi disahkan.
 
-## 5.7 Stok opname dan selisih
-1. RecordingGU melakukan penghitungan fisik dan menyerahkan hasil kepada AdminGU.
-2. AdminGU memasukkan qty fisik; sistem menyimpan snapshot qty sistem dan menghitung selisih.
-3. Selisih ditinjau dan diberi alasan. Penyesuaian hanya dapat diposting oleh role dengan permission khusus.
-4. Tanpa approver/permission penyesuaian yang ditetapkan, hasil opname tetap menjadi catatan dan tidak mengubah saldo.
+## 5.7 Stok opname dan selisih (khusus Gudang Umum)
+1. Stok opname hanya berlaku untuk Gudang Umum; AdminStore tidak memiliki menu, dokumen, maupun alur opname Store.
+2. RecordingGU melakukan penghitungan fisik dan menyerahkan hasil kepada AdminGU.
+3. AdminGU memasukkan qty fisik; sistem menyimpan snapshot qty sistem dan menghitung selisih.
+4. Selisih ditinjau dan diberi alasan. Penyesuaian hanya dapat diposting oleh role dengan permission khusus.
+5. Tanpa approver/permission penyesuaian yang ditetapkan, hasil opname tetap menjadi catatan dan tidak mengubah saldo.
 
 ## 5.8 Pembelian dan persediaan Tamanhati Store
 1. PR/PO pembelian Store diproses pada sistem perusahaan.
@@ -333,7 +336,7 @@ flowchart TD
  E --> F[Posting menambah stok GU]
 ```
 
-**Kontrak efek stok:** PR/PO eksternal dan Laporan Kebutuhan tidak mengubah stok. Pengeluaran Store mengurangi stok Store. Penerimaan GU menambah stok GU. Pengeluaran GU mengurangi stok GU. Hasil opname mengubah stok hanya setelah penyesuaian berizin.
+**Kontrak efek stok:** PR/PO eksternal dan Laporan Kebutuhan tidak mengubah stok. Pengeluaran Store mengurangi stok Store. Penerimaan GU menambah stok GU. Pengeluaran GU mengurangi stok GU. Hasil opname GU mengubah stok hanya setelah penyesuaian berizin.
 
 
 # 6. Logika Stok dan HPP AdminGU
@@ -892,7 +895,9 @@ Laporan dapat diekspor ke PDF/Excel. Finalisasi hanya mengunci isi laporan dan m
 | nilai_unit_referensi | DECIMAL(20,6) NULL | Nilai referensi sesuai kebijakan |
 | catatan | TEXT NULL | Catatan |
 
-## 8.8 Stok opname
+## 8.8 Stok opname (Gudang Umum)
+
+Berlaku khusus untuk Gudang Umum; tidak ada tabel atau alur opname untuk Store.
 
 ### `STOK_OPNAMES`
 | Atribut | Tipe | Keterangan |
@@ -1081,7 +1086,7 @@ Kolom laporan Stok Harian:
 1. Semua tabel transaksi memiliki foreign key dan indeks untuk `unit_bisnis_id`, tanggal, nomor dokumen, status, dan barang.
 2. Gunakan DB transaction saat posting agar header, detail, mutasi, saldo cache, dan histori HPP tersimpan atomik.
 3. `MUTASI_STOKS` adalah ledger pergerakan stok; `STOKS` adalah cache saldo terkini; `SALDO_STOK_PERIODE` adalah snapshot. Tidak boleh diedit manual sebagai sumber saldo terpisah.
-4. Draft tidak mengubah stok. Posting penerimaan/pengeluaran atau penyesuaian opname yang disetujui menghasilkan mutasi sesuai arah dan sumber.
+4. Draft tidak mengubah stok. Posting penerimaan/pengeluaran atau penyesuaian opname GU yang disetujui menghasilkan mutasi sesuai arah dan sumber.
 5. Mutasi posted tidak boleh dihapus permanen. Koreksi memakai reversal dan audit trail.
 6. Simpan `created_by`, `updated_by`, `dicatat_oleh`, `posted_by`, `posted_at`, `pelaksana_fisik_id` bila relevan, serta sumber bukti.
 7. Query transaksi dibatasi oleh role dan cakupan unit dari `USER_ROLES.unit_bisnis_id`. Tidak digunakan tabel `USER_UNIT_BISNIS`.
@@ -1125,8 +1130,8 @@ Kolom laporan Stok Harian:
 - **FR-16** Koreksi tanggal lampau melakukan recalculation ke tanggal berikutnya dan mencatat audit trail.
 - **FR-17** AdminGU memperoleh rekap penerimaan, pengeluaran seluruh divisi/area, persediaan, HPP, selisih fisik, laporan kebutuhan dan ekspor.
 - **FR-18** Laporan produksi menggunakan filter `kategori_penggunaan` dari transaksi pengeluaran yang sama setelah kamus kategori disahkan.
-- **FR-19** Sistem mendukung stok opname dengan pemisahan pelaksana hitung fisik dan pencatat hasil.
-- **FR-20** Penyesuaian stok hasil opname harus mendapat permission khusus sebelum mem-posting mutasi.
+- **FR-19** Sistem mendukung stok opname Gudang Umum dengan pemisahan pelaksana hitung fisik dan pencatat hasil; tidak ada stok opname untuk Store.
+- **FR-20** Penyesuaian stok hasil opname GU harus mendapat permission khusus sebelum mem-posting mutasi.
 - **FR-21** Sistem melarang stok negatif, termasuk ketika terdapat posting bersamaan.
 - **FR-22** Sistem menyimpan bukti sumber dan memperingatkan duplikasi dokumen.
 - **FR-23** Pengeluaran Store ke GU dicatat sebagai pengeluaran Store; penerimaan GU dicatat terpisah dan ditautkan ke bukti pengeluaran Store.
@@ -1156,7 +1161,7 @@ Kolom laporan Stok Harian:
 11. Rekap per divisi/area dan per barang berasal dari satu sumber transaksi.
 12. Pengeluaran Store ke GU mengurangi stok Store sekali; penerimaan GU menambah stok GU sekali dengan referensi dokumen Store.
 13. Stok negatif ditolak meskipun ada posting bersamaan.
-14. Hasil opname tidak mengubah stok sebelum penyesuaian berizin.
+14. Hasil opname GU tidak mengubah stok sebelum penyesuaian berizin.
 15. Master barang tidak memiliki field `scope`; barang yang sama dapat memiliki akses aktif di lebih dari satu unit dengan baris `STOKS` terpisah.
 16. Kode/nama barang duplikat dengan beda huruf besar/kecil ditolak pada master manual, quick-add, impor master, dan impor stok awal.
 17. Barang baru dari master/quick-add/impor memiliki `minimum_stok` global 0; minimum unit tersimpan pada `STOKS.minimum_stok`.
@@ -1192,7 +1197,7 @@ Kolom laporan Stok Harian:
 |---|---|---|---|
 | RG-01 | Kategori penggunaan produksi/teknisi | Field terpisah dari jenis barang; klasifikasi berdasarkan bukti | Laporan khusus belum aktif sampai kamus disetujui |
 | RG-02 | Retur barang sisa | Barang layak kembali memakai HPP issue asal; barang rusak/karantina tidak tersedia | Posting dikunci sampai kebijakan disahkan |
-| RG-03 | Persetujuan penyesuaian opname | Tetapkan role yang memiliki permission `opname.adjust.approve` | Adjustment dikunci sampai approver dikonfigurasi |
+| RG-03 | Persetujuan penyesuaian opname GU | Tetapkan role yang memiliki permission `opname.adjust.approve` | Adjustment dikunci sampai approver dikonfigurasi |
 | RG-04 | HPP Store | Konfirmasi metode HPP Store untuk snapshot pengeluaran ke GU | Penerimaan GU memakai nilai snapshot tervalidasi |
 | RG-05 | KWH | Mapping sel, tarif, formula selisih, nominal | Kalkulasi otomatis menunggu verifikasi |
 | RG-06 | Referensi dokumen pengadaan | Tentukan apakah nomor PR/PO eksternal wajib dicatat di WMS | Metadata opsional sampai diputuskan |
@@ -1206,7 +1211,7 @@ Kolom laporan Stok Harian:
 - Mengubah formula HPP GU tanpa persetujuan.
 - Mengurangkan `Qty Return` dari `Qty Real` tanpa keputusan bisnis.
 - Membuat kategori penggunaan dengan memanfaatkan `JENIS BARANG`.
-- Mem-posting retur atau penyesuaian opname tanpa kebijakan/permission yang disetujui.
+- Mem-posting retur atau penyesuaian opname GU tanpa kebijakan/permission yang disetujui.
 - Menambahkan kembali pemakaian kolom `scope` pada master barang atau menjadikan unit bisnis sebagai pemilik master; semua akses unit wajib melalui baris `STOKS`.
 
 
@@ -1215,7 +1220,7 @@ Kolom laporan Stok Harian:
 **Tahap 0 — Validasi proses dan data**
 - Sahkan matriks role dan alur bukti fisik→input AdminGU.
 - Uji formula HPP pada sampel beberapa tanggal, termasuk barang dengan beberapa Cost pada hari yang sama.
-- Sahkan kamus `kategori_penggunaan`, aturan retur, otorisasi opname, dan sumber HPP Store.
+- Sahkan kamus `kategori_penggunaan`, aturan retur, otorisasi opname GU, dan sumber HPP Store.
 - Mapping sheet KWH.
 
 **Tahap 1 — Fondasi aplikasi**
@@ -1238,7 +1243,7 @@ Kolom laporan Stok Harian:
 - KWH setelah formula disahkan.
 
 **Tahap 5 — Fitur lanjutan dan go-live**
-- Pengembalian barang, otorisasi penyesuaian opname, rekonsiliasi, migrasi data historis, UAT, dan cutover.
+- Pengembalian barang, otorisasi penyesuaian opname GU, rekonsiliasi, migrasi data historis, UAT, dan cutover.
 - Go-live tidak dilakukan sebelum hasil perhitungan HPP website cocok dengan sampel Excel yang disepakati.
 
 # 14. Kontrak Alur Layar agar Implementasi Tidak Ambigu

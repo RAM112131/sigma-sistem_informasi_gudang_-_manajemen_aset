@@ -3,7 +3,6 @@
 @section('title', ($role !== null ? 'Ubah' : 'Tambah') . ' Role — SIGMA')
 @section('mobile_title', $role !== null ? 'Ubah Role' : 'Tambah Role')
 @section('back_url', route('admin.roles.index'))
-@section('hide_bottom_nav', '1')
 
 @section('content')
     @php
