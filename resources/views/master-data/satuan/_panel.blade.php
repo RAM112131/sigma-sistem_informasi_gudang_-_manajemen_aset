@@ -22,7 +22,81 @@
 
                 <div id="master-satuan-results">
                     <div class="card" style="padding: 0; overflow: visible;">
-                        <div class="table-responsive">
+                        <div class="md-card-list" aria-label="Daftar Satuan">
+                            @forelse($satuans as $satuan)
+                                @php
+                                    $editSatuanModalKey = 'satuan-edit-' . $satuan->getKey();
+                                    $toggleSatuanModalKey = 'satuan-toggle-' . $satuan->getKey();
+                                @endphp
+                                <article class="md-card">
+                                    <div class="md-card-header">
+                                        <div class="md-card-title-wrap">
+                                            <h3 class="md-card-title">{{ $satuan->nama }}</h3>
+                                            <p class="md-card-subtitle md-card-subtitle--muted">
+                                                {{ $satuan->nama_panjang }}
+                                            </p>
+                                        </div>
+                                        <span
+                                            class="badge {{ $satuan->is_aktif ? 'badge-success' : 'satuan-status-inactive' }}">
+                                            {{ $satuan->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                        </span>
+                                    </div>
+
+                                    <dl class="md-card-meta" style="margin: 0;">
+                                        <div class="md-card-meta-item">
+                                            <dt class="md-card-meta-label">Dipakai oleh</dt>
+                                            <dd class="md-card-meta-value" style="margin: 0;">
+                                                {{ number_format($satuan->master_barangs_count) }} barang
+                                            </dd>
+                                        </div>
+                                        <div class="md-card-meta-item">
+                                            <dt class="md-card-meta-label">Dibuat</dt>
+                                            <dd class="md-card-meta-value" style="margin: 0;">
+                                                {{ $satuan->created_at?->format('d M Y') ?? '—' }}
+                                            </dd>
+                                        </div>
+                                    </dl>
+
+                                    @canany(['satuan.update', 'satuan.delete'])
+                                        <div class="md-card-actions">
+                                            @can('satuan.update')
+                                                <button type="button" class="btn btn-outline md-card-primary-action"
+                                                    @click="modal = '{{ $editSatuanModalKey }}'">Edit</button>
+                                            @endcan
+                                            <button type="button" class="md-kebab-btn"
+                                                aria-label="Aksi lainnya untuk {{ $satuan->nama }}"
+                                                @click="openActionSheet({
+                                                    title: @js($satuan->nama),
+                                                    subtitle: @js($satuan->nama_panjang . ' · ' . number_format($satuan->master_barangs_count) . ' barang'),
+                                                    editModal: @js(auth()->user()?->can('satuan.update') ? $editSatuanModalKey : null),
+                                                    toggleModal: @js(auth()->user()?->can('satuan.update') && $satuan->is_aktif ? $toggleSatuanModalKey : null),
+                                                    toggleUrl: @js(auth()->user()?->can('satuan.update') && !$satuan->is_aktif ? route('master.satuan.toggle', ['satuan' => $satuan, 'tab' => 'satuan']) : null),
+                                                    toggleLabel: @js($satuan->is_aktif ? 'Nonaktifkan Satuan' : 'Aktifkan Satuan'),
+                                                    deleteUrl: @js(auth()->user()?->can('satuan.delete') ? route('master.satuan.destroy', ['satuan' => $satuan, 'tab' => 'satuan']) : null),
+                                                    deleteTarget: @js($satuan->nama),
+                                                })">
+                                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                                    fill="currentColor">
+                                                    <circle cx="12" cy="5" r="2" />
+                                                    <circle cx="12" cy="12" r="2" />
+                                                    <circle cx="12" cy="19" r="2" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    @endcanany
+                                </article>
+                            @empty
+                                <div class="md-card-empty">
+                                    @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
+                                        Tidak ada satuan yang sesuai dengan pencarian atau filter.
+                                    @else
+                                        Belum ada data satuan barang.
+                                    @endif
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <div class="table-responsive md-desktop-table">
                             <table class="data-table satuan-table">
                                 <thead>
                                     <tr>

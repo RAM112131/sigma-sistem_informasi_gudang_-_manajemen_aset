@@ -142,7 +142,7 @@ export function createMasterBarangPasteGrid(config = {}) {
 
       this.activeNote = {
         rowIndex,
-        pinned: Boolean(pinned),
+        pinned: Boolean(pinned) || window.innerWidth < 768,
         left,
         top: openAbove ? rect.top - 8 : rect.bottom + 8,
         openAbove,

@@ -22,7 +22,99 @@
 
                 <div id="master-kategori-results">
                     <div class="card" style="padding: 0; overflow: hidden;">
-                        <div class="table-responsive">
+                        <div class="md-card-list" aria-label="Daftar Kategori">
+                            @forelse($kategoris as $kategori)
+                                @php
+                                    $kategoriViewUrl = route('master.barang.index', [
+                                        'tab' => 'kategori',
+                                        'search' => $filters['search'] ?? null,
+                                        'status' => $filters['status'] ?? null,
+                                        'kategori_drawer' => $kategori->getKey(),
+                                    ]);
+                                @endphp
+                                <article class="md-card">
+                                    <div class="md-card-header">
+                                        <div class="md-card-title-wrap">
+                                            <h3 class="md-card-title">{{ $kategori->nama }}</h3>
+                                            <p class="md-card-subtitle md-card-subtitle--muted">
+                                                Diperbarui {{ $kategori->updated_at?->format('d M Y') ?? '—' }}
+                                            </p>
+                                        </div>
+                                        <span
+                                            class="badge {{ $kategori->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
+                                            {{ $kategori->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                        </span>
+                                    </div>
+
+                                    @if ($kategori->deskripsi)
+                                        <p class="md-card-desc">{{ $kategori->deskripsi }}</p>
+                                    @endif
+
+                                    <dl class="md-card-meta" style="margin: 0;">
+                                        <div class="md-card-meta-item">
+                                            <dt class="md-card-meta-label">Jumlah Barang</dt>
+                                            <dd class="md-card-meta-value" style="margin: 0;">
+                                                {{ number_format($kategori->master_barangs_count) }} barang
+                                            </dd>
+                                        </div>
+                                        <div class="md-card-meta-item">
+                                            <dt class="md-card-meta-label">Status</dt>
+                                            <dd class="md-card-meta-value" style="margin: 0;">
+                                                {{ $kategori->is_aktif ? 'Dipakai di katalog' : 'Disembunyikan' }}
+                                            </dd>
+                                        </div>
+                                    </dl>
+
+                                    <div class="md-card-actions">
+                                        @can('kategori.update')
+                                            <button type="button" class="btn btn-outline md-card-primary-action"
+                                                @click="modal = 'kategori-edit-{{ $kategori->getKey() }}'">Edit</button>
+                                        @else
+                                            <a href="{{ $kategoriViewUrl }}"
+                                                class="btn btn-outline md-card-primary-action">Lihat Barang</a>
+                                        @endcan
+                                        <button type="button" class="md-kebab-btn"
+                                            aria-label="Aksi lainnya untuk {{ $kategori->nama }}"
+                                            @click="openActionSheet({
+                                                title: @js($kategori->nama),
+                                                subtitle: @js(number_format($kategori->master_barangs_count) . ' barang'),
+                                                editModal: @js(auth()->user()?->can('kategori.update') ? 'kategori-edit-' . $kategori->getKey() : null),
+                                                viewUrl: @js($kategoriViewUrl),
+                                                viewLabel: 'Lihat Barang',
+                                                toggleModal: @js(auth()->user()?->can('kategori.update') && $kategori->is_aktif ? 'kategori-toggle-' . $kategori->getKey() : null),
+                                                toggleUrl: @js(auth()->user()?->can('kategori.update') && !$kategori->is_aktif ? route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) : null),
+                                                toggleLabel: @js($kategori->is_aktif ? 'Nonaktifkan Kategori' : 'Aktifkan Kategori'),
+                                                deleteUrl: @js(auth()->user()?->can('kategori.delete') ? route('master.kategori.destroy', ['kategori' => $kategori, 'tab' => 'kategori']) : null),
+                                                deleteTarget: @js($kategori->nama),
+                                            })">
+                                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                                fill="currentColor">
+                                                <circle cx="12" cy="5" r="2" />
+                                                <circle cx="12" cy="12" r="2" />
+                                                <circle cx="12" cy="19" r="2" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </article>
+                            @empty
+                                <div class="kategori-empty-state">
+                                    <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="1.6">
+                                        <circle cx="11" cy="11" r="7" />
+                                        <path d="m20 20-4-4" />
+                                        <path d="M8 11h6" />
+                                    </svg>
+                                    <strong>Tidak ada kategori yang cocok</strong>
+                                    <span>Coba kata kunci lain atau tambah kategori baru.</span>
+                                    @can('kategori.create')
+                                        <button type="button" class="btn btn-primary" @click="modal = 'kategori-create'">+
+                                            Tambah Kategori</button>
+                                    @endcan
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <div class="table-responsive md-desktop-table">
                             <table class="data-table kategori-table">
                                 <thead>
                                     <tr>
@@ -353,40 +445,66 @@
                                     </div>
                                 </div>
                             </form>
-                            <div class="kategori-drawer-content table-responsive">
-                                <table class="data-table kategori-drawer-table">
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Kode</th>
-                                            <th scope="col">Nama Barang</th>
-                                            <th scope="col">Satuan</th>
-                                            <th scope="col">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @forelse($categoryBarang as $masterBarang)
+                            <div class="kategori-drawer-content">
+                                <div class="md-drawer-card-list" aria-label="Daftar barang dalam kategori">
+                                    @forelse($categoryBarang as $masterBarang)
+                                        <article class="md-drawer-card">
+                                            <div class="md-drawer-card-top">
+                                                <span class="md-drawer-card-name">{{ $masterBarang->nama }}</span>
+                                                <span
+                                                    class="badge {{ $masterBarang->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
+                                                    {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                </span>
+                                            </div>
+                                            <div class="md-drawer-card-meta">
+                                                <code class="satuan-code">{{ $masterBarang->kode ?: '—' }}</code>
+                                                <span>&middot;</span>
+                                                <span>{{ $masterBarang->satuan?->nama ?? '—' }}</span>
+                                            </div>
+                                        </article>
+                                    @empty
+                                        <div class="md-card-empty">
+                                            Tidak ada barang yang cocok dengan pencarian.
+                                        </div>
+                                    @endforelse
+                                </div>
+
+                                <div class="table-responsive md-desktop-table">
+                                    <table class="data-table kategori-drawer-table">
+                                        <thead>
                                             <tr>
-                                                <td><code class="satuan-code">{{ $masterBarang->kode ?: '—' }}</code>
-                                                </td>
-                                                <td>{{ $masterBarang->nama }}</td>
-                                                <td>{{ $masterBarang->satuan?->nama ?? '—' }}</td>
-                                                <td>
-                                                    <span
-                                                        class="badge {{ $masterBarang->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
-                                                        {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
-                                                    </span>
-                                                </td>
+                                                <th scope="col">Kode</th>
+                                                <th scope="col">Nama Barang</th>
+                                                <th scope="col">Satuan</th>
+                                                <th scope="col">Status</th>
                                             </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="4"
-                                                    style="padding: 26px 12px; color: var(--text-muted); text-align: center;">
-                                                    Tidak ada barang yang cocok dengan pencarian.
-                                                </td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            @forelse($categoryBarang as $masterBarang)
+                                                <tr>
+                                                    <td><code
+                                                            class="satuan-code">{{ $masterBarang->kode ?: '—' }}</code>
+                                                    </td>
+                                                    <td>{{ $masterBarang->nama }}</td>
+                                                    <td>{{ $masterBarang->satuan?->nama ?? '—' }}</td>
+                                                    <td>
+                                                        <span
+                                                            class="badge {{ $masterBarang->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
+                                                            {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="4"
+                                                        style="padding: 26px 12px; color: var(--text-muted); text-align: center;">
+                                                        Tidak ada barang yang cocok dengan pencarian.
+                                                    </td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                             <footer class="kategori-drawer-footer">
                                 <a class="kategori-drawer-link"

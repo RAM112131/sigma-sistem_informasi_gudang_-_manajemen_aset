@@ -76,8 +76,7 @@
                             @switch($step['ikon'])
                                 @case('database')
                                     <ellipse cx="18" cy="8" rx="12" ry="4.5" />
-                                    <path
-                                        d="M6 8v20c0 2.5 24 2.5 24 0V8M6 15c0 2.5 24 2.5 24 0M6 22c0 2.5 24 2.5 24 0" />
+                                    <path d="M6 8v20c0 2.5 24 2.5 24 0V8M6 15c0 2.5 24 2.5 24 0M6 22c0 2.5 24 2.5 24 0" />
                                 @break
 
                                 @case('document')

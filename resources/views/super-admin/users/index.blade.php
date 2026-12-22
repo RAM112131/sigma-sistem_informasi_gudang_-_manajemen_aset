@@ -46,7 +46,8 @@
             this.deleteTarget = username;
             this.deleteModal = true;
         }
-    }" @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) $dispatch('close-sheet', 'sa-user-detail')">
+    }"
+        @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) $dispatch('close-sheet', 'sa-user-detail')">
         <header class="sa-users-heading">
             <div>
                 <span class="sa-users-eyebrow">Administrasi Sistem</span>
@@ -320,66 +321,66 @@
 
         <div class="sa-user-detail-sheet-wrap">
             <x-ui.bottom-sheet name="sa-user-detail" title="Detail Pengguna">
-            <div class="sa-user-sheet" x-show="selectedUser">
-                <div class="sa-user-sheet-head">
-                    <span class="sa-users-avatar sa-user-sheet-avatar" aria-hidden="true"
-                        x-text="selectedUser?.initial"></span>
-                    <div class="sa-user-sheet-id">
-                        <strong x-text="selectedUser?.name"></strong>
-                        <small x-text="'@' + (selectedUser?.username || '')"></small>
+                <div class="sa-user-sheet" x-show="selectedUser">
+                    <div class="sa-user-sheet-head">
+                        <span class="sa-users-avatar sa-user-sheet-avatar" aria-hidden="true"
+                            x-text="selectedUser?.initial"></span>
+                        <div class="sa-user-sheet-id">
+                            <strong x-text="selectedUser?.name"></strong>
+                            <small x-text="'@' + (selectedUser?.username || '')"></small>
+                        </div>
+                        <span class="sa-users-status" :class="selectedUser?.is_active ? 'is-active' : 'is-inactive'">
+                            <span aria-hidden="true"></span>
+                            <span x-text="selectedUser?.is_active ? 'Aktif' : 'Nonaktif'"></span>
+                        </span>
                     </div>
-                    <span class="sa-users-status" :class="selectedUser?.is_active ? 'is-active' : 'is-inactive'">
-                        <span aria-hidden="true"></span>
-                        <span x-text="selectedUser?.is_active ? 'Aktif' : 'Nonaktif'"></span>
-                    </span>
+
+                    <dl class="sa-user-sheet-details">
+                        <div>
+                            <dt>Role</dt>
+                            <dd class="sa-users-badges">
+                                <template x-for="(role, idx) in (selectedUser?.roles || [])" :key="idx">
+                                    <span class="sa-users-role" x-text="role"></span>
+                                </template>
+                                <span class="sa-users-empty" x-show="(selectedUser?.roles || []).length === 0">Belum ada
+                                    role</span>
+                            </dd>
+                        </div>
+
+                        <div x-show="(selectedUser?.scopes || []).length > 0">
+                            <dt>Cakupan Tambahan</dt>
+                            <dd class="sa-users-badges">
+                                <template x-for="(scope, idx) in (selectedUser?.scopes || [])" :key="idx">
+                                    <span class="sa-users-role" x-text="scope"></span>
+                                </template>
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Unit Bisnis</dt>
+                            <dd class="sa-users-badges">
+                                <template x-for="(unit, idx) in (selectedUser?.units || [])" :key="idx">
+                                    <span class="sa-users-role" x-text="unit"></span>
+                                </template>
+                                <span class="sa-users-empty" x-show="(selectedUser?.units || []).length === 0">Belum
+                                    ditetapkan</span>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="sa-user-sheet-actions">
+                        <template x-if="selectedUser?.edit_url">
+                            <a :href="selectedUser.edit_url" class="btn btn-primary sa-user-sheet-btn">Ubah Pengguna</a>
+                        </template>
+                        <template x-if="selectedUser?.delete_url">
+                            <button type="button" class="btn btn-danger sa-user-sheet-btn"
+                                @click="requestDelete(selectedUser.delete_url, selectedUser.username)">
+                                Hapus Akun
+                            </button>
+                        </template>
+                        <p class="sa-users-empty" x-show="selectedUser?.is_self">Ini adalah akun Anda sendiri.</p>
+                    </div>
                 </div>
-
-                <dl class="sa-user-sheet-details">
-                    <div>
-                        <dt>Role</dt>
-                        <dd class="sa-users-badges">
-                            <template x-for="(role, idx) in (selectedUser?.roles || [])" :key="idx">
-                                <span class="sa-users-role" x-text="role"></span>
-                            </template>
-                            <span class="sa-users-empty" x-show="(selectedUser?.roles || []).length === 0">Belum ada
-                                role</span>
-                        </dd>
-                    </div>
-
-                    <div x-show="(selectedUser?.scopes || []).length > 0">
-                        <dt>Cakupan Tambahan</dt>
-                        <dd class="sa-users-badges">
-                            <template x-for="(scope, idx) in (selectedUser?.scopes || [])" :key="idx">
-                                <span class="sa-users-role" x-text="scope"></span>
-                            </template>
-                        </dd>
-                    </div>
-
-                    <div>
-                        <dt>Unit Bisnis</dt>
-                        <dd class="sa-users-badges">
-                            <template x-for="(unit, idx) in (selectedUser?.units || [])" :key="idx">
-                                <span class="sa-users-role" x-text="unit"></span>
-                            </template>
-                            <span class="sa-users-empty" x-show="(selectedUser?.units || []).length === 0">Belum
-                                ditetapkan</span>
-                        </dd>
-                    </div>
-                </dl>
-
-                <div class="sa-user-sheet-actions">
-                    <template x-if="selectedUser?.edit_url">
-                        <a :href="selectedUser.edit_url" class="btn btn-primary sa-user-sheet-btn">Ubah Pengguna</a>
-                    </template>
-                    <template x-if="selectedUser?.delete_url">
-                        <button type="button" class="btn btn-danger sa-user-sheet-btn"
-                            @click="requestDelete(selectedUser.delete_url, selectedUser.username)">
-                            Hapus Akun
-                        </button>
-                    </template>
-                    <p class="sa-users-empty" x-show="selectedUser?.is_self">Ini adalah akun Anda sendiri.</p>
-                </div>
-            </div>
             </x-ui.bottom-sheet>
         </div>
 

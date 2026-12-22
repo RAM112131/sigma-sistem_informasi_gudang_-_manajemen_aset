@@ -45,7 +45,104 @@
 
                     <div id="master-barang-results">
                         <div class="card catalog-results-card">
-                            <div class="table-responsive">
+                            <div class="md-card-list" aria-label="Daftar Master Barang">
+                                @forelse($masterBarangs as $masterBarang)
+                                    @php
+                                        $editModalKey = 'edit-' . $masterBarang->id;
+                                        $cardActiveUnits = $masterBarang->stoks
+                                            ->where('is_aktif', true)
+                                            ->map(static fn($stok) => $stok->unitBisnis?->nama)
+                                            ->filter()
+                                            ->unique()
+                                            ->values();
+                                    @endphp
+                                    <article class="md-card">
+                                        <div class="md-card-header">
+                                            <div class="md-card-title-wrap">
+                                                <h3 class="md-card-title" data-search-value="{{ $masterBarang->nama }}"
+                                                    x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">
+                                                    {!! $highlightCatalogText($masterBarang->nama) !!}
+                                                </h3>
+                                                <p class="md-card-subtitle"
+                                                    data-search-value="{{ $masterBarang->kode ?: 'Tanpa Kode' }}"
+                                                    x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">
+                                                    {!! $highlightCatalogText($masterBarang->kode ?: 'Tanpa Kode') !!}
+                                                </p>
+                                            </div>
+                                            <span
+                                                class="status-badge {{ $masterBarang->is_aktif ? 'status-active' : 'status-inactive' }}">
+                                                {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                            </span>
+                                        </div>
+
+                                        <dl class="md-card-meta" style="margin: 0;">
+                                            <div class="md-card-meta-item">
+                                                <dt class="md-card-meta-label">Kategori</dt>
+                                                <dd class="md-card-meta-value" style="margin: 0;">
+                                                    {{ $masterBarang->kategori?->nama ?? '—' }}
+                                                </dd>
+                                            </div>
+                                            <div class="md-card-meta-item">
+                                                <dt class="md-card-meta-label">Satuan</dt>
+                                                <dd class="md-card-meta-value" style="margin: 0;">
+                                                    {{ $masterBarang->satuan?->nama ?? '—' }}
+                                                </dd>
+                                            </div>
+                                            <div class="md-card-meta-item md-card-meta-item--full">
+                                                <dt class="md-card-meta-label">Lingkup Unit Bisnis</dt>
+                                                <dd class="md-card-meta-value" style="margin: 0;">
+                                                    <div class="md-card-chips">
+                                                        @forelse($cardActiveUnits as $unitName)
+                                                            <span class="badge badge-brand">{{ $unitName }}</span>
+                                                        @empty
+                                                            <span class="catalog-warehouse-empty">Belum
+                                                                diaktifkan</span>
+                                                        @endforelse
+                                                    </div>
+                                                </dd>
+                                            </div>
+                                        </dl>
+
+                                        @canany(['barang.update', 'barang.delete'])
+                                            <div class="md-card-actions">
+                                                @can('barang.update')
+                                                    <button type="button" class="btn btn-outline md-card-primary-action"
+                                                        @click="modal = '{{ $editModalKey }}'">Edit</button>
+                                                @endcan
+                                                <button type="button" class="md-kebab-btn"
+                                                    aria-label="Aksi lainnya untuk {{ $masterBarang->nama }}"
+                                                    @click="openActionSheet({
+                                                        title: @js($masterBarang->nama),
+                                                        subtitle: @js($masterBarang->kode ?: 'Tanpa Kode'),
+                                                        editModal: @js(auth()->user()?->can('barang.update') ? $editModalKey : null),
+                                                        toggleUrl: @js(auth()->user()?->can('barang.update') ? route('master.barang.toggle', $masterBarang) : null),
+                                                        toggleLabel: @js($masterBarang->is_aktif ? 'Nonaktifkan Barang' : 'Aktifkan Barang'),
+                                                        deleteUrl: @js(auth()->user()?->can('barang.delete') ? route('master.barang.destroy', $masterBarang) : null),
+                                                        deleteTarget: @js($masterBarang->nama),
+                                                    })">
+                                                    <svg aria-hidden="true" width="18" height="18"
+                                                        viewBox="0 0 24 24" fill="currentColor">
+                                                        <circle cx="12" cy="5" r="2" />
+                                                        <circle cx="12" cy="12" r="2" />
+                                                        <circle cx="12" cy="19" r="2" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        @endcanany
+                                    </article>
+                                @empty
+                                    <div class="md-card-empty">
+                                        <strong>Tidak ada barang yang cocok</strong>
+                                        <span>Coba ubah kata kunci atau reset filter.</span>
+                                        <div style="margin-top: 12px;">
+                                            <a href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
+                                                class="btn btn-outline btn-sm">Reset Filter</a>
+                                        </div>
+                                    </div>
+                                @endforelse
+                            </div>
+
+                            <div class="table-responsive md-desktop-table">
                                 <table class="data-table catalog-table">
                                     <thead>
                                         <tr>
@@ -111,7 +208,8 @@
                                                             ->values()
                                                             ->all();
                                                     @endphp
-                                                    <div class="catalog-warehouse-list" aria-label="Akses unit bisnis">
+                                                    <div class="catalog-warehouse-list"
+                                                        aria-label="Akses unit bisnis">
                                                         @forelse($activeUnits as $unitName)
                                                             <span class="badge badge-brand"
                                                                 data-search-value="{{ $unitName }}"
@@ -136,7 +234,8 @@
                                                                     @click="modal = '{{ $editModalKey }}'">Edit</button>
                                                                 <form
                                                                     action="{{ route('master.barang.toggle', $masterBarang) }}"
-                                                                    method="POST" data-turbo="false" style="display: inline;">
+                                                                    method="POST" data-turbo="false"
+                                                                    style="display: inline;">
                                                                     @csrf
                                                                     @method('PATCH')
                                                                     <button type="submit" class="btn btn-outline btn-sm">
@@ -270,11 +369,10 @@
                                                                                         )
                                                                                         : $assignedUnitIds;
                                                                                 @endphp
-                                                                                <div
-                                                                                    style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                                                                <div class="md-unit-checkbox-grid">
                                                                                     @foreach ($unitBisnisList as $ub)
                                                                                         <label
-                                                                                            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                                                            class="md-unit-checkbox-pill">
                                                                                             <input type="checkbox"
                                                                                                 name="unit_bisnis_ids[]"
                                                                                                 value="{{ $ub->id }}"
@@ -458,10 +556,9 @@
                                                         ? array_map('intval', (array) old('unit_bisnis_ids', []))
                                                         : [];
                                             @endphp
-                                            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+                                            <div class="md-unit-checkbox-grid">
                                                 @foreach ($unitBisnisList as $ub)
-                                                    <label
-                                                        style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #d7ddd9; border-radius: 8px; cursor: pointer;">
+                                                    <label class="md-unit-checkbox-pill">
                                                         <input type="checkbox" name="unit_bisnis_ids[]"
                                                             value="{{ $ub->id }}" @checked(in_array((int) $ub->id, $createUnitIds, true))>
                                                         <span>{{ $ub->nama }}</span>

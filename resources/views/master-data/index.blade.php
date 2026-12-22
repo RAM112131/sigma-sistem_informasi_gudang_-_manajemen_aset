@@ -2,6 +2,10 @@
 
 @section('title', 'Master Barang — ' . config('app.name', 'SIGMA'))
 
+@if ($activeTab === 'barang' && $activeBarangView === 'import')
+    @section('hide_bottom_nav', 'master-import-mode')
+@endif
+
 @push('styles')
     @vite('resources/css/pages/master-data/index.css')
 @endpush
@@ -31,6 +35,43 @@
         deleteModal: false,
         deleteUrl: '',
         deleteTarget: '',
+        actionSheet: null,
+        openActionSheet(payload) {
+            this.actionSheet = payload;
+            document.body.classList.add('sheet-open');
+        },
+        closeActionSheet() {
+            this.actionSheet = null;
+            document.body.classList.remove('sheet-open');
+        },
+        submitSheetAction(url, method = 'PATCH', hidden = {}) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = url;
+            form.style.display = 'none';
+            form.dataset.turbo = 'false';
+    
+            const csrf = document.querySelector('meta[name=&quot;csrf-token&quot;]')?.content || '';
+            const addInput = (name, value) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
+            };
+    
+            addInput('_token', csrf);
+            if (method && method.toUpperCase() !== 'POST') {
+                addInput('_method', method.toUpperCase());
+            }
+            Object.entries(hidden || {}).forEach(([k, v]) => {
+                if (v !== null && v !== undefined) addInput(k, String(v));
+            });
+    
+            document.body.appendChild(form);
+            this.closeActionSheet();
+            form.submit();
+        },
         catalogSearch: @js($filters['search'] ?? ''),
         unitAliases: @js($unitAliases),
         updateSatuanCreateFields(event) {
@@ -80,7 +121,8 @@
             return html + escapeHtml(text.slice(lastIndex));
         }
     }" @live-filter:updated="catalogSearch = $event.detail.search"
-        @keydown.escape.window="modal = null">
+        @keydown.escape.window="closeActionSheet(); modal = null; deleteModal = false"
+        @turbo:before-cache.window="closeActionSheet(); modal = null; deleteModal = false">
         @if ($errors->any())
             <div class="alert-toast alert-toast-danger" role="alert" aria-labelledby="master-barang-error-title">
                 <svg aria-hidden="true" class="icon-inline" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -100,7 +142,7 @@
             </div>
         @endif
 
-        <nav class="master-data-tabs" aria-label="Navigasi Master Data Barang">
+        <nav class="master-data-tabs" aria-label="Navigasi Master Data Barang" x-init="$nextTick(() => $el.querySelector('[aria-current=page]')?.scrollIntoView({ inline: 'center', block: 'nearest' }))">
             @if ($canViewBarang)
                 <a id="master-tab-barang" href="{{ route('master.barang.index', ['tab' => 'barang']) }}"
                     class="btn {{ $activeTab === 'barang' ? 'btn-primary' : 'btn-outline' }}"
@@ -136,7 +178,7 @@
                     </a>
                 </div>
             @elseif ($canCreateMasterBarang || $canImportMasterBarang)
-                <div class="catalog-create-toolbar" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <div class="catalog-create-toolbar catalog-create-toolbar--split">
                     @can('barang.create')
                         <button type="button" class="btn btn-primary catalog-create-button" @click="modal = 'create'">
                             <svg aria-hidden="true" class="icon-inline" width="16" height="16" viewBox="0 0 24 24"
@@ -149,8 +191,15 @@
                     @endcan
                     @can('barang.import')
                         <a href="{{ route('master.barang.index', ['tab' => 'barang', 'barang_view' => 'import']) }}"
-                            class="btn btn-outline">
-                            Impor Barang
+                            class="btn btn-outline catalog-import-button">
+                            <svg aria-hidden="true" class="icon-inline" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                            Impor
                         </a>
                     @endcan
                 </div>
@@ -229,5 +278,92 @@
             'title' => 'Hapus Data Master?',
             'description' => 'Tindakan ini tidak dapat dibatalkan. Anda akan menghapus:',
         ])
+
+        <template x-teleport="body">
+            <div class="md-action-sheet-root" x-show="actionSheet !== null" x-cloak role="presentation">
+                <div class="md-action-sheet-backdrop" x-show="actionSheet !== null" x-transition.opacity.duration.180ms
+                    @click="closeActionSheet()"></div>
+                <section class="md-action-sheet-panel" x-show="actionSheet !== null"
+                    x-transition:enter="sigma-sheet-enter" x-transition:enter-start="sigma-sheet-enter-start"
+                    x-transition:enter-end="sigma-sheet-enter-end" x-transition:leave="sigma-sheet-leave"
+                    x-transition:leave-start="sigma-sheet-leave-start" x-transition:leave-end="sigma-sheet-leave-end"
+                    role="dialog" aria-modal="true" aria-labelledby="md-action-sheet-title">
+                    <span class="sigma-sheet-handle" aria-hidden="true"></span>
+                    <header class="md-action-sheet-header">
+                        <div class="md-action-sheet-heading">
+                            <h2 id="md-action-sheet-title" class="md-action-sheet-title"
+                                x-text="actionSheet?.title || 'Aksi'"></h2>
+                            <p class="md-action-sheet-subtitle" x-show="actionSheet?.subtitle"
+                                x-text="actionSheet?.subtitle"></p>
+                        </div>
+                        <button type="button" class="sigma-sheet-close" aria-label="Tutup menu aksi"
+                            @click="closeActionSheet()">&times;</button>
+                    </header>
+                    <div class="md-action-sheet-list">
+                        <template x-if="actionSheet?.editModal">
+                            <button type="button" class="md-action-sheet-item"
+                                @click="const target = actionSheet.editModal; closeActionSheet(); modal = target;">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M12 20h9" />
+                                    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                                </svg>
+                                <span>Edit Data</span>
+                            </button>
+                        </template>
+                        <template x-if="actionSheet?.viewUrl">
+                            <a class="md-action-sheet-item" :href="actionSheet.viewUrl" @click="closeActionSheet()">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <span x-text="actionSheet.viewLabel || 'Lihat Barang'"></span>
+                            </a>
+                        </template>
+                        <template x-if="actionSheet?.toggleModal">
+                            <button type="button" class="md-action-sheet-item is-warning"
+                                @click="const target = actionSheet.toggleModal; closeActionSheet(); modal = target;">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9" />
+                                    <line x1="9" y1="9" x2="15" y2="15" />
+                                </svg>
+                                <span x-text="actionSheet.toggleLabel || 'Nonaktifkan'"></span>
+                            </button>
+                        </template>
+                        <template x-if="!actionSheet?.toggleModal && actionSheet?.toggleUrl">
+                            <button type="button" class="md-action-sheet-item"
+                                @click="submitSheetAction(actionSheet.toggleUrl, 'PATCH', actionSheet.toggleHidden || {})">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                    <line x1="12" y1="2" x2="12" y2="12" />
+                                </svg>
+                                <span x-text="actionSheet.toggleLabel || 'Ubah Status'"></span>
+                            </button>
+                        </template>
+                        <template x-if="actionSheet?.deleteUrl">
+                            <button type="button" class="md-action-sheet-item is-danger"
+                                @click="const url = actionSheet.deleteUrl; const target = actionSheet.deleteTarget; closeActionSheet(); deleteUrl = url; deleteTarget = target; deleteModal = true;">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6M14 11v6" />
+                                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                </svg>
+                                <span>Hapus</span>
+                            </button>
+                        </template>
+                    </div>
+                </section>
+            </div>
+        </template>
     </div>
 @endsection

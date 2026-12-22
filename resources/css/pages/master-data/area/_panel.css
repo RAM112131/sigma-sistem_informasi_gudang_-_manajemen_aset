@@ -109,6 +109,26 @@
                 grid-template-columns: minmax(0, 1fr);
             }
 
+            .area-master-period-picker {
+                width: 100%;
+                max-width: none;
+            }
+
+            .area-master-period-picker .form-control {
+                min-height: 44px;
+                font-size: 16px;
+            }
+
+            .area-master-orphan-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .area-master-orphan-form .btn {
+                min-height: 44px;
+                justify-content: center;
+            }
+
             .area-master-footer {
                 align-items: flex-start;
                 flex-direction: column;
