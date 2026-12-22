@@ -159,29 +159,33 @@
         <div class="mbi-card-editor" aria-label="Daftar baris Master Barang untuk mobile">
             <div class="mbi-compact-list">
                 <template x-for="item in visibleRows()" :key="'mcard-' + item.index">
-                    <button type="button" class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }"
-                        @click="openRowEditor(item.index)" :aria-label="`Edit baris ${item.index + 1}`">
+                    <div class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }">
+                        <span class="mbi-row-num" x-text="`#${item.index + 1}`"></span>
                         <div class="mbi-row-item-main">
-                            <div class="mbi-row-item-title-line">
-                                <span class="mbi-row-num" x-text="`#${item.index + 1}`"></span>
-                                <strong class="mbi-row-item-title"
-                                    :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() }"
-                                    x-text="String(item.row.nama_barang || '').trim() || '(Belum diisi)'"></strong>
-                            </div>
-                            <span class="mbi-row-item-meta">
-                                <span x-text="String(item.row.kode_barang || '').trim() || 'Tanpa kode'"></span>
-                                <span aria-hidden="true">&middot;</span>
-                                <span x-text="String(item.row.kategori || '').trim() || 'Kategori -'"></span>
-                                <span aria-hidden="true">&middot;</span>
-                                <span x-text="String(item.row.satuan || '').trim() || 'Satuan -'"></span>
-                            </span>
+                            <input type="text" class="mbi-row-direct-input" x-model="item.row.kode_barang"
+                                @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
+                                maxlength="100" :aria-label="`Kode barang baris ${item.index + 1}`"
+                                placeholder="Tempel Excel / Kode barang…">
+                            <button type="button" class="mbi-row-meta-btn" @click="openRowEditor(item.index)"
+                                :aria-label="`Edit detail baris ${item.index + 1}`">
+                                <span class="mbi-row-item-meta">
+                                    <span
+                                        x-text="String(item.row.nama_barang || '').trim() || 'Ketuk untuk detail'"></span>
+                                    <template
+                                        x-if="String(item.row.kategori || '').trim() || String(item.row.satuan || '').trim()">
+                                        <span
+                                            x-text="` · ${String(item.row.kategori || '-').trim()} · ${String(item.row.satuan || '-').trim()}`"></span>
+                                    </template>
+                                </span>
+                            </button>
                         </div>
                         <div class="mbi-row-item-side">
                             <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
                                 x-text="item.row.status_label"></span>
                         </div>
-                        <span class="mbi-row-item-chevron" aria-hidden="true">&rsaquo;</span>
-                    </button>
+                        <button type="button" class="mbi-row-open-btn" @click="openRowEditor(item.index)"
+                            :aria-label="`Buka detail baris ${item.index + 1}`">&rsaquo;</button>
+                    </div>
                 </template>
             </div>
             <div class="mbi-card-empty" x-show="visibleRows().length === 0" x-cloak>

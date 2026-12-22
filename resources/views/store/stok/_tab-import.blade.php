@@ -152,43 +152,36 @@
             </div>
 
             <div class="mbi-card-editor" aria-label="Daftar baris Import Stok Awal untuk mobile">
-                <div class="mbi-bulk-bar">
-                    <button type="button" class="btn btn-outline mbi-bulk-btn" @click="openBulkPaste()">
-                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="8" y="2" width="8" height="4" rx="1" />
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                            <line x1="9" y1="12" x2="15" y2="12" />
-                            <line x1="9" y1="16" x2="13" y2="16" />
-                        </svg>
-                        <span>Tempel banyak baris sekaligus</span>
-                    </button>
-                </div>
                 <div class="mbi-compact-list">
                     <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
-                        <button type="button" class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }"
-                            @click="openRowEditor(item.index)" :aria-label="`Edit baris ${item.index + 1}`">
+                        <div class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }">
+                            <span class="mbi-row-num" x-text="`#${item.index + 1}`"></span>
                             <div class="mbi-row-item-main">
-                                <div class="mbi-row-item-title-line">
-                                    <span class="mbi-row-num" x-text="`#${item.index + 1}`"></span>
-                                    <strong class="mbi-row-item-title"
-                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() }"
-                                        x-text="String(item.row.nama_barang || '').trim() || '(Belum diisi)'"></strong>
-                                </div>
-                                <span class="mbi-row-item-meta">
-                                    <span x-text="String(item.row.kode_barang || '').trim() || 'Tanpa kode'"></span>
-                                    <span aria-hidden="true">&middot;</span>
-                                    <span x-text="item.row.qty !== '' ? `Qty ${item.row.qty}` : 'Qty -'"></span>
-                                    <span aria-hidden="true">&middot;</span>
-                                    <span x-text="String(item.row.lokasi || '').trim() || 'Tanpa rak'"></span>
-                                </span>
+                                <input type="text" class="mbi-row-direct-input" x-model="item.row.kode_barang"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
+                                    maxlength="100" :aria-label="`Kode barang baris ${item.index + 1}`"
+                                    placeholder="Tempel Excel / Kode barang…">
+                                <button type="button" class="mbi-row-meta-btn" @click="openRowEditor(item.index)"
+                                    :aria-label="`Edit detail baris ${item.index + 1}`">
+                                    <span class="mbi-row-item-meta">
+                                        <span
+                                            x-text="String(item.row.nama_barang || '').trim() || 'Ketuk untuk detail'"></span>
+                                        <template x-if="item.row.qty !== ''">
+                                            <span x-text="` · Qty ${item.row.qty}`"></span>
+                                        </template>
+                                        <template x-if="String(item.row.lokasi || '').trim() !== ''">
+                                            <span x-text="` · ${String(item.row.lokasi).trim()}`"></span>
+                                        </template>
+                                    </span>
+                                </button>
                             </div>
                             <div class="mbi-row-item-side">
                                 <span class="mbi-status" :class="statusBadgeClass(item.row)"
                                     x-text="item.row.status_label"></span>
                             </div>
-                            <span class="mbi-row-item-chevron" aria-hidden="true">&rsaquo;</span>
-                        </button>
+                            <button type="button" class="mbi-row-open-btn" @click="openRowEditor(item.index)"
+                                :aria-label="`Buka detail baris ${item.index + 1}`">&rsaquo;</button>
+                        </div>
                     </template>
                 </div>
                 <div class="mbi-card-empty" x-show="visibleRows().length === 0" x-cloak>
@@ -287,35 +280,6 @@
                         <button type="button" class="btn btn-outline mbi-row-remove" @click="removeActiveRow()">
                             Hapus Baris
                         </button>
-                    </div>
-                </div>
-            </x-ui.bottom-sheet>
-
-            <x-ui.bottom-sheet name="ssi-bulk-paste" title="Tempel Banyak Baris">
-                <div class="mbi-sheet-body">
-                    <p class="mbi-bulk-hint">
-                        Salin baris dari Excel / Google Sheets (atau pisahkan dengan <strong>Tab</strong> /
-                        <strong>titik koma ;</strong>), lalu tempel di kotak bawah. Baris judul dilewati otomatis.
-                    </p>
-                    <p class="mbi-bulk-cols">
-                        Urutan kolom: <strong>Kode, Nama, Kategori, Satuan, Qty, Harga per unit, Min. Stok, Lokasi,
-                            Catatan</strong>
-                    </p>
-                    <label class="mbi-field">
-                        <span class="sr-only">Data yang ditempel</span>
-                        <textarea x-ref="bulkPasteInput" class="form-control mbi-bulk-textarea" x-model="bulkPasteText"
-                            autocapitalize="off" autocorrect="off" spellcheck="false"
-                            placeholder="STR-001&#9;Air Mineral&#9;Minuman&#9;Dus&#9;10&#9;45000&#9;5&#9;Rak A&#9;Stok awal"></textarea>
-                    </label>
-                    <p class="mbi-bulk-count" x-show="bulkPasteLineCount() > 0" x-cloak
-                        x-text="`${bulkPasteLineCount()} baris terdeteksi`"></p>
-                    <p class="mbi-alert" x-show="bulkPasteError !== ''" x-cloak role="alert"
-                        x-text="bulkPasteError" style="margin: 0;"></p>
-                    <div class="mbi-sheet-actions">
-                        <button type="button" class="btn btn-primary" @click="applyBulkPaste()">
-                            Masukkan ke Daftar
-                        </button>
-                        <button type="button" class="btn btn-outline" @click="closeBulkPaste()">Batal</button>
                     </div>
                 </div>
             </x-ui.bottom-sheet>
