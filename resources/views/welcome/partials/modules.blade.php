@@ -1,13 +1,13 @@
 @php
     $categoryLabels = [
         'semua' => 'Semua',
-        'store' => 'Store',
-        'unit_bisnis' => 'Unit Bisnis',
-        'master' => 'Master',
+        'katalog' => 'Katalog & Stok',
+        'transaksi' => 'Transaksi',
+        'kontrol' => 'Kontrol & Laporan',
     ];
     $categoryCounts = ['semua' => count($modules)];
     foreach ($modules as $item) {
-        $cat = $item['kategori'] ?? 'unit_bisnis';
+        $cat = $item['kategori'] ?? 'katalog';
         $categoryCounts[$cat] = ($categoryCounts[$cat] ?? 0) + 1;
     }
 @endphp
@@ -78,6 +78,16 @@
                                     @case('truck-outgoing')
                                         <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z" />
                                         <path d="m3 7 9 5 9-5M12 12v10" />
+                                    @break
+
+                                    @case('return')
+                                        <path d="M4 12a8 8 0 1 0 2.3-5.6L4 9" />
+                                        <path d="M4 4v5h5" />
+                                    @break
+
+                                    @case('checklist')
+                                        <path d="M9 6h11M9 12h11M9 18h11" />
+                                        <path d="m4 6 1.5 1.5L7.5 5M4 12l1.5 1.5L7.5 11M4 18l1.5 1.5L7.5 17" />
                                     @break
 
                                     @case('chart-bar')
