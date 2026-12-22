@@ -9,7 +9,7 @@
                 <p class="store-dashboard-eyebrow">OPERASIONAL GUDANG</p>
                 <h1>Dashboard Gudang Store</h1>
                 <p class="store-dashboard-description">
-                    Ringkasan persediaan, permintaan unit bisnis, dan aktivitas gudang.
+                    Ringkasan persediaan, penerimaan, dan pengeluaran gudang Store.
                 </p>
             </div>
         </header>
@@ -27,23 +27,37 @@
                 <span class="store-kpi-tag tag-critical">PERLU DITINJAU</span>
             </article>
 
-            <article class="store-kpi store-kpi-requests">
-                <span class="store-kpi-heading">PO GU SIAP TRANSFER</span>
-                <span class="store-kpi-value">{{ number_format($jumlahPermintaanBelumDiproses) }}<small>
-                        PO GU</small></span>
+            <article class="store-kpi store-kpi-stock">
+                <span class="store-kpi-heading">TOTAL HARGA STOK</span>
+                <span class="store-kpi-value store-kpi-value-money">
+                    Rp {{ number_format((float) $totalHargaStok, 0, ',', '.') }}
+                </span>
+                <span class="store-kpi-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="5" width="18" height="14" rx="2" />
+                        <path d="M3 10h18M7 15h4" />
+                    </svg>
+                </span>
+                <span class="store-kpi-tag tag-neutral">{{ number_format($totalItemStok) }} ITEM AKTIF</span>
+            </article>
+
+            <article class="store-kpi store-kpi-incoming">
+                <span class="store-kpi-heading">PENERIMAAN HARI INI</span>
+                <span class="store-kpi-value">{{ number_format($totalPenerimaanHariIni) }}<small>
+                        Transaksi</small></span>
                 <span class="store-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
                         <path d="M8 2h8l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h3Z" />
                         <path d="M13 2v6h6M8 13h8M8 17h5" />
                     </svg>
                 </span>
-                <span class="store-kpi-tag tag-amber">MENUNGGU PROSES</span>
+                <span class="store-kpi-tag tag-amber">BARANG MASUK</span>
             </article>
 
-            <article class="store-kpi store-kpi-transit">
-                <span class="store-kpi-heading">PEMINDAHAN DALAM TRANSIT</span>
-                <span class="store-kpi-value">{{ number_format($jumlahPemindahanBerjalan) }}<small>
-                        Pengiriman</small></span>
+            <article class="store-kpi store-kpi-outgoing">
+                <span class="store-kpi-heading">PENGELUARAN HARI INI</span>
+                <span class="store-kpi-value">{{ number_format($totalPengeluaranHariIni) }}<small>
+                        Transaksi</small></span>
                 <span class="store-kpi-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
                         <path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z" />
@@ -51,21 +65,7 @@
                         <circle cx="17.5" cy="19" r="2" />
                     </svg>
                 </span>
-                <span class="store-kpi-tag tag-teal">SEDANG DIKIRIM</span>
-            </article>
-
-            <article class="store-kpi store-kpi-activity">
-                <span class="store-kpi-heading">AKTIVITAS HARI INI</span>
-                <span class="store-kpi-value">{{ number_format($totalPenerimaanHariIni + $totalPemindahanHariIni) }}<small>
-                        Transaksi</small></span>
-                <span class="store-kpi-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 6v6l4 2" />
-                    </svg>
-                </span>
-                <span class="store-kpi-tag tag-neutral">{{ number_format($totalPenerimaanHariIni) }} MASUK ·
-                    {{ number_format($totalPemindahanHariIni) }} KELUAR</span>
+                <span class="store-kpi-tag tag-teal">BARANG KELUAR</span>
             </article>
         </section>
 
@@ -73,66 +73,58 @@
             <article class="store-panel">
                 <header class="store-panel-header">
                     <div>
-                        <h2>Permintaan Barang Unit</h2>
-                        <p>Permintaan barang dari Gudang Umum yang menunggu transfer dari Store.</p>
+                        <h2>Pengeluaran Store Terbaru</h2>
+                        <p>Pengeluaran barang terbaru yang tercatat untuk unit Store ini.</p>
                     </div>
-                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'permintaan']) }}" class="store-panel-action">
+                    <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}" class="store-panel-action">
                         Lihat Semua <span aria-hidden="true">→</span>
                     </a>
                 </header>
 
-                @if ($permintaanBelumDiproses->isEmpty())
+                @if ($pengeluaranTerbaru->isEmpty())
                     <div class="store-empty-state">
                         <span class="store-empty-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24">
-                                <path d="M8 2h8l5 5v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h3Z" />
-                                <path d="M13 2v6h6M8 13h8M8 17h5" />
+                                <path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z" />
+                                <circle cx="7.5" cy="19" r="2" />
+                                <circle cx="17.5" cy="19" r="2" />
                             </svg>
                         </span>
-                        <strong>Belum ada permintaan barang baru</strong>
-                        <span>Permintaan barang dari unit akan muncul di sini.</span>
+                        <strong>Belum ada pengeluaran Store</strong>
+                        <span>Pengeluaran barang ke karyawan atau unit lain akan muncul di sini.</span>
                     </div>
                 @else
                     <div class="store-table-wrap">
                         <table class="store-table">
                             <thead>
                                 <tr>
-                                    <th>Nomor PO</th>
-                                    <th>Unit Pemohon</th>
+                                    <th>Nomor Pengeluaran</th>
+                                    <th>Tanggal</th>
                                     <th>Jumlah Item</th>
-                                    @can('store_pengeluaran.create')
-                                        <th>Aksi</th>
-                                    @endcan
+                                    <th>Total harga</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($permintaanBelumDiproses as $po)
+                                @foreach ($pengeluaranTerbaru as $pengeluaran)
+                                    @php
+                                        $totalHarga = (float) ($pengeluaran->details_sum_nilai_pengeluaran ?? 0);
+                                    @endphp
                                     <tr>
                                         <td>
-                                            <strong class="store-document-number">{{ $po->nomor_po }}</strong>
-                                            <small>{{ $po->approved_at?->diffForHumans() ?? $po->tanggal?->format('d/m/Y') }}</small>
+                                            <strong
+                                                class="store-document-number">{{ $pengeluaran->nomor_pengeluaran }}</strong>
+                                            <small>{{ \Illuminate\Support\Str::limit((string) ($pengeluaran->catatan ?? '—'), 60) }}</small>
                                         </td>
-                                        <td>{{ $po->unitBisnis?->nama ?? 'Gudang Umum' }}</td>
-                                        <td>{{ $po->details_count }} jenis barang</td>
-                                        @can('store_pengeluaran.create')
-                                            <td>
-                                                <a href="{{ route('store.pengeluaran.index', ['tab' => 'pemindahan', 'po_id' => $po->id]) }}"
-                                                    class="store-row-action">
-                                                    Transfer <span aria-hidden="true">→</span>
-                                                </a>
-                                            </td>
-                                        @endcan
+                                        <td>{{ $pengeluaran->tanggal_pengeluaran?->format('d/m/Y') ?? '—' }}</td>
+                                        <td>{{ number_format((int) $pengeluaran->details_count) }} jenis barang</td>
+                                        <td class="tabular">
+                                            <strong>{{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}</strong>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
-                @endif
-                @if ($jumlahPermintaanBelumDiproses > $permintaanBelumDiproses->count())
-                    <footer class="store-panel-footer">
-                        Menampilkan {{ $permintaanBelumDiproses->count() }} dari
-                        {{ number_format($jumlahPermintaanBelumDiproses) }} permintaan terbaru.
-                    </footer>
                 @endif
             </article>
 
@@ -140,7 +132,7 @@
                 <header class="store-panel-header">
                     <div>
                         <h2>Stok Mendekati Minimum</h2>
-                        <p>Barang dengan saldo saat ini pada atau di bawah ambang minimum.</p>
+                        <p>Barang dengan saldo saat ini pada atau di bawah ambang minimum unit Store.</p>
                     </div>
                     <a href="{{ route('store.stok.index') }}" class="store-panel-action">
                         Lihat Stok <span aria-hidden="true">→</span>

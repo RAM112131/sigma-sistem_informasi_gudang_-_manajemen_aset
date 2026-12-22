@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Store;
 
 use App\Models\Barang;
-use App\Models\Pembelian;
 use App\Models\Penerimaan;
+use App\Models\Pengeluaran;
 use App\Models\Stok;
-use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Support\Facades\Cache;
@@ -16,37 +15,28 @@ use Illuminate\Support\Facades\Cache;
 final class DashboardStoreService
 {
     public function __construct(
-        private readonly StokService $stokService,
         private readonly ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
     public function getDashboardData(?int $unitBisnisId = null): array
     {
         $todayStart = today();
-        $tomorrowStart = $todayStart->copy()->addDay();
         $storeUnit = $this->resolveStoreUnit($unitBisnisId);
         $cacheKey = $storeUnit instanceof UnitBisnis
             ? "dashboard_store_summary:{$storeUnit->id}"
             : 'dashboard_store_summary:none';
 
-        $summary = Cache::remember($cacheKey, 30, function () use ($todayStart, $tomorrowStart, $storeUnit): array {
+        $summary = Cache::remember($cacheKey, 30, function () use ($todayStart, $storeUnit): array {
             if (! $storeUnit instanceof UnitBisnis) {
-                return [
-                    'jumlahStokKritis' => 0,
-                    'kritisLevels' => [],
-                    'jumlahPermintaanBelumDiproses' => 0,
-                    'jumlahPemindahanBerjalan' => 0,
-                    'totalPenerimaanHariIni' => 0,
-                    'totalPemindahanHariIni' => 0,
-                ];
+                return $this->emptySummary();
             }
 
             $stokRows = Stok::query()
-                ->with(['barang:id,minimum_stok,is_aktif'])
+                ->with(['barang:id,is_aktif'])
                 ->where('unit_bisnis_id', $storeUnit->id)
                 ->where('is_aktif', true)
                 ->whereHas('barang', static fn ($query) => $query->where('is_aktif', true))
-                ->get(['id', 'unit_bisnis_id', 'barang_id', 'qty', 'minimum_stok', 'hpp_terakhir']);
+                ->get(['id', 'unit_bisnis_id', 'barang_id', 'qty', 'nilai_persediaan', 'minimum_stok', 'hpp_terakhir']);
 
             $barangKritis = $stokRows
                 ->map(static function (Stok $stok): ?array {
@@ -54,7 +44,8 @@ final class DashboardStoreService
                     if (! $barang instanceof Barang) {
                         return null;
                     }
-                    $minimum = (float) ($stok->minimum_stok ?? $barang->minimum_stok ?? 0);
+
+                    $minimum = (float) ($stok->minimum_stok ?? 0);
                     if ($minimum <= 0) {
                         return null;
                     }
@@ -75,38 +66,29 @@ final class DashboardStoreService
             return [
                 'jumlahStokKritis' => $barangKritis->count(),
                 'kritisLevels' => $barangKritis->take(5)->all(),
-                'jumlahPermintaanBelumDiproses' => Pembelian::query()
-                    ->where('tujuan_type', 'internal_store')
-                    ->where('tujuan_unit_bisnis_id', $storeUnit->id)
-                    ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
-                    ->whereDoesntHave('transferStok')
-                    ->count(),
-                'jumlahPemindahanBerjalan' => TransferStok::query()
-                    ->where('unit_asal_id', $storeUnit->id)
-                    ->where('status', 'DIKIRIM')
-                    ->count(),
+                'totalItemStok' => $stokRows->count(),
+                'totalHargaStok' => round(
+                    (float) $stokRows->sum(static fn (Stok $stok): float => (float) ($stok->nilai_persediaan ?? 0)),
+                    2,
+                ),
                 'totalPenerimaanHariIni' => Penerimaan::query()
                     ->where('unit_bisnis_id', $storeUnit->id)
+                    ->where('status', 'posted')
                     ->whereDate('tanggal_penerimaan', $todayStart->toDateString())
                     ->count(),
-                'totalPemindahanHariIni' => TransferStok::query()
-                    ->where('unit_asal_id', $storeUnit->id)
-                    ->where('dikirim_at', '>=', $todayStart)
-                    ->where('dikirim_at', '<', $tomorrowStart)
+                'totalPengeluaranHariIni' => Pengeluaran::query()
+                    ->where('unit_bisnis_id', $storeUnit->id)
+                    ->where('status', 'posted')
+                    ->whereDate('tanggal_pengeluaran', $todayStart->toDateString())
                     ->count(),
             ];
         });
 
         if (! $storeUnit instanceof UnitBisnis) {
             return [
+                ...$this->emptySummary(),
                 'stokKritis' => collect(),
-                'jumlahStokKritis' => 0,
-                'permintaanBelumDiproses' => collect(),
-                'jumlahPermintaanBelumDiproses' => 0,
-                'pemindahanBerjalan' => collect(),
-                'jumlahPemindahanBerjalan' => 0,
-                'totalPenerimaanHariIni' => 0,
-                'totalPemindahanHariIni' => 0,
+                'pengeluaranTerbaru' => collect(),
             ];
         }
 
@@ -116,7 +98,7 @@ final class DashboardStoreService
             : Barang::query()
                 ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
                 ->whereKey($barangKritisTerpilih->pluck('id'))
-                ->get(['id', 'kode', 'nama', 'minimum_stok', 'kategori_id', 'satuan_id'])
+                ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id'])
                 ->keyBy('id');
 
         $stokKritis = $barangKritisTerpilih
@@ -140,35 +122,46 @@ final class DashboardStoreService
             ->filter()
             ->values();
 
+        $pengeluaranTerbaru = Pengeluaran::query()
+            ->where('unit_bisnis_id', $storeUnit->id)
+            ->where('status', 'posted')
+            ->withCount('details')
+            ->withSum('details', 'nilai_pengeluaran')
+            ->orderByDesc('tanggal_pengeluaran')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
         return [
             'stokKritis' => $stokKritis,
             'jumlahStokKritis' => $summary['jumlahStokKritis'],
-            'permintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'] === 0
-                ? collect()
-                : Pembelian::query()
-                    ->with('unitBisnis:id,nama')
-                    ->where('tujuan_type', 'internal_store')
-                    ->where('tujuan_unit_bisnis_id', $storeUnit->id)
-                    ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
-                    ->whereDoesntHave('transferStok')
-                    ->select(['id', 'nomor_po', 'unit_bisnis_id', 'tanggal', 'approved_at'])
-                    ->withCount('details')
-                    ->orderByDesc('approved_at')
-                    ->limit(5)
-                    ->get(),
-            'jumlahPermintaanBelumDiproses' => $summary['jumlahPermintaanBelumDiproses'],
-            'pemindahanBerjalan' => $summary['jumlahPemindahanBerjalan'] === 0
-                ? collect()
-                : TransferStok::query()
-                    ->where('unit_asal_id', $storeUnit->id)
-                    ->where('status', 'DIKIRIM')
-                    ->with(['unitTujuan', 'details.barang'])
-                    ->orderByDesc('dikirim_at')
-                    ->limit(5)
-                    ->get(),
-            'jumlahPemindahanBerjalan' => $summary['jumlahPemindahanBerjalan'],
+            'totalItemStok' => $summary['totalItemStok'],
+            'totalHargaStok' => $summary['totalHargaStok'],
             'totalPenerimaanHariIni' => $summary['totalPenerimaanHariIni'],
-            'totalPemindahanHariIni' => $summary['totalPemindahanHariIni'],
+            'totalPengeluaranHariIni' => $summary['totalPengeluaranHariIni'],
+            'pengeluaranTerbaru' => $pengeluaranTerbaru,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     jumlahStokKritis:int,
+     *     kritisLevels:array<int, array{id:int, minimum_stok:int, stok_aktual:int, hpp_terakhir:float}>,
+     *     totalItemStok:int,
+     *     totalHargaStok:float,
+     *     totalPenerimaanHariIni:int,
+     *     totalPengeluaranHariIni:int
+     * }
+     */
+    private function emptySummary(): array
+    {
+        return [
+            'jumlahStokKritis' => 0,
+            'kritisLevels' => [],
+            'totalItemStok' => 0,
+            'totalHargaStok' => 0.0,
+            'totalPenerimaanHariIni' => 0,
+            'totalPengeluaranHariIni' => 0,
         ];
     }
 

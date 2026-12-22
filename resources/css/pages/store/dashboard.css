@@ -125,16 +125,16 @@
             --store-kpi-accent: var(--status-critical);
         }
 
-        .store-kpi-requests {
-            --store-kpi-accent: var(--brand-accent);
-        }
-
-        .store-kpi-transit {
+        .store-kpi-stock {
             --store-kpi-accent: var(--brand-primary);
         }
 
-        .store-kpi-activity {
-            --store-kpi-accent: var(--status-neutral);
+        .store-kpi-incoming {
+            --store-kpi-accent: var(--brand-accent);
+        }
+
+        .store-kpi-outgoing {
+            --store-kpi-accent: var(--brand-primary);
         }
 
         .store-kpi-heading {
@@ -158,6 +158,12 @@
             color: var(--text-muted);
             font-size: var(--store-text-helper);
             font-weight: 600;
+        }
+
+        .store-kpi-value-money {
+            font-size: 20px;
+            letter-spacing: -0.02em;
+            overflow-wrap: anywhere;
         }
 
         .store-kpi-icon {
@@ -421,6 +427,10 @@
 
             .store-kpi-value {
                 font-size: 22px;
+            }
+
+            .store-kpi-value-money {
+                font-size: 18px;
             }
 
             .store-panel-header {
