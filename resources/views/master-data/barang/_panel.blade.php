@@ -400,21 +400,6 @@
                                                             </form>
 
                                                             <footer class="modal-footer master-barang-modal-footer">
-                                                                <div class="master-barang-modal-actions">
-                                                                    <form class="master-barang-inline-form"
-                                                                        action="{{ route('master.barang.toggle', $masterBarang) }}"
-                                                                        method="POST" data-turbo="false">
-                                                                        @csrf
-                                                                        @method('PATCH')
-                                                                        <button class="btn btn-outline btn-sm"
-                                                                            type="submit">{{ $masterBarang->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-                                                                    </form>
-                                                                    @can('barang.delete')
-                                                                        <button type="button" class="btn btn-outline btn-sm"
-                                                                            style="color: var(--status-critical, #e53e3e);"
-                                                                            @click="modal = null; deleteModal = true; deleteUrl = @js(route('master.barang.destroy', $masterBarang)); deleteTarget = @js($masterBarang->nama)">Hapus</button>
-                                                                    @endcan
-                                                                </div>
                                                                 <button type="button" class="btn btn-outline"
                                                                     @click="modal = null">Batal</button>
                                                                 <button type="submit"
