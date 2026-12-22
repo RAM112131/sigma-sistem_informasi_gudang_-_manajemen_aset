@@ -9,18 +9,16 @@ use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
-use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, WithEvents, WithHeadings, WithMapping, WithStyles, WithTitle
+final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, WithHeadings, WithMapping, WithStyles, WithTitle
 {
     private int $baris = 0;
 
@@ -41,9 +39,8 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $service = app(LaporanQueryService::class);
 
         return match ($this->jenis) {
-            'barang_masuk' => $service->barangMasuk($this->periode, $this->tanggal, $this->unitBisnisId),
-            'barang_keluar' => $service->barangKeluar($this->periode, $this->tanggal, $this->unitBisnisId),
-            'pembelian_tunai_transfer' => $service->pembelianTunaiTransfer($this->periode, $this->tanggal, $this->unitBisnisId),
+            'penerimaan' => $service->penerimaanStore($this->periode, $this->tanggal, $this->unitBisnisId),
+            'pengeluaran' => $service->pengeluaranStore($this->periode, $this->tanggal, $this->unitBisnisId),
         };
     }
 
@@ -53,9 +50,42 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
             [$this->reportTitle()],
             ['Bulan: '.Carbon::parse($this->periode.'-01')->locale((string) config('app.locale'))->translatedFormat('F Y')],
             match ($this->jenis) {
-                'barang_masuk' => ['No', 'Nomor Penerimaan', 'Kode Barang', 'Nama Barang', 'Qty', 'Satuan', 'Supplier', 'Harga per unit', 'Total harga', 'Diterima Oleh'],
-                'barang_keluar' => ['No', 'No. Surat Jalan', 'Tanggal Kirim', 'Kode Barang', 'Nama Barang', 'Qty Dikirim', 'Satuan', 'Tujuan', 'Harga per unit', 'Total harga', 'Status', 'Dikirim Oleh'],
-                'pembelian_tunai_transfer' => ['No', 'Nomor Penerimaan', 'Kode Barang', 'Nama Barang', 'Qty', 'Satuan', 'Supplier', 'Metode Pembayaran', 'Harga per unit', 'Total harga', 'Diterima Oleh'],
+                'penerimaan' => [
+                    'No',
+                    'Nomor Penerimaan',
+                    'Tanggal Terima',
+                    'Kode Barang',
+                    'Nama Barang',
+                    'Satuan',
+                    'Supplier / Sumber',
+                    'No. PR Eksternal',
+                    'No. PO Eksternal',
+                    'Qty Receipt',
+                    'Qty Real',
+                    'Qty Return',
+                    'Qty Bersih',
+                    'Harga per unit',
+                    'Total harga',
+                    'Diterima Oleh',
+                ],
+                'pengeluaran' => [
+                    'No',
+                    'Nomor Pengeluaran',
+                    'Tanggal Pengeluaran',
+                    'Jenis Penerima',
+                    'Penerima / Tujuan',
+                    'Kode Barang',
+                    'Nama Barang',
+                    'Kategori Barang',
+                    'Qty',
+                    'Satuan',
+                    'Harga per unit',
+                    'Total harga',
+                    'Sumber Pencatatan',
+                    'No. Bukti Asal',
+                    'Keterangan',
+                    'Dicatat Oleh',
+                ],
             },
         ];
     }
@@ -63,9 +93,8 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
     private function reportTitle(): string
     {
         return match ($this->jenis) {
-            'barang_masuk' => 'LAPORAN BARANG MASUK',
-            'barang_keluar' => 'LAPORAN BARANG KELUAR',
-            'pembelian_tunai_transfer' => 'LAPORAN PEMBELIAN TUNAI/TRANSFER',
+            'penerimaan' => 'LAPORAN PENERIMAAN STORE',
+            'pengeluaran' => 'LAPORAN PENGELUARAN STORE',
         };
     }
 
@@ -74,64 +103,111 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $nomor = ++$this->baris;
 
         return match ($this->jenis) {
-            'barang_masuk' => [
+            'penerimaan' => [
                 $nomor,
                 $row->nomor_dokumen,
+                $this->formatDate($row->tanggal_diterima),
                 $row->kode_barang,
                 $row->nama_barang,
-                $row->qty,
                 $row->satuan,
                 $row->sumber,
+                $row->nomor_pr_eksternal ?: '-',
+                $row->nomor_po_eksternal ?: '-',
+                $row->qty_receipt,
+                $row->qty_real,
+                $row->qty_return,
+                $row->qty_bersih,
                 $row->harga_satuan,
                 $row->total_harga,
                 $row->diterima_oleh ?? '-',
             ],
-            'barang_keluar' => [
-                $nomor,
-                $row->nomor_sj,
-                $row->dikirim_at,
-                $row->kode_barang,
-                $row->nama_barang,
-                $row->qty_dikirim,
-                $row->satuan,
-                $row->gudang_tujuan ?? '-',
-                $row->harga_satuan,
-                $row->total_harga,
-                $row->status,
-                $row->dikirim_oleh ?? '-',
-            ],
-            'pembelian_tunai_transfer' => [
+            'pengeluaran' => [
                 $nomor,
                 $row->nomor_dokumen,
+                $this->formatDate($row->tanggal),
+                $this->jenisPenerimaLabel((string) ($row->jenis_penerima ?? '')),
+                $this->penerimaLabel($row),
                 $row->kode_barang,
                 $row->nama_barang,
+                $row->kategori_barang ?: 'Umum',
                 $row->qty,
                 $row->satuan,
-                $row->sumber,
-                $row->metode_pembayaran,
                 $row->harga_satuan,
                 $row->total_harga,
-                $row->diterima_oleh ?? '-',
+                $this->sumberPencatatanLabel((string) ($row->sumber_pencatatan ?? '')),
+                $row->nomor_bukti_asal ?: '-',
+                $row->keterangan_detail ?: ($row->catatan ?: '-'),
+                $row->dicatat_oleh ?? '-',
             ],
+        };
+    }
+
+    private function formatDate(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        return Carbon::parse((string) $value)->format('d/m/Y');
+    }
+
+    private function jenisPenerimaLabel(string $jenis): string
+    {
+        return match ($jenis) {
+            'unit_bisnis' => 'Unit Bisnis',
+            'divisi' => 'Divisi / Area',
+            'karyawan' => 'Karyawan',
+            default => $jenis !== '' ? ucfirst($jenis) : '-',
+        };
+    }
+
+    private function penerimaLabel(mixed $row): string
+    {
+        return match ((string) ($row->jenis_penerima ?? '')) {
+            'unit_bisnis' => (string) ($row->unit_tujuan ?: 'Unit Bisnis'),
+            'divisi' => (string) ($row->divisi_peminta ?: 'Divisi / Area'),
+            default => $this->penerimaKaryawanLabel((string) ($row->catatan ?? '')),
+        };
+    }
+
+    private function penerimaKaryawanLabel(string $catatan): string
+    {
+        if (preg_match('/Penerima:\s*([^|]+)/i', $catatan, $matches) === 1) {
+            return trim($matches[1]);
+        }
+
+        return 'Karyawan';
+    }
+
+    private function sumberPencatatanLabel(string $sumber): string
+    {
+        return match ($sumber) {
+            'bukti_kertas' => 'Bukti Kertas',
+            'dokumen_internal' => 'Dokumen Internal',
+            'impor_excel' => 'Impor Excel',
+            default => $sumber !== '' ? $sumber : '-',
         };
     }
 
     public function columnWidths(): array
     {
         return match ($this->jenis) {
-            'barang_masuk' => ['A' => 6, 'B' => 24, 'C' => 16, 'D' => 32, 'E' => 12, 'F' => 14, 'G' => 28, 'H' => 18, 'I' => 18, 'J' => 24],
-            'barang_keluar' => ['A' => 6, 'B' => 24, 'C' => 22, 'D' => 16, 'E' => 32, 'F' => 14, 'G' => 14, 'H' => 28, 'I' => 18, 'J' => 18, 'K' => 16, 'L' => 24],
-            'pembelian_tunai_transfer' => ['A' => 6, 'B' => 24, 'C' => 16, 'D' => 32, 'E' => 12, 'F' => 14, 'G' => 28, 'H' => 22, 'I' => 18, 'J' => 18, 'K' => 24],
+            'penerimaan' => [
+                'A' => 6, 'B' => 24, 'C' => 16, 'D' => 16, 'E' => 32, 'F' => 12,
+                'G' => 28, 'H' => 18, 'I' => 18, 'J' => 14, 'K' => 14, 'L' => 14,
+                'M' => 14, 'N' => 18, 'O' => 18, 'P' => 24,
+            ],
+            'pengeluaran' => [
+                'A' => 6, 'B' => 24, 'C' => 18, 'D' => 16, 'E' => 28, 'F' => 16,
+                'G' => 32, 'H' => 22, 'I' => 14, 'J' => 12, 'K' => 18, 'L' => 18,
+                'M' => 22, 'N' => 18, 'O' => 28, 'P' => 24,
+            ],
         };
     }
 
     public function styles(Worksheet $sheet): array
     {
-        $lastColumn = match ($this->jenis) {
-            'barang_masuk' => 'J',
-            'barang_keluar' => 'L',
-            'pembelian_tunai_transfer' => 'K',
-        };
+        $lastColumn = 'P';
         $lastRow = $sheet->getHighestRow();
 
         $sheet->mergeCells("A1:{$lastColumn}1");
@@ -156,45 +232,18 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
             ->getColor()->setRGB('145C54');
         $sheet->freezePane('A4');
 
-        if ($this->jenis === 'barang_masuk') {
-            $sheet->getStyle("H4:I{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+        if ($this->jenis === 'penerimaan') {
+            $sheet->getStyle("C4:C{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+            $sheet->getStyle("J4:M{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+            $sheet->getStyle("N4:O{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
-        if ($this->jenis === 'pembelian_tunai_transfer') {
-            $sheet->getStyle("I4:J{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
-        }
-
-        if ($this->jenis === 'barang_keluar') {
-            $sheet->getStyle("C4:C{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy hh:mm');
-            $sheet->getStyle("I4:J{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+        if ($this->jenis === 'pengeluaran') {
+            $sheet->getStyle("C4:C{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+            $sheet->getStyle("I4:I{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+            $sheet->getStyle("K4:L{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         return [];
-    }
-
-    public function registerEvents(): array
-    {
-        if ($this->jenis !== 'pembelian_tunai_transfer') {
-            return [];
-        }
-
-        return [
-            AfterSheet::class => function (AfterSheet $event): void {
-                $sheet = $event->sheet->getDelegate();
-                $lastDataRow = $sheet->getHighestRow();
-                $totalRow = $lastDataRow + 1;
-
-                $sheet->setCellValue("A{$totalRow}", 'TOTAL PEMBELIAN');
-                $sheet->setCellValue(
-                    "J{$totalRow}",
-                    $lastDataRow > 3 ? "=SUM(J4:J{$lastDataRow})" : 0,
-                );
-                $sheet->getStyle("A{$totalRow}:K{$totalRow}")->applyFromArray([
-                    'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
-                    'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '3F7A52']],
-                ]);
-                $sheet->getStyle("J{$totalRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
-            },
-        ];
     }
 }

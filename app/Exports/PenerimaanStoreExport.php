@@ -9,7 +9,7 @@ use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-final class BarangKeluarExport implements Export, WithMultipleSheets
+final class PenerimaanStoreExport implements Export, WithMultipleSheets
 {
     public function __construct(
         private readonly string $periode,
@@ -24,7 +24,7 @@ final class BarangKeluarExport implements Export, WithMultipleSheets
             ->map(fn (int $tanggal): LaporanTransaksiHarianSheet => new LaporanTransaksiHarianSheet(
                 $this->periode,
                 $tanggal,
-                'barang_keluar',
+                'penerimaan',
                 $this->unitBisnisId,
             ))
             ->all();

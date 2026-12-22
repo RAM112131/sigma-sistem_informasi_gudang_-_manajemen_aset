@@ -49,7 +49,7 @@ final class LaporanPreviewRequest extends FormRequest
 
                 $periode = $this->string('periode')->toString();
                 $jenis = (string) $this->route('jenis');
-                $jumlahHari = $jenis === 'stok'
+                $jumlahHari = $jenis === 'persediaan'
                     ? app(LaporanQueryService::class)->jumlahHariTersediaDalamPeriode($periode)
                     : Carbon::parse($periode.'-01')->daysInMonth;
 

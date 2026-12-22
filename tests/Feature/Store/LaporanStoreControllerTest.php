@@ -7,10 +7,15 @@ namespace Tests\Feature\Store;
 use App\Exports\Sheets\LaporanTransaksiHarianSheet;
 use App\Exports\Sheets\StokHarianSheet;
 use App\Models\Barang;
+use App\Models\DetailPenerimaan;
+use App\Models\DetailPengeluaran;
 use App\Models\KategoriBarang;
 use App\Models\MutasiStok;
+use App\Models\Penerimaan;
+use App\Models\Pengeluaran;
 use App\Models\Satuan;
 use App\Models\Stok;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\Laporan\LaporanQueryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,26 +30,31 @@ final class LaporanStoreControllerTest extends TestCase
 
     public function test_store_report_menu_renders_for_a_user_with_read_permission(): void
     {
-        $user = $this->createUserWithPermissions(['store_laporan.read']);
+        $user = $this->createUserWithPermissions(['store_laporan.read', 'store_laporan.export']);
 
         $this->actingAs($user)
             ->get(route('store.laporan.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertSeeText('Laporan Penerimaan Store')
+            ->assertSeeText('Laporan Pengeluaran Store')
+            ->assertSeeText('Laporan Persediaan Store');
     }
 
     public function test_store_report_export_returns_a_spreadsheet_for_a_valid_period(): void
     {
-        $user = $this->createUserWithPermissions(['store_laporan.export']);
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $user = $this->createUserWithPermissions(['store_laporan.export'], unitBisnis: $store);
 
+        $this->travelTo('2026-12-16 10:00:00');
         $response = $this->actingAs($user)
             ->get(route('store.laporan.export.generate', [
-                'jenis' => 'stok',
+                'jenis' => 'persediaan',
                 'periode' => '2026-12',
             ]));
 
         $response->assertOk();
         $this->assertStringContainsString(
-            'laporan-stok-2026-12.xlsx',
+            'laporan-persediaan-2026-12.xlsx',
             (string) $response->headers->get('content-disposition'),
         );
     }
@@ -57,7 +67,7 @@ final class LaporanStoreControllerTest extends TestCase
         $this->actingAs($user)
             ->from(route('store.laporan.index'))
             ->get(route('store.laporan.export.generate', [
-                'jenis' => 'stok',
+                'jenis' => 'persediaan',
                 'periode' => '2027-01',
             ]))
             ->assertSessionHasErrors(['periode']);
@@ -67,10 +77,225 @@ final class LaporanStoreControllerTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get(route('store.laporan.export.generate', [
-                'jenis' => 'stok',
+                'jenis' => 'persediaan',
                 'periode' => '2026-12',
             ]))
             ->assertRedirectToRoute('pending-access');
+    }
+
+    public function test_store_report_requires_a_resolved_store_unit_for_preview_and_export(): void
+    {
+        $user = $this->createUserWithPermissions(['store_laporan.export']);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.generate', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+            ]))
+            ->assertNotFound();
+    }
+
+    public function test_store_receipt_and_expense_reports_preview_and_export_only_own_unit_posted_documents(): void
+    {
+        Cache::flush();
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $otherStore = $this->createUnitBisnis('TEST-STORE-OTHER', 'Mitra Store Lain', 'store');
+        $gu = $this->createUnitBisnis('TEST-GU', 'Gudang Umum', 'gudang_umum');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-TRX-001',
+            'nama' => 'Kunci Pas',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $supplier = Supplier::query()->create([
+            'nama' => 'CV Sumber Makmur',
+            'is_aktif' => true,
+        ]);
+
+        $receipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-001',
+            'unit_bisnis_id' => $store->id,
+            'supplier_id' => $supplier->id_supplier,
+            'sumber_penerimaan' => 'supplier',
+            'tanggal_penerimaan' => '2026-12-16',
+            'status' => 'posted',
+            'nomor_pr_eksternal' => 'PR-001',
+            'nomor_po_eksternal' => 'PO-001',
+        ]);
+        DetailPenerimaan::query()->create([
+            'penerimaan_id' => $receipt->id,
+            'barang_id' => $barang->id,
+            'qty_receipt' => 10,
+            'qty_real' => 10,
+            'qty_return' => 1,
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'cost' => 2500,
+            'total_netto' => 25000,
+        ]);
+
+        $draftReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-DRAFT',
+            'unit_bisnis_id' => $store->id,
+            'supplier_id' => $supplier->id_supplier,
+            'sumber_penerimaan' => 'supplier',
+            'tanggal_penerimaan' => '2026-12-16',
+            'status' => 'draft',
+        ]);
+        DetailPenerimaan::query()->create([
+            'penerimaan_id' => $draftReceipt->id,
+            'barang_id' => $barang->id,
+            'qty_receipt' => 2,
+            'qty_real' => 2,
+            'qty_return' => 0,
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'cost' => 2500,
+            'total_netto' => 5000,
+        ]);
+
+        $otherReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-OTHER',
+            'unit_bisnis_id' => $otherStore->id,
+            'supplier_id' => $supplier->id_supplier,
+            'sumber_penerimaan' => 'supplier',
+            'tanggal_penerimaan' => '2026-12-16',
+            'status' => 'posted',
+        ]);
+        DetailPenerimaan::query()->create([
+            'penerimaan_id' => $otherReceipt->id,
+            'barang_id' => $barang->id,
+            'qty_receipt' => 3,
+            'qty_real' => 3,
+            'qty_return' => 0,
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'cost' => 2500,
+            'total_netto' => 7500,
+        ]);
+
+        $expense = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-001',
+            'unit_bisnis_id' => $store->id,
+            'jenis_penerima' => 'unit_bisnis',
+            'unit_tujuan_id' => $gu->id,
+            'tanggal_pengeluaran' => '2026-12-16',
+            'sumber_pencatatan' => 'dokumen_internal',
+            'nomor_bukti_asal' => 'BA-001',
+            'catatan' => 'Kirim ke Gudang Umum',
+            'status' => 'posted',
+        ]);
+        DetailPengeluaran::query()->create([
+            'pengeluaran_id' => $expense->id,
+            'barang_id' => $barang->id,
+            'qty' => 4,
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'keterangan_detail' => 'Kabel untuk GU',
+            'kategori_penggunaan' => 'operasional',
+            'hpp_unit_snapshot' => 2500,
+            'nilai_pengeluaran' => 10000,
+        ]);
+
+        $draftExpense = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-DRAFT',
+            'unit_bisnis_id' => $store->id,
+            'jenis_penerima' => 'unit_bisnis',
+            'unit_tujuan_id' => $gu->id,
+            'tanggal_pengeluaran' => '2026-12-16',
+            'status' => 'draft',
+        ]);
+        DetailPengeluaran::query()->create([
+            'pengeluaran_id' => $draftExpense->id,
+            'barang_id' => $barang->id,
+            'qty' => 1,
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'hpp_unit_snapshot' => 2500,
+            'nilai_pengeluaran' => 2500,
+        ]);
+
+        $otherExpense = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-OTHER',
+            'unit_bisnis_id' => $otherStore->id,
+            'jenis_penerima' => 'unit_bisnis',
+            'unit_tujuan_id' => $gu->id,
+            'tanggal_pengeluaran' => '2026-12-16',
+            'status' => 'posted',
+        ]);
+        DetailPengeluaran::query()->create([
+            'pengeluaran_id' => $otherExpense->id,
+            'barang_id' => $barang->id,
+            'qty' => 1,
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'hpp_unit_snapshot' => 2500,
+            'nilai_pengeluaran' => 2500,
+        ]);
+
+        $user = $this->createUserWithPermissions(['store_laporan.export'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'penerimaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('LAPORAN PENERIMAAN STORE')
+            ->assertSeeText('RCV-001')
+            ->assertSeeText('CV Sumber Makmur')
+            ->assertSeeText('PR-001')
+            ->assertSeeText('PO-001')
+            ->assertSeeText('2500')
+            ->assertSeeText('25000')
+            ->assertDontSeeText('RCV-DRAFT')
+            ->assertDontSeeText('RCV-OTHER');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'pengeluaran',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('LAPORAN PENGELUARAN STORE')
+            ->assertSeeText('OUT-001')
+            ->assertSeeText('Gudang Umum')
+            ->assertSeeText('Kabel untuk GU')
+            ->assertSeeText('2500')
+            ->assertSeeText('10000')
+            ->assertDontSeeText('OUT-DRAFT')
+            ->assertDontSeeText('OUT-OTHER');
+
+        $receiptHeadings = (new LaporanTransaksiHarianSheet('2026-12', 16, 'penerimaan', $store->id))->headings()[2];
+        $this->assertContains('Harga per unit', $receiptHeadings);
+        $this->assertContains('Total harga', $receiptHeadings);
+
+        $expenseHeadings = (new LaporanTransaksiHarianSheet('2026-12', 16, 'pengeluaran', $store->id))->headings()[2];
+        $this->assertContains('Harga per unit', $expenseHeadings);
+        $this->assertContains('Total harga', $expenseHeadings);
+
+        foreach (['penerimaan', 'pengeluaran'] as $jenis) {
+            $response = $this->actingAs($user)
+                ->get(route('store.laporan.export.generate', [
+                    'jenis' => $jenis,
+                    'periode' => '2026-12',
+                ]));
+            $response->assertOk();
+            $this->assertStringContainsString(
+                sprintf('laporan-%s-2026-12.xlsx', $jenis),
+                (string) $response->headers->get('content-disposition'),
+            );
+        }
     }
 
     public function test_store_stock_report_shows_harga_per_unit_and_total_harga_in_preview_and_export(): void
@@ -117,7 +342,7 @@ final class LaporanStoreControllerTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('store.laporan.export.preview', [
-                'jenis' => 'stok',
+                'jenis' => 'persediaan',
                 'periode' => '2026-12',
                 'tanggal' => 16,
             ]), ['X-Requested-With' => 'XMLHttpRequest'])
@@ -144,16 +369,112 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertEquals(2500, (float) $mapped[6]);
         $this->assertEquals(12500, (float) $mapped[7]);
 
-        $keluarHeadings = (new LaporanTransaksiHarianSheet('2026-12', 16, 'barang_keluar', $store->id))->headings()[2];
-        $this->assertContains('Harga per unit', $keluarHeadings);
-        $this->assertContains('Total harga', $keluarHeadings);
-
         $this->actingAs($user)
             ->get(route('store.laporan.export.generate', [
-                'jenis' => 'stok',
+                'jenis' => 'persediaan',
                 'periode' => '2026-12',
             ]))
             ->assertOk();
+    }
+
+    public function test_store_inventory_report_only_lists_active_store_stock_and_uses_unit_minimum(): void
+    {
+        Cache::flush();
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $otherStore = $this->createUnitBisnis('TEST-STORE-OTHER', 'Mitra Store Lain', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barangRestock = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-MIN-001',
+            'nama' => 'Barang Restock',
+            'minimum_stok' => 999,
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $barangAman = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-MIN-002',
+            'nama' => 'Barang Aman',
+            'minimum_stok' => 999,
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $barangNonaktif = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-MIN-003',
+            'nama' => 'Barang Nonaktif',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $barangUnitLain = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-MIN-004',
+            'nama' => 'Barang Unit Lain',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barangRestock->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'minimum_stok' => 10,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barangAman->id,
+            'qty' => 20,
+            'hpp_terakhir' => 1000,
+            'minimum_stok' => 5,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barangNonaktif->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'minimum_stok' => 10,
+            'is_aktif' => false,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $barangUnitLain->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'minimum_stok' => 10,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(['store_laporan.export'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('Barang Restock')
+            ->assertSeeText('Barang Aman')
+            ->assertDontSeeText('Barang Nonaktif')
+            ->assertDontSeeText('Barang Unit Lain');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+                'hanya_perlu_restock' => 1,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('Barang Restock')
+            ->assertDontSeeText('Barang Aman');
     }
 
     public function test_store_stock_report_does_not_use_global_master_price_or_another_units_hpp(): void

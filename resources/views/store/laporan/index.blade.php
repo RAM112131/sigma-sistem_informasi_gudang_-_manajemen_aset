@@ -19,24 +19,19 @@
         @php
             $menuLaporan = [
                 [
-                    'jenis' => 'stok',
-                    'nama' => 'Laporan Stok',
-                    'deskripsi' => 'Saldo akhir dan barang yang perlu direstock.',
+                    'jenis' => 'penerimaan',
+                    'nama' => 'Laporan Penerimaan Store',
+                    'deskripsi' => 'Penerimaan barang dari supplier berdasarkan tanggal dan nomor dokumen.',
                 ],
                 [
-                    'jenis' => 'barang_masuk',
-                    'nama' => 'Barang Masuk',
-                    'deskripsi' => 'Penerimaan barang dari supplier berdasarkan tanggal.',
+                    'jenis' => 'pengeluaran',
+                    'nama' => 'Laporan Pengeluaran Store',
+                    'deskripsi' => 'Pengeluaran Store ke karyawan, divisi, unit bisnis, dan Gudang Umum.',
                 ],
                 [
-                    'jenis' => 'barang_keluar',
-                    'nama' => 'Barang Keluar',
-                    'deskripsi' => 'Pengiriman dari Store beserta tujuan dan status.',
-                ],
-                [
-                    'jenis' => 'pembelian_tunai_transfer',
-                    'nama' => 'Pembelian Tunai / Transfer',
-                    'deskripsi' => 'Rincian pembelian supplier dan metode pembayaran.',
+                    'jenis' => 'persediaan',
+                    'nama' => 'Laporan Persediaan Store',
+                    'deskripsi' => 'Saldo persediaan, nilai HPP per unit, dan barang yang perlu direstock.',
                 ],
             ];
         @endphp
@@ -52,10 +47,9 @@
             htmlReview: '',
             pesanError: '',
             urls: {
-                stok: @js(route('store.laporan.export.preview', ['jenis' => 'stok'])),
-                barang_masuk: @js(route('store.laporan.export.preview', ['jenis' => 'barang_masuk'])),
-                barang_keluar: @js(route('store.laporan.export.preview', ['jenis' => 'barang_keluar'])),
-                pembelian_tunai_transfer: @js(route('store.laporan.export.preview', ['jenis' => 'pembelian_tunai_transfer']))
+                penerimaan: @js(route('store.laporan.export.preview', ['jenis' => 'penerimaan'])),
+                pengeluaran: @js(route('store.laporan.export.preview', ['jenis' => 'pengeluaran'])),
+                persediaan: @js(route('store.laporan.export.preview', ['jenis' => 'persediaan']))
             },
             async toggleLaporan(jenis) {
                 if (this.laporanAktif === jenis) {
@@ -76,9 +70,9 @@
                 this.pesanError = '';
                 const url = new URL(this.urls[jenis], window.location.origin);
                 url.searchParams.set('periode', this.periode);
-                const tanggalReview = Number(tanggal ?? this.tanggalAktif ?? (jenis === 'stok' && this.periode === @js(now()->format('Y-m')) ? this.hariIni : 1));
+                const tanggalReview = Number(tanggal ?? this.tanggalAktif ?? (jenis === 'persediaan' && this.periode === @js(now()->format('Y-m')) ? this.hariIni : 1));
                 url.searchParams.set('tanggal', tanggalReview);
-                if (jenis === 'stok' && this.hanyaPerluRestock) {
+                if (jenis === 'persediaan' && this.hanyaPerluRestock) {
                     url.searchParams.set('hanya_perlu_restock', '1');
                 }
         
@@ -117,7 +111,7 @@
                 }
             },
             ubahFilterRestock() {
-                if (this.laporanAktif === 'stok') {
+                if (this.laporanAktif === 'persediaan') {
                     this.muatReview(this.laporanAktif, this.tanggalAktif);
                 }
             },
@@ -200,10 +194,10 @@
                         <input id="laporan-periode" type="month" class="form-control" x-model="periode"
                             @change="$nextTick(() => ubahPeriode())" max="{{ now()->format('Y-m') }}">
                     </div>
-                    <label class="laporan-restock-filter" :class="{ 'is-disabled': laporanAktif !== 'stok' }">
-                        <input type="checkbox" x-model="hanyaPerluRestock" :disabled="laporanAktif !== 'stok'"
+                    <label class="laporan-restock-filter" :class="{ 'is-disabled': laporanAktif !== 'persediaan' }">
+                        <input type="checkbox" x-model="hanyaPerluRestock" :disabled="laporanAktif !== 'persediaan'"
                             @change="$nextTick(() => ubahFilterRestock())">
-                        <span>Hanya stok yang perlu restock <small>(khusus laporan stok)</small></span>
+                        <span>Hanya stok yang perlu restock <small>(khusus laporan persediaan)</small></span>
                     </label>
                 </div>
             </section>
@@ -227,26 +221,21 @@
                             :aria-pressed="laporanAktif === @js($laporan['jenis'])"
                             @click="toggleLaporan(@js($laporan['jenis']))">
                             <span class="laporan-report-icon" aria-hidden="true">
-                                @if ($laporan['jenis'] === 'stok')
+                                @if ($laporan['jenis'] === 'persediaan')
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                         <ellipse cx="12" cy="5" rx="9" ry="3" />
                                         <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
                                         <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
                                     </svg>
-                                @elseif($laporan['jenis'] === 'barang_masuk')
+                                @elseif($laporan['jenis'] === 'penerimaan')
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                         <path d="M12 16V4m0 0L7 9m5-5 5 5" />
                                         <path d="M4 16v4h16v-4" />
                                     </svg>
-                                @elseif($laporan['jenis'] === 'barang_keluar')
+                                @else
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                         <path d="M12 4v12m0 0 5-5m-5 5-5-5" />
                                         <path d="M4 16v4h16v-4" />
-                                    </svg>
-                                @else
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                        <rect x="3" y="5" width="18" height="14" rx="2" />
-                                        <path d="M3 10h18M7 15h3m4 0h3" />
                                     </svg>
                                 @endif
                             </span>

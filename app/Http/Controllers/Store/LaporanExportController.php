@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Store;
 
-use App\Exports\BarangKeluarExport;
-use App\Exports\BarangMasukExport;
-use App\Exports\PembelianTunaiTransferExport;
-use App\Exports\StokExport;
+use App\Exports\PenerimaanStoreExport;
+use App\Exports\PengeluaranStoreExport;
+use App\Exports\PersediaanStoreExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\LaporanExportRequest;
 use App\Http\Requests\Store\LaporanPreviewRequest;
@@ -23,11 +22,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class LaporanExportController extends Controller
 {
-    private const JENIS_LAPORAN = [
-        'stok',
-        'barang_masuk',
-        'barang_keluar',
-        'pembelian_tunai_transfer',
+    private const array JENIS_LAPORAN = [
+        'persediaan',
+        'penerimaan',
+        'pengeluaran',
     ];
 
     public function preview(
@@ -50,8 +48,8 @@ final class LaporanExportController extends Controller
         }
 
         $user = $request->user();
-        $gudang = $unitResolver->resolve($user instanceof User ? $user : null, 'store');
-        abort_if($gudang === null, 404, 'Unit Store tidak ditemukan.');
+        $storeUnit = $unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        abort_if($storeUnit === null, 404, 'Unit Store tidak ditemukan.');
 
         $preview = $previewService->preview(
             $jenis,
@@ -59,9 +57,9 @@ final class LaporanExportController extends Controller
             (int) $data['tanggal'],
             $request->boolean('hanya_perlu_restock'),
             $queryService,
-            (int) $gudang->id,
+            (int) $storeUnit->id,
         );
-        $jumlahHari = $jenis === 'stok'
+        $jumlahHari = $jenis === 'persediaan'
             ? $queryService->jumlahHariTersediaDalamPeriode($data['periode'])
             : Carbon::parse($data['periode'].'-01')->daysInMonth;
 
@@ -73,7 +71,7 @@ final class LaporanExportController extends Controller
             'jumlahHari' => $jumlahHari,
             'hanyaPerluRestock' => $request->boolean('hanya_perlu_restock'),
             'namaFile' => sprintf('laporan-%s-%s.xlsx', $jenis, $data['periode']),
-            'gudang' => $gudang,
+            'gudang' => $storeUnit,
         ]);
     }
 
@@ -88,16 +86,16 @@ final class LaporanExportController extends Controller
         $periode = $data['periode'];
         $user = $request->user();
         $storeUnit = $unitResolver->resolve($user instanceof User ? $user : null, 'store');
-        $unitBisnisId = $storeUnit?->id;
+        abort_if($storeUnit === null, 404, 'Unit Store tidak ditemukan.');
+        $unitBisnisId = (int) $storeUnit->id;
         $export = match ($jenis) {
-            'stok' => new StokExport(
+            'persediaan' => new PersediaanStoreExport(
                 $periode,
                 $request->boolean('hanya_perlu_restock'),
                 $unitBisnisId,
             ),
-            'barang_masuk' => new BarangMasukExport($periode, $unitBisnisId),
-            'barang_keluar' => new BarangKeluarExport($periode, $unitBisnisId),
-            'pembelian_tunai_transfer' => new PembelianTunaiTransferExport($periode, $unitBisnisId),
+            'penerimaan' => new PenerimaanStoreExport($periode, $unitBisnisId),
+            'pengeluaran' => new PengeluaranStoreExport($periode, $unitBisnisId),
         };
 
         $namaFile = sprintf('laporan-%s-%s.xlsx', $jenis, $periode);

@@ -478,7 +478,8 @@
 
 @media (min-width: 1024px) {
     .sa-users-cards,
-    .sa-user-detail-sheet-wrap {
+    .sa-user-detail-sheet-wrap,
+    .sa-unit-detail-sheet-wrap {
         display: none;
     }
 

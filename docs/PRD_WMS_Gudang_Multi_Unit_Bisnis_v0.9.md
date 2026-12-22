@@ -138,7 +138,7 @@ KWH dimodelkan sebagai modul terpisah dari persediaan barang. Detail tarif dan k
 | Role | Cakupan | Boleh melakukan | Tidak boleh melakukan |
 |---|---|---|---|
 | `SUPERADMIN` | Global | Mengelola pengguna, role, permission, unit bisnis, master global, dan audit | Tidak menjadi operator transaksi rutin dan tidak menjalankan approval PR/PO |
-| `ADMINSTORE` | Tamanhati Store | Mengelola penerimaan supplier, stok Store, pengeluaran Store termasuk pengeluaran ke GU, opname, laporan Store | Tidak mengubah saldo GU secara langsung dan tidak mengelola PR/PO di WMS |
+| `ADMINSTORE` | Tamanhati Store | Mengelola penerimaan supplier, stok Store, pengeluaran Store termasuk pengeluaran ke GU, laporan Store | Tidak mengubah saldo GU secara langsung dan tidak mengelola PR/PO di WMS |
 | `RECORDINGGU` | Operasional fisik GU | Menerima/memeriksa barang, menyerahkan barang ke divisi/area, menghitung fisik, memeriksa barang sisa, memantau stok dan menyampaikan kebutuhan stok rendah | Tidak membuat/mem-posting transaksi stok GU di aplikasi dan tidak menginput ulang transaksi AdminGU |
 | `ADMINGU` | Administrasi GU | Menginput dan mem-posting penerimaan/pengeluaran GU, master barang dan penerima, stok/HPP, hasil opname, rekap, rekomendasi kebutuhan pengadaan, KWH, laporan dan ekspor | Tidak membuat PR/PO atau melakukan approval pengadaan di WMS; tidak mem-posting transaksi Store |
 
@@ -178,11 +178,10 @@ Nama pada worksheet `DATA USER` seperti Area Kotor, Area Jeroan, Area Bersih, Kl
 1. Dashboard Store.
 2. Master Barang — lihat/pilih master global dan kelola barang sesuai permission; dengan `barang.create` dapat membuat barang manual maupun quick-add. Akses unit bisnis otomatis diberikan untuk seluruh unit bisnis aktif yang ditugaskan kepada pengguna.
 3. Penerimaan Supplier — catat barang aktual yang datang dan posting stok Store; quick-add barang baru tersedia pada form penerimaan dan stok awal.
-5. Pengeluaran Store — pengeluaran ke karyawan, unit lain, maupun Gudang Umum.
-6. Stok Store, Kartu Stok & Mutasi — daftar dan ringkasan stok hanya memuat barang dengan akses `STOKS` aktif di unit Store; quick-add pada form stok awal membuat master global lalu mengaktifkan akses Store.
-7. Stok Opname Store.
-8. Laporan Penerimaan, Pengeluaran, dan Persediaan Store.
-9. Referensi dokumen PR/PO eksternal (opsional, hanya nomor referensi).
+4. Pengeluaran Store — pengeluaran ke karyawan, unit lain, maupun Gudang Umum.
+5. Stok Store, Kartu Stok & Mutasi — daftar dan ringkasan stok hanya memuat barang dengan akses `STOKS` aktif di unit Store; quick-add pada form stok awal membuat master global lalu mengaktifkan akses Store.
+6. Laporan Penerimaan, Pengeluaran, dan Persediaan Store dalam satu menu Laporan Store.
+7. Referensi dokumen PR/PO eksternal (opsional, hanya nomor referensi).
 
 ## 4.3 RECORDINGGU
 1. Dashboard Operasional GU.
@@ -1069,7 +1068,6 @@ Kolom laporan Stok Harian:
 | Pengeluaran Store ke GU | AdminStore | `PENGELUARANS`, `DETAIL_PENGELUARANS` | Pengeluaran Store dengan unit tujuan |
 | Pengembalian GU | AdminGU input; RecordingGU memeriksa fisik | `PENGEMBALIANS`, `DETAIL_PENGEMBALIANS` | Draft; posting sesuai kebijakan |
 | Stok Opname GU | AdminGU input; RecordingGU menghitung fisik | `STOK_OPNAMES`, `DETAIL_STOK_OPNAME` | Input hasil, review, adjustment berizin |
-| Stok Opname Store | AdminStore | `STOK_OPNAMES`, `DETAIL_STOK_OPNAME` | Input dan review Store |
 | Persediaan/HPP GU | Sistem dari transaksi AdminGU | `STOKS`, `MUTASI_STOKS`, `HPP_HISTORIES`, `SALDO_STOK_PERIODE` | Calculated/read-only |
 | Laporan Kebutuhan/Pengadaan | AdminGU | `REKOMENDASI_PENGADAANS`, `DETAIL_REKOMENDASI_PENGADAANS` | Generate, finalisasi, ekspor |
 | Referensi PR/PO eksternal | AdminGU/AdminStore sesuai unit | Field referensi pada rekomendasi/penerimaan | Metadata saja |
@@ -1112,7 +1110,7 @@ Kolom laporan Stok Harian:
 - **FR-01** Sistem menyediakan login dan pembatasan akses berbasis role serta unit bisnis.
 - **FR-02** Superadmin mengelola unit bisnis, user, role, permission, konfigurasi, dan audit.
 - **FR-03** Master barang global dipakai lintas unit tanpa kolom `scope`; akses unit ditandai baris `STOKS` aktif, saldo/HPP/rak utama/minimum unit tetap terpisah per unit.
-- **FR-04** AdminStore mengelola penerimaan aktual, persediaan, pengeluaran termasuk pengeluaran ke GU, opname, dan laporan Store.
+- **FR-04** AdminStore mengelola penerimaan aktual, persediaan, pengeluaran termasuk pengeluaran ke GU, dan laporan Store.
 - **FR-05** AdminGU menjadi satu-satunya pencatat dan poster transaksi workbook Gudang Umum.
 - **FR-06** RecordingGU menjalankan aktivitas fisik, menyerahkan bukti/hasil hitung ke AdminGU, memantau stok, dan menyampaikan informasi kebutuhan.
 - **FR-07** Sistem tidak menyediakan role SVP, modul PR/PO, approval pengadaan, atau status approval.

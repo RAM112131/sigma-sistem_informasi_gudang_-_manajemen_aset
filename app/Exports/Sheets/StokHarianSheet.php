@@ -47,7 +47,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
     public function headings(): array
     {
         return [
-            ['LAPORAN STOK'],
+            ['LAPORAN PERSEDIAAN STORE'],
             ['Bulan: '.Carbon::parse($this->periode.'-01')->locale((string) config('app.locale'))->translatedFormat('F Y')],
             ['Kode Barang', 'Nama Barang', 'Kategori', 'Saldo', 'Satuan', 'Ambang Minimum', 'Harga per unit', 'Total harga', 'Status'],
         ];
@@ -61,6 +61,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
         $totalHarga = isset($row->total_harga)
             ? (float) $row->total_harga
             : round($saldo * $hargaPerUnit, 2);
+        $minimumStok = $row->minimum_stok ?? $barang->minimum_stok ?? 0;
 
         return [
             $barang->kode,
@@ -68,7 +69,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
             $barang->kategori?->nama ?? 'Umum',
             $row->saldo,
             $barang->satuan?->nama ?? 'unit',
-            $barang->minimum_stok,
+            $minimumStok,
             $hargaPerUnit,
             $totalHarga,
             $row->di_bawah_minimum ? 'Perlu Restock' : 'Aman',

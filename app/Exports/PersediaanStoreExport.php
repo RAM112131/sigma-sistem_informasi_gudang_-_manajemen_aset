@@ -4,27 +4,29 @@ declare(strict_types=1);
 
 namespace App\Exports;
 
-use App\Exports\Sheets\LaporanTransaksiHarianSheet;
-use Carbon\Carbon;
+use App\Exports\Sheets\StokHarianSheet;
+use App\Services\Laporan\LaporanQueryService;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-final class BarangMasukExport implements Export, WithMultipleSheets
+final class PersediaanStoreExport implements Export, WithMultipleSheets
 {
     public function __construct(
         private readonly string $periode,
+        private readonly bool $hanyaPerluRestock = false,
         private readonly ?int $unitBisnisId = null,
     ) {}
 
     public function sheets(): array
     {
-        $jumlahHari = Carbon::parse($this->periode.'-01')->daysInMonth;
+        $jumlahHari = app(LaporanQueryService::class)
+            ->jumlahHariTersediaDalamPeriode($this->periode);
 
         return collect(range(1, $jumlahHari))
-            ->map(fn (int $tanggal): LaporanTransaksiHarianSheet => new LaporanTransaksiHarianSheet(
+            ->map(fn (int $tanggal): StokHarianSheet => new StokHarianSheet(
                 $this->periode,
                 $tanggal,
-                'barang_masuk',
+                $this->hanyaPerluRestock,
                 $this->unitBisnisId,
             ))
             ->all();

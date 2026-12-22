@@ -10,7 +10,8 @@ use Illuminate\View\View;
 
 final class LaporanStoreController extends Controller
 {
-    
+    private const array JENIS_LAPORAN = ['persediaan', 'penerimaan', 'pengeluaran'];
+
     public function index(Request $request): View
     {
         $periodeDefault = now()->format('Y-m');
@@ -22,7 +23,7 @@ final class LaporanStoreController extends Controller
                 : $periodeDefault;
         $jenisDiminta = $request->query('jenis');
         $jenisAktif = is_string($jenisDiminta)
-            && in_array($jenisDiminta, ['stok', 'barang_masuk', 'barang_keluar', 'pembelian_tunai_transfer'], true)
+            && in_array($jenisDiminta, self::JENIS_LAPORAN, true)
                 ? $jenisDiminta
                 : null;
         $tanggalDiminta = $request->query('tanggal');

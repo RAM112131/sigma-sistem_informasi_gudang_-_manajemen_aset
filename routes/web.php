@@ -16,7 +16,6 @@ use App\Http\Controllers\Store\LokasiPenyimpananController;
 use App\Http\Controllers\Store\PenerimaanStoreController;
 use App\Http\Controllers\Store\PengeluaranStoreController;
 use App\Http\Controllers\Store\StokStoreController;
-use App\Http\Controllers\Store\TransferStokController;
 use App\Http\Controllers\SuperAdmin\ActivityLogController as SuperAdminActivityLogController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
@@ -38,12 +37,9 @@ use App\Http\Controllers\UnitBisnis\StokController as UnitBisnisStokController;
 use App\Http\Middleware\LogReadActivity;
 use Illuminate\Support\Facades\Route;
 
-
 Route::get('/', WelcomeController::class)->name('welcome');
 
-
 require __DIR__.'/auth.php';
-
 
 Route::middleware('auth')->group(function () {
 
@@ -134,20 +130,15 @@ Route::middleware('auth')->group(function () {
                 ->name('activity-log.search');
         });
 
-
-
-
     Route::prefix('store')->name('store.')->group(function () {
         Route::get('/dashboard', DashboardStoreController::class)
             ->middleware('permission:store.dashboard')
             ->middleware(LogReadActivity::class)
             ->name('dashboard');
 
-
         Route::get('/katalog', fn () => redirect()->route('master.barang.index'))
             ->middleware('permission:barang.read')
             ->name('katalog.index');
-
 
         Route::middleware('permission:store_stok.read|store_stok.create')->group(function () {
             Route::get('/stok', [StokStoreController::class, 'index'])->name('stok.index');
@@ -166,14 +157,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/stok/import-process', [StokStoreController::class, 'processImport'])->name('stok.import-process');
         });
 
-
         Route::middleware('permission:store_penerimaan.read|store_penerimaan.create')->group(function () {
             Route::get('/penerimaan', [PenerimaanStoreController::class, 'index'])->name('penerimaan.index');
         });
         Route::middleware('permission:store_penerimaan.create')->group(function () {
             Route::post('/penerimaan', [PenerimaanStoreController::class, 'store'])->name('penerimaan.store');
         });
-
 
         Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store.distribusi')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
@@ -187,22 +176,18 @@ Route::middleware('auth')->group(function () {
             Route::post('/pengeluaran/{pengeluaran}/post', [PengeluaranStoreController::class, 'post'])->name('pengeluaran.post');
         });
 
-
         Route::get('/laporan', [LaporanStoreController::class, 'index'])
             ->middleware('permission:store_laporan.read|store_laporan.export')
             ->name('laporan.index');
         Route::middleware('permission:store_laporan.export')->group(function () {
             Route::get('/laporan/{jenis}/preview', [LaporanExportController::class, 'preview'])
-                ->whereIn('jenis', ['stok', 'barang_masuk', 'barang_keluar', 'pembelian_tunai_transfer'])
+                ->whereIn('jenis', ['persediaan', 'penerimaan', 'pengeluaran'])
                 ->name('laporan.export.preview');
             Route::get('/laporan/{jenis}/export', [LaporanExportController::class, 'export'])
-                ->whereIn('jenis', ['stok', 'barang_masuk', 'barang_keluar', 'pembelian_tunai_transfer'])
+                ->whereIn('jenis', ['persediaan', 'penerimaan', 'pengeluaran'])
                 ->name('laporan.export.generate');
         });
     });
-
-
-
 
     Route::prefix('unit-bisnis')->name('unit-bisnis.')->group(function () {
 
@@ -275,7 +260,6 @@ Route::middleware('auth')->group(function () {
                         ->name('pdf');
                 });
 
-
             Route::prefix('permintaan')->name('permintaan.')->group(function (): void {
                 Route::get('/', [AdminGUPermintaanBarangController::class, 'index'])
                     ->middleware('permission:admin_gu.permintaan_barang.read|admin_gu.permintaan_barang.create')
@@ -288,11 +272,9 @@ Route::middleware('auth')->group(function () {
                     ->name('store');
             });
 
-
             Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])
                 ->middleware('permission:admin_gu.pemindahan.read')
                 ->name('pemindahan.index');
-
 
             Route::prefix('pengembalian')->name('pengembalian.')->middleware('permission:admin_gu.pengembalian.read|admin_gu.pengembalian.create')->group(function (): void {
                 Route::get('/', [PengembalianController::class, 'adminIndex'])->name('index');
@@ -300,7 +282,6 @@ Route::middleware('auth')->group(function () {
                     ->middleware('permission:admin_gu.pengembalian.create')
                     ->name('store');
             });
-
 
             Route::prefix('periode')->name('periode.')->middleware('permission:admin_gu.periode.read|admin_gu.periode.close')->group(function (): void {
                 Route::get('/', [AdminGUPeriodeStokController::class, 'index'])->name('index');
@@ -315,7 +296,6 @@ Route::middleware('auth')->group(function () {
                     ->name('reopen');
             });
         });
-
 
         Route::prefix('recording-gu')->name('recording-gu.')->group(function () {
             Route::get('/dashboard', RecordingGUDashboardController::class)
@@ -363,9 +343,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/stok/import-process', [UnitBisnisStokController::class, 'processImport'])->name('stok.import-process');
         });
     });
-
-
-
 
     Route::prefix('transaksi')->name('transaksi.')->group(function () {
         Route::get('/pemindahan-unit', [AdminGUPemindahanController::class, 'index'])
@@ -471,20 +448,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/barang-store', fn () => redirect()->route('master.barang.index'))->name('barang-store.index');
     });
 
-
-
-
-
-
-
-
     Route::prefix('api/quick-add')->group(function () {
         Route::get('/check-similarity', [QuickAddController::class, 'checkSimilarity']);
         Route::middleware('permission:barang.create')->post('/barang', [QuickAddController::class, 'storeBarang']);
         Route::middleware('permission:kategori.create')->post('/kategori', [QuickAddController::class, 'storeKategori']);
         Route::middleware('permission:satuan.create')->post('/satuan', [QuickAddController::class, 'storeSatuan']);
     });
-
 
     Route::prefix('quick-add')->group(function () {
         Route::get('/check-similarity', [QuickAddController::class, 'checkSimilarity']);
