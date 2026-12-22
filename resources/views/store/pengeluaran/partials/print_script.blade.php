@@ -128,9 +128,7 @@
 
             const rows = (doc.items || []).map(function(item, idx) {
                 const hargaSatuan = Number(item.harga_satuan || 0);
-                const totalHarga = item.total_harga !== undefined ?
-                    Number(item.total_harga || 0) :
-                    Number(item.qty || 0) * hargaSatuan;
+                const totalHarga = Number(item.total_harga || 0);
 
                 return '<tr style="' + (idx % 2 === 1 ? 'background:#F8FAFC;' : '') +
                     ' border-bottom:1pt solid #CBD5E1;">' +
@@ -180,10 +178,7 @@
             }, 0) : 0);
             const totalJenis = doc.totalJenis || (doc.items ? doc.items.length : 0);
             const totalHarga = (doc.items || []).reduce(function(a, it) {
-                const lineTotal = it.total_harga !== undefined ?
-                    Number(it.total_harga || 0) :
-                    Number(it.qty || 0) * Number(it.harga_satuan || 0);
-                return a + lineTotal;
+                return a + Number(it.total_harga || 0);
             }, 0);
 
             return ''

@@ -143,11 +143,112 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertSeeText('Total harga');
 
         $printDoc = app(PengeluaranStoreService::class)
-            ->getPrintDocument('ISSUE-STORE-0003');
+            ->getPrintDocument('ISSUE-STORE-0003', $store->id);
         $this->assertNotNull($printDoc);
         $this->assertSame(1, $printDoc['totalJenis']);
         $this->assertEquals(1500, (float) $printDoc['items'][0]['harga_satuan']);
         $this->assertEquals(3000, (float) $printDoc['items'][0]['total_harga']);
+    }
+
+    public function test_internal_issue_and_search_do_not_use_global_master_price_or_another_units_hpp(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $otherStore = $this->createUnitBisnis('TEST-STORE-OTHER', 'Mitra Store Lain', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-STORE-NEG-001',
+            'nama' => 'Sekrup',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $ownStok = Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'nilai_persediaan' => 0,
+            'hpp_terakhir' => 0,
+            'is_aktif' => true,
+        ]);
+        MutasiStok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'tanggal' => '2026-12-01',
+            'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+            'arah' => 'masuk',
+            'referensi_type' => Stok::class,
+            'referensi_id' => $ownStok->id,
+            'qty_perubahan' => 10,
+            'saldo_sebelum' => 0,
+            'saldo_sesudah' => 10,
+            'harga_satuan' => 0,
+            'nilai_mutasi' => 0,
+            'saldo_nilai_setelah' => 0,
+            'status' => 'posted',
+        ]);
+        $otherStok = Stok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'nilai_persediaan' => 90000,
+            'hpp_terakhir' => 9000,
+            'is_aktif' => true,
+        ]);
+        MutasiStok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $barang->id,
+            'tanggal' => '2026-12-01',
+            'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+            'arah' => 'masuk',
+            'referensi_type' => Stok::class,
+            'referensi_id' => $otherStok->id,
+            'qty_perubahan' => 10,
+            'saldo_sebelum' => 0,
+            'saldo_sesudah' => 10,
+            'harga_satuan' => 9000,
+            'nilai_mutasi' => 90000,
+            'saldo_nilai_setelah' => 90000,
+            'status' => 'posted',
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_pengeluaran.create', 'store_pengeluaran.read', 'store_stok.read'],
+            unitBisnis: $store,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->getJson(route('store.pengeluaran.barang-search', ['q' => 'Sekrup']))
+            ->assertOk()
+            ->assertJsonPath('data.0.harga_satuan', 0)
+            ->assertJsonPath('data.0.stok_tersedia', 10);
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.pemindahan.store'), [
+                'nomor_keluar' => 'ISSUE-STORE-NEG-0001',
+                'pemohon' => 'Teknisi',
+                'petugas' => 'Petugas Store',
+                'catatan' => 'Tanpa HPP awal',
+                'items' => [[
+                    'barang_id' => $barang->id,
+                    'qty' => 2,
+                ]],
+            ])
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $this->assertDatabaseHas('detail_pengeluarans', [
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'hpp_unit_saat_transaksi' => 0,
+            'nilai_pengeluaran' => 0,
+        ]);
+
+        $printDoc = app(PengeluaranStoreService::class)
+            ->getPrintDocument('ISSUE-STORE-NEG-0001', $store->id);
+        $this->assertNotNull($printDoc);
+        $this->assertEquals(0, (float) $printDoc['items'][0]['harga_satuan']);
+        $this->assertEquals(0, (float) $printDoc['items'][0]['total_harga']);
     }
 
     public function test_barang_search_returns_harga_per_unit_from_store_stock(): void

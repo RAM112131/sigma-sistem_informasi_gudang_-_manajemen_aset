@@ -26,6 +26,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
         private readonly string $periode,
         private readonly int $tanggal,
         private readonly bool $hanyaPerluRestock,
+        private readonly ?int $unitBisnisId = null,
     ) {}
 
     public function title(): string
@@ -39,6 +40,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
             $this->periode,
             $this->tanggal,
             $this->hanyaPerluRestock,
+            $this->unitBisnisId,
         );
     }
 
@@ -55,7 +57,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
     {
         $barang = $row->barang ?? $row;
         $saldo = (float) ($row->saldo ?? 0);
-        $hargaPerUnit = (float) ($row->harga_per_unit ?? $barang->harga_satuan ?? 0);
+        $hargaPerUnit = (float) ($row->harga_per_unit ?? 0);
         $totalHarga = isset($row->total_harga)
             ? (float) $row->total_harga
             : round($saldo * $hargaPerUnit, 2);

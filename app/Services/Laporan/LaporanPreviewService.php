@@ -11,19 +11,19 @@ final class LaporanPreviewService
 {
     private const BATAS_PREVIEW = 50;
 
-    
     public function preview(
         string $jenis,
         string $periode,
         int $tanggal,
         bool $hanyaPerluRestock,
         LaporanQueryService $queryService,
+        ?int $unitBisnisId = null,
     ): array {
         $sheet = match ($jenis) {
-            'stok' => new StokHarianSheet($periode, $tanggal, $hanyaPerluRestock),
-            'barang_masuk' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'barang_masuk'),
-            'barang_keluar' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'barang_keluar'),
-            'pembelian_tunai_transfer' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'pembelian_tunai_transfer'),
+            'stok' => new StokHarianSheet($periode, $tanggal, $hanyaPerluRestock, $unitBisnisId),
+            'barang_masuk' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'barang_masuk', $unitBisnisId),
+            'barang_keluar' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'barang_keluar', $unitBisnisId),
+            'pembelian_tunai_transfer' => new LaporanTransaksiHarianSheet($periode, $tanggal, 'pembelian_tunai_transfer', $unitBisnisId),
         };
 
         if ($sheet instanceof StokHarianSheet) {
@@ -32,6 +32,7 @@ final class LaporanPreviewService
                 $tanggal,
                 $hanyaPerluRestock,
                 self::BATAS_PREVIEW,
+                $unitBisnisId,
             );
             $jumlahData = $stokPreview['jumlah_data'];
             $baris = collect($stokPreview['baris'])

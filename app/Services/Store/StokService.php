@@ -44,7 +44,7 @@ final class StokService
         $unit = $this->resolveUnit($scope, $unitBisnisId);
         $barangs = $unit instanceof UnitBisnis
             ? $this->paginateFromStoks($unit, $filters, $scope, $perPage)
-            : $this->paginateLegacyBarangs($filters, $scope, $perPage);
+            : $this->paginateLegacyBarangs($filters, $scope, $perPage, $unitBisnisId);
 
         $kategoris = Cache::remember(
             'ref:kategoris:active',
@@ -110,6 +110,10 @@ final class StokService
                 ];
             }
 
+            if ($scope === 'store' && ! $unit instanceof UnitBisnis) {
+                return ['total_barang' => 0, 'stok_menipis' => 0, 'stok_habis' => 0];
+            }
+
             $barangs = Barang::query()
                 ->where('is_aktif', true)
                 ->get(['id', 'minimum_stok']);
@@ -118,7 +122,7 @@ final class StokService
                 return ['total_barang' => 0, 'stok_menipis' => 0, 'stok_habis' => 0];
             }
 
-            $totals = $this->totals($barangs->modelKeys(), $scope);
+            $totals = $this->totals($barangs->modelKeys(), $scope, null, $unit instanceof UnitBisnis ? $unit->id : null);
             $menipis = 0;
             $habis = 0;
 
@@ -214,7 +218,7 @@ final class StokService
 
         $hppTerakhir = array_key_exists('harga_satuan', $attributes)
             ? (float) ($attributes['harga_satuan'] ?? 0)
-            : (float) ($existingStok?->hpp_terakhir ?? $barang->harga_satuan ?? 0);
+            : (float) ($existingStok?->hpp_terakhir ?? 0);
 
         app(StockLedgerService::class)->updateWarehouseParameters(
             unit: $unit,
@@ -353,7 +357,7 @@ final class StokService
             ->orderBy('nama')
             ->get();
 
-        $stokTotals = $this->totals($barangs->modelKeys(), $scope);
+        $stokTotals = $this->totals($barangs->modelKeys(), $scope, null, $unitBisnisId);
 
         $rows = $barangs->map(
             fn (Barang $barang): array => $this->presentStockItem($barang, $stokTotals)
@@ -388,8 +392,8 @@ final class StokService
             'total_masuk' => $totalMasuk,
             'total_keluar' => $totalKeluar,
             'total_stok_awal' => $totalStokAwal,
-            'hpp_terakhir' => (float) ($barang->harga_satuan ?? 0),
-            'nilai_persediaan' => round($stokAktual * (float) ($barang->harga_satuan ?? 0), 2),
+            'hpp_terakhir' => 0.0,
+            'nilai_persediaan' => 0.0,
             'status_text' => $statusText,
             'badge' => $badge,
         ];
@@ -461,6 +465,9 @@ final class StokService
         }
         Cache::forget("dashboard_store_{$scope}");
         Cache::forget('dashboard_store');
+        if ($unitBisnisId !== null) {
+            Cache::forget("dashboard_store_summary:{$unitBisnisId}");
+        }
     }
 
     private function importService(): StockImportService
@@ -477,7 +484,7 @@ final class StokService
         $ids = collect($barangIds)->filter()->values();
         $cutoffAt = $cutoff?->copy()->endOfDay();
 
-        if ($ids->isEmpty()) {
+        if ($ids->isEmpty() || ($scope === 'store' && $unitBisnisId === null)) {
             return ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
         }
 
@@ -488,12 +495,13 @@ final class StokService
                 ->whereIn('barang_id', $ids)
                 ->when(
                     $scope === 'store',
-                    static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw("LOWER(initial_units.nama) LIKE '%store%'"),
-                    static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw("LOWER(initial_units.nama) NOT LIKE '%store%'"),
-                )
-                ->when(
-                    $unitBisnisId !== null,
                     static fn (QueryBuilder $query): QueryBuilder => $query->where('mutasi_stoks.unit_bisnis_id', $unitBisnisId),
+                    static fn (QueryBuilder $query): QueryBuilder => $query
+                        ->whereRaw("LOWER(initial_units.nama) NOT LIKE '%store%'")
+                        ->when(
+                            $unitBisnisId !== null,
+                            static fn (QueryBuilder $inner): QueryBuilder => $inner->where('mutasi_stoks.unit_bisnis_id', $unitBisnisId),
+                        ),
                 )
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('tanggal', '<=', $cutoffAt->toDateString()))
                 ->select('mutasi_stoks.barang_id')
@@ -504,8 +512,7 @@ final class StokService
         if ($scope === 'store') {
             $sources[] = DB::table('detail_penerimaans AS details')
                 ->join('penerimaans AS headers', 'headers.id', '=', 'details.penerimaan_id')
-                ->join('unit_bisnis AS ub', 'ub.id', '=', 'headers.unit_bisnis_id')
-                ->whereRaw("LOWER(ub.nama) LIKE '%store%'")
+                ->where('headers.unit_bisnis_id', $unitBisnisId)
                 ->where('headers.status', 'posted')
                 ->whereIn('details.barang_id', $ids)
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->where('headers.tanggal_penerimaan', '<=', $cutoffAt->toDateString()))
@@ -514,6 +521,7 @@ final class StokService
                 ->groupBy('details.barang_id');
             $sources[] = DB::table('detail_transfer_stoks AS dts')
                 ->join('transfer_stoks AS ts', 'ts.id', '=', 'dts.transfer_stok_id')
+                ->where('ts.unit_asal_id', $unitBisnisId)
                 ->whereIn('dts.barang_id', $ids)
                 ->whereIn('ts.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
                 ->when($cutoffAt, static fn (QueryBuilder $query): QueryBuilder => $query->whereRaw(
@@ -625,7 +633,7 @@ final class StokService
             }
         }
 
-        $totals = $this->totals([$barang->id], $resolvedScope);
+        $totals = $this->totals([$barang->id], $resolvedScope, null, $unit?->id);
         $awal = (float) ($totals['awal'][$barang->id] ?? 0);
         $masuk = (float) ($totals['masuk'][$barang->id] ?? 0);
         $keluar = (float) ($totals['keluar'][$barang->id] ?? 0);
@@ -705,11 +713,13 @@ final class StokService
 
         $initial = collect();
 
-        if ($resolvedScope === 'store') {
+        if ($resolvedScope === 'store' && $unit instanceof UnitBisnis) {
             $details = DetailPenerimaan::query()
                 ->with(['penerimaan:id,unit_bisnis_id,supplier_id,dicatat_oleh,tanggal_penerimaan,nomor_penerimaan', 'penerimaan.supplier:id_supplier,nama', 'penerimaan.pencatat:id,name'])
                 ->where('barang_id', $barang->id)
-                ->whereHas('penerimaan', static fn (Builder $q): Builder => $q->where('status', 'posted'))
+                ->whereHas('penerimaan', static fn (Builder $q): Builder => $q
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('status', 'posted'))
                 ->get(['id', 'penerimaan_id', 'qty_real', 'cost', 'total_netto'])
                 ->map(fn (DetailPenerimaan $detail) => [
                     'tanggal' => $detail->penerimaan->tanggal_penerimaan,
@@ -727,7 +737,9 @@ final class StokService
             $transfers = DetailTransferStok::query()
                 ->with(['transferStok:id,nomor_sj,supir_pengantar,dikirim_at,tanggal,created_at,unit_tujuan_id', 'transferStok.unitTujuan:id,nama'])
                 ->where('barang_id', $barang->id)
-                ->whereHas('transferStok', static fn (Builder $q): Builder => $q->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
+                ->whereHas('transferStok', static fn (Builder $q): Builder => $q
+                    ->where('unit_asal_id', $unit->id)
+                    ->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
                 ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'hpp_asal_snapshot'])
                 ->map(fn (DetailTransferStok $detail) => [
                     'tanggal' => $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
@@ -743,11 +755,13 @@ final class StokService
                 ]);
 
             $merged = $initial->merge($details)->merge($transfers);
-        } else {
+        } elseif ($unit instanceof UnitBisnis) {
             $transfersIn = DetailTransferStok::query()
                 ->with(['transferStok:id,nomor_sj,status,supir_pengantar,diterima_at,dikirim_at,tanggal,created_at'])
                 ->where('barang_id', $barang->id)
-                ->whereHas('transferStok', static fn (Builder $q): Builder => $q->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
+                ->whereHas('transferStok', static fn (Builder $q): Builder => $q
+                    ->where('unit_tujuan_id', $unit->id)
+                    ->whereIn('status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima']))
                 ->get(['id', 'transfer_stok_id', 'qty_dikirim', 'qty_diterima', 'hpp_asal_snapshot'])
                 ->map(fn (DetailTransferStok $detail) => [
                     'tanggal' => $detail->transferStok->diterima_at ?? $detail->transferStok->dikirim_at ?? $detail->transferStok->tanggal ?? $detail->transferStok->created_at,
@@ -765,7 +779,9 @@ final class StokService
             $opnameAdjustments = DetailStokOpname::query()
                 ->with(['stokOpname:id,nomor_opname,posted_by,periode,tanggal_opname', 'stokOpname.postedBy:id,name'])
                 ->where('barang_id', $barang->id)
-                ->whereHas('stokOpname', static fn (Builder $query): Builder => $query->whereIn('status', ['disetujui', 'selesai']))
+                ->whereHas('stokOpname', static fn (Builder $query): Builder => $query
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->whereIn('status', ['disetujui', 'selesai']))
                 ->get(['id', 'stok_opname_id', 'qty_fisik', 'qty_sistem'])
                 ->map(static function (DetailStokOpname $detail): array {
                     $selisih = (float) ($detail->qty_fisik ?? $detail->qty_sistem) - (float) $detail->qty_sistem;
@@ -784,6 +800,8 @@ final class StokService
                 });
 
             $merged = $initial->merge($transfersIn)->merge($opnameAdjustments);
+        } else {
+            $merged = $initial;
         }
 
         $saldo = 0.0;
@@ -812,7 +830,7 @@ final class StokService
                 ->where('barang_id', $barang->id)
                 ->first()
             : null;
-        $hargaPerUnit = (float) ($stok?->hpp_terakhir > 0 ? $stok->hpp_terakhir : ($barang->harga_satuan ?? 0));
+        $hargaPerUnit = (float) ($stok?->hpp_terakhir ?? 0);
         $nilaiPersediaan = $stok instanceof Stok && (float) $stok->nilai_persediaan > 0
             ? (float) $stok->nilai_persediaan
             : round((float) ($stok?->qty ?? 0) * $hargaPerUnit, 2);
@@ -944,7 +962,7 @@ final class StokService
 
         $legacyTotals = $missingStokBarangIds->isEmpty()
             ? null
-            : $this->totals($missingStokBarangIds, $scope);
+            : $this->totals($missingStokBarangIds, $scope, null, $unit->id);
 
         return $collection->map(static function (Barang $barang) use ($movementTotals, $lokasiById, $legacyTotals): array {
             $hasStokRow = $barang->getAttribute('stok_row_id') !== null;
@@ -980,7 +998,7 @@ final class StokService
                 default => ['Aman', 'badge-success'],
             };
 
-            $hppTerakhir = $hppRow > 0 ? $hppRow : (float) ($barang->harga_satuan ?? 0);
+            $hppTerakhir = $hppRow > 0 ? $hppRow : 0.0;
             $nilaiPersediaan = $nilaiRow !== null && (float) $nilaiRow > 0
                 ? (float) $nilaiRow
                 : round($stokAktual * $hppTerakhir, 2);
@@ -1002,14 +1020,14 @@ final class StokService
         })->values();
     }
 
-    private function paginateLegacyBarangs(array $filters, string $scope, int $perPage): LengthAwarePaginator
+    private function paginateLegacyBarangs(array $filters, string $scope, int $perPage, ?int $unitBisnisId = null): LengthAwarePaginator
     {
         $query = $this->listingQuery($filters, $scope);
         $statusFilter = $filters['status'] ?? null;
 
         if (in_array($statusFilter, ['aman', 'warning', 'kritis', 'critical'], true)) {
             $allBarangs = (clone $query)->orderBy('nama')->get(['id', 'minimum_stok']);
-            $stokTotals = $this->totals($allBarangs->modelKeys(), $scope);
+            $stokTotals = $this->totals($allBarangs->modelKeys(), $scope, null, $unitBisnisId);
             $filteredIds = $allBarangs
                 ->filter(fn (Barang $barang): bool => $this->matchesStatus(
                     $this->presentStockItem($barang, $stokTotals),
@@ -1045,7 +1063,7 @@ final class StokService
         }
 
         $barangsRaw = $query->with(['kategori', 'satuan'])->orderBy('nama')->paginate($perPage)->withQueryString();
-        $stokTotals = $this->totals($barangsRaw->getCollection()->pluck('id'), $scope);
+        $stokTotals = $this->totals($barangsRaw->getCollection()->pluck('id'), $scope, null, $unitBisnisId);
 
         return $barangsRaw->through(
             fn (Barang $barang): array => $this->presentStockItem($barang, $stokTotals)
@@ -1065,6 +1083,10 @@ final class StokService
 
     private function resolveUnit(string $scope, ?int $unitBisnisId = null): ?UnitBisnis
     {
+        if ($unitBisnisId === null) {
+            return null;
+        }
+
         return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
             ->resolve(null, $scope, $unitBisnisId);
     }
@@ -1128,7 +1150,9 @@ final class StokService
                     ->select(['id', 'unit_bisnis_id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif']),
             ])
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan']);
+            ->get($scope === 'store'
+                ? ['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok']
+                : ['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan']);
     }
 
     public function importRows(array $rows, string $scope, int $userId, string $tanggalAcuan, ?string $catatanUmum = null, ?int $unitBisnisId = null): array

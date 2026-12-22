@@ -11,7 +11,6 @@ use App\Models\Stok;
 use App\Models\TransferStok;
 use App\Models\UnitBisnis;
 use App\Services\Shared\UnitBisnisContextResolver;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 final class DashboardStoreService
@@ -21,32 +20,55 @@ final class DashboardStoreService
         private readonly ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    public function getDashboardData(): array
+    public function getDashboardData(?int $unitBisnisId = null): array
     {
         $todayStart = today();
         $tomorrowStart = $todayStart->copy()->addDay();
+        $storeUnit = $this->resolveStoreUnit($unitBisnisId);
+        $cacheKey = $storeUnit instanceof UnitBisnis
+            ? "dashboard_store_summary:{$storeUnit->id}"
+            : 'dashboard_store_summary:none';
 
-        $summary = Cache::remember('dashboard_store_summary', 30, function () use ($todayStart, $tomorrowStart): array {
-            $barangStore = Barang::query()
+        $summary = Cache::remember($cacheKey, 30, function () use ($todayStart, $tomorrowStart, $storeUnit): array {
+            if (! $storeUnit instanceof UnitBisnis) {
+                return [
+                    'jumlahStokKritis' => 0,
+                    'kritisLevels' => [],
+                    'jumlahPermintaanBelumDiproses' => 0,
+                    'jumlahPemindahanBerjalan' => 0,
+                    'totalPenerimaanHariIni' => 0,
+                    'totalPemindahanHariIni' => 0,
+                ];
+            }
+
+            $stokRows = Stok::query()
+                ->with(['barang:id,minimum_stok,is_aktif'])
+                ->where('unit_bisnis_id', $storeUnit->id)
                 ->where('is_aktif', true)
-                ->where('minimum_stok', '>', 0)
-                ->get(['id', 'minimum_stok']);
+                ->whereHas('barang', static fn ($query) => $query->where('is_aktif', true))
+                ->get(['id', 'unit_bisnis_id', 'barang_id', 'qty', 'minimum_stok', 'hpp_terakhir']);
 
-            $totals = $this->stokService->totals($barangStore->modelKeys(), 'store');
-            $levelStok = $barangStore->map(fn (Barang $barang): array => [
-                'id' => (int) $barang->id,
-                'minimum_stok' => (int) $barang->minimum_stok,
-                'stok_aktual' => max(
-                    0,
-                    (int) ($totals['awal'][$barang->id] ?? 0)
-                        + (int) ($totals['masuk'][$barang->id] ?? 0)
-                        - (int) ($totals['keluar'][$barang->id] ?? 0),
-                ),
-            ]);
+            $barangKritis = $stokRows
+                ->map(static function (Stok $stok): ?array {
+                    $barang = $stok->barang;
+                    if (! $barang instanceof Barang) {
+                        return null;
+                    }
+                    $minimum = (float) ($stok->minimum_stok ?? $barang->minimum_stok ?? 0);
+                    if ($minimum <= 0) {
+                        return null;
+                    }
 
-            $barangKritis = $levelStok
-                ->filter(fn (array $level): bool => $level['stok_aktual'] <= $level['minimum_stok'])
-                ->sort(fn (array $first, array $second): int => ($first['stok_aktual'] <=> $second['stok_aktual'])
+                    return [
+                        'id' => (int) $barang->id,
+                        'minimum_stok' => (int) $minimum,
+                        'stok_aktual' => max(0, (int) round((float) $stok->qty)),
+                        'hpp_terakhir' => (float) ($stok->hpp_terakhir ?? 0),
+                    ];
+                })
+                ->filter()
+                ->filter(static fn (array $level): bool => $level['stok_aktual'] <= $level['minimum_stok'])
+                ->sort(static fn (array $first, array $second): int => ($first['stok_aktual'] <=> $second['stok_aktual'])
                     ?: ($second['minimum_stok'] <=> $first['minimum_stok']))
                 ->values();
 
@@ -55,46 +77,68 @@ final class DashboardStoreService
                 'kritisLevels' => $barangKritis->take(5)->all(),
                 'jumlahPermintaanBelumDiproses' => Pembelian::query()
                     ->where('tujuan_type', 'internal_store')
+                    ->where('tujuan_unit_bisnis_id', $storeUnit->id)
                     ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
                     ->whereDoesntHave('transferStok')
                     ->count(),
                 'jumlahPemindahanBerjalan' => TransferStok::query()
+                    ->where('unit_asal_id', $storeUnit->id)
                     ->where('status', 'DIKIRIM')
                     ->count(),
                 'totalPenerimaanHariIni' => Penerimaan::query()
+                    ->where('unit_bisnis_id', $storeUnit->id)
                     ->whereDate('tanggal_penerimaan', $todayStart->toDateString())
                     ->count(),
                 'totalPemindahanHariIni' => TransferStok::query()
+                    ->where('unit_asal_id', $storeUnit->id)
                     ->where('dikirim_at', '>=', $todayStart)
                     ->where('dikirim_at', '<', $tomorrowStart)
                     ->count(),
             ];
         });
 
+        if (! $storeUnit instanceof UnitBisnis) {
+            return [
+                'stokKritis' => collect(),
+                'jumlahStokKritis' => 0,
+                'permintaanBelumDiproses' => collect(),
+                'jumlahPermintaanBelumDiproses' => 0,
+                'pemindahanBerjalan' => collect(),
+                'jumlahPemindahanBerjalan' => 0,
+                'totalPenerimaanHariIni' => 0,
+                'totalPemindahanHariIni' => 0,
+            ];
+        }
+
         $barangKritisTerpilih = collect($summary['kritisLevels']);
-        $stockLevelsById = $barangKritisTerpilih->keyBy('id');
-        $hppByBarang = $this->storeHppByBarangId($barangKritisTerpilih->pluck('id'));
-        $stokKritis = $barangKritisTerpilih->isEmpty()
+        $barangsById = $barangKritisTerpilih->isEmpty()
             ? collect()
             : Barang::query()
                 ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
                 ->whereKey($barangKritisTerpilih->pluck('id'))
-                ->get(['id', 'kode', 'nama', 'minimum_stok', 'harga_satuan', 'kategori_id', 'satuan_id'])
-                ->map(function (Barang $barang) use ($stockLevelsById, $hppByBarang): Barang {
-                    $level = $stockLevelsById->get($barang->id);
-                    $stokAktual = (int) $level['stok_aktual'];
-                    $hargaPerUnit = (float) ($hppByBarang[$barang->id] ?? 0);
-                    if ($hargaPerUnit <= 0) {
-                        $hargaPerUnit = (float) ($barang->harga_satuan ?? 0);
-                    }
+                ->get(['id', 'kode', 'nama', 'minimum_stok', 'kategori_id', 'satuan_id'])
+                ->keyBy('id');
 
-                    $barang->setAttribute('stok_aktual', $stokAktual);
-                    $barang->setAttribute('harga_per_unit', $hargaPerUnit);
-                    $barang->setAttribute('total_harga', round($stokAktual * $hargaPerUnit, 2));
+        $stokKritis = $barangKritisTerpilih
+            ->map(static function (array $level) use ($barangsById): ?Barang {
+                $barang = $barangsById->get((int) $level['id']);
+                if (! $barang instanceof Barang) {
+                    return null;
+                }
 
-                    return $barang;
-                })
-                ->values();
+                $stokAktual = (int) $level['stok_aktual'];
+                $hargaPerUnit = (float) ($level['hpp_terakhir'] ?? 0);
+                $totalHarga = $hargaPerUnit > 0 ? round($stokAktual * $hargaPerUnit, 2) : 0.0;
+
+                $barang->setAttribute('stok_aktual', $stokAktual);
+                $barang->setAttribute('minimum_stok', (int) $level['minimum_stok']);
+                $barang->setAttribute('harga_per_unit', $hargaPerUnit);
+                $barang->setAttribute('total_harga', $totalHarga);
+
+                return $barang;
+            })
+            ->filter()
+            ->values();
 
         return [
             'stokKritis' => $stokKritis,
@@ -104,6 +148,7 @@ final class DashboardStoreService
                 : Pembelian::query()
                     ->with('unitBisnis:id,nama')
                     ->where('tujuan_type', 'internal_store')
+                    ->where('tujuan_unit_bisnis_id', $storeUnit->id)
                     ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
                     ->whereDoesntHave('transferStok')
                     ->select(['id', 'nomor_po', 'unit_bisnis_id', 'tanggal', 'approved_at'])
@@ -115,6 +160,7 @@ final class DashboardStoreService
             'pemindahanBerjalan' => $summary['jumlahPemindahanBerjalan'] === 0
                 ? collect()
                 : TransferStok::query()
+                    ->where('unit_asal_id', $storeUnit->id)
                     ->where('status', 'DIKIRIM')
                     ->with(['unitTujuan', 'details.barang'])
                     ->orderByDesc('dikirim_at')
@@ -126,22 +172,13 @@ final class DashboardStoreService
         ];
     }
 
-    private function storeHppByBarangId(Collection|array $barangIds): Collection
+    private function resolveStoreUnit(?int $unitBisnisId = null): ?UnitBisnis
     {
-        $ids = collect($barangIds)->unique()->filter()->values();
-        if ($ids->isEmpty()) {
-            return collect();
+        if ($unitBisnisId === null) {
+            return null;
         }
 
-        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-        if (! $storeUnit instanceof UnitBisnis) {
-            return collect();
-        }
-
-        return Stok::query()
-            ->where('unit_bisnis_id', $storeUnit->id)
-            ->whereIn('barang_id', $ids)
-            ->where('is_aktif', true)
-            ->pluck('hpp_terakhir', 'barang_id');
+        return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
+            ->resolve(null, 'store', $unitBisnisId);
     }
 }

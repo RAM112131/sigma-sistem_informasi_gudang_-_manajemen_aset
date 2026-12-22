@@ -89,9 +89,6 @@ export function createWarehouseStockPage(config = {}) {
       if (this.initialStockForm.minimum_stok === '' && opt.dataset.minimum !== undefined) {
         this.initialStockForm.minimum_stok = opt.dataset.minimum;
       }
-      if (!this.initialStockForm.harga_awal && Number(opt.dataset.harga || 0) > 0) {
-        this.initialStockForm.harga_awal = opt.dataset.harga;
-      }
     },
 
     handleQuickAddItemSelected(item) {
@@ -110,7 +107,6 @@ export function createWarehouseStockPage(config = {}) {
           (item.satuan_nama ? ` (${item.satuan_nama})` : '');
         option.dataset.minimum = String(item.minimum_stok ?? 0);
         option.dataset.lokasi = '';
-        option.dataset.harga = '0';
         select.appendChild(option);
       }
 

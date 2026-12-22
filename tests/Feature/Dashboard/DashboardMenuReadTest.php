@@ -108,6 +108,54 @@ final class DashboardMenuReadTest extends TestCase
             });
     }
 
+    public function test_store_dashboard_does_not_use_global_master_price_or_another_units_hpp(): void
+    {
+        Cache::flush();
+        $unit = $this->createUnitBisnis('TEST-STORE', 'Gudang Store Test', 'store');
+        $otherUnit = $this->createUnitBisnis('TEST-STORE-OTHER', 'Gudang Store Lain', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-HPP-NEG-001',
+            'nama' => 'Golok',
+            'minimum_stok' => 5,
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'nilai_persediaan' => 0,
+            'hpp_terakhir' => 0,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $otherUnit->id,
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'nilai_persediaan' => 18000,
+            'hpp_terakhir' => 9000,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(['store.dashboard'], unitBisnis: $unit);
+
+        $this->actingAs($user)
+            ->get(route('store.dashboard'))
+            ->assertOk()
+            ->assertSeeText('Harga per unit')
+            ->assertSeeText('Total harga')
+            ->assertViewHas('stokKritis', function ($stokKritis) use ($barang): bool {
+                $row = $stokKritis->firstWhere('id', $barang->id);
+
+                return $row !== null
+                    && (float) $row->harga_per_unit === 0.0
+                    && (float) $row->total_harga === 0.0;
+            });
+    }
+
     public function test_admin_gu_dashboard_reads_a_custom_chart_date_range(): void
     {
         $unit = $this->createUnitBisnis();

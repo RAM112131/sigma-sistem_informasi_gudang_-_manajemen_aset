@@ -59,6 +59,7 @@ final class LaporanExportController extends Controller
             (int) $data['tanggal'],
             $request->boolean('hanya_perlu_restock'),
             $queryService,
+            (int) $gudang->id,
         );
         $jumlahHari = $jenis === 'stok'
             ? $queryService->jumlahHariTersediaDalamPeriode($data['periode'])
@@ -79,19 +80,24 @@ final class LaporanExportController extends Controller
     public function export(
         LaporanExportRequest $request,
         string $jenis,
+        UnitBisnisContextResolver $unitResolver,
     ): BinaryFileResponse {
         abort_unless(in_array($jenis, self::JENIS_LAPORAN, true), 404);
 
         $data = $request->validated();
         $periode = $data['periode'];
+        $user = $request->user();
+        $storeUnit = $unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        $unitBisnisId = $storeUnit?->id;
         $export = match ($jenis) {
             'stok' => new StokExport(
                 $periode,
                 $request->boolean('hanya_perlu_restock'),
+                $unitBisnisId,
             ),
-            'barang_masuk' => new BarangMasukExport($periode),
-            'barang_keluar' => new BarangKeluarExport($periode),
-            'pembelian_tunai_transfer' => new PembelianTunaiTransferExport($periode),
+            'barang_masuk' => new BarangMasukExport($periode, $unitBisnisId),
+            'barang_keluar' => new BarangKeluarExport($periode, $unitBisnisId),
+            'pembelian_tunai_transfer' => new PembelianTunaiTransferExport($periode, $unitBisnisId),
         };
 
         $namaFile = sprintf('laporan-%s-%s.xlsx', $jenis, $periode);

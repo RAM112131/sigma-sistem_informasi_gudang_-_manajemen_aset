@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\StoreTransferStokRequest;
 use App\Models\Pembelian;
 use App\Models\TransferStok;
+use App\Models\User;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\TransferStokService;
 use Illuminate\Http\RedirectResponse;
@@ -27,8 +28,11 @@ final class TransferStokController extends Controller
     {
         Gate::authorize('view', $transferStok);
 
+        $user = request()->user();
+        $storeUnit = $user instanceof User ? $this->unitResolver->resolve($user, 'store') : null;
+
         return view('store.transfer.show', [
-            'transfer' => $this->transferStokService->getTransferDetail($transferStok),
+            'transfer' => $this->transferStokService->getTransferDetail($transferStok, $storeUnit),
         ]);
     }
 

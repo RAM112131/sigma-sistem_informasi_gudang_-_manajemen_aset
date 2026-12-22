@@ -758,11 +758,7 @@ final readonly class StockImportService
                             ?? ($existingStok
                                 ? (float) $existingStok->minimum_stok
                                 : ((float) ($barang->minimum_stok ?? 0) ?: 10.0));
-                        $effectiveHarga = $hargaSatuan > 0
-                            ? $hargaSatuan
-                            : ($existingStok && (float) $existingStok->hpp_terakhir > 0
-                                ? (float) $existingStok->hpp_terakhir
-                                : (float) ($barang->harga_satuan ?? 0));
+                        $effectiveHarga = $hargaSatuan;
                         $nilaiPersediaan = round($saldoSesudah * $effectiveHarga, 4);
                         $nilaiMutasi = round($qtyAwal * $effectiveHarga, 4);
 
@@ -1066,6 +1062,10 @@ final readonly class StockImportService
 
     private function resolveUnit(string $scope, ?int $unitBisnisId = null): ?UnitBisnis
     {
+        if ($unitBisnisId === null) {
+            return null;
+        }
+
         return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
             ->resolve(null, $scope, $unitBisnisId);
     }

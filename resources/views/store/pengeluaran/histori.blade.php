@@ -73,12 +73,6 @@
                 ->map(static function ($it, $idx): array {
                     $hargaSatuan = (float) ($it->hpp_unit_saat_transaksi ?? 0);
                     $totalHarga = (float) ($it->nilai_pengeluaran ?? 0);
-                    if ($hargaSatuan <= 0 && (float) $it->qty > 0 && $totalHarga > 0) {
-                        $hargaSatuan = round($totalHarga / (float) $it->qty, 6);
-                    }
-                    if ($totalHarga <= 0) {
-                        $totalHarga = round((float) $it->qty * $hargaSatuan, 4);
-                    }
 
                     return [
                         'no' => $idx + 1,
@@ -419,16 +413,6 @@
                                                 @php
                                                     $internalHarga = (float) ($item->hpp_unit_saat_transaksi ?? 0);
                                                     $internalTotal = (float) ($item->nilai_pengeluaran ?? 0);
-                                                    if (
-                                                        $internalHarga <= 0 &&
-                                                        (float) $item->qty > 0 &&
-                                                        $internalTotal > 0
-                                                    ) {
-                                                        $internalHarga = $internalTotal / (float) $item->qty;
-                                                    }
-                                                    if ($internalTotal <= 0) {
-                                                        $internalTotal = (float) $item->qty * $internalHarga;
-                                                    }
                                                 @endphp
                                                 <tr>
                                                     <td><strong>{{ optional($item->barang)->nama ?? '—' }}</strong></td>

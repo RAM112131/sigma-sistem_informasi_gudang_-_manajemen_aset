@@ -14,6 +14,7 @@ final class StokExport implements Export, WithMultipleSheets
     public function __construct(
         private readonly string $periode,
         private readonly bool $hanyaPerluRestock = false,
+        private readonly ?int $unitBisnisId = null,
     ) {}
 
     public function sheets(): array
@@ -26,6 +27,7 @@ final class StokExport implements Export, WithMultipleSheets
                 $this->periode,
                 $tanggal,
                 $this->hanyaPerluRestock,
+                $this->unitBisnisId,
             ))
             ->all();
     }

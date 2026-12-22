@@ -31,6 +31,7 @@ class LaporanQueryService
         string $periode,
         int $tanggal,
         bool $hanyaPerluRestock = false,
+        ?int $unitBisnisId = null,
     ): Collection {
         $awalBulan = Carbon::parse($periode.'-01')->startOfMonth();
         if ($tanggal < 1 || $tanggal > $awalBulan->daysInMonth) {
@@ -38,13 +39,13 @@ class LaporanQueryService
         }
 
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
-        $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
-        $hargaPerBarang = $this->hargaPerUnitPerBarang($tanggalCutoff);
+        $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff, $unitBisnisId);
+        $hargaPerBarang = $this->hargaPerUnitPerBarang($tanggalCutoff, $unitBisnisId);
 
         return Barang::query()
             ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
-            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan'])
+            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
             ->orderBy('nama')
             ->get()
             ->map(function (Barang $barang) use ($saldoPerBarang, $hargaPerBarang): object {
@@ -73,6 +74,7 @@ class LaporanQueryService
         int $tanggal,
         bool $hanyaPerluRestock,
         int $limit,
+        ?int $unitBisnisId = null,
     ): array {
         if ($limit < 1) {
             throw new InvalidArgumentException('Batas preview harus lebih besar dari nol.');
@@ -84,12 +86,12 @@ class LaporanQueryService
         }
 
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
-        $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff);
-        $hargaPerBarang = $this->hargaPerUnitPerBarang($tanggalCutoff);
+        $saldoPerBarang = $this->saldoPerBarang($tanggalCutoff, $unitBisnisId);
+        $hargaPerBarang = $this->hargaPerUnitPerBarang($tanggalCutoff, $unitBisnisId);
         $query = Barang::query()
             ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama'])
             ->where('is_aktif', true)
-            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok', 'harga_satuan'])
+            ->select(['id', 'kode', 'nama', 'kategori_id', 'satuan_id', 'minimum_stok'])
             ->orderBy('nama')
             ->orderBy('id');
 
@@ -139,13 +141,14 @@ class LaporanQueryService
             return (float) $hargaPerBarang[(int) $barang->id];
         }
 
-        return (float) ($barang->harga_satuan ?? 0);
+        return 0.0;
     }
 
     public function stokPerTanggalQuery(
         string $periode,
         int $tanggal,
         bool $hanyaPerluRestock = false,
+        ?int $unitBisnisId = null,
     ): EloquentBuilder {
         $awalBulan = Carbon::parse($periode.'-01')->startOfMonth();
         if ($tanggal < 1 || $tanggal > $awalBulan->daysInMonth) {
@@ -153,8 +156,9 @@ class LaporanQueryService
         }
 
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
+        $unitId = $unitBisnisId ?? 0;
         $saldoPerBarang = DB::query()
-            ->fromSub($this->pergerakanStok($tanggalCutoff), 'pergerakan')
+            ->fromSub($this->pergerakanStok($tanggalCutoff, $unitBisnisId), 'pergerakan')
             ->select('barang_id')
             ->selectRaw('SUM(delta) AS saldo')
             ->groupBy('barang_id');
@@ -170,35 +174,32 @@ class LaporanQueryService
                 'barangs.kategori_id',
                 'barangs.satuan_id',
                 'barangs.minimum_stok',
-                'barangs.harga_satuan',
             ])
             ->selectRaw('COALESCE(saldo_barang.saldo, 0) AS saldo')
             ->selectRaw(
                 'CASE WHEN COALESCE(saldo_barang.saldo, 0) <= barangs.minimum_stok THEN 1 ELSE 0 END AS di_bawah_minimum'
             )
             ->selectRaw(
-                "COALESCE(
+                'COALESCE(
                     (SELECT ms.harga_satuan
                      FROM mutasi_stoks ms
-                     INNER JOIN unit_bisnis ub_ms ON ub_ms.id = ms.unit_bisnis_id
                      WHERE ms.barang_id = barangs.id
-                       AND LOWER(ub_ms.nama) LIKE '%store%'
+                       AND ms.unit_bisnis_id = ?
                        AND ms.tanggal <= ?
                        AND ms.harga_satuan > 0
                      ORDER BY ms.tanggal DESC, ms.id DESC
                      LIMIT 1),
                     (SELECT s.hpp_terakhir
                      FROM stoks s
-                     INNER JOIN unit_bisnis ub_s ON ub_s.id = s.unit_bisnis_id
                      WHERE s.barang_id = barangs.id
-                       AND LOWER(ub_s.nama) LIKE '%store%'
+                       AND s.unit_bisnis_id = ?
                        AND s.is_aktif = TRUE
                        AND s.hpp_terakhir > 0
                      ORDER BY s.id DESC
                      LIMIT 1),
-                    COALESCE(barangs.harga_satuan, 0)
-                ) AS harga_per_unit",
-                [$tanggalCutoff->toDateString()],
+                    0
+                ) AS harga_per_unit',
+                [$unitId, $tanggalCutoff->toDateString(), $unitId],
             )
             ->orderBy('barangs.nama')
             ->orderBy('barangs.id');
@@ -210,18 +211,19 @@ class LaporanQueryService
         return $query;
     }
 
-    private function saldoPerBarang(Carbon $tanggalCutoff): array
+    private function saldoPerBarang(Carbon $tanggalCutoff, ?int $unitBisnisId = null): array
     {
         $cacheKey = sprintf(
-            'laporan:stok:v2:store:%s:%02d:%s',
+            'laporan:stok:v2:store:%s:%s:%02d:%s',
+            $unitBisnisId ?? 'none',
             $tanggalCutoff->format('Y-m'),
             $tanggalCutoff->day,
             'semua',
         );
 
-        $hitungSaldo = function () use ($tanggalCutoff): array {
+        $hitungSaldo = function () use ($tanggalCutoff, $unitBisnisId): array {
             return DB::query()
-                ->fromSub($this->pergerakanStok($tanggalCutoff), 'pergerakan')
+                ->fromSub($this->pergerakanStok($tanggalCutoff, $unitBisnisId), 'pergerakan')
                 ->select('barang_id')
                 ->selectRaw('SUM(delta) AS saldo')
                 ->groupBy('barang_id')
@@ -238,15 +240,18 @@ class LaporanQueryService
 
     /**
      * Harga per unit terakhir per barang dari mutasi Store sampai tanggal laporan,
-     * dengan fallback HPP aktif di stoks Store.
+     * dengan fallback HPP aktif di stoks Store pada unit yang sama.
      *
      * @return array<int, float>
      */
-    private function hargaPerUnitPerBarang(Carbon $tanggalCutoff): array
+    private function hargaPerUnitPerBarang(Carbon $tanggalCutoff, ?int $unitBisnisId = null): array
     {
+        if ($unitBisnisId === null) {
+            return [];
+        }
+
         $rows = DB::table('mutasi_stoks AS ms')
-            ->join('unit_bisnis AS ub', 'ub.id', '=', 'ms.unit_bisnis_id')
-            ->whereRaw("LOWER(ub.nama) LIKE '%store%'")
+            ->where('ms.unit_bisnis_id', $unitBisnisId)
             ->where('ms.tanggal', '<=', $tanggalCutoff->toDateString())
             ->where('ms.harga_satuan', '>', 0)
             ->orderBy('ms.tanggal')
@@ -259,8 +264,7 @@ class LaporanQueryService
         }
 
         $stokRows = DB::table('stoks AS s')
-            ->join('unit_bisnis AS ub', 'ub.id', '=', 's.unit_bisnis_id')
-            ->whereRaw("LOWER(ub.nama) LIKE '%store%'")
+            ->where('s.unit_bisnis_id', $unitBisnisId)
             ->where('s.is_aktif', true)
             ->where('s.hpp_terakhir', '>', 0)
             ->orderBy('s.id')
@@ -276,9 +280,12 @@ class LaporanQueryService
         return $hargaPerBarang;
     }
 
-    private function pergerakanStok(Carbon $tanggalCutoff): QueryBuilder
+    private function pergerakanStok(Carbon $tanggalCutoff, ?int $unitBisnisId = null): QueryBuilder
     {
+        $unitId = $unitBisnisId ?? 0;
+
         $stokAwal = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitId)
             ->where('jenis_mutasi', 'stok_awal')
             ->where('tanggal', '<=', $tanggalCutoff->toDateString())
             ->select('barang_id')
@@ -286,6 +293,7 @@ class LaporanQueryService
 
         $penerimaanDetail = DB::table('detail_penerimaans AS detail')
             ->join('penerimaans AS header', 'header.id', '=', 'detail.penerimaan_id')
+            ->where('header.unit_bisnis_id', $unitId)
             ->where('header.status', 'posted')
             ->where('header.tanggal_penerimaan', '<=', $tanggalCutoff->toDateString())
             ->select('detail.barang_id')
@@ -293,6 +301,7 @@ class LaporanQueryService
 
         $transferKeluar = DB::table('detail_transfer_stoks AS dts')
             ->join('transfer_stoks AS ts', 'ts.id', '=', 'dts.transfer_stok_id')
+            ->where('ts.unit_asal_id', $unitId)
             ->whereIn('ts.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
             ->whereNotNull('ts.dikirim_at')
             ->where('ts.dikirim_at', '<=', $tanggalCutoff)
@@ -304,14 +313,15 @@ class LaporanQueryService
             ->unionAll($transferKeluar);
     }
 
-    public function barangMasuk(string $periode, int $tanggal): QueryBuilder
+    public function barangMasuk(string $periode, int $tanggal, ?int $unitBisnisId = null): QueryBuilder
     {
-        return $this->penerimaanRows($periode, $tanggal);
+        return $this->penerimaanRows($periode, $tanggal, null, $unitBisnisId);
     }
 
-    public function barangKeluar(string $periode, int $tanggal): QueryBuilder
+    public function barangKeluar(string $periode, int $tanggal, ?int $unitBisnisId = null): QueryBuilder
     {
         [$awalHari, $akhirHari] = $this->batasHari($periode, $tanggal);
+        $unitId = $unitBisnisId ?? 0;
 
         return DB::table('detail_transfer_stoks AS dts')
             ->join('transfer_stoks AS transfer', 'transfer.id', '=', 'dts.transfer_stok_id')
@@ -319,6 +329,7 @@ class LaporanQueryService
             ->leftJoin('satuans AS satuan', 'satuan.id_satuan', '=', 'barang.satuan_id')
             ->leftJoin('unit_bisnis AS tujuan', 'tujuan.id', '=', 'transfer.unit_tujuan_id')
             ->leftJoin('users AS pengirim', 'pengirim.id', '=', 'transfer.dikirim_oleh')
+            ->where('transfer.unit_asal_id', $unitId)
             ->whereIn('transfer.status', ['DIKIRIM', 'DITERIMA', 'dikirim', 'diterima'])
             ->whereBetween('transfer.dikirim_at', [$awalHari, $akhirHari])
             ->select([
@@ -339,17 +350,19 @@ class LaporanQueryService
             ->orderBy('transfer.id');
     }
 
-    public function pembelianTunaiTransfer(string $periode, int $tanggal): QueryBuilder
+    public function pembelianTunaiTransfer(string $periode, int $tanggal, ?int $unitBisnisId = null): QueryBuilder
     {
-        return $this->penerimaanRows($periode, $tanggal, ['Tunai', 'Transfer']);
+        return $this->penerimaanRows($periode, $tanggal, ['Tunai', 'Transfer'], $unitBisnisId);
     }
 
     private function penerimaanRows(
         string $periode,
         int $tanggal,
         ?array $metodePembayaran = null,
+        ?int $unitBisnisId = null,
     ): QueryBuilder {
         [$awalHari, $akhirHari] = $this->batasHari($periode, $tanggal);
+        $unitId = $unitBisnisId ?? 0;
 
         return DB::table('detail_penerimaans AS detail')
             ->join('penerimaans AS header', 'header.id', '=', 'detail.penerimaan_id')
@@ -357,6 +370,7 @@ class LaporanQueryService
             ->leftJoin('satuans AS satuan', 'satuan.id_satuan', '=', 'detail.satuan_id')
             ->leftJoin('suppliers AS sup', 'sup.id_supplier', '=', 'header.supplier_id')
             ->leftJoin('users AS penerima', 'penerima.id', '=', 'header.dicatat_oleh')
+            ->where('header.unit_bisnis_id', $unitId)
             ->where('header.status', 'posted')
             ->whereBetween('header.tanggal_penerimaan', [$awalHari->toDateString(), $akhirHari->toDateString()])
             ->select([

@@ -35,19 +35,28 @@ final class TransferStokService
             ->paginate(15);
     }
 
-    public function listApprovedInternalStorePos(): Collection
+    public function listApprovedInternalStorePos(?UnitBisnis $storeUnit = null): Collection
     {
         return Pembelian::query()
             ->with(['unitBisnis:id,nama', 'details.barang.satuan'])
             ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
             ->where('tujuan_type', 'internal_store')
+            ->when(
+                $storeUnit instanceof UnitBisnis,
+                static fn ($q) => $q->where('tujuan_unit_bisnis_id', $storeUnit->id),
+                static fn ($q) => $q->whereRaw('1 = 0'),
+            )
             ->whereDoesntHave('transferStok')
             ->latest('approved_at')
             ->get();
     }
 
-    public function getTransferDetail(TransferStok $transferStok): TransferStok
+    public function getTransferDetail(TransferStok $transferStok, ?UnitBisnis $storeUnit = null): TransferStok
     {
+        if ($storeUnit instanceof UnitBisnis && (int) $transferStok->unit_asal_id !== (int) $storeUnit->id) {
+            throw new InvalidArgumentException('Dokumen transfer bukan milik unit Store ini.');
+        }
+
         return $transferStok->loadMissing([
             'unitAsal:id,nama',
             'unitTujuan:id,nama',
@@ -68,8 +77,10 @@ final class TransferStokService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (strtoupper((string) $lockedPo->status) !== 'DISETUJUI' || $lockedPo->tujuan_type !== 'internal_store') {
-                throw new InvalidArgumentException('Hanya PO internal_store berstatus DISETUJUI yang dapat ditransfer.');
+            if (strtoupper((string) $lockedPo->status) !== 'DISETUJUI'
+                || $lockedPo->tujuan_type !== 'internal_store'
+                || (int) $lockedPo->tujuan_unit_bisnis_id !== (int) $storeUnit->id) {
+                throw new InvalidArgumentException('Hanya PO internal_store berstatus DISETUJUI untuk unit Store ini yang dapat ditransfer.');
             }
 
             if (TransferStok::query()->where('pembelian_id', $lockedPo->id)->exists()) {
@@ -99,12 +110,6 @@ final class TransferStokService
                     ->first();
 
                 $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? 0);
-                if ($hppAsalSnapshot <= 0) {
-                    $hppAsalSnapshot = (float) ($detail->estimasi_harga ?? 0);
-                }
-                if ($hppAsalSnapshot <= 0) {
-                    $hppAsalSnapshot = (float) ($detail->barang?->harga_satuan ?? 0);
-                }
 
                 DetailTransferStok::query()->create([
                     'transfer_stok_id' => $transfer->id,
@@ -168,9 +173,6 @@ final class TransferStokService
                 $hppAsalSnapshot = (float) ($stokAsal?->hpp_terakhir ?? 0);
                 if ($hppAsalSnapshot <= 0) {
                     $hppAsalSnapshot = (float) ($detail->hpp_asal_snapshot ?? 0);
-                }
-                if ($hppAsalSnapshot <= 0) {
-                    $hppAsalSnapshot = (float) ($detail->barang?->harga_satuan ?? 0);
                 }
                 $detail->update(['hpp_asal_snapshot' => $hppAsalSnapshot]);
 

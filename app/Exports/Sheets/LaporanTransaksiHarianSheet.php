@@ -28,6 +28,7 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         private readonly string $periode,
         private readonly int $tanggal,
         private readonly string $jenis,
+        private readonly ?int $unitBisnisId = null,
     ) {}
 
     public function title(): string
@@ -40,9 +41,9 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $service = app(LaporanQueryService::class);
 
         return match ($this->jenis) {
-            'barang_masuk' => $service->barangMasuk($this->periode, $this->tanggal),
-            'barang_keluar' => $service->barangKeluar($this->periode, $this->tanggal),
-            'pembelian_tunai_transfer' => $service->pembelianTunaiTransfer($this->periode, $this->tanggal),
+            'barang_masuk' => $service->barangMasuk($this->periode, $this->tanggal, $this->unitBisnisId),
+            'barang_keluar' => $service->barangKeluar($this->periode, $this->tanggal, $this->unitBisnisId),
+            'pembelian_tunai_transfer' => $service->pembelianTunaiTransfer($this->periode, $this->tanggal, $this->unitBisnisId),
         };
     }
 

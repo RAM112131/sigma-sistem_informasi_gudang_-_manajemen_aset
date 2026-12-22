@@ -240,7 +240,7 @@ final readonly class StockLedgerService
 
             if (! $stok instanceof Stok) {
                 $created = true;
-                $resolvedHpp = $hppTerakhir ?? (float) ($barang->harga_satuan ?? 0);
+                $resolvedHpp = $hppTerakhir ?? 0.0;
                 $stok = Stok::query()->create([
                     'unit_bisnis_id' => $unit->id,
                     'barang_id' => $barang->id,
@@ -446,6 +446,6 @@ final readonly class StockLedgerService
             return (float) $stok->hpp_terakhir;
         }
 
-        return (float) ($barang->harga_satuan ?? 0);
+        return 0.0;
     }
 }

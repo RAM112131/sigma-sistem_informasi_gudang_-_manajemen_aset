@@ -13,6 +13,7 @@ final class PembelianTunaiTransferExport implements Export, WithMultipleSheets
 {
     public function __construct(
         private readonly string $periode,
+        private readonly ?int $unitBisnisId = null,
     ) {}
 
     public function sheets(): array
@@ -24,6 +25,7 @@ final class PembelianTunaiTransferExport implements Export, WithMultipleSheets
                 $this->periode,
                 $tanggal,
                 'pembelian_tunai_transfer',
+                $this->unitBisnisId,
             ))
             ->all();
     }

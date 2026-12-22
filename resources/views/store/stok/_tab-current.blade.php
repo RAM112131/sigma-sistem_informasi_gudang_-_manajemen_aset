@@ -139,10 +139,9 @@
                                 $brg = $item['model'];
                                 $lokasi = $item['lokasi'] ?? null;
                                 $stokAktual = (float) ($item['stok_aktual'] ?? 0);
-                                $hargaPerUnit = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
-                                $totalHarga =
-                                    (float) ($item['nilai_persediaan'] ?? round($stokAktual * $hargaPerUnit, 2));
-                                $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
+                                $hargaPerUnit = (float) ($item['hpp_terakhir'] ?? 0);
+                                $totalHarga = (float) ($item['nilai_persediaan'] ?? 0);
+                                $minimumStok = (int) ($item['minimum_stok'] ?? 0);
                                 $badge = $item['badge'];
                                 $statusText = $item['status_text'];
                                 $qtyFmt =
@@ -229,9 +228,9 @@
                         $brg = $item['model'];
                         $lokasi = $item['lokasi'] ?? null;
                         $stokAktual = (float) ($item['stok_aktual'] ?? 0);
-                        $hargaPerUnit = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
-                        $totalHarga = (float) ($item['nilai_persediaan'] ?? round($stokAktual * $hargaPerUnit, 2));
-                        $minimumStok = (int) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
+                        $hargaPerUnit = (float) ($item['hpp_terakhir'] ?? 0);
+                        $totalHarga = (float) ($item['nilai_persediaan'] ?? 0);
+                        $minimumStok = (int) ($item['minimum_stok'] ?? 0);
                         $badge = $item['badge'];
                         $statusText = $item['status_text'];
                         $qtyFmt =

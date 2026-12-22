@@ -21,7 +21,6 @@ use App\Services\Shared\UnitBisnisContextResolver;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -39,10 +38,10 @@ final readonly class PengeluaranStoreService
         return PermissionAccess::allows($user, ['store_pengeluaran.create', 'store_transfer.create']);
     }
 
-    public function withAvailableStock(Collection $details): Collection
+    public function withAvailableStock(Collection $details, ?int $unitBisnisId = null): Collection
     {
-        $availableStock = $this->availableStock($details->pluck('barang_id'));
-        $hppByBarang = $this->storeHppByBarangId($details->pluck('barang_id'));
+        $availableStock = $this->availableStock($details->pluck('barang_id'), $unitBisnisId);
+        $hppByBarang = $this->storeHppByBarangId($details->pluck('barang_id'), $unitBisnisId);
 
         return $details->each(function (DetailPembelian $detail) use ($availableStock, $hppByBarang): void {
             $barangId = $detail->barang_id;
@@ -54,44 +53,36 @@ final readonly class PengeluaranStoreService
         });
     }
 
-    private function storeHppByBarangId(Collection|array $barangIds): Collection
+    private function storeHppByBarangId(Collection|array $barangIds, ?int $unitBisnisId = null): Collection
     {
         $ids = collect($barangIds)->unique()->filter()->values();
-        if ($ids->isEmpty()) {
+        if ($ids->isEmpty() || $unitBisnisId === null) {
             return collect();
         }
 
-        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-        if (! $storeUnit instanceof UnitBisnis) {
-            return collect();
-        }
-
-        $stokHpp = Stok::query()
-            ->where('unit_bisnis_id', $storeUnit->id)
+        return Stok::query()
+            ->where('unit_bisnis_id', $unitBisnisId)
             ->whereIn('barang_id', $ids)
             ->where('is_aktif', true)
-            ->pluck('hpp_terakhir', 'barang_id');
-        $masterHpp = Barang::query()
-            ->whereIn('id', $ids)
-            ->pluck('harga_satuan', 'id');
-
-        return $ids->mapWithKeys(static function ($barangId) use ($stokHpp, $masterHpp): array {
-            $hppStok = (float) ($stokHpp[$barangId] ?? 0);
-
-            return [$barangId => $hppStok > 0 ? $hppStok : (float) ($masterHpp[$barangId] ?? 0)];
-        });
+            ->pluck('hpp_terakhir', 'barang_id')
+            ->map(static fn (mixed $hpp): float => (float) ($hpp ?? 0));
     }
 
-    public function availableStock(Collection|array $barangIds): Collection
+    public function availableStock(Collection|array $barangIds, ?int $unitBisnisId = null): Collection
     {
         $ids = collect($barangIds)->unique()->filter()->values();
         if ($ids->isEmpty()) {
             return collect();
         }
 
-        $stockTotals = $this->stokService->totals($ids, 'store');
+        if ($unitBisnisId === null) {
+            return $ids->mapWithKeys(static fn ($barangId): array => [$barangId => 0]);
+        }
+
+        $stockTotals = $this->stokService->totals($ids, 'store', null, $unitBisnisId);
         $pendingReservations = DetailTransferStok::query()
             ->join('transfer_stoks as ts', 'ts.id', '=', 'detail_transfer_stoks.transfer_stok_id')
+            ->where('ts.unit_asal_id', $unitBisnisId)
             ->whereIn('detail_transfer_stoks.barang_id', $ids)
             ->whereIn('ts.status', ['draft', 'disiapkan', 'DRAFT', 'DISIAPKAN'])
             ->select('detail_transfer_stoks.barang_id')
@@ -113,22 +104,28 @@ final readonly class PengeluaranStoreService
         });
     }
 
-    public function getNoticeCounters(): array
+    public function getNoticeCounters(?int $unitBisnisId = null): array
     {
+        if ($unitBisnisId === null) {
+            return ['countMenunggu' => 0, 'countSiapProses' => 0];
+        }
+
         $countMenunggu = Pembelian::query()
             ->where('tujuan_type', 'internal_store')
+            ->where('tujuan_unit_bisnis_id', $unitBisnisId)
             ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
             ->whereDoesntHave('transferStok')
             ->count();
 
         $countSiapProses = TransferStok::query()
+            ->where('unit_asal_id', $unitBisnisId)
             ->whereIn('status', ['DRAFT', 'DISIAPKAN', 'draft', 'disiapkan'])
             ->count();
 
         return compact('countMenunggu', 'countSiapProses');
     }
 
-    public function getPermintaanListing(array $filters, int $perPage = 15): LengthAwarePaginator
+    public function getPermintaanListing(array $filters, int $perPage = 15, ?int $unitBisnisId = null): LengthAwarePaginator
     {
         $status = strtoupper(trim((string) ($filters['status'] ?? '')));
         $search = trim((string) ($filters['search'] ?? ''));
@@ -144,6 +141,11 @@ final readonly class PengeluaranStoreService
                 'transferStok:id,pembelian_id,nomor_sj,status',
             ])
             ->where('tujuan_type', 'internal_store')
+            ->when(
+                $unitBisnisId === null,
+                static fn ($q) => $q->whereRaw('1 = 0'),
+                static fn ($q) => $q->where('tujuan_unit_bisnis_id', $unitBisnisId),
+            )
             ->whereIn('status', ['DISETUJUI', 'DIPESAN', 'SEBAGIAN_DITERIMA', 'SELESAI'])
             ->when($status !== '', static fn ($q) => $q->whereRaw('UPPER(status) = ?', [$status]))
             ->when($search !== '', static function ($q) use ($search): void {
@@ -162,16 +164,21 @@ final readonly class PengeluaranStoreService
         $paginator = $query->paginate($perPage)->withQueryString();
 
         $allDetails = $paginator->getCollection()->flatMap(static fn (Pembelian $po) => $po->details);
-        $this->withAvailableStock($allDetails);
+        $this->withAvailableStock($allDetails, $unitBisnisId);
 
         return $paginator;
     }
 
-    public function getPemindahanFormData(?int $permintaanId): array
+    public function getPemindahanFormData(?int $permintaanId, ?int $unitBisnisId = null): array
     {
         $approvedPermintaans = Pembelian::query()
             ->with(['unitBisnis:id,nama', 'pembuat:id,name'])
             ->where('tujuan_type', 'internal_store')
+            ->when(
+                $unitBisnisId === null,
+                static fn ($q) => $q->whereRaw('1 = 0'),
+                static fn ($q) => $q->where('tujuan_unit_bisnis_id', $unitBisnisId),
+            )
             ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
             ->whereDoesntHave('transferStok')
             ->latest('approved_at')
@@ -180,7 +187,7 @@ final readonly class PengeluaranStoreService
         $activePermintaan = null;
         $allocationDetails = collect();
 
-        if ($permintaanId !== null && $permintaanId > 0) {
+        if ($permintaanId !== null && $permintaanId > 0 && $unitBisnisId !== null) {
             $activePermintaan = Pembelian::query()
                 ->with([
                     'unitBisnis:id,nama',
@@ -191,11 +198,12 @@ final readonly class PengeluaranStoreService
                     'details.barang.kategori:id_kategori,nama',
                 ])
                 ->where('tujuan_type', 'internal_store')
+                ->where('tujuan_unit_bisnis_id', $unitBisnisId)
                 ->whereRaw('UPPER(status) = ?', ['DISETUJUI'])
                 ->find($permintaanId);
 
             if ($activePermintaan instanceof Pembelian) {
-                $allocationDetails = $this->withAvailableStock($activePermintaan->details);
+                $allocationDetails = $this->withAvailableStock($activePermintaan->details, $unitBisnisId);
             }
         }
 
@@ -209,12 +217,12 @@ final readonly class PengeluaranStoreService
             'allocationDetails' => $allocationDetails,
             'unitUsers' => $unitUsers,
             'approvedPermintaans' => $approvedPermintaans,
-            'nomorKeluar' => $this->generateNomorKeluar(),
-            'nomorReqLangsung' => $this->generateNomorKeluar(),
+            'nomorKeluar' => $this->generateNomorKeluar($unitBisnisId),
+            'nomorReqLangsung' => $this->generateNomorKeluar($unitBisnisId),
         ];
     }
 
-    public function getHistoriDocuments(array $filters, int $perPage = 15): array
+    public function getHistoriDocuments(array $filters, int $perPage = 15, ?int $unitBisnisId = null): array
     {
         $search = trim($filters['search'] ?? '');
         $status = $filters['status'] ?? '';
@@ -229,7 +237,12 @@ final readonly class PengeluaranStoreService
                 'details.barang:id,kode,nama,satuan_id,kategori_id',
                 'details.barang.satuan:id_satuan,nama',
                 'details.barang.kategori:id_kategori,nama',
-            ]);
+            ])
+            ->when(
+                $unitBisnisId === null,
+                static fn ($q) => $q->whereRaw('1 = 0'),
+                static fn ($q) => $q->where('unit_asal_id', $unitBisnisId),
+            );
 
         if ($status !== '') {
             $query->whereRaw('LOWER(status) = ?', [strtolower($status)]);
@@ -260,8 +273,7 @@ final readonly class PengeluaranStoreService
 
         $allTransfers = $paginatedDocs->getCollection()->keyBy('nomor_sj');
 
-        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-        $internalIssues = $storeUnit instanceof UnitBisnis
+        $internalIssues = $unitBisnisId !== null
             ? Pengeluaran::query()
                 ->with([
                     'pencatat:id,name',
@@ -269,7 +281,7 @@ final readonly class PengeluaranStoreService
                     'details.barang.satuan:id_satuan,nama',
                     'details.barang.kategori:id_kategori,nama',
                 ])
-                ->where('unit_bisnis_id', $storeUnit->id)
+                ->where('unit_bisnis_id', $unitBisnisId)
                 ->where('sumber_pencatatan', 'internal_store')
                 ->when(! empty($tglAwal), static fn ($q) => $q->whereDate('tanggal_pengeluaran', '>=', $tglAwal))
                 ->when(! empty($tglAkhir), static fn ($q) => $q->whereDate('tanggal_pengeluaran', '<=', $tglAkhir))
@@ -289,7 +301,7 @@ final readonly class PengeluaranStoreService
         return compact('paginatedDocs', 'allTransfers', 'internalIssues');
     }
 
-    public function searchBarang(string $term, int $limit = 20): Collection
+    public function searchBarang(string $term, int $limit = 20, ?int $unitBisnisId = null): Collection
     {
         $query = Barang::query()
             ->where('is_aktif', true)
@@ -302,8 +314,8 @@ final readonly class PengeluaranStoreService
         $barangs = $query->limit($limit)
             ->get(['id', 'kode', 'nama', 'satuan_id', 'kategori_id']);
 
-        $availableStock = $this->availableStock($barangs->pluck('id'));
-        $hppByBarang = $this->storeHppByBarangId($barangs->pluck('id'));
+        $availableStock = $this->availableStock($barangs->pluck('id'), $unitBisnisId);
+        $hppByBarang = $this->storeHppByBarangId($barangs->pluck('id'), $unitBisnisId);
 
         return $barangs->map(static fn (Barang $barang): array => [
             'id' => $barang->id,
@@ -321,26 +333,29 @@ final readonly class PengeluaranStoreService
         array $qtyDialokasikan,
         ?string $customNomorKeluar,
         ?int $userId = null,
+        ?int $unitBisnisId = null,
     ): string {
+        $storeUnit = $this->findStoreUnit($unitBisnisId);
+        abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
+
         $nomorKeluar = ! empty($customNomorKeluar)
             ? strtoupper(trim($customNomorKeluar))
-            : $this->generateNomorKeluar();
+            : $this->generateNomorKeluar($storeUnit->id);
 
-        DB::transaction(function () use ($qtyDialokasikan, $pembelian, $nomorKeluar, $userId): void {
+        DB::transaction(function () use ($qtyDialokasikan, $pembelian, $nomorKeluar, $userId, $storeUnit): void {
             $lockedPo = Pembelian::query()
                 ->with('details.barang')
                 ->whereKey($pembelian->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (strtoupper((string) $lockedPo->status) !== 'DISETUJUI' || $lockedPo->tujuan_type !== 'internal_store') {
+            if (strtoupper((string) $lockedPo->status) !== 'DISETUJUI'
+                || $lockedPo->tujuan_type !== 'internal_store'
+                || (int) $lockedPo->tujuan_unit_bisnis_id !== (int) $storeUnit->id) {
                 throw ValidationException::withMessages([
-                    'permintaan_id' => 'Hanya PO GU internal_store yang sudah disetujui SVP yang dapat diproses.',
+                    'permintaan_id' => 'Hanya PO GU internal_store yang sudah disetujui SVP untuk unit Store ini yang dapat diproses.',
                 ]);
             }
-
-            $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-            abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
 
             $transfer = TransferStok::query()->create([
                 'nomor_sj' => $nomorKeluar,
@@ -349,7 +364,7 @@ final readonly class PengeluaranStoreService
                 'unit_tujuan_id' => $lockedPo->unit_bisnis_id,
                 'tanggal' => now()->toDateString(),
                 'status' => 'DISIAPKAN',
-                'dibuat_oleh' => $userId ?? Auth::id(),
+                'dibuat_oleh' => $userId,
             ]);
 
             $totalSent = 0.0;
@@ -373,12 +388,6 @@ final readonly class PengeluaranStoreService
                 }
 
                 $hppAsal = (float) ($stokAsal?->hpp_terakhir ?? 0);
-                if ($hppAsal <= 0) {
-                    $hppAsal = (float) ($detail->estimasi_harga ?? 0);
-                }
-                if ($hppAsal <= 0) {
-                    $hppAsal = (float) ($detail->barang?->harga_satuan ?? 0);
-                }
 
                 DetailTransferStok::query()->create([
                     'transfer_stok_id' => $transfer->id,
@@ -402,14 +411,14 @@ final readonly class PengeluaranStoreService
         return $nomorKeluar;
     }
 
-    public function createInternalIssue(array $validated, ?int $userId = null): string
+    public function createInternalIssue(array $validated, ?int $userId = null, ?int $unitBisnisId = null): string
     {
+        $storeUnit = $this->findStoreUnit($unitBisnisId);
+        abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
+
         $nomorKeluar = ! empty($validated['nomor_keluar'])
             ? strtoupper(trim((string) $validated['nomor_keluar']))
-            : $this->generateNomorKeluar();
-
-        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
-        abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
+            : $this->generateNomorKeluar($storeUnit->id);
 
         DB::transaction(function () use ($validated, $nomorKeluar, $storeUnit, $userId): void {
             $penerima = trim((string) ($validated['penerima'] ?? 'Internal Store'));
@@ -423,8 +432,8 @@ final readonly class PengeluaranStoreService
                 'sumber_pencatatan' => 'internal_store',
                 'catatan' => $catatanGabungan,
                 'status' => 'posted',
-                'dicatat_oleh' => $userId ?? Auth::id(),
-                'posted_by' => $userId ?? Auth::id(),
+                'dicatat_oleh' => $userId,
+                'posted_by' => $userId,
                 'posted_at' => now(),
             ]);
 
@@ -447,7 +456,7 @@ final readonly class PengeluaranStoreService
 
                 $saldo = $stok instanceof Stok
                     ? (float) $stok->qty
-                    : (float) ($this->availableStock([$barang->id])[$barang->id] ?? 0);
+                    : (float) ($this->availableStock([$barang->id], $storeUnit->id)[$barang->id] ?? 0);
                 if ($saldo < $qty) {
                     throw ValidationException::withMessages([
                         'items' => "Stok Store tidak mencukupi untuk {$barang->nama} (tersedia {$saldo}, diminta {$qty}).",
@@ -455,9 +464,6 @@ final readonly class PengeluaranStoreService
                 }
 
                 $hppUnit = (float) ($stok?->hpp_terakhir ?? 0);
-                if ($hppUnit <= 0) {
-                    $hppUnit = (float) ($barang->harga_satuan ?? 0);
-                }
                 $detail = DetailPengeluaran::query()->create([
                     'pengeluaran_id' => $header->id,
                     'barang_id' => $barang->id,
@@ -478,7 +484,7 @@ final readonly class PengeluaranStoreService
                     referensiType: Pengeluaran::class,
                     referensiId: $header->id,
                     catatan: "Pengeluaran Store ({$header->nomor_pengeluaran}) - {$penerima}",
-                    userId: $userId ?? Auth::id(),
+                    userId: $userId,
                     referensiDetailId: $detail->id,
                 );
 
@@ -495,9 +501,14 @@ final readonly class PengeluaranStoreService
         return $nomorKeluar;
     }
 
-    public function getPrintDocument(string $sjTarget): ?array
+    public function getPrintDocument(string $sjTarget, ?int $unitBisnisId = null): ?array
     {
+        if ($unitBisnisId === null) {
+            return null;
+        }
+
         $transfer = TransferStok::query()
+            ->where('unit_asal_id', $unitBisnisId)
             ->where('nomor_sj', 'LIKE', $sjTarget.'%')
             ->with([
                 'pembelian:id,nomor_po',
@@ -540,6 +551,7 @@ final readonly class PengeluaranStoreService
         }
 
         $issue = Pengeluaran::query()
+            ->where('unit_bisnis_id', $unitBisnisId)
             ->where('nomor_pengeluaran', 'LIKE', $sjTarget.'%')
             ->with([
                 'unitBisnis:id,nama',
@@ -569,12 +581,6 @@ final readonly class PengeluaranStoreService
             'items' => $issue->details->values()->map(static function (DetailPengeluaran $it, int $idx): array {
                 $hargaSatuan = (float) ($it->hpp_unit_saat_transaksi ?? 0);
                 $totalHarga = (float) ($it->nilai_pengeluaran ?? 0);
-                if ($hargaSatuan <= 0 && (float) $it->qty > 0 && $totalHarga > 0) {
-                    $hargaSatuan = round($totalHarga / (float) $it->qty, 6);
-                }
-                if ($totalHarga <= 0) {
-                    $totalHarga = round((float) $it->qty * $hargaSatuan, 4);
-                }
 
                 return [
                     'no' => $idx + 1,
@@ -590,7 +596,7 @@ final readonly class PengeluaranStoreService
         ];
     }
 
-    public function generateNomorKeluar(): string
+    public function generateNomorKeluar(?int $unitBisnisId = null): string
     {
         $date = now()->format('dmY');
         $rand = str_pad((string) random_int(100, 999), 3, '0', STR_PAD_LEFT);
@@ -598,13 +604,35 @@ final readonly class PengeluaranStoreService
 
         $todayCount = TransferStok::query()
             ->where('nomor_sj', 'like', $prefix.'%')
+            ->when(
+                $unitBisnisId !== null,
+                static fn ($q) => $q->where('unit_asal_id', $unitBisnisId),
+                static fn ($q) => $q->whereRaw('1 = 0'),
+            )
             ->count()
             + Pengeluaran::query()
                 ->where('nomor_pengeluaran', 'like', $prefix.'%')
+                ->when(
+                    $unitBisnisId !== null,
+                    static fn ($q) => $q->where('unit_bisnis_id', $unitBisnisId),
+                    static fn ($q) => $q->whereRaw('1 = 0'),
+                )
                 ->count();
 
         $seq = str_pad((string) ($todayCount + 1), 4, '0', STR_PAD_LEFT);
 
         return $prefix.$rand.'-'.$seq;
+    }
+
+    private function findStoreUnit(?int $unitBisnisId): ?UnitBisnis
+    {
+        if ($unitBisnisId === null) {
+            return null;
+        }
+
+        return UnitBisnis::query()
+            ->whereKey($unitBisnisId)
+            ->where('is_aktif', true)
+            ->first();
     }
 }

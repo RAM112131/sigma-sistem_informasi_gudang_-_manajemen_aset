@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\PenerimaanStoreService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 final class PenerimaanStoreController extends Controller
@@ -32,17 +31,19 @@ final class PenerimaanStoreController extends Controller
 
         $search = trim($dateFilters['search'] ?? ($dateFilters['q'] ?? ''));
 
+        $user = $request->user();
+        $storeUnit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
+
         $listingData = $this->penerimaanService->getListingData(
             [
                 'search' => $search,
                 'supplier' => $supplier,
                 'date_from' => $dateFilters['date_from'] ?? null,
                 'date_to' => $dateFilters['date_to'] ?? null,
-            ]
+            ],
+            20,
+            $storeUnit?->id,
         );
-
-        $user = $request->user();
-        $storeUnit = $this->unitResolver->resolve($user instanceof User ? $user : null, 'store');
 
         return view('store.penerimaan.index', array_merge($listingData, [
             'activeTab' => $activeTab,
@@ -54,6 +55,11 @@ final class PenerimaanStoreController extends Controller
 
     public function store(StorePenerimaanStoreRequest $request): RedirectResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $storeUnit = $this->unitResolver->resolve($user, 'store');
+        abort_unless($storeUnit !== null, 403, 'Unit Store tidak ditemukan.');
+
         $tanpaSj = $request->boolean('tanpa_surat_jalan');
         $validated = $request->validated();
 
@@ -68,7 +74,8 @@ final class PenerimaanStoreController extends Controller
             $validated,
             $sanitizedSourceGroups,
             $fotoPath,
-            (int) Auth::id()
+            (int) $user->id,
+            (int) $storeUnit->id,
         );
 
         $nomorPenerimaan = $receiptResult['numbers'];

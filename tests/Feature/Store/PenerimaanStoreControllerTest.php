@@ -162,6 +162,68 @@ final class PenerimaanStoreControllerTest extends TestCase
         $this->assertDatabaseCount('penerimaans', 0);
     }
 
+    public function test_supplier_receipt_keeps_zero_hpp_when_optional_harga_is_blank_despite_other_prices(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $otherStore = $this->createUnitBisnis('TEST-STORE-OTHER', 'Mitra Store Lain', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RCV-STORE-NEG-001',
+            'nama' => 'Masker',
+            'harga_satuan' => 9000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'nilai_persediaan' => 50000,
+            'hpp_terakhir' => 5000,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(['store_penerimaan.create'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+        $prefix = 'RCV-STR-16122026099-';
+
+        $this->actingAs($user)
+            ->post(route('store.penerimaan.store'), [
+                'tanggal_diterima' => now()->toDateString(),
+                'source_groups' => [[
+                    'sumber_supplier' => 'Supplier Pengujian',
+                    'nomor_rcv_prefix' => $prefix,
+                    'nomor_penerimaan_preview' => $prefix.'0001',
+                    'pemesan' => 'Bagian Gudang',
+                    'pengambil_barang' => 'Kurir',
+                    'metode_pembayaran' => 'Tunai',
+                    'tanpa_surat_jalan' => 'ada',
+                    'items' => [[
+                        'barang_id' => $barang->id,
+                        'qty_diterima' => 5,
+                        'satuan_id' => $unitOfMeasure->getKey(),
+                        'kondisi' => 'Baik',
+                    ]],
+                ]],
+            ])
+            ->assertRedirect(route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']));
+
+        $storeStok = Stok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $barang->id)
+            ->firstOrFail();
+        $this->assertEquals(5, (float) $storeStok->qty);
+        $this->assertEquals(0, (float) $storeStok->hpp_terakhir);
+        $this->assertEquals(0, (float) $storeStok->nilai_persediaan);
+        $this->assertDatabaseHas('detail_penerimaans', [
+            'barang_id' => $barang->id,
+            'qty_real' => 5,
+            'cost' => 0,
+            'total_netto' => 0,
+        ]);
+    }
+
     public function test_user_without_receipt_permission_cannot_post_supplier_receipt(): void
     {
         $this->actingAs(User::factory()->create())

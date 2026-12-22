@@ -143,7 +143,6 @@
                                 <option value="{{ $brgOption->id }}"
                                     data-lokasi="{{ $existingStok?->lokasi_id ?? '' }}"
                                     data-minimum="{{ (float) ($existingStok?->minimum_stok ?? ($brgOption->minimum_stok ?? 0)) }}"
-                                    data-harga="{{ (float) ($existingStok?->hpp_terakhir ?? ($brgOption->harga_satuan ?? 0)) }}"
                                     data-current="{{ (float) ($existingStok?->qty ?? 0) }}">
                                     {{ $brgOption->kode }} — {{ $brgOption->nama }}
                                     ({{ $brgOption->satuan?->nama ?? '-' }})

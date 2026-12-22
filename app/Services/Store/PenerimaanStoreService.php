@@ -13,7 +13,6 @@ use App\Models\Supplier;
 use App\Models\UnitBisnis;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
-use App\Services\Shared\UnitBisnisContextResolver;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -26,17 +25,19 @@ final readonly class PenerimaanStoreService
     public function __construct(
         private SemanticSearchService $semanticSearch,
         private ?StockLedgerService $stockLedgerService = null,
-        private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
 
-    public function getListingData(array $filters, int $perPage = 20): array
+    public function getListingData(array $filters, int $perPage = 20, ?int $unitBisnisId = null): array
     {
         $supplier = trim($filters['supplier'] ?? '');
         $search = trim($filters['search'] ?? '');
         $today = today();
 
-        $firstReceiptDate = Penerimaan::query()
-            ->min('tanggal_penerimaan');
+        $firstReceiptDate = $unitBisnisId === null
+            ? null
+            : Penerimaan::query()
+                ->where('unit_bisnis_id', $unitBisnisId)
+                ->min('tanggal_penerimaan');
 
         $dateFrom = $filters['date_from']
             ?? ($firstReceiptDate ? Carbon::parse($firstReceiptDate)->toDateString() : $today->copy()->startOfYear()->toDateString());
@@ -53,7 +54,9 @@ final readonly class PenerimaanStoreService
         $tomorrowStart = $todayStart->copy()->addDay();
         $nomorRcvDatePrefix = $this->receiptNumberDatePrefix($now);
         $receiptNumberOptions = $this->receiptNumberOptions(
-            Penerimaan::query()
+            ($unitBisnisId === null
+                ? Penerimaan::query()->whereRaw('1 = 0')
+                : Penerimaan::query()->where('unit_bisnis_id', $unitBisnisId))
                 ->with('supplier:id_supplier,nama')
                 ->whereDate('tanggal_penerimaan', '>=', $todayStart->toDateString())
                 ->whereDate('tanggal_penerimaan', '<', $tomorrowStart->toDateString())
@@ -66,9 +69,12 @@ final readonly class PenerimaanStoreService
             $now,
         );
 
-        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
         $receiptQuery = Penerimaan::query()
-            ->when($storeUnit instanceof UnitBisnis, static fn ($q) => $q->where('unit_bisnis_id', $storeUnit->id));
+            ->when(
+                $unitBisnisId === null,
+                static fn ($q) => $q->whereRaw('1 = 0'),
+                static fn ($q) => $q->where('unit_bisnis_id', $unitBisnisId),
+            );
 
         if ($supplier !== '') {
             $receiptQuery->whereHas('supplier', static fn ($q) => $q->where('nama', $supplier));
@@ -143,7 +149,8 @@ final readonly class PenerimaanStoreService
         array $validated,
         array $sourceGroups,
         ?string $fotoPath,
-        int $userId
+        int $userId,
+        ?int $unitBisnisId = null,
     ): array {
         $itemCount = array_sum(array_map(
             static fn (array $group): int => count($group['items']),
@@ -151,7 +158,8 @@ final readonly class PenerimaanStoreService
         ));
 
         $status = ($validated['status'] ?? 'posted') === 'draft' ? 'draft' : 'posted';
-        $storeUnit = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))->resolve(null, 'store');
+        $storeUnit = $this->findStoreUnit($unitBisnisId);
+        abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
 
         return DB::transaction(function () use ($validated, $sourceGroups, $fotoPath, $userId, $itemCount, $status, $storeUnit): array {
             $date = Carbon::parse($validated['tanggal_diterima']);
@@ -161,6 +169,7 @@ final readonly class PenerimaanStoreService
 
             $existingReceipts = Penerimaan::query()
                 ->with('supplier:id_supplier,nama')
+                ->where('unit_bisnis_id', $storeUnit->id)
                 ->whereDate('tanggal_penerimaan', $date->toDateString())
                 ->lockForUpdate()
                 ->get(['nomor_penerimaan', 'supplier_id'])
@@ -195,7 +204,7 @@ final readonly class PenerimaanStoreService
 
                 $penerimaanHeader = Penerimaan::create([
                     'nomor_penerimaan' => $nomorPenerimaan,
-                    'unit_bisnis_id' => $storeUnit?->id ?? UnitBisnis::query()->orderBy('id')->value('id'),
+                    'unit_bisnis_id' => $storeUnit->id,
                     'sumber_penerimaan' => 'supplier',
                     'supplier_id' => $supplierModel->id_supplier,
                     'tanggal_penerimaan' => $date->toDateString(),
@@ -587,5 +596,17 @@ final readonly class PenerimaanStoreService
     private function isZeroOrEmpty(mixed $value): bool
     {
         return blank($value) || (is_numeric($value) && (float) $value === 0.0);
+    }
+
+    private function findStoreUnit(?int $unitBisnisId): ?UnitBisnis
+    {
+        if ($unitBisnisId === null) {
+            return null;
+        }
+
+        return UnitBisnis::query()
+            ->whereKey($unitBisnisId)
+            ->where('is_aktif', true)
+            ->first();
     }
 }

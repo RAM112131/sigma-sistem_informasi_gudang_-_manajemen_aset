@@ -253,4 +253,76 @@ final class StokStoreControllerTest extends TestCase
             ->assertJsonPath('mutasi.0.nilai_mutasi', 7500)
             ->assertJsonPath('mutasi.0.saldo_nilai_setelah', 7500);
     }
+
+    public function test_store_stock_listing_and_card_do_not_use_global_master_price_or_another_units_hpp(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $otherStore = $this->createUnitBisnis('TEST-STORE-OTHER', 'Mitra Store Lain', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'STORE-HPP-NEG-001',
+            'nama' => 'Kunci Inggris',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 5,
+            'nilai_persediaan' => 0,
+            'hpp_terakhir' => 0,
+            'minimum_stok' => 2,
+            'is_aktif' => true,
+        ]);
+        $otherStok = Stok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $barang->id,
+            'qty' => 5,
+            'nilai_persediaan' => 45000,
+            'hpp_terakhir' => 9000,
+            'is_aktif' => true,
+        ]);
+        MutasiStok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $barang->id,
+            'tanggal' => '2026-12-01',
+            'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL,
+            'arah' => 'masuk',
+            'referensi_type' => Stok::class,
+            'referensi_id' => $otherStok->id,
+            'qty_perubahan' => 5,
+            'saldo_sebelum' => 0,
+            'saldo_sesudah' => 5,
+            'harga_satuan' => 9000,
+            'nilai_mutasi' => 45000,
+            'saldo_nilai_setelah' => 45000,
+            'status' => 'posted',
+        ]);
+        $user = $this->createUserWithPermissions(['store_stok.read'], unitBisnis: $store);
+
+        $this->actingAs($user)
+            ->get(route('store.stok.index'))
+            ->assertOk()
+            ->assertSeeText('Harga per unit')
+            ->assertSeeText('Total harga')
+            ->assertViewHas('barangs', function ($barangs) use ($barang): bool {
+                $row = collect($barangs->items())->first(
+                    static fn (array $item): bool => (int) $item['model']->id === (int) $barang->id
+                );
+
+                return $row !== null
+                    && (float) $row['hpp_terakhir'] === 0.0
+                    && (float) $row['nilai_persediaan'] === 0.0;
+            });
+
+        $this->actingAs($user)
+            ->getJson(route('store.stok.kartu', $barang))
+            ->assertOk()
+            ->assertJsonPath('barang.harga_satuan', 0)
+            ->assertJsonPath('barang.nilai_persediaan', 0)
+            ->assertJsonPath('mutasi', []);
+    }
 }
