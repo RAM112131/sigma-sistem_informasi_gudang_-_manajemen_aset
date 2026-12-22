@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#075b52">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="turbo-prefetch" content="true">
     <meta name="turbo-cache-control" content="cache">
@@ -18,7 +19,7 @@
     @stack('styles')
 </head>
 
-<body>
+<body class="@yield('body_class')">
 
     <main class="layout-container" id="main-content">
         @yield('content')

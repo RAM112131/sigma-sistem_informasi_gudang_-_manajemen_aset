@@ -41,8 +41,8 @@ final class LandingModuleCatalog
                 'route' => 'store.penerimaan.index',
             ],
             [
-                'nama' => 'Pengeluaran & Distribusi',
-                'deskripsi' => 'Catat pengeluaran ke divisi/area, karyawan, unit lain, dan distribusi antar gudang.',
+                'nama' => 'Permintaan & Distribusi',
+                'deskripsi' => 'Kelola permintaan barang, pengeluaran lapangan (BPB), dan pengiriman antar gudang.',
                 'ikon' => 'truck-outgoing',
                 'kategori' => 'transaksi',
                 'route' => 'store.pengeluaran.index',
@@ -55,8 +55,8 @@ final class LandingModuleCatalog
                 'route' => 'unit-bisnis.admin-gu.pengembalian.index',
             ],
             [
-                'nama' => 'Lembar Kerja Harian',
-                'deskripsi' => 'Pencatatan penerimaan, pengeluaran, kalkulasi stok/HPP harian, dan stok fisik.',
+                'nama' => 'Rekonsiliasi Harian',
+                'deskripsi' => 'Cocokkan lembar kerja dan bukti fisik BPB sebelum posting stok dan HPP.',
                 'ikon' => 'clipboard-check',
                 'kategori' => 'kontrol',
                 'route' => 'unit-bisnis.admin-gu.lembar-kerja.index',
