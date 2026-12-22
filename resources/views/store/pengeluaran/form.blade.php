@@ -193,28 +193,6 @@
                     </div>
 
                     <div>
-                        <label class="form-label" for="nomor-bukti-asal">No. Bukti Pengiriman / Pengeluaran</label>
-                        <input id="nomor-bukti-asal" type="text" name="nomor_bukti_asal" class="form-control"
-                            value="{{ old('nomor_bukti_asal') }}" placeholder="Contoh: SJ-001 / BPB-012">
-                    </div>
-
-                    <div>
-                        <label class="form-label" for="tanggal-bukti-asal">Tanggal Bukti</label>
-                        <input id="tanggal-bukti-asal" type="date" name="tanggal_bukti_asal" class="form-control"
-                            value="{{ old('tanggal_bukti_asal') }}">
-                    </div>
-
-                    <div>
-                        <label class="form-label" for="sumber-pencatatan">Sumber Pencatatan</label>
-                        <select id="sumber-pencatatan" name="sumber_pencatatan" class="form-control">
-                            <option value="dokumen_internal" @selected(old('sumber_pencatatan', 'dokumen_internal') === 'dokumen_internal')>
-                                Dokumen Internal</option>
-                            <option value="bukti_kertas" @selected(old('sumber_pencatatan') === 'bukti_kertas')>Bukti Kertas</option>
-                            <option value="impor_excel" @selected(old('sumber_pencatatan') === 'impor_excel')>Impor Excel</option>
-                        </select>
-                    </div>
-
-                    <div>
                         <label class="form-label" for="jenis-penerima">Jenis Penerima <span
                                 style="color:#DC2626;">*</span></label>
                         <select id="jenis-penerima" name="jenis_penerima" class="form-control" x-model="jenisPenerima"
@@ -247,18 +225,6 @@
                         <input id="pemohon" type="text" name="pemohon" class="form-control"
                             value="{{ old('pemohon', old('nama_penerima')) }}" :required="jenisPenerima === 'karyawan'"
                             placeholder="Nama karyawan penerima...">
-                    </div>
-
-                    <div>
-                        <label class="form-label" for="pelaksana-fisik-id">Petugas / Pelaksana</label>
-                        <select id="pelaksana-fisik-id" name="pelaksana_fisik_id" class="form-control">
-                            <option value="">Default ({{ auth()->user()->name ?? 'Admin Store' }})</option>
-                            @foreach ($unitUsers as $u)
-                                <option value="{{ $u->id }}" @selected((string) old('pelaksana_fisik_id') === (string) $u->id)>
-                                    {{ $u->name }}
-                                </option>
-                            @endforeach
-                        </select>
                     </div>
 
                     <div>

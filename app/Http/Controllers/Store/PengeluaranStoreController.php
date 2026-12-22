@@ -81,7 +81,6 @@ final class PengeluaranStoreController extends Controller
         return view('store.pengeluaran.form', [
             'tab' => 'langsung',
             'canCreatePengeluaran' => $canCreatePengeluaran,
-            'unitUsers' => $formData['unitUsers'],
             'tujuanUnits' => $formData['tujuanUnits'],
             'divisis' => $formData['divisis'],
             'nomorKeluar' => $formData['nomorKeluar'],

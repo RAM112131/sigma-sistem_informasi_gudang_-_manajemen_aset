@@ -93,11 +93,6 @@ final readonly class PengeluaranStoreService
 
     public function getFormData(?int $unitBisnisId = null): array
     {
-        $unitUsers = User::query()
-            ->where('is_aktif', true)
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
         $tujuanUnits = UnitBisnis::query()
             ->where('is_aktif', true)
             ->when(
@@ -117,7 +112,6 @@ final readonly class PengeluaranStoreService
             ->get(['id_divisi_peminta', 'nama']);
 
         return [
-            'unitUsers' => $unitUsers,
             'tujuanUnits' => $tujuanUnits,
             'divisis' => $divisis,
             'nomorKeluar' => $this->generateNomorKeluar($unitBisnisId),
@@ -156,7 +150,6 @@ final readonly class PengeluaranStoreService
             $term = '%'.$search.'%';
             $query->where(static function ($inner) use ($term): void {
                 $inner->where('nomor_pengeluaran', 'like', $term)
-                    ->orWhere('nomor_bukti_asal', 'like', $term)
                     ->orWhere('catatan', 'like', $term)
                     ->orWhereHas('unitTujuan', static fn ($uq) => $uq->where('nama', 'like', $term))
                     ->orWhereHas('details.barang', static fn ($bq) => $bq
@@ -331,11 +324,7 @@ final readonly class PengeluaranStoreService
                 'unit_tujuan_id' => $unitTujuan?->id,
                 'hpp_unit_snapshot' => $prepared[0]['hpp_unit'],
                 'tanggal_pengeluaran' => $tanggal,
-                'sumber_pencatatan' => $validated['sumber_pencatatan'] ?? 'dokumen_internal',
-                'nomor_bukti_asal' => $validated['nomor_bukti_asal'] ?? null,
-                'tanggal_bukti_asal' => $validated['tanggal_bukti_asal'] ?? null,
-                'pelaksana_fisik_id' => $validated['pelaksana_fisik_id'] ?? null,
-                'catatan' => $catatan !== '' ? $catatan : null,
+                'sumber_pencatatan' => 'dokumen_internal',
                 'status' => $status,
                 'dicatat_oleh' => $userId,
                 'posted_by' => $shouldPost ? $userId : null,

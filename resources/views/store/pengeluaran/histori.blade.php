@@ -18,7 +18,6 @@
         $docsJsonMap[$dNomor] = [
             'nomorKeluar' => $dNomor,
             'waktu' => $dWaktu ? \Carbon\Carbon::parse($dWaktu)->translatedFormat('d F Y') : '—',
-            'nomorPr' => $doc->nomor_bukti_asal,
             'isLangsung' => true,
             'showKepada' => true,
             'petugas' => $dPetugas,
