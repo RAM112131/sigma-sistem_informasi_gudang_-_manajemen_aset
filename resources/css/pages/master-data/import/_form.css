@@ -890,17 +890,74 @@
                 width: 100%;
                 min-height: 60px;
                 align-items: center;
-                gap: 10px;
-                padding: 10px 12px;
+                gap: 8px;
+                padding: 8px 6px 8px 10px;
                 border: 0;
                 border-bottom: 1px solid #edf2f0;
                 background: transparent;
                 color: inherit;
                 font: inherit;
                 text-align: left;
-                cursor: pointer;
-                -webkit-tap-highlight-color: transparent;
                 transition: background-color .14s ease;
+            }
+
+            .mbi-row-direct-input {
+                width: 100%;
+                min-height: 34px;
+                padding: 4px 6px;
+                border: 1px solid transparent;
+                border-radius: 6px;
+                background: transparent;
+                color: #1f2523;
+                font: inherit;
+                font-size: 16px;
+                font-weight: 700;
+                line-height: 1.25;
+            }
+
+            .mbi-row-direct-input::placeholder {
+                color: #82909c;
+                font-size: 13px;
+                font-weight: 500;
+            }
+
+            .mbi-row-direct-input:focus {
+                outline: none;
+                border-color: #145c54;
+                background: #f6fbf9;
+            }
+
+            .mbi-row-meta-btn {
+                display: block;
+                width: 100%;
+                padding: 2px 6px;
+                border: 0;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                text-align: left;
+                cursor: pointer;
+            }
+
+            .mbi-row-open-btn {
+                display: inline-flex;
+                flex: 0 0 36px;
+                min-width: 36px;
+                min-height: 44px;
+                align-items: center;
+                justify-content: center;
+                border: 0;
+                border-radius: 6px;
+                background: transparent;
+                color: #7d8b96;
+                font-size: 22px;
+                line-height: 1;
+                cursor: pointer;
+            }
+
+            .mbi-row-open-btn:active {
+                background: #edf4f2;
+                color: #145c54;
             }
 
             .mbi-row-item:last-child {
