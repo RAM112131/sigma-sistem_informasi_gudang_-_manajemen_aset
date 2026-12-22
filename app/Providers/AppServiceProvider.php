@@ -86,7 +86,7 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        View::composer(['layouts.app', 'components.sidebar', 'components.header', 'components.mobile-bottom-nav'], function (ViewInstance $view): void {
+        View::composer(['layouts.app', 'components.sidebar', 'components.header'], function (ViewInstance $view): void {
             $user = Auth::user();
             if ($user instanceof User) {
                 $user->loadMissing(['permissions', 'roles.permissions']);

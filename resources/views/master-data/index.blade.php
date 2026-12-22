@@ -2,10 +2,6 @@
 
 @section('title', 'Master Barang — ' . config('app.name', 'SIGMA'))
 
-@if ($activeTab === 'barang' && $activeBarangView === 'import')
-    @section('hide_bottom_nav', 'master-import-mode')
-@endif
-
 @push('styles')
     @vite('resources/css/pages/master-data/index.css')
 @endpush
