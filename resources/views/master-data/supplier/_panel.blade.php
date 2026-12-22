@@ -12,76 +12,70 @@
 
     <div id="master-supplier-results">
         <div class="card" style="padding: 0; overflow: hidden;">
-            <div class="md-card-list" aria-label="Daftar Supplier">
+            <div class="md-row-list" aria-label="Daftar Supplier">
                 @forelse ($suppliers as $supplier)
-                    <article class="md-card">
-                        <div class="md-card-header">
-                            <div class="md-card-title-wrap">
-                                <h3 class="md-card-title">{{ $supplier->nama }}</h3>
-                            </div>
-                            <span class="status-badge {{ $supplier->is_aktif ? 'status-active' : 'status-inactive' }}">
-                                {{ $supplier->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                    @php
+                        $supplierDetails = [];
+                        if ($supplier->telepon) {
+                            $supplierDetails[] = [
+                                'label' => 'Telepon',
+                                'value' => $supplier->telepon,
+                                'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $supplier->telepon),
+                            ];
+                        }
+                        if ($supplier->email) {
+                            $supplierDetails[] = [
+                                'label' => 'Email',
+                                'value' => $supplier->email,
+                                'href' => 'mailto:' . $supplier->email,
+                            ];
+                        }
+                        if ($supplier->alamat) {
+                            $supplierDetails[] = [
+                                'label' => 'Alamat',
+                                'value' => $supplier->alamat,
+                                'full' => true,
+                            ];
+                        }
+                        $sheetPayload = [
+                            'title' => $supplier->nama,
+                            'status' => $supplier->is_aktif ? 'Aktif' : 'Nonaktif',
+                            'statusActive' => (bool) $supplier->is_aktif,
+                            'details' => $supplierDetails,
+                            'editModal' => $canUpdateSupplier ? 'supplier-edit-' . $supplier->id_supplier : null,
+                            'toggleUrl' => $canUpdateSupplier ? route('master.supplier.toggle', $supplier) : null,
+                            'toggleLabel' => $supplier->is_aktif ? 'Nonaktifkan Supplier' : 'Aktifkan Supplier',
+                            'deleteUrl' => $canDeleteSupplier ? route('master.supplier.destroy', $supplier) : null,
+                            'deleteTarget' => $supplier->nama,
+                        ];
+                        $supplierMeta = collect([$supplier->telepon, $supplier->email])
+                            ->filter()
+                            ->implode(' · ');
+                    @endphp
+                    <div class="md-row">
+                        <button type="button" class="md-row-main"
+                            @click="openActionSheet(@js($sheetPayload))">
+                            <span class="md-row-title-line">
+                                <span class="md-row-title">{{ $supplier->nama }}</span>
+                                @unless ($supplier->is_aktif)
+                                    <span class="md-row-badge-off">Nonaktif</span>
+                                @endunless
                             </span>
-                        </div>
-
-                        @if ($supplier->telepon || $supplier->email || $supplier->alamat)
-                            <dl class="md-card-meta" style="margin: 0;">
-                                @if ($supplier->telepon)
-                                    <div class="md-card-meta-item">
-                                        <dt class="md-card-meta-label">Telepon</dt>
-                                        <dd class="md-card-meta-value" style="margin: 0;">
-                                            <a class="md-card-meta-link"
-                                                href="tel:{{ preg_replace('/[^0-9+]/', '', $supplier->telepon) }}">{{ $supplier->telepon }}</a>
-                                        </dd>
-                                    </div>
-                                @endif
-                                @if ($supplier->email)
-                                    <div class="md-card-meta-item">
-                                        <dt class="md-card-meta-label">Email</dt>
-                                        <dd class="md-card-meta-value" style="margin: 0;">
-                                            <a class="md-card-meta-link"
-                                                href="mailto:{{ $supplier->email }}">{{ $supplier->email }}</a>
-                                        </dd>
-                                    </div>
-                                @endif
-                                @if ($supplier->alamat)
-                                    <div class="md-card-meta-item md-card-meta-item--full">
-                                        <dt class="md-card-meta-label">Alamat</dt>
-                                        <dd class="md-card-meta-value" style="margin: 0; font-weight: 500;">
-                                            {{ $supplier->alamat }}
-                                        </dd>
-                                    </div>
-                                @endif
-                            </dl>
-                        @endif
-
-                        @if ($canUpdateSupplier || $canDeleteSupplier)
-                            <div class="md-card-actions">
-                                @if ($canUpdateSupplier)
-                                    <button type="button" class="btn btn-outline md-card-primary-action"
-                                        @click="modal = 'supplier-edit-{{ $supplier->id_supplier }}'">Edit</button>
-                                @endif
-                                <button type="button" class="md-kebab-btn"
-                                    aria-label="Aksi lainnya untuk {{ $supplier->nama }}"
-                                    @click="openActionSheet({
-                                        title: @js($supplier->nama),
-                                        subtitle: @js($supplier->telepon ?: ($supplier->email ?: null)),
-                                        editModal: @js($canUpdateSupplier ? 'supplier-edit-' . $supplier->id_supplier : null),
-                                        toggleUrl: @js($canUpdateSupplier ? route('master.supplier.toggle', $supplier) : null),
-                                        toggleLabel: @js($supplier->is_aktif ? 'Nonaktifkan Supplier' : 'Aktifkan Supplier'),
-                                        deleteUrl: @js($canDeleteSupplier ? route('master.supplier.destroy', $supplier) : null),
-                                        deleteTarget: @js($supplier->nama),
-                                    })">
-                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                                        fill="currentColor">
-                                        <circle cx="12" cy="5" r="2" />
-                                        <circle cx="12" cy="12" r="2" />
-                                        <circle cx="12" cy="19" r="2" />
-                                    </svg>
-                                </button>
-                            </div>
-                        @endif
-                    </article>
+                            <span class="md-row-meta">
+                                {{ $supplierMeta !== '' ? $supplierMeta : ($supplier->alamat ?: 'Belum ada kontak') }}
+                            </span>
+                        </button>
+                        <button type="button" class="md-row-more"
+                            aria-label="Detail dan aksi untuk {{ $supplier->nama }}"
+                            @click="openActionSheet(@js($sheetPayload))">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                fill="currentColor">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="12" cy="12" r="2" />
+                                <circle cx="12" cy="19" r="2" />
+                            </svg>
+                        </button>
+                    </div>
                 @empty
                     <div class="md-card-empty">
                         Belum ada data supplier.
@@ -175,8 +169,7 @@
                                                             <label class="form-label"
                                                                 for="edit-supplier-nama-{{ $supplier->id_supplier }}">Nama
                                                                 Supplier <span aria-hidden="true">*</span></label>
-                                                            <input
-                                                                id="edit-supplier-nama-{{ $supplier->id_supplier }}"
+                                                            <input id="edit-supplier-nama-{{ $supplier->id_supplier }}"
                                                                 name="nama" class="form-control"
                                                                 value="{{ $isEditSupplierError ? old('nama', $supplier->nama) : $supplier->nama }}"
                                                                 maxlength="180" required>
@@ -266,7 +259,7 @@
                         Menampilkan 0 supplier
                     @endif
                 </span>
-                {{ $suppliers->links() }}
+                @include('master-data._mobile-pager', ['paginator' => $suppliers])
             </footer>
         </div>
     </div>

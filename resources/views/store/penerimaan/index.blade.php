@@ -50,6 +50,8 @@
             $initialSourceGroups = [
                 [
                     'sumber_supplier' => old('sumber_supplier'),
+                    'nomor_pr_eksternal' => old('nomor_pr_eksternal'),
+                    'nomor_po_eksternal' => old('nomor_po_eksternal'),
                     'pemesan' => old('pemesan'),
                     'pengambil_barang' => old('pengambil_barang'),
                     'metode_pembayaran' => old('metode_pembayaran', ''),
@@ -324,6 +326,8 @@
                     defaultSourceGroup() {
                         return {
                             sumber_supplier: '',
+                            nomor_pr_eksternal: '',
+                            nomor_po_eksternal: '',
                             pemesan: '',
                             pengambil_barang: '',
                             metode_pembayaran: '',
@@ -1009,6 +1013,30 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="receipt-reference-grid">
+                                <div class="form-group">
+                                    <label class="form-label">No. PR Eksternal</label>
+                                    <input type="text" :name="'source_groups[' + groupIndex + '][nomor_pr_eksternal]'"
+                                        x-model="group.nomor_pr_eksternal" class="form-control"
+                                        :data-field="'source_groups.' + groupIndex + '.nomor_pr_eksternal'" maxlength="80"
+                                        placeholder="Opsional, mis. PR/2026/001"
+                                        @input="delete clientErrors['source_groups.' + groupIndex + '.nomor_pr_eksternal']">
+                                    <span x-show="fieldError('source_groups.' + groupIndex + '.nomor_pr_eksternal')"
+                                        x-cloak class="field-error"
+                                        x-text="fieldError('source_groups.' + groupIndex + '.nomor_pr_eksternal')"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">No. PO Eksternal</label>
+                                    <input type="text" :name="'source_groups[' + groupIndex + '][nomor_po_eksternal]'"
+                                        x-model="group.nomor_po_eksternal" class="form-control"
+                                        :data-field="'source_groups.' + groupIndex + '.nomor_po_eksternal'" maxlength="80"
+                                        placeholder="Opsional, mis. PO/2026/045"
+                                        @input="delete clientErrors['source_groups.' + groupIndex + '.nomor_po_eksternal']">
+                                    <span x-show="fieldError('source_groups.' + groupIndex + '.nomor_po_eksternal')"
+                                        x-cloak class="field-error"
+                                        x-text="fieldError('source_groups.' + groupIndex + '.nomor_po_eksternal')"></span>
+                                </div>
+                            </div>
                             <div x-show="group.tanpa_surat_jalan === 'belum_ada'" x-cloak style="margin-top:8px;">
                                 <label class="form-label" style="font-size:.72rem;">Catatan tindak lanjut surat jalan
                                     <span style="color:var(--status-critical);">*</span></label>
@@ -1339,6 +1367,7 @@
                                             <th>No. RCV</th>
                                             <th>Tanggal</th>
                                             <th>Supplier</th>
+                                            <th>Ref. PR/PO</th>
                                             <th>Barang</th>
                                             <th>Qty diterima</th>
                                             <th>Total harga</th>
@@ -1416,6 +1445,20 @@
                                                         style="color:var(--text-muted);font-size:.66rem;">{{ $p->created_at?->format('H:i') }}</span>
                                                 </td>
                                                 <td>{!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}</td>
+                                                <td>
+                                                    @if ($p->nomor_pr_eksternal || $p->nomor_po_eksternal)
+                                                        @if ($p->nomor_pr_eksternal)
+                                                            <div style="font-size:.66rem;color:var(--text-muted);">
+                                                                PR: {{ $p->nomor_pr_eksternal }}</div>
+                                                        @endif
+                                                        @if ($p->nomor_po_eksternal)
+                                                            <div style="font-size:.66rem;color:var(--text-muted);">
+                                                                PO: {{ $p->nomor_po_eksternal }}</div>
+                                                        @endif
+                                                    @else
+                                                        <span style="color:var(--text-muted);">—</span>
+                                                    @endif
+                                                </td>
                                                 <td>
                                                     @foreach ($visibleDetails as $visibleDetail)
                                                         {!! $highlight($visibleDetail->barang?->nama ?? 'Barang Master') !!}@if (!$loop->last)
@@ -1498,6 +1541,10 @@
                         <div><span>Status</span><strong
                                 x-text="(selectedDetailPenerimaan?.status || 'posted').toUpperCase()"></strong>
                         </div>
+                        <div x-show="selectedDetailPenerimaan?.nomor_pr_eksternal"><span>No. PR Eksternal</span><strong
+                                x-text="selectedDetailPenerimaan?.nomor_pr_eksternal || '—'"></strong></div>
+                        <div x-show="selectedDetailPenerimaan?.nomor_po_eksternal"><span>No. PO Eksternal</span><strong
+                                x-text="selectedDetailPenerimaan?.nomor_po_eksternal || '—'"></strong></div>
                     </div>
 
                     <section class="receipt-detail-supplier">

@@ -287,14 +287,55 @@
                     <span class="sigma-sheet-handle" aria-hidden="true"></span>
                     <header class="md-action-sheet-header">
                         <div class="md-action-sheet-heading">
-                            <h2 id="md-action-sheet-title" class="md-action-sheet-title"
-                                x-text="actionSheet?.title || 'Aksi'"></h2>
+                            <div class="md-action-sheet-title-row">
+                                <h2 id="md-action-sheet-title" class="md-action-sheet-title"
+                                    x-text="actionSheet?.title || 'Detail & Aksi'"></h2>
+                                <span x-show="actionSheet?.status" class="status-badge md-sheet-status"
+                                    :class="actionSheet?.statusActive ? 'status-active' : 'status-inactive'"
+                                    x-text="actionSheet?.status"></span>
+                            </div>
                             <p class="md-action-sheet-subtitle" x-show="actionSheet?.subtitle"
                                 x-text="actionSheet?.subtitle"></p>
                         </div>
-                        <button type="button" class="sigma-sheet-close" aria-label="Tutup menu aksi"
+                        <button type="button" class="sigma-sheet-close" aria-label="Tutup panel"
                             @click="closeActionSheet()">&times;</button>
                     </header>
+
+                    <div class="md-action-sheet-body"
+                        x-show="(actionSheet?.details && actionSheet.details.length > 0) || (actionSheet?.chips && actionSheet.chips.length > 0) || actionSheet?.description">
+                        <dl class="md-sheet-details" x-show="actionSheet?.details && actionSheet.details.length > 0">
+                            <template x-for="(detail, idx) in (actionSheet?.details || [])" :key="idx">
+                                <div class="md-sheet-detail-item" :class="{ 'is-full': detail.full }">
+                                    <dt x-text="detail.label"></dt>
+                                    <dd>
+                                        <template x-if="detail.href">
+                                            <a :href="detail.href" class="md-card-meta-link" x-text="detail.value"></a>
+                                        </template>
+                                        <template x-if="!detail.href">
+                                            <span x-text="detail.value || '—'"></span>
+                                        </template>
+                                    </dd>
+                                </div>
+                            </template>
+                        </dl>
+
+                        <div class="md-sheet-chips-wrap" x-show="actionSheet?.chips && actionSheet.chips.length > 0">
+                            <span class="md-sheet-section-label"
+                                x-text="actionSheet?.chipsLabel || 'Lingkup Unit Bisnis'"></span>
+                            <div class="md-card-chips">
+                                <template x-for="(chip, cIdx) in (actionSheet?.chips || [])" :key="cIdx">
+                                    <span class="badge badge-brand" x-text="chip"></span>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="md-sheet-desc-wrap" x-show="actionSheet?.description">
+                            <span class="md-sheet-section-label"
+                                x-text="actionSheet?.descriptionLabel || 'Deskripsi'"></span>
+                            <p class="md-sheet-desc" x-text="actionSheet?.description"></p>
+                        </div>
+                    </div>
+
                     <div class="md-action-sheet-list">
                         <template x-if="actionSheet?.editModal">
                             <button type="button" class="md-action-sheet-item"

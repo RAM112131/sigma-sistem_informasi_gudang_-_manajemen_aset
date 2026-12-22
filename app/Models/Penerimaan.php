@@ -108,6 +108,8 @@ final class Penerimaan extends Model
 
         return implode(' ', array_filter([
             $this->nomor_penerimaan,
+            $this->nomor_pr_eksternal,
+            $this->nomor_po_eksternal,
             $this->supplier?->nama,
             $this->sumber_penerimaan,
             $items,

@@ -2338,6 +2338,259 @@
             flex-shrink: 0;
         }
 
+        /* Compact Interactive List Rows (mobile <768px) */
+        .md-row-list {
+            display: block;
+            margin: 0;
+            padding: 0;
+        }
+
+        .md-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 62px;
+            padding: 8px 4px 8px 14px;
+            border-bottom: 1px solid var(--surface-border);
+            background: var(--surface-card);
+            transition: background-color .12s ease;
+        }
+
+        .md-row:last-child {
+            border-bottom: 0;
+        }
+
+        .md-row:active {
+            background: rgba(20, 92, 84, .05);
+        }
+
+        .md-row-main {
+            display: grid;
+            gap: 2px;
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 4px 0;
+            border: 0;
+            background: transparent;
+            text-align: left;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        .md-row-main:focus-visible {
+            outline: 2px solid var(--brand-primary);
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+
+        .md-row-title-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .md-row-title {
+            min-width: 0;
+            flex: 1 1 auto;
+            color: var(--text-primary);
+            font-size: .92rem;
+            font-weight: 650;
+            line-height: 1.3;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .md-row-badge-off {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(100, 116, 139, .14);
+            color: var(--text-secondary, #475569);
+            font-size: .68rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .md-row-meta {
+            color: var(--text-muted);
+            font-size: .78rem;
+            line-height: 1.35;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .md-row-code {
+            color: var(--brand-primary);
+            font-weight: 700;
+        }
+
+        .md-row-more {
+            display: inline-flex;
+            flex: 0 0 auto;
+            width: 44px;
+            min-width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: var(--radius);
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .md-row-more:hover,
+        .md-row-more:focus-visible {
+            background: var(--surface-base);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        /* Compact Mobile Pagination Bar */
+        .md-mobile-pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .md-mobile-pager-btn {
+            display: inline-flex;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 0 14px;
+            border: 1px solid var(--surface-border);
+            border-radius: var(--radius);
+            background: #fff;
+            color: var(--text-primary);
+            font-size: .84rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .md-mobile-pager-btn.is-disabled {
+            opacity: .45;
+            pointer-events: none;
+        }
+
+        .md-mobile-pager-info {
+            color: var(--text-muted);
+            font-size: .8rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+        }
+
+        .md-desktop-pager {
+            display: none;
+        }
+
+        /* Detail section inside reusable Action/Detail Bottom Sheet */
+        .md-action-sheet-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .md-sheet-status {
+            font-size: .7rem;
+            padding: 2px 8px;
+        }
+
+        .md-action-sheet-body {
+            display: grid;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--surface-border);
+            max-height: 42dvh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .md-sheet-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 12px;
+            margin: 0;
+        }
+
+        .md-sheet-detail-item {
+            display: grid;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .md-sheet-detail-item.is-full {
+            grid-column: 1 / -1;
+        }
+
+        .md-sheet-detail-item dt {
+            color: var(--text-muted);
+            font-size: .7rem;
+            font-weight: 700;
+            letter-spacing: .03em;
+            text-transform: uppercase;
+        }
+
+        .md-sheet-detail-item dd {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: .86rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .md-sheet-chips-wrap,
+        .md-sheet-desc-wrap {
+            display: grid;
+            gap: 6px;
+        }
+
+        .md-sheet-section-label {
+            color: var(--text-muted);
+            font-size: .7rem;
+            font-weight: 700;
+            letter-spacing: .03em;
+            text-transform: uppercase;
+        }
+
+        .md-sheet-desc {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: .86rem;
+            line-height: 1.5;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        @media (min-width: 768px) {
+            .md-row-list,
+            .md-mobile-pager {
+                display: none;
+            }
+
+            .md-desktop-pager {
+                display: block;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .md-desktop-pager {
+                display: none;
+            }
+        }
+
         /* Dual view: cards on mobile (<768px), table on tablet/desktop (>=768px) */
         .md-card-list {
             display: grid;

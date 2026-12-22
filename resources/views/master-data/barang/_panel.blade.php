@@ -45,7 +45,7 @@
 
                     <div id="master-barang-results">
                         <div class="card catalog-results-card">
-                            <div class="md-card-list" aria-label="Daftar Master Barang">
+                            <div class="md-row-list" aria-label="Daftar Master Barang">
                                 @forelse($masterBarangs as $masterBarang)
                                     @php
                                         $editModalKey = 'edit-' . $masterBarang->id;
@@ -55,81 +55,69 @@
                                             ->filter()
                                             ->unique()
                                             ->values();
+                                        $sheetPayload = [
+                                            'title' => $masterBarang->nama,
+                                            'subtitle' => $masterBarang->kode ?: 'Tanpa Kode',
+                                            'status' => $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif',
+                                            'statusActive' => (bool) $masterBarang->is_aktif,
+                                            'details' => [
+                                                [
+                                                    'label' => 'Kategori',
+                                                    'value' => $masterBarang->kategori?->nama ?? '—',
+                                                ],
+                                                ['label' => 'Satuan', 'value' => $masterBarang->satuan?->nama ?? '—'],
+                                            ],
+                                            'chipsLabel' => 'Lingkup Unit Bisnis',
+                                            'chips' => $cardActiveUnits->all(),
+                                            'descriptionLabel' => 'Deskripsi',
+                                            'description' => $masterBarang->deskripsi ?: null,
+                                            'editModal' => auth()->user()?->can('barang.update') ? $editModalKey : null,
+                                            'toggleUrl' => auth()->user()?->can('barang.update')
+                                                ? route('master.barang.toggle', $masterBarang)
+                                                : null,
+                                            'toggleLabel' => $masterBarang->is_aktif
+                                                ? 'Nonaktifkan Barang'
+                                                : 'Aktifkan Barang',
+                                            'deleteUrl' => auth()->user()?->can('barang.delete')
+                                                ? route('master.barang.destroy', $masterBarang)
+                                                : null,
+                                            'deleteTarget' => $masterBarang->nama,
+                                        ];
                                     @endphp
-                                    <article class="md-card">
-                                        <div class="md-card-header">
-                                            <div class="md-card-title-wrap">
-                                                <h3 class="md-card-title" data-search-value="{{ $masterBarang->nama }}"
+                                    <div class="md-row">
+                                        <button type="button" class="md-row-main"
+                                            @click="openActionSheet(@js($sheetPayload))">
+                                            <span class="md-row-title-line">
+                                                <span class="md-row-title" data-search-value="{{ $masterBarang->nama }}"
                                                     x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">
                                                     {!! $highlightCatalogText($masterBarang->nama) !!}
-                                                </h3>
-                                                <p class="md-card-subtitle"
-                                                    data-search-value="{{ $masterBarang->kode ?: 'Tanpa Kode' }}"
-                                                    x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">
-                                                    {!! $highlightCatalogText($masterBarang->kode ?: 'Tanpa Kode') !!}
-                                                </p>
-                                            </div>
-                                            <span
-                                                class="status-badge {{ $masterBarang->is_aktif ? 'status-active' : 'status-inactive' }}">
-                                                {{ $masterBarang->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                                </span>
+                                                @unless ($masterBarang->is_aktif)
+                                                    <span class="md-row-badge-off">Nonaktif</span>
+                                                @endunless
                                             </span>
-                                        </div>
-
-                                        <dl class="md-card-meta" style="margin: 0;">
-                                            <div class="md-card-meta-item">
-                                                <dt class="md-card-meta-label">Kategori</dt>
-                                                <dd class="md-card-meta-value" style="margin: 0;">
-                                                    {{ $masterBarang->kategori?->nama ?? '—' }}
-                                                </dd>
-                                            </div>
-                                            <div class="md-card-meta-item">
-                                                <dt class="md-card-meta-label">Satuan</dt>
-                                                <dd class="md-card-meta-value" style="margin: 0;">
-                                                    {{ $masterBarang->satuan?->nama ?? '—' }}
-                                                </dd>
-                                            </div>
-                                            <div class="md-card-meta-item md-card-meta-item--full">
-                                                <dt class="md-card-meta-label">Lingkup Unit Bisnis</dt>
-                                                <dd class="md-card-meta-value" style="margin: 0;">
-                                                    <div class="md-card-chips">
-                                                        @forelse($cardActiveUnits as $unitName)
-                                                            <span class="badge badge-brand">{{ $unitName }}</span>
-                                                        @empty
-                                                            <span class="catalog-warehouse-empty">Belum
-                                                                diaktifkan</span>
-                                                        @endforelse
-                                                    </div>
-                                                </dd>
-                                            </div>
-                                        </dl>
-
-                                        @canany(['barang.update', 'barang.delete'])
-                                            <div class="md-card-actions">
-                                                @can('barang.update')
-                                                    <button type="button" class="btn btn-outline md-card-primary-action"
-                                                        @click="modal = '{{ $editModalKey }}'">Edit</button>
-                                                @endcan
-                                                <button type="button" class="md-kebab-btn"
-                                                    aria-label="Aksi lainnya untuk {{ $masterBarang->nama }}"
-                                                    @click="openActionSheet({
-                                                        title: @js($masterBarang->nama),
-                                                        subtitle: @js($masterBarang->kode ?: 'Tanpa Kode'),
-                                                        editModal: @js(auth()->user()?->can('barang.update') ? $editModalKey : null),
-                                                        toggleUrl: @js(auth()->user()?->can('barang.update') ? route('master.barang.toggle', $masterBarang) : null),
-                                                        toggleLabel: @js($masterBarang->is_aktif ? 'Nonaktifkan Barang' : 'Aktifkan Barang'),
-                                                        deleteUrl: @js(auth()->user()?->can('barang.delete') ? route('master.barang.destroy', $masterBarang) : null),
-                                                        deleteTarget: @js($masterBarang->nama),
-                                                    })">
-                                                    <svg aria-hidden="true" width="18" height="18"
-                                                        viewBox="0 0 24 24" fill="currentColor">
-                                                        <circle cx="12" cy="5" r="2" />
-                                                        <circle cx="12" cy="12" r="2" />
-                                                        <circle cx="12" cy="19" r="2" />
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                        @endcanany
-                                    </article>
+                                            <span class="md-row-meta">
+                                                <span class="md-row-code"
+                                                    data-search-value="{{ $masterBarang->kode ?: '—' }}"
+                                                    x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->kode ?: '—') !!}</span>
+                                                &middot; {{ $masterBarang->satuan?->nama ?? '—' }}
+                                                &middot; {{ $masterBarang->kategori?->nama ?? '—' }}
+                                                @if ($cardActiveUnits->count() > 0)
+                                                    &middot; {{ $cardActiveUnits->count() }} unit
+                                                @endif
+                                            </span>
+                                        </button>
+                                        <button type="button" class="md-row-more"
+                                            aria-label="Detail dan aksi untuk {{ $masterBarang->nama }}"
+                                            @click="openActionSheet(@js($sheetPayload))">
+                                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                                fill="currentColor">
+                                                <circle cx="12" cy="5" r="2" />
+                                                <circle cx="12" cy="12" r="2" />
+                                                <circle cx="12" cy="19" r="2" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 @empty
                                     <div class="md-card-empty">
                                         <strong>Tidak ada barang yang cocok</strong>
@@ -208,8 +196,7 @@
                                                             ->values()
                                                             ->all();
                                                     @endphp
-                                                    <div class="catalog-warehouse-list"
-                                                        aria-label="Akses unit bisnis">
+                                                    <div class="catalog-warehouse-list" aria-label="Akses unit bisnis">
                                                         @forelse($activeUnits as $unitName)
                                                             <span class="badge badge-brand"
                                                                 data-search-value="{{ $unitName }}"
@@ -458,7 +445,7 @@
                                     </select>
                                     <button type="submit" class="btn btn-outline btn-sm">Terapkan</button>
                                 </form>
-                                {{ $masterBarangs->links() }}
+                                @include('master-data._mobile-pager', ['paginator' => $masterBarangs])
                             </div>
                         </div>
                     </div>

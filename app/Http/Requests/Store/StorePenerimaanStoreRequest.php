@@ -54,6 +54,8 @@ final class StorePenerimaanStoreRequest extends FormRequest
             'source_groups' => ['required', 'array', 'min:1'],
             'source_groups.*.items' => ['required', 'array', 'min:1'],
             'source_groups.*.sumber_supplier' => ['required', 'string', 'max:255'],
+            'source_groups.*.nomor_pr_eksternal' => ['nullable', 'string', 'max:80'],
+            'source_groups.*.nomor_po_eksternal' => ['nullable', 'string', 'max:80'],
             'source_groups.*.nomor_rcv_prefix' => [
                 'required',
                 'string',
@@ -102,6 +104,8 @@ final class StorePenerimaanStoreRequest extends FormRequest
             'source_groups.*.pemesan.required' => 'Nama pemesan / order wajib diisi pada setiap kelompok sumber.',
             'source_groups.*.pengambil_barang.required' => 'Nama pengambil barang / ekspedisi wajib diisi pada setiap kelompok sumber.',
             'source_groups.*.sumber_supplier.required' => 'Nama supplier wajib diisi pada setiap kelompok sumber.',
+            'source_groups.*.nomor_pr_eksternal.max' => 'Nomor PR eksternal maksimal 80 karakter.',
+            'source_groups.*.nomor_po_eksternal.max' => 'Nomor PO eksternal maksimal 80 karakter.',
             'source_groups.*.metode_pembayaran.required' => 'Metode pembayaran wajib dipilih pada setiap kelompok sumber.',
             'source_groups.*.alasan_tanpa_sj.required' => 'Catatan tindak lanjut wajib diisi jika surat jalan belum ada.',
             'tanggal_diterima.date' => 'Format tanggal penerimaan tidak valid.',

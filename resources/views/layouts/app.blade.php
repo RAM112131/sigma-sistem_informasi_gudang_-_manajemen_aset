@@ -20,8 +20,8 @@
     @stack('styles')
 </head>
 
-<body class="no-bottom-nav @yield('hide_bottom_nav')" x-data="{ sidebarOpen: false }"
-    :class="{ 'sidebar-open': sidebarOpen }" @keydown.escape.window="sidebarOpen = false">
+<body class="no-bottom-nav @yield('hide_bottom_nav')" x-data="{ sidebarOpen: false }" :class="{ 'sidebar-open': sidebarOpen }"
+    @keydown.escape.window="sidebarOpen = false">
 
     <div class="app-shell">
 

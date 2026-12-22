@@ -22,7 +22,7 @@
 
                 <div id="master-kategori-results">
                     <div class="card" style="padding: 0; overflow: hidden;">
-                        <div class="md-card-list" aria-label="Daftar Kategori">
+                        <div class="md-row-list" aria-label="Daftar Kategori">
                             @forelse($kategoris as $kategori)
                                 @php
                                     $kategoriViewUrl = route('master.barang.index', [
@@ -31,71 +31,76 @@
                                         'status' => $filters['status'] ?? null,
                                         'kategori_drawer' => $kategori->getKey(),
                                     ]);
+                                    $sheetPayload = [
+                                        'title' => $kategori->nama,
+                                        'subtitle' => number_format($kategori->master_barangs_count) . ' barang',
+                                        'status' => $kategori->is_aktif ? 'Aktif' : 'Nonaktif',
+                                        'statusActive' => (bool) $kategori->is_aktif,
+                                        'details' => [
+                                            [
+                                                'label' => 'Jumlah Barang',
+                                                'value' => number_format($kategori->master_barangs_count) . ' barang',
+                                            ],
+                                            [
+                                                'label' => 'Diperbarui',
+                                                'value' => $kategori->updated_at?->format('d M Y') ?? '—',
+                                            ],
+                                        ],
+                                        'descriptionLabel' => 'Deskripsi',
+                                        'description' => $kategori->deskripsi ?: null,
+                                        'editModal' => auth()->user()?->can('kategori.update')
+                                            ? 'kategori-edit-' . $kategori->getKey()
+                                            : null,
+                                        'viewUrl' => $kategoriViewUrl,
+                                        'viewLabel' => 'Lihat Barang',
+                                        'toggleModal' =>
+                                            auth()->user()?->can('kategori.update') && $kategori->is_aktif
+                                                ? 'kategori-toggle-' . $kategori->getKey()
+                                                : null,
+                                        'toggleUrl' =>
+                                            auth()->user()?->can('kategori.update') && !$kategori->is_aktif
+                                                ? route('master.kategori.toggle', [
+                                                    'kategori' => $kategori,
+                                                    'tab' => 'kategori',
+                                                ])
+                                                : null,
+                                        'toggleLabel' => $kategori->is_aktif
+                                            ? 'Nonaktifkan Kategori'
+                                            : 'Aktifkan Kategori',
+                                        'deleteUrl' => auth()->user()?->can('kategori.delete')
+                                            ? route('master.kategori.destroy', [
+                                                'kategori' => $kategori,
+                                                'tab' => 'kategori',
+                                            ])
+                                            : null,
+                                        'deleteTarget' => $kategori->nama,
+                                    ];
                                 @endphp
-                                <article class="md-card">
-                                    <div class="md-card-header">
-                                        <div class="md-card-title-wrap">
-                                            <h3 class="md-card-title">{{ $kategori->nama }}</h3>
-                                            <p class="md-card-subtitle md-card-subtitle--muted">
-                                                Diperbarui {{ $kategori->updated_at?->format('d M Y') ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <span
-                                            class="badge {{ $kategori->is_aktif ? 'badge-success' : 'kategori-status-inactive' }}">
-                                            {{ $kategori->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                                <div class="md-row">
+                                    <button type="button" class="md-row-main"
+                                        @click="openActionSheet(@js($sheetPayload))">
+                                        <span class="md-row-title-line">
+                                            <span class="md-row-title">{{ $kategori->nama }}</span>
+                                            @unless ($kategori->is_aktif)
+                                                <span class="md-row-badge-off">Nonaktif</span>
+                                            @endunless
                                         </span>
-                                    </div>
-
-                                    @if ($kategori->deskripsi)
-                                        <p class="md-card-desc">{{ $kategori->deskripsi }}</p>
-                                    @endif
-
-                                    <dl class="md-card-meta" style="margin: 0;">
-                                        <div class="md-card-meta-item">
-                                            <dt class="md-card-meta-label">Jumlah Barang</dt>
-                                            <dd class="md-card-meta-value" style="margin: 0;">
-                                                {{ number_format($kategori->master_barangs_count) }} barang
-                                            </dd>
-                                        </div>
-                                        <div class="md-card-meta-item">
-                                            <dt class="md-card-meta-label">Status</dt>
-                                            <dd class="md-card-meta-value" style="margin: 0;">
-                                                {{ $kategori->is_aktif ? 'Dipakai di katalog' : 'Disembunyikan' }}
-                                            </dd>
-                                        </div>
-                                    </dl>
-
-                                    <div class="md-card-actions">
-                                        @can('kategori.update')
-                                            <button type="button" class="btn btn-outline md-card-primary-action"
-                                                @click="modal = 'kategori-edit-{{ $kategori->getKey() }}'">Edit</button>
-                                        @else
-                                            <a href="{{ $kategoriViewUrl }}"
-                                                class="btn btn-outline md-card-primary-action">Lihat Barang</a>
-                                        @endcan
-                                        <button type="button" class="md-kebab-btn"
-                                            aria-label="Aksi lainnya untuk {{ $kategori->nama }}"
-                                            @click="openActionSheet({
-                                                title: @js($kategori->nama),
-                                                subtitle: @js(number_format($kategori->master_barangs_count) . ' barang'),
-                                                editModal: @js(auth()->user()?->can('kategori.update') ? 'kategori-edit-' . $kategori->getKey() : null),
-                                                viewUrl: @js($kategoriViewUrl),
-                                                viewLabel: 'Lihat Barang',
-                                                toggleModal: @js(auth()->user()?->can('kategori.update') && $kategori->is_aktif ? 'kategori-toggle-' . $kategori->getKey() : null),
-                                                toggleUrl: @js(auth()->user()?->can('kategori.update') && !$kategori->is_aktif ? route('master.kategori.toggle', ['kategori' => $kategori, 'tab' => 'kategori']) : null),
-                                                toggleLabel: @js($kategori->is_aktif ? 'Nonaktifkan Kategori' : 'Aktifkan Kategori'),
-                                                deleteUrl: @js(auth()->user()?->can('kategori.delete') ? route('master.kategori.destroy', ['kategori' => $kategori, 'tab' => 'kategori']) : null),
-                                                deleteTarget: @js($kategori->nama),
-                                            })">
-                                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                                                fill="currentColor">
-                                                <circle cx="12" cy="5" r="2" />
-                                                <circle cx="12" cy="12" r="2" />
-                                                <circle cx="12" cy="19" r="2" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </article>
+                                        <span class="md-row-meta">
+                                            {{ number_format($kategori->master_barangs_count) }} barang
+                                            &middot; {{ $kategori->updated_at?->format('d M Y') ?? '—' }}
+                                        </span>
+                                    </button>
+                                    <button type="button" class="md-row-more"
+                                        aria-label="Detail dan aksi untuk {{ $kategori->nama }}"
+                                        @click="openActionSheet(@js($sheetPayload))">
+                                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                            fill="currentColor">
+                                            <circle cx="12" cy="5" r="2" />
+                                            <circle cx="12" cy="12" r="2" />
+                                            <circle cx="12" cy="19" r="2" />
+                                        </svg>
+                                    </button>
+                                </div>
                             @empty
                                 <div class="kategori-empty-state">
                                     <svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24"
@@ -342,7 +347,7 @@
                                     Menampilkan 0 kategori
                                 @endif
                             </span>
-                            {{ $kategoris->links() }}
+                            @include('master-data._mobile-pager', ['paginator' => $kategoris])
                         </footer>
                     </div>
                 </div>
@@ -510,7 +515,7 @@
                                 <a class="kategori-drawer-link"
                                     href="{{ route('master.barang.index', ['tab' => 'barang', 'kategori_id' => $categoryDrawer->getKey()]) }}">Buka
                                     di Master Barang</a>
-                                {{ $categoryBarang->links() }}
+                                @include('master-data._mobile-pager', ['paginator' => $categoryBarang])
                                 <a href="{{ route('master.barang.index', ['tab' => 'kategori', 'search' => $filters['search'] ?? null, 'status' => $filters['status'] ?? null]) }}"
                                     class="btn btn-outline">Tutup</a>
                             </footer>

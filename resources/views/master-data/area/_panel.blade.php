@@ -63,53 +63,58 @@
 
     <div id="master-area-results">
         <div class="card" style="padding: 0; overflow: hidden;">
-            <div class="md-card-list" aria-label="Daftar User Peminta dan Area">
+            <div class="md-row-list" aria-label="Daftar User Peminta dan Area">
                 @forelse($areas as $area)
-                    <article class="md-card">
-                        <div class="md-card-header">
-                            <div class="md-card-title-wrap">
-                                <h3 class="md-card-title">{{ $area->nama }}</h3>
-                                @if ($area->unit_bisnis_nama)
-                                    <p class="md-card-subtitle">{{ $area->unit_bisnis_nama }}</p>
-                                @endif
-                            </div>
-                            <span class="badge {{ $area->is_aktif ? 'badge-success' : 'area-status-inactive' }}">
-                                {{ $area->is_aktif ? 'Aktif' : 'Nonaktif' }}
+                    @php
+                        $sheetPayload = [
+                            'title' => $area->nama,
+                            'subtitle' => $area->unit_bisnis_nama ?: null,
+                            'status' => $area->is_aktif ? 'Aktif' : 'Nonaktif',
+                            'statusActive' => (bool) $area->is_aktif,
+                            'descriptionLabel' => 'Keterangan',
+                            'description' => $area->keterangan ?: null,
+                            'editModal' => $canUpdateArea ? 'area-edit-' . $area->id_divisi_peminta : null,
+                            'toggleUrl' => $canUpdateArea
+                                ? route('master.area.toggle', $area->id_divisi_peminta)
+                                : null,
+                            'toggleHidden' => ['area_periode' => $selectedAreaPeriod],
+                            'toggleLabel' => $area->is_aktif ? 'Nonaktifkan Area' : 'Aktifkan Area',
+                            'deleteUrl' => $canDeleteArea
+                                ? route('master.area.destroy', [
+                                    'area' => $area->id_divisi_peminta,
+                                    'area_periode' => $selectedAreaPeriod,
+                                ])
+                                : null,
+                            'deleteTarget' => $area->nama,
+                        ];
+                        $areaMeta = collect([$area->unit_bisnis_nama, $area->keterangan])
+                            ->filter()
+                            ->implode(' · ');
+                    @endphp
+                    <div class="md-row">
+                        <button type="button" class="md-row-main"
+                            @click="openActionSheet(@js($sheetPayload))">
+                            <span class="md-row-title-line">
+                                <span class="md-row-title">{{ $area->nama }}</span>
+                                @unless ($area->is_aktif)
+                                    <span class="md-row-badge-off">Nonaktif</span>
+                                @endunless
                             </span>
-                        </div>
-
-                        @if ($area->keterangan)
-                            <p class="md-card-desc">{{ $area->keterangan }}</p>
-                        @endif
-
-                        @if ($canUpdateArea || $canDeleteArea)
-                            <div class="md-card-actions">
-                                @if ($canUpdateArea)
-                                    <button type="button" class="btn btn-outline md-card-primary-action"
-                                        @click="modal = 'area-edit-{{ $area->id_divisi_peminta }}'">Edit</button>
-                                @endif
-                                <button type="button" class="md-kebab-btn"
-                                    aria-label="Aksi lainnya untuk {{ $area->nama }}"
-                                    @click="openActionSheet({
-                                        title: @js($area->nama),
-                                        subtitle: @js($area->unit_bisnis_nama ?: null),
-                                        editModal: @js($canUpdateArea ? 'area-edit-' . $area->id_divisi_peminta : null),
-                                        toggleUrl: @js($canUpdateArea ? route('master.area.toggle', $area->id_divisi_peminta) : null),
-                                        toggleHidden: @js(['area_periode' => $selectedAreaPeriod]),
-                                        toggleLabel: @js($area->is_aktif ? 'Nonaktifkan Area' : 'Aktifkan Area'),
-                                        deleteUrl: @js($canDeleteArea ? route('master.area.destroy', ['area' => $area->id_divisi_peminta, 'area_periode' => $selectedAreaPeriod]) : null),
-                                        deleteTarget: @js($area->nama),
-                                    })">
-                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                                        fill="currentColor">
-                                        <circle cx="12" cy="5" r="2" />
-                                        <circle cx="12" cy="12" r="2" />
-                                        <circle cx="12" cy="19" r="2" />
-                                    </svg>
-                                </button>
-                            </div>
-                        @endif
-                    </article>
+                            <span class="md-row-meta">
+                                {{ $areaMeta !== '' ? $areaMeta : '—' }}
+                            </span>
+                        </button>
+                        <button type="button" class="md-row-more"
+                            aria-label="Detail dan aksi untuk {{ $area->nama }}"
+                            @click="openActionSheet(@js($sheetPayload))">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                                fill="currentColor">
+                                <circle cx="12" cy="5" r="2" />
+                                <circle cx="12" cy="12" r="2" />
+                                <circle cx="12" cy="19" r="2" />
+                            </svg>
+                        </button>
+                    </div>
                 @empty
                     <div class="md-card-empty">
                         @if (($filters['search'] ?? '') !== '' || ($filters['status'] ?? '') !== '')
@@ -271,7 +276,7 @@
                         Menampilkan 0 area
                     @endif
                 </span>
-                {{ $areas->links() }}
+                @include('master-data._mobile-pager', ['paginator' => $areas])
             </footer>
         </div>
     </div>

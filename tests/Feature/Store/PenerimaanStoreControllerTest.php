@@ -224,6 +224,111 @@ final class PenerimaanStoreControllerTest extends TestCase
         ]);
     }
 
+    public function test_supplier_receipt_persists_external_pr_and_po_references_per_supplier_group(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RCV-STORE-REF-001',
+            'nama' => 'Sarung Tangan',
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(['store_penerimaan.read', 'store_penerimaan.create'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+        $prefixA = 'RCV-STR-16122026301-';
+        $prefixB = 'RCV-STR-16122026302-';
+        $items = [[
+            'barang_id' => $barang->id,
+            'qty_diterima' => 2,
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'harga_satuan' => 1000,
+            'kondisi' => 'Baik',
+        ]];
+
+        $this->actingAs($user)
+            ->post(route('store.penerimaan.store'), [
+                'tanggal_diterima' => now()->toDateString(),
+                'source_groups' => [
+                    [
+                        'sumber_supplier' => 'Supplier A',
+                        'nomor_pr_eksternal' => ' PR/2026/001 ',
+                        'nomor_po_eksternal' => 'PO/2026/045',
+                        'nomor_rcv_prefix' => $prefixA,
+                        'nomor_penerimaan_preview' => $prefixA.'0001',
+                        'pemesan' => 'Bagian Gudang',
+                        'pengambil_barang' => 'Kurir',
+                        'metode_pembayaran' => 'Tunai',
+                        'tanpa_surat_jalan' => 'ada',
+                        'items' => $items,
+                    ],
+                    [
+                        'sumber_supplier' => 'Supplier B',
+                        'nomor_pr_eksternal' => '   ',
+                        'nomor_po_eksternal' => '',
+                        'nomor_rcv_prefix' => $prefixB,
+                        'nomor_penerimaan_preview' => $prefixB.'0002',
+                        'pemesan' => 'Bagian Gudang',
+                        'pengambil_barang' => 'Kurir',
+                        'metode_pembayaran' => 'Transfer',
+                        'tanpa_surat_jalan' => 'ada',
+                        'items' => $items,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']));
+
+        $this->assertDatabaseHas('penerimaans', [
+            'nomor_penerimaan' => $prefixA.'0001',
+            'nomor_pr_eksternal' => 'PR/2026/001',
+            'nomor_po_eksternal' => 'PO/2026/045',
+        ]);
+        $this->assertDatabaseHas('penerimaans', [
+            'nomor_penerimaan' => $prefixB.'0002',
+            'nomor_pr_eksternal' => null,
+            'nomor_po_eksternal' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']))
+            ->assertOk()
+            ->assertSee('PR/2026/001')
+            ->assertSee('PO/2026/045');
+    }
+
+    public function test_supplier_receipt_rejects_external_reference_longer_than_80_characters(): void
+    {
+        $user = $this->createUserWithPermissions(['store_penerimaan.create']);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->from(route('store.penerimaan.index'))
+            ->post(route('store.penerimaan.store'), [
+                'tanggal_diterima' => now()->toDateString(),
+                'source_groups' => [[
+                    'sumber_supplier' => 'Supplier Pengujian',
+                    'nomor_pr_eksternal' => str_repeat('X', 81),
+                    'nomor_rcv_prefix' => 'RCV-STR-16122026401-',
+                    'nomor_penerimaan_preview' => 'RCV-STR-16122026401-0001',
+                    'pemesan' => 'Bagian Gudang',
+                    'pengambil_barang' => 'Kurir',
+                    'metode_pembayaran' => 'Tunai',
+                    'tanpa_surat_jalan' => 'ada',
+                    'items' => [[
+                        'barang_id' => 1,
+                        'qty_diterima' => 1,
+                        'satuan_id' => 1,
+                        'kondisi' => 'Baik',
+                    ]],
+                ]],
+            ])
+            ->assertSessionHasErrors(['source_groups.0.nomor_pr_eksternal']);
+
+        $this->assertDatabaseCount('penerimaans', 0);
+    }
+
     public function test_user_without_receipt_permission_cannot_post_supplier_receipt(): void
     {
         $this->actingAs(User::factory()->create())
