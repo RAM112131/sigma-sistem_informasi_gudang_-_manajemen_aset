@@ -31,6 +31,7 @@
                 ['key' => 'admin.users', 'label' => 'Pengguna', 'icon' => 'users'],
                 ['key' => 'admin.unit-bisnis', 'label' => 'Unit', 'icon' => 'warehouse'],
                 ['key' => 'admin.roles', 'label' => 'Role', 'icon' => 'shield'],
+                ['key' => 'admin.activity-log', 'label' => 'Audit', 'icon' => 'history'],
             ];
         }
     } elseif ($menuMap->has('store.dashboard')) {
@@ -78,10 +79,7 @@
         })
         ->values();
 
-    $totalColumns = $mobileSlots->count() + 1;
-    $anySlotActive = $mobileSlots->contains(
-        static fn(array $slot): bool => request()->routeIs($slot['route']) || request()->routeIs($slot['route'] . '.*'),
-    );
+    $totalColumns = $isSuperAdmin ? $mobileSlots->count() : $mobileSlots->count() + 1;
 @endphp
 
 @if ($mobileSlots->isNotEmpty())
@@ -156,34 +154,19 @@
             </a>
         @endforeach
 
-        @if ($isSuperAdmin)
-            <button type="button" x-data @click="$dispatch('open-sheet', 'mobile-menu-launcher')"
-                class="sigma-bottom-nav-item {{ !$anySlotActive ? 'is-active' : '' }}"
-                aria-label="Buka semua menu modul" aria-haspopup="dialog"
-                aria-controls="mobile-menu-launcher-sheet-title">
-                <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
-                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-                    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-                    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-                </svg>
-                <span class="sigma-bottom-nav-label">Menu</span>
-            </button>
-        @else
+        @unless ($isSuperAdmin)
             <button type="button" @click="sidebarOpen = true" class="sigma-bottom-nav-item"
                 aria-label="Buka semua menu navigasi" aria-controls="app-navigation"
                 :aria-expanded="sidebarOpen.toString()">
                 <span class="sigma-bottom-nav-indicator" aria-hidden="true"></span>
-                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="sigma-bottom-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="3" y1="6" x2="21" y2="6" />
                     <line x1="3" y1="12" x2="21" y2="12" />
                     <line x1="3" y1="18" x2="21" y2="18" />
                 </svg>
                 <span class="sigma-bottom-nav-label">Menu</span>
             </button>
-        @endif
+        @endunless
     </nav>
 @endif

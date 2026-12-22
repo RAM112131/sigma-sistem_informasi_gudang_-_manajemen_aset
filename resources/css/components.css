@@ -182,23 +182,32 @@
         outline-offset: 2px;
     }
 
-    .header-back-btn {
+    .header-back-btn,
+    .header-menu-btn {
         display: none;
         min-width: 44px;
         min-height: 44px;
         align-items: center;
         justify-content: center;
-        margin-left: -8px;
+        border: 0;
         border-radius: var(--radius);
+        background: transparent;
         color: var(--text-primary);
+        cursor: pointer;
         text-decoration: none;
     }
 
-    .header-back-btn:hover {
+    .header-back-btn {
+        margin-left: -8px;
+    }
+
+    .header-back-btn:hover,
+    .header-menu-btn:hover {
         background: var(--surface-base);
     }
 
-    .header-back-btn:focus-visible {
+    .header-back-btn:focus-visible,
+    .header-menu-btn:focus-visible {
         outline: 2px solid var(--brand-primary);
         outline-offset: 2px;
     }
@@ -217,7 +226,8 @@
             display: none;
         }
 
-        .header-back-btn {
+        .header-back-btn,
+        .header-menu-btn {
             display: inline-flex;
         }
     }
