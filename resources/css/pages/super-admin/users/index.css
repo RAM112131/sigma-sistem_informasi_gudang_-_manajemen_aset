@@ -321,9 +321,10 @@
     white-space: nowrap;
 }
 
-.sa-users-status > span {
+.sa-users-status > span:first-child {
     width: 6px;
     height: 6px;
+    flex: 0 0 6px;
     border-radius: 50%;
     background: currentColor;
 }
@@ -476,7 +477,8 @@
 }
 
 @media (min-width: 1024px) {
-    .sa-users-cards {
+    .sa-users-cards,
+    .sa-user-detail-sheet-wrap {
         display: none;
     }
 

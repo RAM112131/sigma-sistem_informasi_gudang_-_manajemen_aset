@@ -204,9 +204,6 @@
                                     <p class="sigma-meta-line mt-1">
                                         {{ $draftRcv->supplier?->nama ?? $draftRcv->sumber_penerimaan }} ·
                                         {{ $draftRcv->details->count() }} item
-                                        @if ($draftRcv->pembelian)
-                                            · PO {{ $draftRcv->pembelian->nomor_po }}
-                                        @endif
                                     </p>
                                 </div>
                                 <form method="POST"
@@ -222,7 +219,7 @@
             @endif
 
             <x-ui.card title="Input Penerimaan Barang Harian"
-                subtitle="Catat barang masuk dari PO supplier atau sumber lainnya">
+                subtitle="Catat barang masuk dari supplier atau sumber lainnya">
                 <form method="POST" action="{{ route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.store') }}"
                     class="sigma-stack">
                     @csrf
@@ -231,17 +228,6 @@
                             <label class="sigma-label">Tanggal Penerimaan</label>
                             <input type="date" name="tanggal_penerimaan" value="{{ $tanggal }}" required
                                 class="sigma-input">
-                        </div>
-                        <div>
-                            <label class="sigma-label">Referensi PO Eksternal</label>
-                            <select name="pembelian_id" class="sigma-select">
-                                <option value="">-- Tanpa PO / Langsung --</option>
-                                @foreach ($openPos as $po)
-                                    <option value="{{ $po->id }}">{{ $po->nomor_po }}
-                                        ({{ $po->supplier?->nama ?? '-' }})
-                                    </option>
-                                @endforeach
-                            </select>
                         </div>
                         <div>
                             <label class="sigma-label">Supplier</label>

@@ -76,4 +76,17 @@ final class MasterBarangRolePermissionTest extends TestCase
             );
         }
     }
+
+    public function test_seeded_permissions_do_not_include_legacy_po_gate(): void
+    {
+        $this->seed([RolePermissionSeeder::class, UserSeeder::class]);
+
+        $this->assertDatabaseMissing('permissions', [
+            'name' => 'penerimaan.without_po',
+            'guard_name' => 'web',
+        ]);
+
+        $superAdmin = Role::findByName('Super Admin', 'web');
+        $this->assertFalse($superAdmin->permissions()->where('name', 'penerimaan.without_po')->exists());
+    }
 }

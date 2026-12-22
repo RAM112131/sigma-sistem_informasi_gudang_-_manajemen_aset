@@ -34,6 +34,9 @@
         deleteTarget: '',
         selectedUser: null,
         openUserDetail(payload) {
+            if (!window.matchMedia('(max-width: 1023px)').matches) {
+                return;
+            }
             this.selectedUser = payload;
             this.$dispatch('open-sheet', 'sa-user-detail');
         },
@@ -43,7 +46,7 @@
             this.deleteTarget = username;
             this.deleteModal = true;
         }
-    }">
+    }" @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) $dispatch('close-sheet', 'sa-user-detail')">
         <header class="sa-users-heading">
             <div>
                 <span class="sa-users-eyebrow">Administrasi Sistem</span>
@@ -315,7 +318,8 @@
             </div>
         </section>
 
-        <x-ui.bottom-sheet name="sa-user-detail" title="Detail Pengguna">
+        <div class="sa-user-detail-sheet-wrap">
+            <x-ui.bottom-sheet name="sa-user-detail" title="Detail Pengguna">
             <div class="sa-user-sheet" x-show="selectedUser">
                 <div class="sa-user-sheet-head">
                     <span class="sa-users-avatar sa-user-sheet-avatar" aria-hidden="true"
@@ -376,7 +380,8 @@
                     <p class="sa-users-empty" x-show="selectedUser?.is_self">Ini adalah akun Anda sendiri.</p>
                 </div>
             </div>
-        </x-ui.bottom-sheet>
+            </x-ui.bottom-sheet>
+        </div>
 
         @include('super-admin.partials.delete-modal', [
             'title' => 'Hapus Akun Pengguna?',

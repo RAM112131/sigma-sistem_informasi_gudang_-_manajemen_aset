@@ -8,14 +8,11 @@ use App\Models\User;
 
 final class PermissionAccess
 {
-    
     public const array NO_SUPER_ADMIN_BYPASS_PERMISSIONS = [
         'opname.adjust.approve',
-        'penerimaan.without_po',
         'pengembalian.post',
     ];
 
-    
     public static function allows(?User $user, string|array $permissions): bool
     {
         if ($user === null) {

@@ -71,16 +71,8 @@ final class LembarKerjaHarianService
             ->limit(10)
             ->get();
 
-        $openPos = Pembelian::query()
-            ->with(['supplier:id_supplier,nama', 'details.barang:id,kode,nama,satuan_id'])
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('tujuan_type', 'external_supplier')
-            ->whereIn('status', ['DISETUJUI', 'DIPESAN', 'SEBAGIAN_DITERIMA'])
-            ->latest('tanggal')
-            ->get();
-
         $draftPenerimaans = Penerimaan::query()
-            ->with(['supplier:id_supplier,nama', 'pembelian:id,nomor_po', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
+            ->with(['supplier:id_supplier,nama', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('status', 'draft')
             ->latest('tanggal_penerimaan')
@@ -107,7 +99,6 @@ final class LembarKerjaHarianService
             'barangs',
             'divisis',
             'kwhList',
-            'openPos',
             'draftPenerimaans',
             'pendingPengeluarans',
         );
@@ -201,7 +192,6 @@ final class LembarKerjaHarianService
             $header = Penerimaan::query()->create([
                 'nomor_penerimaan' => $nomor,
                 'unit_bisnis_id' => $unit->id,
-                'pembelian_id' => $validated['pembelian_id'] ?? null,
                 'transfer_id' => $validated['transfer_id'] ?? null,
                 'pengeluaran_store_id' => $validated['pengeluaran_store_id'] ?? null,
                 'nomor_pr_eksternal' => $validated['nomor_pr_eksternal'] ?? null,
@@ -258,10 +248,6 @@ final class LembarKerjaHarianService
                     );
                     $affectedBarangIds[] = $barang->id;
                 }
-            }
-
-            if ($shouldPost && $header->pembelian_id !== null) {
-                $this->syncPembelianFulfillment((int) $header->pembelian_id, $header->details()->get());
             }
 
             foreach (array_unique($affectedBarangIds) as $barangId) {

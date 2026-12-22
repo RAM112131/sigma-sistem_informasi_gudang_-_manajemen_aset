@@ -20,7 +20,6 @@ final readonly class PermissionService
         private ActivityLogService $activityLogService,
     ) {}
 
-    
     public function synchronizeDefinitions(
         ?User $actor = null,
         ?string $ipAddress = null,
@@ -82,13 +81,11 @@ final readonly class PermissionService
         });
     }
 
-    
     public function discoveredPermissionNames(): array
     {
         return collect([
             ...$this->menuService->permissionNames(),
             'opname.adjust.approve',
-            'penerimaan.without_po',
             'pengembalian.post',
             'periode.reopen',
         ])
@@ -98,7 +95,6 @@ final readonly class PermissionService
             ->all();
     }
 
-    
     public function groupedPermissions(): array
     {
         $discoveredNames = $this->discoveredPermissionNames();
@@ -134,11 +130,8 @@ final readonly class PermissionService
                 'area' => 'User Peminta / Area',
                 'supplier' => 'Supplier',
                 'opname.adjust' => 'Release Gate: Persetujuan Opname',
-                'penerimaan' => 'Release Gate: Penerimaan Tanpa PO',
                 'pengembalian' => 'Release Gate: Posting Pengembalian Sisa',
                 'periode' => 'Kontrol Periode Stok',
-                'svp' => 'SVP Dashboard',
-                'svp_po' => 'SVP Approval PO GU',
             ];
             $groups[$module] ??= [
                 'label' => $moduleLabels[$module] ?? $menu['label'] ?? Str::of($module)->replace(['.', '_', '-'], ' ')->title()->toString(),
@@ -163,7 +156,6 @@ final readonly class PermissionService
         return $groups;
     }
 
-    
     private function splitPermission(string $name): array
     {
         $separator = strrpos($name, '.');
