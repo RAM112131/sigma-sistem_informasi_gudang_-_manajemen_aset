@@ -1,6 +1,7 @@
 @import './layout.css';
 @import './components.css';
 @import './components/filter-bar.css';
+@import './components/bottom-sheet.css';
 @import './sigma-ui.css';
 
 .recording-dashboard,

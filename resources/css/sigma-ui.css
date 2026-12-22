@@ -1,6 +1,10 @@
 
 
 
+html {
+    scroll-padding-top: calc(var(--header-height) + 16px);
+}
+
 .sr-only {
     position: absolute;
     width: 1px;
@@ -241,13 +245,13 @@
     transition: transform 0.18s ease;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1025px) {
     .sigma-bottom-nav {
         display: none;
     }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1024px) {
     .main-content {
         padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
@@ -275,6 +279,14 @@
 
     .nav-group.is-open .nav-group-items {
         display: block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sigma-bottom-nav-item,
+    .nav-group-chevron,
+    .sigma-header-popover-link {
+        transition: none !important;
     }
 }
 

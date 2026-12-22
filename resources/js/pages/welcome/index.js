@@ -98,7 +98,13 @@ function initModules() {
                 c.setAttribute('aria-selected', String(active));
             });
             cards.forEach((card) => {
-                card.hidden = filter !== 'semua' && card.dataset.category !== filter;
+                const match = filter === 'semua' || card.dataset.category === filter;
+                card.hidden = !match;
+                card.classList.remove('is-filtering');
+                if (match && !prefersReducedMotion()) {
+                    void card.offsetWidth;
+                    card.classList.add('is-filtering');
+                }
             });
         });
     });
@@ -194,9 +200,36 @@ function initBottomNavSpy() {
     sections.forEach((section) => observer.observe(section));
 }
 
+// 5. Lightweight scroll-reveal
+function initScrollReveal() {
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
+    const targets = document.querySelectorAll('[data-module-card], .workflow-panel');
+    if (!targets.length) return;
+
+    const observer = new IntersectionObserver(
+        (entries, obs) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-visible');
+                obs.unobserve(entry.target);
+            });
+        },
+        { threshold: 0.1 },
+    );
+
+    targets.forEach((el, i) => {
+        el.classList.add('reveal-ready');
+        if (el.matches('[data-module-card]')) {
+            el.style.transitionDelay = `${Math.min(i, 5) * 35}ms`;
+        }
+        observer.observe(el);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     initCarousel();
     initModules();
     initWorkflowStepper();
     initBottomNavSpy();
+    initScrollReveal();
 });

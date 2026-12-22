@@ -42,7 +42,7 @@
 <section class="workflow-section" id="alur">
     <div class="workflow-panel">
         <div class="workflow-bg-media" aria-hidden="true">
-            <img src="{{ asset('images/image.avif') }}" alt="" loading="lazy">
+            <img src="{{ asset('images/image.avif') }}" alt="" loading="lazy" decoding="async">
             <div class="workflow-bg-fade"></div>
         </div>
 

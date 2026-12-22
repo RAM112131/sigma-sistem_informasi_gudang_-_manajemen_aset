@@ -22,6 +22,8 @@
                 <span>Unit: {{ $activeUnitLabel }}</span>
             </div>
         @endif
+
+        <span class="header-mobile-title">@yield('mobile_title', config('app.name', 'SIGMA'))</span>
     </div>
 
     <div class="header-right">
