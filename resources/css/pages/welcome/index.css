@@ -183,13 +183,43 @@ button {
 
 /* Hero (mobile-first) */
 .hero {
-    padding: 20px 0 28px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 20px 0 clamp(64px, 14vw, 88px);
     background:
-        radial-gradient(ellipse 80% 45% at 10% 0%, rgba(190, 226, 214, 0.55), transparent 70%),
-        linear-gradient(180deg, #fafbf7 0%, #eef6f2 100%);
+        radial-gradient(ellipse 46% 72% at 5% 20%, rgba(190, 226, 214, 0.62), transparent 72%),
+        radial-gradient(ellipse 32% 38% at 40% 0%, rgba(235, 205, 158, 0.2), transparent 76%),
+        radial-gradient(ellipse 48% 60% at 85% 22%, rgba(190, 226, 217, 0.52), transparent 74%),
+        linear-gradient(125deg, #f7faf5 0%, #f7f8f3 48%, #e5f1ec 100%);
+}
+
+.hero-left-ribbons {
+    position: absolute;
+    z-index: 0;
+    left: 0;
+    top: 0;
+    width: min(44%, 190px);
+    height: 100%;
+    opacity: 0.72;
+    pointer-events: none;
+}
+
+.hero-bottom-wave {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    width: 100%;
+    height: clamp(46px, 11vw, 76px);
+    display: block;
+    pointer-events: none;
 }
 
 .hero-inner {
+    position: relative;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -301,12 +331,15 @@ h1 .highlight {
     align-items: center;
     gap: 10px;
     padding: 9px 14px;
-    border-radius: 14px;
+    border-radius: 16px;
     color: #fff;
-    background: rgba(6, 74, 67, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: linear-gradient(135deg, rgba(5, 93, 82, 0.82), rgba(7, 68, 63, 0.88));
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    box-shadow:
+        0 12px 26px rgba(4, 67, 60, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 .stat-cube {
@@ -434,8 +467,31 @@ h2 {
 
 /* Modules section */
 .modules-section {
-    padding: 28px 0;
-    background: var(--paper);
+    position: relative;
+    overflow: hidden;
+    padding: 28px 0 34px;
+    background:
+        radial-gradient(ellipse at 98% 10%, rgba(204, 235, 224, 0.45), transparent 36%),
+        radial-gradient(ellipse at 0% 82%, rgba(226, 242, 235, 0.62), transparent 34%),
+        linear-gradient(180deg, #f8f8f4 0%, #f6f8f4 100%);
+}
+
+.modules-section::after {
+    content: '';
+    position: absolute;
+    right: -130px;
+    bottom: -40px;
+    width: 260px;
+    height: 180px;
+    border-radius: 80% 0 0 0;
+    background: linear-gradient(140deg, rgba(32, 170, 150, 0.08), rgba(8, 117, 103, 0.22));
+    transform: rotate(-15deg);
+    pointer-events: none;
+}
+
+.modules-section .section-inner {
+    position: relative;
+    z-index: 1;
 }
 
 .filter-chips {
@@ -492,10 +548,12 @@ h2 {
     align-items: flex-start;
     text-align: left;
     padding: 14px;
-    border: 1px solid var(--line);
+    border: 1px solid rgba(14, 111, 98, 0.12);
     border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-soft);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(247, 252, 249, 0.94));
+    box-shadow:
+        0 7px 20px rgba(20, 75, 66, 0.075),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -672,15 +730,66 @@ h2 {
 
 .workflow-panel {
     position: relative;
+    isolation: isolate;
     overflow: hidden;
     padding: 24px 18px 22px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    background: linear-gradient(155deg, #eef7f2 0%, #dfefe8 100%);
+    border: 1px solid rgba(8, 117, 103, 0.12);
+    border-radius: 26px;
+    background:
+        radial-gradient(ellipse at 90% 5%, rgba(255, 255, 255, 0.7), transparent 42%),
+        linear-gradient(145deg, rgba(237, 247, 241, 0.98), rgba(218, 239, 231, 0.94));
+    box-shadow: 0 12px 30px rgba(14, 93, 81, 0.08);
+}
+
+.workflow-panel::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    right: -110px;
+    bottom: -150px;
+    width: 320px;
+    height: 240px;
+    border-radius: 50%;
+    border: 1px solid rgba(8, 121, 106, 0.16);
+    box-shadow:
+        0 0 0 24px rgba(8, 121, 106, 0.035),
+        0 0 0 48px rgba(8, 121, 106, 0.025);
+    pointer-events: none;
 }
 
 .workflow-bg-media {
-    display: none;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 150px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.workflow-bg-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    opacity: 0.42;
+}
+
+.workflow-bg-fade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to right, rgba(237, 247, 241, 0.96) 0%, rgba(237, 247, 241, 0.55) 45%, rgba(237, 247, 241, 0.18) 100%),
+        linear-gradient(to bottom, rgba(237, 247, 241, 0.12) 0%, rgba(223, 240, 232, 0.98) 100%);
+}
+
+.workflow-heading,
+.stepper-tabs,
+.workflow-steps,
+.stepper-nav {
+    position: relative;
+    z-index: 2;
 }
 
 .workflow-heading {
@@ -802,10 +911,51 @@ h2 {
 
 /* Footer */
 .site-footer {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     padding: 18px 0 calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom));
     color: #fff;
-    background: linear-gradient(120deg, #064a43 0%, #003e39 65%, #003632 100%);
+    background:
+        radial-gradient(ellipse at 88% 0%, rgba(24, 132, 117, 0.28), transparent 40%),
+        linear-gradient(120deg, #064a43 0%, #003e39 65%, #052f31 100%);
     border-radius: 18px 18px 0 0;
+}
+
+.site-footer::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    width: 420px;
+    height: 190px;
+    right: -60px;
+    bottom: -120px;
+    border: 1px solid rgba(23, 171, 151, 0.5);
+    border-radius: 50%;
+    transform: rotate(-19deg);
+    box-shadow:
+        0 -16px 0 -15px rgba(23, 171, 151, 0.45),
+        0 -32px 0 -31px rgba(23, 171, 151, 0.35);
+    pointer-events: none;
+}
+
+.site-footer::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -70px;
+    top: 24px;
+    width: 460px;
+    height: 160px;
+    background: linear-gradient(
+        155deg,
+        transparent 35%,
+        rgba(9, 105, 94, 0.3) 36%,
+        rgba(9, 105, 94, 0.08) 75%,
+        transparent 76%
+    );
+    transform: skewY(-12deg);
+    pointer-events: none;
 }
 
 .footer-top {
@@ -1072,10 +1222,21 @@ h2 {
     }
 
     .hero {
-        padding: 108px 0 56px;
+        padding: 108px 0 112px;
         background:
+            radial-gradient(ellipse 42% 72% at 5% 22%, rgba(190, 226, 214, 0.62), transparent 76%),
+            radial-gradient(ellipse 30% 34% at 33% 2%, rgba(235, 205, 158, 0.19), transparent 80%),
             radial-gradient(ellipse at 75% 25%, rgba(190, 226, 217, 0.6), transparent 36%),
             linear-gradient(115deg, #fafaf6 0%, #f5f8f2 48%, #e4f1eb 100%);
+    }
+
+    .hero-left-ribbons {
+        width: min(36%, 430px);
+        opacity: 0.96;
+    }
+
+    .hero-bottom-wave {
+        height: clamp(78px, 6.5vw, 108px);
     }
 
     .hero-inner {

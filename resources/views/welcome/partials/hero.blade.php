@@ -1,4 +1,47 @@
 <section class="hero" id="beranda">
+    <svg class="hero-left-ribbons" viewBox="0 0 360 600" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+            <linearGradient id="ribbon-gradient-1" gradientUnits="objectBoundingBox" x1="0%" y1="50%"
+                x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#EAF4EF" />
+                <stop offset="25%" stop-color="#EAF4EF" />
+                <stop offset="100%" stop-color="#EAF4EF" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="ribbon-gradient-2" gradientUnits="objectBoundingBox" x1="0%" y1="50%"
+                x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#D8ECE4" />
+                <stop offset="25%" stop-color="#D8ECE4" />
+                <stop offset="100%" stop-color="#D8ECE4" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="ribbon-gradient-3" gradientUnits="objectBoundingBox" x1="0%" y1="50%"
+                x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#B9DED2" />
+                <stop offset="25%" stop-color="#B9DED2" />
+                <stop offset="100%" stop-color="#B9DED2" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="ribbon-gradient-4" gradientUnits="objectBoundingBox" x1="0%" y1="50%"
+                x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#63B9A8" />
+                <stop offset="25%" stop-color="#63B9A8" />
+                <stop offset="100%" stop-color="#63B9A8" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="ribbon-gradient-5" gradientUnits="objectBoundingBox" x1="0%" y1="50%"
+                x2="100%" y2="50%">
+                <stop offset="0%" stop-color="#08796D" />
+                <stop offset="25%" stop-color="#08796D" />
+                <stop offset="100%" stop-color="#08796D" stop-opacity="0" />
+            </linearGradient>
+        </defs>
+        <path d="M0 0H270C236 54 194 82 139 112C80 144 31 176 0 218Z" fill="url(#ribbon-gradient-1)" />
+        <path d="M0 78C66 112 112 151 145 207C174 257 169 316 129 367C94 412 45 439 0 463Z"
+            fill="url(#ribbon-gradient-2)" />
+        <path d="M0 255C52 280 79 322 99 369C108 401 116 438 123 466C126 484 129 500 130 516L0 578Z"
+            fill="url(#ribbon-gradient-3)" />
+        <path d="M0 355C48 379 70 419 105 465C142 514 199 545 274 562C302 569 331 574 360 578L0 578Z"
+            fill="url(#ribbon-gradient-4)" />
+        <path d="M0 455C63 485 123 511 190 530C248 546 302 555 360 565V600H0Z" fill="url(#ribbon-gradient-5)" />
+    </svg>
+
     <div class="hero-inner">
         <div class="hero-copy">
             <div class="hero-eyebrow">
@@ -80,4 +123,22 @@
             </div>
         </div>
     </div>
+
+    <svg class="hero-bottom-wave" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+            <linearGradient id="modules-bg-match" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fbfcf9" />
+                <stop offset="100%" stop-color="#f8f8f4" />
+            </linearGradient>
+        </defs>
+        <path
+            d="M 0,42 C 140,60 260,96 380,96 C 520,96 640,66 760,66 C 900,66 1020,98 1160,98 C 1260,98 1350,48 1440,32 L 1440,92 C 1350,102 1260,114 1160,114 C 1020,114 900,69.5 760,69.5 C 640,69.5 520,114 380,114 C 260,114 140,90 0,74 Z"
+            fill="#B9DED2" />
+        <path
+            d="M 0,74 C 140,90 260,114 380,114 C 520,114 640,69.5 760,69.5 C 900,69.5 1020,114 1160,114 C 1260,114 1350,102 1440,92 L 1440,160 C 1350,150 1260,136 1160,136 C 1020,136 900,73 760,73 C 640,73 520,134 380,134 C 260,134 140,118 0,108 Z"
+            fill="#08796D" />
+        <path
+            d="M 0,108 C 140,118 260,134 380,134 C 520,134 640,73 760,73 C 900,73 1020,136 1160,136 C 1260,136 1350,150 1440,160 L 1440,180 L 0,180 Z"
+            fill="url(#modules-bg-match)" />
+    </svg>
 </section>
