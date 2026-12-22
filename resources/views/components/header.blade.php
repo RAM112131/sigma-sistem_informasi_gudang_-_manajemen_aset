@@ -2,19 +2,31 @@
     $currentUser = Auth::user();
     $roleName = $currentUser?->roles?->first()?->name ?? 'Tanpa peran';
     $shortcuts = collect($visibleMenus ?? [])->take(3);
+    $hasBottomNav = !View::hasSection('hide_bottom_nav') && !empty($visibleMenus);
+    $hasBackUrl = View::hasSection('back_url');
 @endphp
 
 <header class="app-header">
     <div class="header-left">
-        <button type="button" class="mobile-toggle" @click="sidebarOpen = !sidebarOpen"
-            aria-label="Toggle navigasi sidebar" aria-controls="app-navigation" :aria-expanded="sidebarOpen.toString()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                class="icon-inline">
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-        </button>
+        @if ($hasBackUrl)
+            <a href="@yield('back_url')" class="header-back-btn" aria-label="Kembali">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m15 18-6-6 6-6" />
+                </svg>
+            </a>
+        @else
+            <button type="button" class="mobile-toggle {{ $hasBottomNav ? 'is-hidden-with-bottom-nav' : '' }}"
+                @click="sidebarOpen = !sidebarOpen" aria-label="Toggle navigasi sidebar" aria-controls="app-navigation"
+                :aria-expanded="sidebarOpen.toString()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" class="icon-inline">
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+            </button>
+        @endif
 
         @if (!empty($activeUnitLabel))
             <div class="sigma-unit-pill">
@@ -27,7 +39,7 @@
     </div>
 
     <div class="header-right">
-        <div class="sigma-header-popover-wrap" x-data="{ notifOpen: false }">
+        <div class="sigma-header-popover-wrap header-desktop-only" x-data="{ notifOpen: false }">
             <button type="button" class="header-action-btn" @click="notifOpen = !notifOpen"
                 @click.away="notifOpen = false" aria-label="Akses cepat modul" :aria-expanded="notifOpen.toString()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -259,6 +259,10 @@ html {
 }
 
 @media (max-width: 1024px) {
+    html {
+        scroll-padding-top: calc(56px + 16px);
+    }
+
     .main-content {
         padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }

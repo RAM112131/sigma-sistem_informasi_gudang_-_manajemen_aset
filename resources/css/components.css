@@ -182,8 +182,42 @@
         outline-offset: 2px;
     }
 
+    .header-back-btn {
+        display: none;
+        min-width: 44px;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        margin-left: -8px;
+        border-radius: var(--radius);
+        color: var(--text-primary);
+        text-decoration: none;
+    }
+
+    .header-back-btn:hover {
+        background: var(--surface-base);
+    }
+
+    .header-back-btn:focus-visible {
+        outline: 2px solid var(--brand-primary);
+        outline-offset: 2px;
+    }
+
     @media (max-width: 1024px) {
+        .app-header {
+            height: 56px;
+        }
+
         .mobile-toggle {
+            display: inline-flex;
+        }
+
+        .mobile-toggle.is-hidden-with-bottom-nav,
+        .header-desktop-only {
+            display: none;
+        }
+
+        .header-back-btn {
             display: inline-flex;
         }
     }
