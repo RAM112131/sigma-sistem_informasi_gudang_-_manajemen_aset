@@ -34,6 +34,7 @@ export function createWarehouseStockPage(config = {}) {
     stockEditOpen: false,
     stockEditTrigger: null,
     selectedStockDetail: null,
+    selectedRackDetail: null,
     stockEditForm: {
       id: '',
       action: '',
@@ -216,6 +217,26 @@ export function createWarehouseStockPage(config = {}) {
         nama: data.nama || '',
         keterangan: data.keterangan || '',
         is_aktif: data.aktif === '1',
+      };
+      this.rackModalOpen = true;
+    },
+
+    openRackDetail(payload) {
+      this.selectedRackDetail = payload || null;
+      this.$dispatch('open-sheet', 'store-rack-detail');
+    },
+
+    editSelectedRackDetail() {
+      const rack = this.selectedRackDetail;
+      if (!rack) return;
+      this.$dispatch('close-sheet', 'store-rack-detail');
+      this.rackForm = {
+        mode: 'edit',
+        action: rack.update_action || '',
+        kode: rack.kode || '',
+        nama: rack.nama || '',
+        keterangan: rack.keterangan_raw || '',
+        is_aktif: Boolean(rack.is_aktif),
       };
       this.rackModalOpen = true;
     },

@@ -1199,6 +1199,11 @@
                 gap: 8px;
             }
 
+            .store-stock-sheet-actions form {
+                margin: 0;
+                width: 100%;
+            }
+
             .store-stock-sheet-actions .btn {
                 width: 100%;
                 min-height: 46px;

@@ -12,8 +12,7 @@
     $canReadPengeluaran =
         ($user?->can('store_pengeluaran.read') ?? false) ||
         $canCreatePengeluaran ||
-        ($user?->can('store_pengeluaran.update') ?? false) ||
-        ($user?->can('store.distribusi') ?? false);
+        ($user?->can('store_pengeluaran.update') ?? false);
     $hasQuickActions = $canCreatePenerimaan || $canCreatePengeluaran || $canReadStok;
 @endphp
 

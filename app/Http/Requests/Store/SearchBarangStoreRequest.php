@@ -17,11 +17,9 @@ final class SearchBarangStoreRequest extends FormRequest
             'store_pengeluaran.read',
             'store_pengeluaran.create',
             'store_pengeluaran.update',
-            'store.distribusi',
         ]);
     }
 
-    
     public function rules(): array
     {
         return [

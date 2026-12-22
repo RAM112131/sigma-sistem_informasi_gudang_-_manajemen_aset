@@ -163,15 +163,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/penerimaan', [PenerimaanStoreController::class, 'store'])->name('penerimaan.store');
         });
 
-        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.read|store_pengeluaran.create|store_pengeluaran.update')->group(function () {
             Route::get('/pengeluaran', [PengeluaranStoreController::class, 'index'])->name('pengeluaran.index');
-            Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'cariBarangPemindahan'])->name('pengeluaran.barang-search');
+            Route::get('/pengeluaran/barang-search', [PengeluaranStoreController::class, 'searchBarang'])->name('pengeluaran.barang-search');
         });
-        Route::middleware('permission:store_pengeluaran.create|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.create')->group(function () {
             Route::post('/pengeluaran', [PengeluaranStoreController::class, 'store'])->name('pengeluaran.store');
-            Route::post('/pengeluaran/pemindahan', [PengeluaranStoreController::class, 'store'])->name('pengeluaran.pemindahan.store');
         });
-        Route::middleware('permission:store_pengeluaran.update|store_pengeluaran.create|store.distribusi')->group(function () {
+        Route::middleware('permission:store_pengeluaran.update|store_pengeluaran.create')->group(function () {
             Route::post('/pengeluaran/{pengeluaran}/post', [PengeluaranStoreController::class, 'post'])->name('pengeluaran.post');
         });
 

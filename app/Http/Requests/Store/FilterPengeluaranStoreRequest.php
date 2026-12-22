@@ -15,7 +15,6 @@ final class FilterPengeluaranStoreRequest extends FormRequest
             'store_pengeluaran.read',
             'store_pengeluaran.create',
             'store_pengeluaran.update',
-            'store.distribusi',
         ]);
     }
 

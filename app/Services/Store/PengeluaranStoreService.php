@@ -30,7 +30,7 @@ final readonly class PengeluaranStoreService
 
     public function canCreate(User $user): bool
     {
-        return PermissionAccess::allows($user, ['store_pengeluaran.create', 'store.distribusi']);
+        return PermissionAccess::allows($user, 'store_pengeluaran.create');
     }
 
     public function canPost(User $user): bool
@@ -38,7 +38,6 @@ final readonly class PengeluaranStoreService
         return PermissionAccess::allows($user, [
             'store_pengeluaran.create',
             'store_pengeluaran.update',
-            'store.distribusi',
         ]);
     }
 

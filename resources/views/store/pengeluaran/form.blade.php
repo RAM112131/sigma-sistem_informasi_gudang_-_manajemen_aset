@@ -3,7 +3,7 @@
 @section('title', 'Buat Pengeluaran — SIGMA Store')
 
 @push('styles')
-    @vite('resources/css/pages/store/pengeluaran/pemindahan.css')
+    @vite('resources/css/pages/store/pengeluaran/form.css')
 @endpush
 
 @section('content')

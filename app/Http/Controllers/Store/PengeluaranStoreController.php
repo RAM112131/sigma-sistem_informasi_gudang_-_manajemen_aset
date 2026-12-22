@@ -78,7 +78,7 @@ final class PengeluaranStoreController extends Controller
 
         $formData = $this->pengeluaranService->getFormData($unitBisnisId);
 
-        return view('store.pengeluaran.pemindahan', [
+        return view('store.pengeluaran.form', [
             'tab' => 'langsung',
             'canCreatePengeluaran' => $canCreatePengeluaran,
             'unitUsers' => $formData['unitUsers'],
@@ -137,7 +137,7 @@ final class PengeluaranStoreController extends Controller
             ->with('print_sj', $posted->nomor_pengeluaran);
     }
 
-    public function cariBarangPemindahan(SearchBarangStoreRequest $request): JsonResponse
+    public function searchBarang(SearchBarangStoreRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $user = $request->user();

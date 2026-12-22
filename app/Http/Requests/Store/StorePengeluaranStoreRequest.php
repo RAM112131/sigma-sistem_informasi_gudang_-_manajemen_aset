@@ -16,7 +16,7 @@ final class StorePengeluaranStoreRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), ['store_pengeluaran.create', 'store.distribusi']);
+        return PermissionAccess::allows($this->user(), 'store_pengeluaran.create');
     }
 
     public function rules(): array
