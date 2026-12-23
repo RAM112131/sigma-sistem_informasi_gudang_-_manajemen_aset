@@ -172,7 +172,13 @@
             this.clientError = '';
         },
         escapeHtml(value) {
-            const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\x22': '&quot;', '\x27': '&#039;' };
+            const entities = {
+                '&': '\x26amp;',
+                '<': '\x26lt;',
+                '>': '\x26gt;',
+                '\x22': '\x26quot;',
+                '\x27': '\x26#039;'
+            };
             return String(value ?? '').replace(/[&<>\x22\x27]/g, character => entities[character] || character);
         },
         highlight(text, query) {

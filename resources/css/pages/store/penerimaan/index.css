@@ -281,24 +281,90 @@
     margin-top: 14px;
 }
 
+.receipt-meta-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--surface-border);
+    border-radius: 8px;
+    background: var(--surface-base);
+    font-size: .78rem;
+}
+
+.receipt-meta-summary-text {
+    min-width: 0;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.receipt-meta-summary-text strong {
+    color: var(--text-primary);
+}
+
+.receipt-meta-toggle-btn {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: .76rem;
+    font-weight: 700;
+}
+
+.receipt-meta-fields-wrap {
+    margin-bottom: 4px;
+}
+
+.receipt-items-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 0 8px;
+}
+
+.receipt-items-toolbar-title {
+    color: var(--text-primary);
+    font-size: .82rem;
+    font-weight: 800;
+}
+
+.receipt-items-filter {
+    min-width: 0;
+    flex: 1;
+    max-width: 220px;
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+    font-size: .9rem !important;
+}
+
 .receipt-items-header {
     display: none;
 }
 
 .receipt-items-list {
     display: grid;
-    gap: 10px;
+    gap: 6px;
 }
 
 .receipt-item-card {
     position: relative;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding: 12px;
+    gap: 8px 10px;
+    padding: 8px 10px;
     border: 1px solid var(--surface-border);
     border-radius: 10px;
     background: var(--surface-base);
+}
+
+.receipt-item-card.is-collapsed {
+    display: block;
+    padding: 4px 6px 4px 10px;
+    background: var(--surface-card);
 }
 
 .receipt-item-card-head {
@@ -306,8 +372,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 8px;
+    gap: 6px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.receipt-item-card:not(.is-collapsed) .receipt-item-card-head {
+    padding-bottom: 6px;
     border-bottom: 1px solid var(--surface-border);
 }
 
@@ -322,18 +393,24 @@
 .receipt-item-index {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-    border-radius: 6px;
-    background: var(--surface-card);
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: 5px;
+    background: var(--surface-base);
     border: 1px solid var(--surface-border);
     color: var(--text-primary);
-    font-size: .74rem;
+    font-size: .72rem;
     font-weight: 800;
 }
 
+.receipt-item-head-text {
+    min-width: 0;
+    flex: 1;
+}
+
 .receipt-item-summary {
+    display: block;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -343,11 +420,34 @@
     font-weight: 700;
 }
 
+.receipt-item-submeta {
+    display: block;
+    color: var(--text-muted);
+    font-size: .73rem;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .receipt-item-card-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex-shrink: 0;
+}
+
+.receipt-item-body {
+    display: contents;
+}
+
+.receipt-item-card.is-collapsed .receipt-item-body {
+    display: none;
+}
+
+.receipt-item-card.has-error {
+    border-color: var(--status-critical);
+    background: rgba(193, 68, 60, .04);
 }
 
 .receipt-cell-barang,
@@ -678,106 +778,136 @@
     font-size: .78rem;
 }
 
-/* Mobile History Cards */
+/* Mobile History Compact Grouped List (scales for 100s/month) */
 .receipt-history-cards {
     display: grid;
-    gap: 10px;
+    gap: 12px;
 }
 
-.receipt-hcard {
-    display: grid;
-    gap: 10px;
-    padding: 14px;
+.receipt-hgroup {
     border: 1px solid var(--surface-border);
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--surface-card);
+    overflow: hidden;
 }
 
-.receipt-hcard-top {
+.receipt-hgroup-date {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--surface-border);
+    background: var(--surface-base);
+    color: var(--text-muted);
+    font-size: .74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.receipt-hrow {
+    display: flex;
+    width: 100%;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--surface-border);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
 }
 
-.receipt-hcard-title {
+.receipt-hrow:last-child {
+    border-bottom: 0;
+}
+
+.receipt-hrow:active,
+.receipt-hrow:focus-visible {
+    background: var(--surface-base);
+    outline: none;
+}
+
+.receipt-hrow:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--brand-primary);
+}
+
+.receipt-hrow-main {
     min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 2px;
+}
+
+.receipt-hrow-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 
 .receipt-rcv {
     color: var(--brand-primary);
-    font-size: .9rem;
+    font-size: .84rem;
     font-weight: 800;
     overflow-wrap: anywhere;
 }
 
-.receipt-hcard-date {
-    display: block;
-    margin-top: 2px;
-    color: var(--text-muted);
-    font-size: .75rem;
-}
-
-.receipt-hcard-body {
-    display: grid;
-    gap: 4px;
-}
-
-.receipt-hcard-supplier {
+.receipt-hrow-sub {
     color: var(--text-primary);
-    font-size: .88rem;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-}
-
-.receipt-hcard-items {
-    color: var(--text-muted);
     font-size: .8rem;
-    line-height: 1.4;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.receipt-hcard-metrics {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding: 10px;
-    border-radius: 8px;
-    background: var(--surface-base);
+.receipt-hrow-items {
+    color: var(--text-muted);
+    font-size: .73rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.receipt-hcard-metric span {
-    display: block;
+.receipt-hrow-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.receipt-hrow-right {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
+}
+
+.receipt-hrow-value {
+    color: var(--text-primary);
+    font-size: .84rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.receipt-hrow-qty {
     color: var(--text-muted);
     font-size: .72rem;
+    white-space: nowrap;
 }
 
-.receipt-hcard-metric strong {
-    display: block;
-    margin-top: 1px;
-    color: var(--text-primary);
-    font-size: .88rem;
-}
-
-.receipt-hcard-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.receipt-hcard-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-.receipt-hcard-detail-btn {
-    min-height: 44px;
-    padding: 8px 16px;
-    font-size: .84rem;
-    font-weight: 700;
-    margin-left: auto;
+.receipt-hrow-chevron {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    line-height: 1;
+    flex-shrink: 0;
 }
 
 /* Desktop History Table hidden on mobile */
@@ -1301,8 +1431,24 @@
 
     .receipt-item-card-head,
     .receipt-cell-optional-toggle,
-    .receipt-mobile-label {
+    .receipt-mobile-label,
+    .receipt-meta-summary,
+    .receipt-items-toolbar {
         display: none;
+    }
+
+    .receipt-meta-fields-wrap {
+        display: block !important;
+    }
+
+    .receipt-item-card.is-collapsed {
+        display: grid;
+        padding: 8px;
+        background: var(--surface-card);
+    }
+
+    .receipt-item-card.is-collapsed .receipt-item-body {
+        display: contents;
     }
 
     .receipt-cell-barang,

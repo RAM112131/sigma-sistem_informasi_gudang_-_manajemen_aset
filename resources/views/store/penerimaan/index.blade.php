@@ -38,6 +38,7 @@
             'catatan' => '',
             'showDropdown' => false,
             'showOptional' => false,
+            'expanded' => true,
         ];
         $initialItems = is_array($oldItems) && count($oldItems) > 0 ? array_values($oldItems) : [$blankItem];
 
@@ -169,13 +170,15 @@
 
                         this.sourceGroups.forEach(group => {
                             if (typeof group.expanded === 'undefined') group.expanded = true;
+                            if (typeof group.metaExpanded === 'undefined') group.metaExpanded = true;
+                            if (typeof group.itemFilter === 'undefined') group.itemFilter = '';
                             group.tanpa_surat_jalan = ['belum_ada', true, 1, '1', 'true', 'on', 'yes'].includes(
                                 group.tanpa_surat_jalan) ? 'belum_ada' : 'ada';
                             if (typeof group.alasan_tanpa_sj === 'undefined') group.alasan_tanpa_sj = '';
                             if (!Array.isArray(group.items) || group.items.length === 0) {
                                 group.items = [this.defaultItem()];
                             }
-                            group.items.forEach(row => {
+                            group.items.forEach((row, idx) => {
                                 if (row.barang_id) {
                                     const found = this.barangsList.find(b => String(b.id) === String(row.barang_id));
                                     if (found) {
@@ -189,6 +192,9 @@
                                 row.satuan_search = row.satuan_id ? (satuan?.nama || row.satuan_nama || '') : '';
                                 row.showDropdown = false;
                                 row.showOptional = Boolean(row.showOptional || String(row.pemakai || '').trim() || Number(row.harga_satuan || 0) > 0);
+                                row.expanded = typeof row.expanded === 'boolean'
+                                    ? row.expanded
+                                    : (group.items.length === 1 || idx === group.items.length - 1);
                             });
                         });
                         this.initializeReceiptNumbers();
@@ -395,6 +401,7 @@
                             catatan: '',
                             showDropdown: false,
                             showOptional: false,
+                            expanded: true,
                         };
                     },
 
@@ -409,6 +416,8 @@
                             alasan_tanpa_sj: '',
                             items: [this.defaultItem()],
                             expanded: true,
+                            metaExpanded: true,
+                            itemFilter: '',
                         };
                     },
 
@@ -424,8 +433,52 @@
                     },
 
                     addRow(groupIndex) {
-                        this.sourceGroups[groupIndex].items.push(this.defaultItem());
+                        const group = this.sourceGroups[groupIndex];
+                        if (this.isMobile) {
+                            (group.items || []).forEach(r => {
+                                if (r.barang_id && !this.rowHasError(groupIndex, group.items.indexOf(r))) {
+                                    r.expanded = false;
+                                }
+                            });
+                        }
+                        const newRow = this.defaultItem();
+                        group.items.push(newRow);
+                        group.itemFilter = '';
                         delete this.clientErrors[`source_groups.${groupIndex}.items`];
+                    },
+
+                    rowHasError(groupIndex, itemIndex) {
+                        const prefix = `source_groups.${groupIndex}.items.${itemIndex}.`;
+                        return Object.keys(this.clientErrors).some(k => k.startsWith(prefix)) ||
+                            Object.keys(this.validationErrors || {}).some(k => k.startsWith(prefix));
+                    },
+
+                    matchesItemFilter(group, row) {
+                        const q = this.normalizeSearch(group.itemFilter);
+                        if (!q || row.expanded) return true;
+                        return this.normalizeSearch(row.barang_search).includes(q) ||
+                            this.normalizeSearch(row.kategori_nama).includes(q) ||
+                            this.normalizeSearch(row.pemakai).includes(q);
+                    },
+
+                    itemCardSubmeta(row) {
+                        const parts = [];
+                        if (Number(row.qty_diterima || 0) > 0) {
+                            parts.push(row.qty_diterima + ' ' + (row.satuan_nama && row.satuan_nama !== '-' ? row.satuan_nama : 'unit'));
+                        }
+                        if (row.kondisi && row.kondisi !== 'Baik') parts.push(row.kondisi);
+                        const subtotal = Number(row.qty_diterima || 0) * Number(row.harga_satuan || 0);
+                        if (subtotal > 0) parts.push(this.receiptMoney(subtotal));
+                        return parts.join(' · ') || 'Ketuk untuk lengkapi';
+                    },
+
+                    metaSummaryText(group) {
+                        const parts = [
+                            group.metode_pembayaran || 'Pembayaran belum dipilih',
+                            group.pemesan ? 'Pemesan: ' + group.pemesan : '',
+                            group.tanpa_surat_jalan === 'belum_ada' ? 'SJ belum ada' : 'SJ ada',
+                        ].filter(Boolean);
+                        return parts.join(' · ');
                     },
 
                     removeRow(groupIndex, itemIndex) {
@@ -575,7 +628,14 @@
                             const firstError = Object.keys(errors)[0];
                             const groupMatch = firstError.match(/^source_groups\.(\d+)\./);
                             if (groupMatch && this.sourceGroups[Number(groupMatch[1])]) {
-                                this.sourceGroups[Number(groupMatch[1])].expanded = true;
+                                const errGroup = this.sourceGroups[Number(groupMatch[1])];
+                                errGroup.expanded = true;
+                                const itemMatch = firstError.match(/^source_groups\.\d+\.items\.(\d+)\./);
+                                if (itemMatch && errGroup.items?.[Number(itemMatch[1])]) {
+                                    errGroup.items[Number(itemMatch[1])].expanded = true;
+                                } else {
+                                    errGroup.metaExpanded = true;
+                                }
                             }
                             this.$nextTick(() => {
                                 const field = document.querySelector(`[data-field="${firstError}"]`);
@@ -1006,6 +1066,17 @@
                             <input type="hidden" :name="'source_groups[' + groupIndex + '][nomor_penerimaan_preview]'"
                                 :value="receiptNumberPreview(groupIndex)">
 
+                            <div class="receipt-meta-summary" x-show="String(group.sumber_supplier || '').trim()">
+                                <span class="receipt-meta-summary-text">
+                                    <strong x-text="group.sumber_supplier"></strong> ·
+                                    <span x-text="metaSummaryText(group)"></span>
+                                </span>
+                                <button type="button" class="btn btn-outline receipt-meta-toggle-btn"
+                                    @click="group.metaExpanded = !group.metaExpanded"
+                                    x-text="group.metaExpanded ? 'Ringkas' : 'Ubah Info'"></button>
+                            </div>
+
+                            <div class="receipt-meta-fields-wrap" x-show="group.metaExpanded">
                             <div class="receipt-supplier-field">
                                 <label class="form-label">Nama Supplier <span class="receipt-required">*</span></label>
                                 <input type="text" class="form-control"
@@ -1087,9 +1158,17 @@
                                 <input type="text" :name="'source_groups[' + groupIndex + '][catatan_rekap]'"
                                     x-model="group.catatan_rekap" class="form-control" placeholder="Opsional">
                             </div>
+                            </div>
 
-                            {{-- SINGLE-DOM ITEMS: cards on mobile (<1024px), spreadsheet grid on desktop (>=1024px) --}}
+                            {{-- SINGLE-DOM ITEMS: accordion compact rows on mobile (<1024px), spreadsheet grid on desktop (>=1024px) --}}
                             <div class="receipt-items-section">
+                                <div class="receipt-items-toolbar">
+                                    <span class="receipt-items-toolbar-title" x-text="'Daftar Barang (' + (group.items || []).length + ')'"></span>
+                                    <input type="search" class="form-control receipt-items-filter"
+                                        x-show="(group.items || []).length >= 6" x-model="group.itemFilter"
+                                        placeholder="Cari di daftar..." aria-label="Cari barang di daftar supplier">
+                                </div>
+
                                 <div class="receipt-items-header" aria-hidden="true">
                                     <span>Nama Barang</span>
                                     <span>Kategori</span>
@@ -1104,13 +1183,27 @@
 
                                 <div class="receipt-items-list">
                                     <template x-for="(row, itemIndex) in group.items" :key="itemIndex">
-                                        <div class="receipt-item-card">
-                                            <div class="receipt-item-card-head">
+                                        <div class="receipt-item-card"
+                                            x-show="!isMobile || matchesItemFilter(group, row)"
+                                            :class="{ 'is-collapsed': !row.expanded, 'has-error': rowHasError(groupIndex, itemIndex) }">
+                                            <div class="receipt-item-card-head"
+                                                @click="row.expanded = !row.expanded"
+                                                role="button" tabindex="0"
+                                                @keydown.enter.prevent="row.expanded = !row.expanded"
+                                                :aria-expanded="row.expanded">
                                                 <div class="receipt-item-card-title">
                                                     <span class="receipt-item-index" x-text="itemIndex + 1"></span>
-                                                    <span class="receipt-item-summary" x-text="itemCardTitle(row, itemIndex)"></span>
+                                                    <div class="receipt-item-head-text">
+                                                        <span class="receipt-item-summary" x-text="itemCardTitle(row, itemIndex)"></span>
+                                                        <span class="receipt-item-submeta" x-show="!row.expanded" x-text="itemCardSubmeta(row)"></span>
+                                                    </div>
                                                 </div>
-                                                <div class="receipt-item-card-actions">
+                                                <div class="receipt-item-card-actions" @click.stop>
+                                                    <button type="button" class="receipt-icon-btn"
+                                                        @click="row.expanded = !row.expanded"
+                                                        :aria-label="row.expanded ? 'Ringkas barang' : 'Ubah barang'">
+                                                        <span aria-hidden="true" x-text="row.expanded ? '⌄' : '›'"></span>
+                                                    </button>
                                                     <button type="button" class="receipt-icon-btn is-danger"
                                                         @click="removeRow(groupIndex, itemIndex)"
                                                         aria-label="Hapus barang">
@@ -1118,6 +1211,8 @@
                                                     </button>
                                                 </div>
                                             </div>
+
+                                            <div class="receipt-item-body">
 
                                             <div class="receipt-cell-barang">
                                                 <label class="form-label receipt-mobile-label">Nama Barang <span class="receipt-required">*</span></label>
@@ -1265,6 +1360,7 @@
                                                 <button type="button" class="receipt-icon-btn is-danger"
                                                     @click="removeRow(groupIndex, itemIndex)"
                                                     aria-label="Hapus barang">×</button>
+                                            </div>
                                             </div>
                                         </div>
                                     </template>
@@ -1471,83 +1567,85 @@
                                 };
                             @endphp
 
-                            {{-- Mobile History Cards (<1024px) --}}
+                            {{-- Mobile History Compact Grouped List (<1024px) --}}
+                            @php
+                                $groupedPenerimaans = $penerimaans->getCollection()->groupBy(
+                                    fn($item) => $item->tanggal_penerimaan?->format('Y-m-d') ?? 'tanpa-tanggal',
+                                );
+                            @endphp
                             <div class="receipt-history-cards">
-                                @foreach ($penerimaans as $p)
+                                @foreach ($groupedPenerimaans as $dateKey => $dayReceipts)
                                     @php
-                                        $details = $p->details;
-                                        $receivedQuantity = $details->sum('qty_real');
-                                        $receiptValue = $details->sum(
-                                            fn($detail) => (float) ($detail->total_netto ??
-                                                (float) $detail->qty_real * (float) ($detail->cost ?? 0)),
-                                        );
-                                        $damagedQuantity = $details->sum(fn($d) => (float) ($d->qty_rusak ?? 0));
-                                        $shortQuantity = $details->sum(fn($d) => (float) ($d->qty_kurang ?? 0));
-                                        $excessQuantity = $details->sum(fn($d) => (float) ($d->qty_lebih ?? 0));
-                                        $returnedQuantity = $details->sum('qty_return');
-                                        $visibleDetails = $details->take(2);
-                                        $detailPayload = $p->load('details.barang.kategori', 'details.satuan', 'pencatat', 'unitBisnis', 'supplier');
+                                        $dateLabel = $dateKey !== 'tanpa-tanggal'
+                                            ? \Carbon\Carbon::parse($dateKey)->translatedFormat('d M Y')
+                                            : 'Tanpa tanggal';
                                     @endphp
-                                    <article class="receipt-hcard" id="receipt-card-{{ $p->id }}">
-                                        <div class="receipt-hcard-top">
-                                            <div class="receipt-hcard-title">
-                                                <div class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</div>
-                                                <span class="receipt-hcard-date">
-                                                    {{ $p->tanggal_penerimaan?->format('d M Y') }} · {{ $p->created_at?->format('H:i') }}
-                                                </span>
-                                            </div>
-                                            <span class="badge {{ $p->tanpa_surat_jalan ? 'badge-warning' : 'badge-success' }}">
-                                                {{ $p->tanpa_surat_jalan ? 'SJ belum ada' : 'SJ ada' }}
-                                            </span>
+                                    <div class="receipt-hgroup">
+                                        <div class="receipt-hgroup-date">
+                                            <span>{{ $dateLabel }}</span>
+                                            <span>{{ $dayReceipts->count() }} dok</span>
                                         </div>
-
-                                        <div class="receipt-hcard-body">
-                                            <div class="receipt-hcard-supplier">{!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}</div>
-                                            <div class="receipt-hcard-items">
-                                                @foreach ($visibleDetails as $visibleDetail)
-                                                    {!! $highlight($visibleDetail->barang?->nama ?? 'Barang Master') !!}@if (!$loop->last), @endif
-                                                @endforeach
-                                                @if ($details->count() > 2)
-                                                    <span>(+{{ $details->count() - 2 }} lainnya)</span>
-                                                @endif
-                                            </div>
-                                        </div>
-
-                                        <div class="receipt-hcard-metrics">
-                                            <div class="receipt-hcard-metric">
-                                                <span>Qty diterima</span>
-                                                <strong class="tabular">{{ number_format($receivedQuantity, 0, ',', '.') }}</strong>
-                                            </div>
-                                            <div class="receipt-hcard-metric">
-                                                <span>Total harga</span>
-                                                <strong class="tabular">Rp {{ number_format($receiptValue, 0, ',', '.') }}</strong>
-                                            </div>
-                                        </div>
-
-                                        <div class="receipt-hcard-foot">
-                                            <div class="receipt-hcard-tags">
-                                                @if ($damagedQuantity > 0)
-                                                    <span class="badge badge-critical">Rusak {{ $damagedQuantity }}</span>
-                                                @endif
-                                                @if ($shortQuantity > 0)
-                                                    <span class="badge badge-warning">Kurang {{ $shortQuantity }}</span>
-                                                @endif
-                                                @if ($excessQuantity > 0)
-                                                    <span class="badge badge-success">Lebih {{ $excessQuantity }}</span>
-                                                @endif
-                                                @if ($returnedQuantity > 0)
-                                                    <span class="badge badge-neutral">Retur {{ $returnedQuantity }}</span>
-                                                @endif
-                                                @if ($damagedQuantity === 0 && $shortQuantity === 0 && $excessQuantity === 0 && $returnedQuantity === 0)
-                                                    <span class="badge badge-success">Baik semua</span>
-                                                @endif
-                                            </div>
-                                            <button type="button" class="btn btn-outline receipt-hcard-detail-btn"
+                                        @foreach ($dayReceipts as $p)
+                                            @php
+                                                $details = $p->details;
+                                                $receivedQuantity = (float) $details->sum('qty_real');
+                                                $receiptValue = (float) $details->sum(
+                                                    fn($detail) => (float) ($detail->total_netto ??
+                                                        (float) $detail->qty_real * (float) ($detail->cost ?? 0)),
+                                                );
+                                                $damagedQuantity = (float) $details->sum(fn($d) => (float) ($d->qty_rusak ?? 0));
+                                                $shortQuantity = (float) $details->sum(fn($d) => (float) ($d->qty_kurang ?? 0));
+                                                $excessQuantity = (float) $details->sum(fn($d) => (float) ($d->qty_lebih ?? 0));
+                                                $returnedQuantity = (float) $details->sum('qty_return');
+                                                $hasIssue = $damagedQuantity > 0 || $shortQuantity > 0 || $excessQuantity > 0 || $returnedQuantity > 0;
+                                                $visibleDetails = $details->take(2);
+                                                $detailPayload = $p->load('details.barang.kategori', 'details.satuan', 'pencatat', 'unitBisnis', 'supplier');
+                                            @endphp
+                                            <button type="button" class="receipt-hrow" id="receipt-card-{{ $p->id }}"
                                                 @click="openDetailModal({{ json_encode($detailPayload) }})">
-                                                Detail
+                                                <div class="receipt-hrow-main">
+                                                    <div class="receipt-hrow-top">
+                                                        <span class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</span>
+                                                        @if ($p->tanpa_surat_jalan)
+                                                            <span class="badge badge-warning">SJ Belum</span>
+                                                        @endif
+                                                    </div>
+                                                    <div class="receipt-hrow-sub">
+                                                        {!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}@if ($p->created_at) · {{ $p->created_at->format('H:i') }}@endif
+                                                    </div>
+                                                    <div class="receipt-hrow-items">
+                                                        @foreach ($visibleDetails as $visibleDetail)
+                                                            {!! $highlight($visibleDetail->barang?->nama ?? 'Barang Master') !!}@if (!$loop->last), @endif
+                                                        @endforeach
+                                                        @if ($details->count() > 2)
+                                                            <span>+{{ $details->count() - 2 }} lainnya</span>
+                                                        @endif
+                                                    </div>
+                                                    @if ($hasIssue)
+                                                        <div class="receipt-hrow-tags">
+                                                            @if ($damagedQuantity > 0)
+                                                                <span class="badge badge-critical">Rusak {{ $damagedQuantity }}</span>
+                                                            @endif
+                                                            @if ($shortQuantity > 0)
+                                                                <span class="badge badge-warning">Kurang {{ $shortQuantity }}</span>
+                                                            @endif
+                                                            @if ($excessQuantity > 0)
+                                                                <span class="badge badge-success">Lebih {{ $excessQuantity }}</span>
+                                                            @endif
+                                                            @if ($returnedQuantity > 0)
+                                                                <span class="badge badge-neutral">Retur {{ $returnedQuantity }}</span>
+                                                            @endif
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                                <div class="receipt-hrow-right">
+                                                    <strong class="receipt-hrow-value tabular">Rp {{ number_format($receiptValue, 0, ',', '.') }}</strong>
+                                                    <span class="receipt-hrow-qty tabular">{{ number_format($receivedQuantity, 0, ',', '.') }} qty · {{ $details->count() }} brg</span>
+                                                </div>
+                                                <span class="receipt-hrow-chevron" aria-hidden="true">›</span>
                                             </button>
-                                        </div>
-                                    </article>
+                                        @endforeach
+                                    </div>
                                 @endforeach
                             </div>
 
@@ -1581,7 +1679,7 @@
                                                 $excessQuantity = $details->sum(fn($d) => (float) ($d->qty_lebih ?? 0));
                                                 $returnedQuantity = $details->sum('qty_return');
                                                 $visibleDetails = $details->take(2);
-                                                $detailPayload = $p->loadMissing('details.barang.kategori', 'details.satuan', 'pencatat', 'unitBisnis', 'supplier');
+                                                $detailPayload = $p->load('details.barang.kategori', 'details.satuan', 'pencatat', 'unitBisnis', 'supplier');
                                             @endphp
                                             <tr id="receipt-{{ $p->id }}">
                                                 <td>
@@ -1616,7 +1714,7 @@
                                                     @if ($returnedQuantity > 0)
                                                         <span class="badge badge-neutral">Retur {{ $returnedQuantity }}</span>
                                                     @endif
-                                                    @if ($damagedQuantity === 0 && $shortQuantity === 0 && $excessQuantity === 0 && $returnedQuantity === 0)
+                                                    @if ($damagedQuantity == 0 && $shortQuantity == 0 && $excessQuantity == 0 && $returnedQuantity == 0)
                                                         <span class="badge badge-success">Baik semua</span>
                                                     @endif
                                                 </td>
@@ -1726,7 +1824,7 @@
                                             <strong class="tabular" x-text="Number(dt.qty_return || 0) || '—'"></strong>
                                         </div>
                                     </div>
-                                    <div class="receipt-hcard-tags"
+                                    <div class="receipt-hrow-tags"
                                         x-show="Number(dt.qty_rusak || 0) > 0 || Number(dt.qty_kurang || 0) > 0 || Number(dt.qty_lebih || 0) > 0">
                                         <span class="badge badge-critical" x-show="Number(dt.qty_rusak || 0) > 0" x-text="'Rusak ' + dt.qty_rusak"></span>
                                         <span class="badge badge-warning" x-show="Number(dt.qty_kurang || 0) > 0" x-text="'Kurang ' + dt.qty_kurang"></span>
