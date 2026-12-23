@@ -874,22 +874,27 @@
             </div>
         </div>
 
-        <div class="receipt-tabs" role="tablist" aria-label="Menu penerimaan barang"
-            style="display:flex;gap:8px;border-bottom:2px solid var(--surface-border);margin-bottom:20px;">
-            @if ($canCreateStorePenerimaan)
-                <button type="button" role="tab" :aria-selected="currentTab === 'penerimaan_baru'" class="btn"
-                    :class="currentTab === 'penerimaan_baru' ? 'btn-primary' : 'btn-outline'"
-                    @click="currentTab = 'penerimaan_baru'"
+        <div class="receipt-tabs">
+            <div class="receipt-tab-buttons" role="tablist" aria-label="Menu penerimaan barang">
+                @if ($canCreateStorePenerimaan)
+                    <button type="button" role="tab" :aria-selected="currentTab === 'penerimaan_baru'" class="btn"
+                        :class="currentTab === 'penerimaan_baru' ? 'btn-primary' : 'btn-outline'"
+                        @click="currentTab = 'penerimaan_baru'"
+                        style="border-bottom-left-radius:0;border-bottom-right-radius:0;">
+                        <span aria-hidden="true">＋</span> Form Penerimaan Baru
+                    </button>
+                @endif
+                <button type="button" role="tab" :aria-selected="currentTab === 'riwayat_penerimaan'" class="btn"
+                    :class="currentTab === 'riwayat_penerimaan' ? 'btn-primary' : 'btn-outline'"
+                    @click="currentTab = 'riwayat_penerimaan'"
                     style="border-bottom-left-radius:0;border-bottom-right-radius:0;">
-                    <span aria-hidden="true">＋</span> Form Penerimaan Baru
+                    <span aria-hidden="true">◷</span> Riwayat Penerimaan
                 </button>
-            @endif
-            <button type="button" role="tab" :aria-selected="currentTab === 'riwayat_penerimaan'" class="btn"
-                :class="currentTab === 'riwayat_penerimaan' ? 'btn-primary' : 'btn-outline'"
-                @click="currentTab = 'riwayat_penerimaan'"
-                style="border-bottom-left-radius:0;border-bottom-right-radius:0;">
-                <span aria-hidden="true">◷</span> Riwayat Penerimaan
-            </button>
+            </div>
+            <div class="receipt-date-strip">
+                <span class="receipt-date-label">Tanggal Penerimaan</span>
+                <strong class="receipt-date-value">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</strong>
+            </div>
         </div>
 
         <div x-show="currentTab === 'penerimaan_baru'" x-cloak class="receipt-form-panel">
@@ -918,12 +923,8 @@
                     @vite('resources/css/pages/store/penerimaan/index.css')
                 @endpush
 
-                <div class="receipt-date-strip">
-                    <span class="receipt-date-label">Tanggal Penerimaan</span>
-                    <strong class="receipt-date-value">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</strong>
-                    <input type="hidden" name="tanggal_diterima" value="{{ now()->toDateString() }}"
-                        data-field="tanggal_diterima">
-                </div>
+                <input type="hidden" name="tanggal_diterima" value="{{ now()->toDateString() }}"
+                    data-field="tanggal_diterima">
                 <template x-for="(group, groupIndex) in sourceGroups" :key="groupIndex">
                     <section class="receipt-source-card">
                         <header class="receipt-source-head">

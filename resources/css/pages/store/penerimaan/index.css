@@ -1,9 +1,17 @@
 .receipt-tabs {
                         display: flex;
                         flex-wrap: wrap;
+                        align-items: center;
+                        justify-content: space-between;
                         gap: 8px;
                         border-bottom: 2px solid var(--surface-border);
                         margin-bottom: 18px;
+                    }
+
+                    .receipt-tab-buttons {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 8px;
                     }
 
                     .receipt-tabs .btn {
@@ -25,13 +33,15 @@
                     .receipt-date-strip {
                         display: flex;
                         align-items: center;
-                        gap: 12px;
-                        width: 100%;
-                        padding: 10px 14px;
-                        margin-bottom: 14px;
+                        gap: 8px;
+                        margin-left: auto;
+                        min-height: 40px;
+                        padding: 6px 12px;
                         border: 1px solid var(--surface-border);
-                        border-radius: 8px;
+                        border-bottom: 0;
+                        border-radius: 8px 8px 0 0;
                         background: var(--surface-card);
+                        white-space: nowrap;
                     }
 
                     .receipt-date-label {
@@ -1097,14 +1107,24 @@
                     }
 
                     @media (max-width: 520px) {
+                        .receipt-tab-buttons {
+                            width: 100%;
+                        }
+
                         .receipt-tabs .btn {
                             flex: 1 1 100%;
                         }
 
                         .receipt-date-strip {
+                            width: 100%;
                             align-items: flex-start;
                             flex-direction: column;
                             gap: 2px;
+                            margin-left: 0;
+                            padding: 8px 12px;
+                            border-bottom: 1px solid var(--surface-border);
+                            border-radius: 8px;
+                            white-space: normal;
                         }
 
                         .receipt-meta-grid {
