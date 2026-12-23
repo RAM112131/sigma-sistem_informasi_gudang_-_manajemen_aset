@@ -50,16 +50,13 @@ final readonly class PenerimaanStoreService
         }
 
         $now = now();
-        $todayStart = $today->copy()->startOfDay();
-        $tomorrowStart = $todayStart->copy()->addDay();
         $nomorRcvDatePrefix = $this->receiptNumberDatePrefix($now);
         $receiptNumberOptions = $this->receiptNumberOptions(
             ($unitBisnisId === null
                 ? Penerimaan::query()->whereRaw('1 = 0')
                 : Penerimaan::query()->where('unit_bisnis_id', $unitBisnisId))
                 ->with('supplier:id_supplier,nama')
-                ->whereDate('tanggal_penerimaan', '>=', $todayStart->toDateString())
-                ->whereDate('tanggal_penerimaan', '<', $tomorrowStart->toDateString())
+                ->where('nomor_penerimaan', 'like', $nomorRcvDatePrefix.'%')
                 ->get(['nomor_penerimaan', 'supplier_id'])
                 ->map(static fn (Penerimaan $p): object => (object) [
                     'nomor_penerimaan' => $p->nomor_penerimaan,
@@ -162,15 +159,18 @@ final readonly class PenerimaanStoreService
         abort_if(! $storeUnit instanceof UnitBisnis, 422, 'Unit Store tidak ditemukan.');
 
         return DB::transaction(function () use ($validated, $sourceGroups, $fotoPath, $userId, $itemCount, $status, $storeUnit): array {
-            $date = Carbon::parse($validated['tanggal_diterima']);
+            $postingDate = now();
+            $receiptDate = Carbon::parse($validated['tanggal_diterima']);
+            $receiptNumberPrefix = $this->receiptNumberDatePrefix($postingDate);
+
             if (DB::connection()->getDriverName() === 'pgsql') {
-                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('penerimaan_store_rcv_'.$date->toDateString())]);
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('penerimaan_store_rcv_'.$postingDate->toDateString())]);
             }
 
             $existingReceipts = Penerimaan::query()
                 ->with('supplier:id_supplier,nama')
                 ->where('unit_bisnis_id', $storeUnit->id)
-                ->whereDate('tanggal_penerimaan', $date->toDateString())
+                ->where('nomor_penerimaan', 'like', $receiptNumberPrefix.'%')
                 ->lockForUpdate()
                 ->get(['nomor_penerimaan', 'supplier_id'])
                 ->map(static fn (Penerimaan $p): object => (object) [
@@ -178,12 +178,12 @@ final readonly class PenerimaanStoreService
                     'sumber_supplier' => $p->supplier?->nama,
                 ]);
 
-            $prefixesBySupplier = $this->validateReceiptPrefixesForGroups($sourceGroups, $existingReceipts->all(), $date);
-            $sequence = $this->receiptNumberOptions($existingReceipts->all(), $date)['nextSequence'];
+            $prefixesBySupplier = $this->validateReceiptPrefixesForGroups($sourceGroups, $existingReceipts->all(), $postingDate);
+            $sequence = $this->receiptNumberOptions($existingReceipts->all(), $postingDate)['nextSequence'];
             $nomorPenerimaanList = [];
             $detailRows = [];
             $receiptsForEmbedding = [];
-            $timestamp = now();
+            $timestamp = $postingDate;
 
             foreach ($sourceGroups as $sourceGroup) {
                 $items = $sourceGroup['items'];
@@ -207,7 +207,7 @@ final readonly class PenerimaanStoreService
                     'unit_bisnis_id' => $storeUnit->id,
                     'sumber_penerimaan' => 'supplier',
                     'supplier_id' => $supplierModel->id_supplier,
-                    'tanggal_penerimaan' => $date->toDateString(),
+                    'tanggal_penerimaan' => $receiptDate->toDateString(),
                     'status' => $status,
                     'catatan' => $validated['catatan'] ?? $sourceGroup['catatan_rekap'] ?? null,
                     'dicatat_oleh' => $userId,
@@ -265,7 +265,7 @@ final readonly class PenerimaanStoreService
                             barang: $barangModel,
                             qty: (float) $item['qty_diterima'],
                             hargaSatuan: (float) ($item['harga_satuan'] ?? 0),
-                            tanggal: $validated['tanggal_diterima'],
+                            tanggal: $postingDate->toDateString(),
                             lokasiId: isset($item['lokasi_id']) && $item['lokasi_id'] !== '' ? (int) $item['lokasi_id'] : null,
                             referensiType: Penerimaan::class,
                             referensiId: $receiptHeader->id,

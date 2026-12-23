@@ -378,12 +378,16 @@
                     validateReceipt(event) {
                         const form = event.target;
                         const errors = {};
-                        const tanggal = form.querySelector('[name=tanggal_diterima]');
+                        const tanggal = document.getElementById('receipt-tanggal-diterima');
+                        const tanggalValue = String(tanggal?.value || '');
+                        const maxTanggal = String(tanggal?.getAttribute('max') || '');
 
                         this.sourceGroups.forEach((group, index) => this.assignReceiptToken(index));
 
-                        if (!tanggal?.value) {
+                        if (!tanggalValue) {
                             errors.tanggal_diterima = 'Tanggal penerimaan wajib diisi.';
+                        } else if (maxTanggal && tanggalValue > maxTanggal) {
+                            errors.tanggal_diterima = 'Tanggal penerimaan tidak boleh melebihi hari ini.';
                         }
 
                         this.sourceGroups.forEach((group, index) => {
@@ -892,14 +896,22 @@
                 </button>
             </div>
             <div class="receipt-date-strip">
-                <span class="receipt-date-label">Tanggal Penerimaan</span>
-                <strong class="receipt-date-value">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</strong>
+                <div class="receipt-date-field">
+                    <label for="receipt-tanggal-diterima" class="receipt-date-label">Tanggal Penerimaan</label>
+                    <input id="receipt-tanggal-diterima" type="date" name="tanggal_diterima"
+                        value="{{ old('tanggal_diterima', now()->toDateString()) }}" max="{{ now()->toDateString() }}"
+                        form="store-penerimaan-form" class="receipt-date-input" data-field="tanggal_diterima" required
+                        @input="delete clientErrors.tanggal_diterima">
+                </div>
+                <span class="receipt-date-hint">Tanggal lampau boleh dicatat; stok &amp; HPP diposting hari ini.</span>
+                <span x-show="fieldError('tanggal_diterima')" x-cloak class="field-error receipt-date-error"
+                    x-text="fieldError('tanggal_diterima')"></span>
             </div>
         </div>
 
         <div x-show="currentTab === 'penerimaan_baru'" x-cloak class="receipt-form-panel">
-            <form action="{{ route('store.penerimaan.store') }}" method="POST" enctype="multipart/form-data" novalidate
-                @submit.prevent="validateReceipt($event)">
+            <form id="store-penerimaan-form" action="{{ route('store.penerimaan.store') }}" method="POST"
+                enctype="multipart/form-data" novalidate @submit.prevent="validateReceipt($event)">
                 @csrf
                 @if ($errors->any())
                     <div role="alert"
@@ -923,8 +935,6 @@
                     @vite('resources/css/pages/store/penerimaan/index.css')
                 @endpush
 
-                <input type="hidden" name="tanggal_diterima" value="{{ now()->toDateString() }}"
-                    data-field="tanggal_diterima">
                 <template x-for="(group, groupIndex) in sourceGroups" :key="groupIndex">
                     <section class="receipt-source-card">
                         <header class="receipt-source-head">

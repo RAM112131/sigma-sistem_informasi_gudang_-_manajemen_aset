@@ -32,8 +32,8 @@
 
                     .receipt-date-strip {
                         display: flex;
-                        align-items: center;
-                        gap: 8px;
+                        flex-direction: column;
+                        gap: 2px;
                         margin-left: auto;
                         min-height: 40px;
                         padding: 6px 12px;
@@ -41,17 +41,49 @@
                         border-bottom: 0;
                         border-radius: 8px 8px 0 0;
                         background: var(--surface-card);
-                        white-space: nowrap;
+                    }
+
+                    .receipt-date-field {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
                     }
 
                     .receipt-date-label {
                         color: var(--text-muted);
                         font-size: .8rem;
+                        white-space: nowrap;
                     }
 
-                    .receipt-date-value {
+                    .receipt-date-input {
+                        width: auto;
+                        min-height: 32px;
+                        padding: 3px 8px;
+                        border: 1px solid var(--surface-border);
+                        border-radius: 6px;
+                        background: var(--surface-card);
                         color: var(--text-primary);
-                        font-weight: 800;
+                        font: inherit;
+                        font-size: .8rem;
+                        font-weight: 700;
+                    }
+
+                    .receipt-date-input:focus {
+                        outline: 2px solid rgba(15, 82, 125, .2);
+                        border-color: var(--brand-primary);
+                    }
+
+                    .receipt-date-hint {
+                        color: var(--text-muted);
+                        font-size: .68rem;
+                        line-height: 1.3;
+                    }
+
+                    .receipt-date-error {
+                        display: block;
+                        color: var(--status-critical);
+                        font-size: .7rem;
+                        line-height: 1.3;
                     }
 
                     .receipt-source-card {
@@ -1117,14 +1149,15 @@
 
                         .receipt-date-strip {
                             width: 100%;
-                            align-items: flex-start;
-                            flex-direction: column;
-                            gap: 2px;
+                            gap: 4px;
                             margin-left: 0;
                             padding: 8px 12px;
                             border-bottom: 1px solid var(--surface-border);
                             border-radius: 8px;
-                            white-space: normal;
+                        }
+
+                        .receipt-date-field {
+                            flex-wrap: wrap;
                         }
 
                         .receipt-meta-grid {

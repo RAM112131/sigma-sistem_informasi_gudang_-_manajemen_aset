@@ -7,9 +7,11 @@ namespace Tests\Feature\Store;
 use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\KategoriBarang;
+use App\Models\MutasiStok;
 use App\Models\Penerimaan;
 use App\Models\Satuan;
 use App\Models\Stok;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesMenuUsers;
@@ -149,17 +151,162 @@ final class PenerimaanStoreControllerTest extends TestCase
         ]);
     }
 
-    public function test_supplier_receipt_menu_rejects_a_date_other_than_today(): void
+    public function test_supplier_receipt_menu_accepts_past_receipt_date_and_posts_stock_today(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RCV-STORE-PAST-001',
+            'nama' => 'Rompi',
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_penerimaan.create', 'store_penerimaan.read'],
+            unitBisnis: $store,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+        $prefix = 'RCV-STR-16122026011-';
+
+        $this->actingAs($user)
+            ->post(route('store.penerimaan.store'), [
+                'tanggal_diterima' => '2026-12-15',
+                'source_groups' => [[
+                    'sumber_supplier' => 'Supplier Pengujian',
+                    'nomor_rcv_prefix' => $prefix,
+                    'nomor_penerimaan_preview' => $prefix.'0001',
+                    'pemesan' => 'Bagian Gudang',
+                    'pengambil_barang' => 'Kurir',
+                    'metode_pembayaran' => 'Tunai',
+                    'tanpa_surat_jalan' => 'ada',
+                    'items' => [[
+                        'barang_id' => $barang->id,
+                        'qty_diterima' => 5,
+                        'satuan_id' => $unitOfMeasure->getKey(),
+                        'harga_satuan' => 2500,
+                        'kondisi' => 'Baik',
+                    ]],
+                ]],
+            ])
+            ->assertRedirect(route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']));
+
+        $receipt = Penerimaan::query()->where('nomor_penerimaan', $prefix.'0001')->firstOrFail();
+        $this->assertSame('2026-12-15', $receipt->tanggal_penerimaan?->toDateString());
+        $this->assertSame('2026-12-16', $receipt->created_at?->toDateString());
+        $this->assertSame('2026-12-16', $receipt->posted_at?->toDateString());
+
+        $mutation = MutasiStok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $barang->id)
+            ->where('jenis_mutasi', MutasiStok::JENIS_MASUK)
+            ->where('referensi_type', Penerimaan::class)
+            ->where('referensi_id', $receipt->id)
+            ->firstOrFail();
+        $this->assertSame('2026-12-16', $mutation->tanggal?->toDateString());
+
+        $storeStok = Stok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $barang->id)
+            ->firstOrFail();
+        $this->assertEquals(5, (float) $storeStok->qty);
+        $this->assertEquals(2500, (float) $storeStok->hpp_terakhir);
+        $this->assertEquals(12500, (float) $storeStok->nilai_persediaan);
+
+        $this->actingAs($user)
+            ->get(route('store.penerimaan.index', ['date_from' => '2026-12-15', 'date_to' => '2026-12-15']))
+            ->assertOk()
+            ->assertSee($prefix.'0001');
+
+        $this->actingAs($user)
+            ->get(route('store.penerimaan.index', ['date_from' => '2026-12-16', 'date_to' => '2026-12-16']))
+            ->assertOk()
+            ->assertDontSee($prefix.'0001');
+    }
+
+    public function test_supplier_receipt_menu_rejects_a_future_receipt_date(): void
     {
         $user = $this->createUserWithPermissions(['store_penerimaan.create']);
 
         $this->travelTo('2026-12-16 10:00:00');
         $this->actingAs($user)
             ->from(route('store.penerimaan.index'))
-            ->post(route('store.penerimaan.store'), ['tanggal_diterima' => '2026-12-15'])
+            ->post(route('store.penerimaan.store'), ['tanggal_diterima' => '2026-12-17'])
             ->assertSessionHasErrors(['tanggal_diterima']);
 
         $this->assertDatabaseCount('penerimaans', 0);
+    }
+
+    public function test_receipt_numbering_uses_posting_date_not_actual_receipt_date(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RCV-STORE-NUM-001',
+            'nama' => 'Sepatu Boot',
+            'is_aktif' => true,
+        ]);
+        $supplier = Supplier::query()->create([
+            'nama' => 'Supplier Pengujian',
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_penerimaan.create', 'store_penerimaan.read'],
+            unitBisnis: $store,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+        $prefix = 'RCV-STR-16122026021-';
+
+        Penerimaan::query()->create([
+            'nomor_penerimaan' => $prefix.'0001',
+            'unit_bisnis_id' => $store->id,
+            'sumber_penerimaan' => 'supplier',
+            'supplier_id' => $supplier->id_supplier,
+            'tanggal_penerimaan' => '2026-12-15',
+            'status' => 'posted',
+            'dicatat_oleh' => $user->id,
+            'posted_by' => $user->id,
+            'posted_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('store.penerimaan.index'))
+            ->assertOk()
+            ->assertViewHas('receiptNextSequence', 2)
+            ->assertViewHas('receiptUsedTokens', static fn (array $tokens): bool => in_array('021', $tokens, true))
+            ->assertViewHas(
+                'receiptSupplierPrefixes',
+                static fn (array $prefixes): bool => ($prefixes['Supplier Pengujian'] ?? null) === $prefix,
+            );
+
+        $this->actingAs($user)
+            ->post(route('store.penerimaan.store'), [
+                'tanggal_diterima' => '2026-12-14',
+                'source_groups' => [[
+                    'sumber_supplier' => 'Supplier Pengujian',
+                    'nomor_rcv_prefix' => $prefix,
+                    'nomor_penerimaan_preview' => $prefix.'0002',
+                    'pemesan' => 'Bagian Gudang',
+                    'pengambil_barang' => 'Kurir',
+                    'metode_pembayaran' => 'Tunai',
+                    'tanpa_surat_jalan' => 'ada',
+                    'items' => [[
+                        'barang_id' => $barang->id,
+                        'qty_diterima' => 1,
+                        'satuan_id' => $unitOfMeasure->getKey(),
+                        'harga_satuan' => 1000,
+                        'kondisi' => 'Baik',
+                    ]],
+                ]],
+            ])
+            ->assertRedirect(route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']));
+
+        $newReceipt = Penerimaan::query()->where('nomor_penerimaan', $prefix.'0002')->firstOrFail();
+        $this->assertSame('2026-12-14', $newReceipt->tanggal_penerimaan?->toDateString());
     }
 
     public function test_supplier_receipt_keeps_zero_hpp_when_optional_harga_is_blank_despite_other_prices(): void

@@ -37,32 +37,23 @@ final class StorePenerimaanStoreRequest extends FormRequest
     public function rules(
         PenerimaanStoreService $penerimaanService,
     ): array {
-        $receiptDate = now();
-        $today = $receiptDate->toDateString();
+        $postingDate = now();
         $sourceGroups = is_array($this->input('source_groups')) ? $this->input('source_groups') : [];
 
         $rules = [
-            'tanggal_diterima' => [
-                'required',
-                'date',
-                function (string $attribute, mixed $value, \Closure $fail) use ($today): void {
-                    if ($value !== $today) {
-                        $fail('Tanggal penerimaan harus sama dengan tanggal hari ini.');
-                    }
-                },
-            ],
+            'tanggal_diterima' => ['required', 'date', 'before_or_equal:today'],
             'source_groups' => ['required', 'array', 'min:1'],
             'source_groups.*.items' => ['required', 'array', 'min:1'],
             'source_groups.*.sumber_supplier' => ['required', 'string', 'max:255'],
             'source_groups.*.nomor_rcv_prefix' => [
                 'required',
                 'string',
-                'regex:/^RCV-STR-'.$receiptDate->format('dmY').'\d{3}-$/',
+                'regex:/^RCV-STR-'.$postingDate->format('dmY').'\d{3}-$/',
             ],
             'source_groups.*.nomor_penerimaan_preview' => [
                 'required',
                 'string',
-                'regex:/^RCV-STR-'.$receiptDate->format('dmY').'\d{3}-\d{4}$/',
+                'regex:/^RCV-STR-'.$postingDate->format('dmY').'\d{3}-\d{4}$/',
             ],
             'source_groups.*.pemesan' => ['required', 'string', 'max:255'],
             'source_groups.*.pengambil_barang' => ['required', 'string', 'max:255'],
@@ -105,6 +96,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
             'source_groups.*.metode_pembayaran.required' => 'Metode pembayaran wajib dipilih pada setiap kelompok sumber.',
             'source_groups.*.alasan_tanpa_sj.required' => 'Catatan tindak lanjut wajib diisi jika surat jalan belum ada.',
             'tanggal_diterima.date' => 'Format tanggal penerimaan tidak valid.',
+            'tanggal_diterima.before_or_equal' => 'Tanggal penerimaan tidak boleh melebihi hari ini.',
             'tanggal_diterima.required' => 'Tanggal penerimaan wajib diisi.',
             'source_groups.*.items.required' => 'Minimal satu barang harus diisi untuk setiap supplier.',
             'source_groups.*.items.min' => 'Minimal satu barang harus diisi untuk setiap supplier.',
