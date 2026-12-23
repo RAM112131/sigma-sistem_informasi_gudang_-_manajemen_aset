@@ -63,7 +63,9 @@ final class PengeluaranStoreControllerTest extends TestCase
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
-        $issue = Pengeluaran::query()->where('nomor_pengeluaran', 'ISSUE-STORE-0001')->firstOrFail();
+        $issue = Pengeluaran::query()->firstOrFail();
+        $this->assertStringStartsWith('OUT-STR-16122026-', $issue->nomor_pengeluaran);
+        $this->assertNotSame('ISSUE-STORE-0001', $issue->nomor_pengeluaran);
         $this->assertDatabaseHas('pengeluarans', [
             'id' => $issue->id,
             'unit_bisnis_id' => $store->id,
@@ -133,10 +135,13 @@ final class PengeluaranStoreControllerTest extends TestCase
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
+        $issue = Pengeluaran::query()->firstOrFail();
         $this->assertDatabaseHas('detail_pengeluarans', [
+            'pengeluaran_id' => $issue->id,
             'barang_id' => $barang->id,
             'qty' => 2,
             'hpp_unit_saat_transaksi' => 1500,
+            'hpp_unit_snapshot' => 1500,
             'nilai_pengeluaran' => 3000,
         ]);
 
@@ -144,10 +149,11 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->get(route('store.pengeluaran.index', ['tab' => 'histori']))
             ->assertOk()
             ->assertSeeText('Harga per unit')
-            ->assertSeeText('Total harga');
+            ->assertSeeText('Total harga')
+            ->assertSeeText('Petugas Store');
 
         $printDoc = app(PengeluaranStoreService::class)
-            ->getPrintDocument('ISSUE-STORE-0003', $store->id);
+            ->getPrintDocument($issue->nomor_pengeluaran, $store->id);
         $this->assertNotNull($printDoc);
         $this->assertSame(1, $printDoc['totalJenis']);
         $this->assertEquals(1500, (float) $printDoc['items'][0]['harga_satuan']);
@@ -250,8 +256,9 @@ final class PengeluaranStoreControllerTest extends TestCase
             'nilai_pengeluaran' => 0,
         ]);
 
+        $issue = Pengeluaran::query()->firstOrFail();
         $printDoc = app(PengeluaranStoreService::class)
-            ->getPrintDocument('ISSUE-STORE-NEG-0001', $store->id);
+            ->getPrintDocument($issue->nomor_pengeluaran, $store->id);
         $this->assertNotNull($printDoc);
         $this->assertEquals(0, (float) $printDoc['items'][0]['harga_satuan']);
         $this->assertEquals(0, (float) $printDoc['items'][0]['total_harga']);
@@ -380,7 +387,8 @@ final class PengeluaranStoreControllerTest extends TestCase
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
-        $draft = Pengeluaran::query()->where('nomor_pengeluaran', 'ISSUE-DRAFT-0001')->firstOrFail();
+        $draft = Pengeluaran::query()->firstOrFail();
+        $this->assertStringStartsWith('OUT-STR-16122026-', $draft->nomor_pengeluaran);
         $this->assertSame('draft', $draft->status);
         $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $store->id, 'barang_id' => $barang->id, 'qty' => 5]);
         $this->assertDatabaseMissing('mutasi_stoks', [

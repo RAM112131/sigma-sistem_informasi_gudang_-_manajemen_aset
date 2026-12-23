@@ -13,6 +13,7 @@ return new class extends Migration
         Schema::create('detail_penerimaans', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('penerimaan_id')->constrained('penerimaans')->cascadeOnDelete();
+            $table->foreignId('detail_pengeluaran_id')->nullable()->after('penerimaan_id');
             $table->foreignId('barang_id')->constrained('barangs')->cascadeOnDelete();
             $table->string('deskripsi_barang')->nullable();
             $table->decimal('qty_receipt', 18, 4)->nullable();

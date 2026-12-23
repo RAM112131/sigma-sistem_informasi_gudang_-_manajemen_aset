@@ -76,7 +76,7 @@ final class PengeluaranStoreController extends Controller
             ));
         }
 
-        $formData = $this->pengeluaranService->getFormData($unitBisnisId);
+        $formData = $this->pengeluaranService->getFormData($unitBisnisId, (array) old('items', []));
 
         return view('store.pengeluaran.form', [
             'tab' => 'langsung',
@@ -84,6 +84,7 @@ final class PengeluaranStoreController extends Controller
             'tujuanUnits' => $formData['tujuanUnits'],
             'divisis' => $formData['divisis'],
             'nomorKeluar' => $formData['nomorKeluar'],
+            'oldItems' => $formData['oldItems'],
             'printDoc' => $printDoc,
         ]);
     }
@@ -96,10 +97,17 @@ final class PengeluaranStoreController extends Controller
         abort_unless($storeUnit !== null, 403, 'Unit Store tidak ditemukan.');
 
         $validated = $request->validated();
+
+        $fotoPath = null;
+        if ($request->hasFile('foto_dokumen')) {
+            $fotoPath = $request->file('foto_dokumen')->store('pengeluaran_store', 'public');
+        }
+
         $nomorPengeluaran = $this->pengeluaranService->createPengeluaran(
             $validated,
             (int) $user->id,
             (int) $storeUnit->id,
+            $fotoPath,
         );
 
         $response = redirect()

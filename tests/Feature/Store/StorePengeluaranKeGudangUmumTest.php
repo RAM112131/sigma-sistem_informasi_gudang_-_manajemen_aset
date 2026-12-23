@@ -77,7 +77,8 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
-        $pengeluaran = Pengeluaran::query()->where('nomor_pengeluaran', 'OUT-STORE-GU-0001')->firstOrFail();
+        $pengeluaran = Pengeluaran::query()->firstOrFail();
+        $this->assertStringStartsWith('OUT-STR-16122026-', $pengeluaran->nomor_pengeluaran);
         $this->assertSame('unit_bisnis', $pengeluaran->jenis_penerima);
         $this->assertSame($gu->id, (int) $pengeluaran->unit_tujuan_id);
         $this->assertSame('posted', $pengeluaran->status);
@@ -104,7 +105,7 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
         $this->actingAs($guUser)
             ->get(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']))
             ->assertOk()
-            ->assertSeeText('OUT-STORE-GU-0001');
+            ->assertSeeText($pengeluaran->nomor_pengeluaran);
 
         $this->actingAs($guUser)
             ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
@@ -194,7 +195,7 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
-        $pengeluaran = Pengeluaran::query()->where('nomor_pengeluaran', 'OUT-STORE-GU-PARTIAL')->firstOrFail();
+        $pengeluaran = Pengeluaran::query()->firstOrFail();
         $detail = $pengeluaran->details()->firstOrFail();
 
         $this->actingAs($guUser)

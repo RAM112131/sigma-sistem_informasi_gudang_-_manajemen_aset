@@ -20,13 +20,22 @@ return new class extends Migration
             $table->text('keterangan_detail')->nullable();
             $table->string('kategori_penggunaan', 32)->default('belum_diklasifikasikan');
             $table->decimal('hpp_unit_saat_transaksi', 20, 6)->nullable();
+            $table->decimal('hpp_unit_snapshot', 20, 6)->nullable()->after('hpp_unit_saat_transaksi');
             $table->decimal('nilai_pengeluaran', 20, 4)->nullable();
             $table->timestamps();
+        });
+
+        Schema::table('detail_penerimaans', function (Blueprint $table): void {
+            $table->foreign('detail_pengeluaran_id')->references('id')->on('detail_pengeluarans')->nullOnDelete();
         });
     }
 
     public function down(): void
     {
+        Schema::table('detail_penerimaans', function (Blueprint $table): void {
+            $table->dropForeign(['detail_pengeluaran_id']);
+        });
+
         Schema::dropIfExists('detail_pengeluarans');
     }
 };

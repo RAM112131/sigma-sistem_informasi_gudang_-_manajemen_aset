@@ -79,14 +79,12 @@
             <div class="ssi-mode-tabs" role="tablist" aria-label="Metode input stok awal">
                 <button type="button" role="tab" class="ssi-mode-tab"
                     :class="{ 'is-active': card1Mode === 'upload' }"
-                    :aria-selected="card1Mode === 'upload' ? 'true' : 'false'"
-                    @click="card1Mode = 'upload'">
+                    :aria-selected="card1Mode === 'upload' ? 'true' : 'false'" @click="card1Mode = 'upload'">
                     Unggah File
                 </button>
                 <button type="button" role="tab" class="ssi-mode-tab"
                     :class="{ 'is-active': card1Mode === 'paste' }"
-                    :aria-selected="card1Mode === 'paste' ? 'true' : 'false'"
-                    @click="card1Mode = 'paste'">
+                    :aria-selected="card1Mode === 'paste' ? 'true' : 'false'" @click="card1Mode = 'paste'">
                     Tempel Massal
                 </button>
             </div>
@@ -163,7 +161,8 @@
                         <span class="ssi-col-order-label">Urutan kolom standar:</span>
                         <div class="ssi-col-order-chips" aria-hidden="true">
                             <span>Kode</span><span>Nama</span><span>Kategori</span><span>Satuan</span>
-                            <span>Qty</span><span>Harga</span><span>Min. Stok</span><span>Lokasi</span><span>Catatan</span>
+                            <span>Qty</span><span>Harga</span><span>Min.
+                                Stok</span><span>Lokasi</span><span>Catatan</span>
                         </div>
                     </div>
 
@@ -179,8 +178,7 @@
 
                     <div class="ssi-qp-fallback">
                         <input type="text" class="ssi-qp-trigger-input"
-                            @paste.prevent="handleDirectPasteInput($event)"
-                            @input="$event.target.value = ''"
+                            @paste.prevent="handleDirectPasteInput($event)" @input="$event.target.value = ''"
                             placeholder="Atau tekan lama di sini → Tempel"
                             aria-label="Tekan lama lalu tempel data dari clipboard">
                         <button type="button" class="ssi-qp-reset" x-show="pastePreviewCount() > 0" x-cloak
@@ -242,9 +240,8 @@
 
                     <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
 
-                    <button type="button" class="btn btn-primary ssi-full-btn"
-                        x-show="pastePreviewCount() > 0" x-cloak
-                        @click="applyMappedPaste(false)"
+                    <button type="button" class="btn btn-primary ssi-full-btn" x-show="pastePreviewCount() > 0"
+                        x-cloak @click="applyMappedPaste(false)"
                         x-text="`Terapkan ${pastePreviewCount()} Baris`"></button>
                 </div>
             </div>
@@ -254,7 +251,8 @@
                     <label for="ssi-tanggal-acuan" class="ssi-meta-label">
                         Tanggal Acuan <span class="mbi-required">*</span>
                     </label>
-                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan" required>
+                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan"
+                        required>
                 </div>
                 <div class="ssi-meta-field ssi-meta-note">
                     <label for="ssi-catatan-umum" class="ssi-meta-label">Catatan Umum (opsional)</label>
@@ -277,9 +275,7 @@
             </div>
 
             <div class="mbi-filter-chips ssi-filter-chips" role="tablist" aria-label="Filter status baris">
-                <button type="button" class="mbi-chip ssi-chip-all-desktop" :class="{ 'is-active': statusFilter === 'all' }"
-                    @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
-                <button type="button" class="mbi-chip ssi-chip-all-mobile" :class="{ 'is-active': statusFilter === 'all' }"
+                <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
                     @click="setStatusFilter('all')" x-text="`Semua (${filledCount()})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
                     @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
@@ -304,28 +300,21 @@
                     </div>
                     <p class="ssi-empty-title">Belum ada data barang</p>
                     <p class="ssi-empty-desc">
-                        Unggah file Excel di atas, tempel banyak baris sekaligus, atau tambah baris manual.
+                        Unggah file Excel di atas, atau gunakan tombol <strong>+ Tambah</strong> / <strong>+
+                            Tempel</strong> di bawah.
                     </p>
-                    <div class="ssi-empty-actions">
-                        <button type="button" class="btn btn-primary" @click="openInlinePaste()">
-                            Tempel Massal
-                        </button>
-                        <button type="button" class="btn btn-outline" @click="startManualEntry()">
-                            + Tambah Baris
-                        </button>
-                    </div>
                 </div>
 
                 <div class="ssi-mobile-list" x-show="hasFilledRows() || statusFilter !== 'all'">
                     <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
                         <button type="button" class="ssi-row-item" :class="rowBorderClass(item.row)"
-                            @click="openRowEditor(item.index)"
-                            :aria-label="`Edit baris ${item.index + 1}`">
+                            @click="openRowEditor(item.index)" :aria-label="`Edit baris ${item.index + 1}`">
                             <span class="ssi-row-index" x-text="item.index + 1"></span>
                             <div class="ssi-row-body">
                                 <div class="ssi-row-top">
                                     <span class="ssi-row-name"
-                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() && !String(item.row.kode_barang || '').trim() }"
+                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() && !String(item.row
+                                                .kode_barang || '').trim() }"
                                         x-text="String(item.row.nama_barang || '').trim() || String(item.row.kode_barang || '').trim() || 'Ketuk untuk isi barang'"></span>
                                     <span class="ssi-status-pill" :class="statusBadgeClass(item.row)"
                                         x-text="item.row.status === 'error' && !item.row.stok_awal_exists ? 'Cek' : item.row.status_label"></span>
@@ -474,11 +463,11 @@
 
             {{-- Table / List Actions --}}
             <div class="mbi-actions ssi-actions-bar">
-                <button class="btn btn-outline btn-sm" type="button" @click="addRows(1)">+ Tambah baris</button>
-                <button class="btn btn-outline btn-sm ssi-mobile-paste-btn" type="button"
+                <button class="btn btn-outline btn-sm" type="button" @click="startManualEntry()">+ Tambah</button>
+                <button class="btn btn-primary btn-sm ssi-mobile-paste-btn" type="button"
                     @click="openInlinePaste()">+ Tempel</button>
                 <button class="btn btn-outline btn-sm" type="button" @click="analyze()" :disabled="analyzing"
-                    x-text="analyzing ? 'Memeriksa…' : 'Periksa data'"></button>
+                    x-text="analyzing ? 'Cek…' : 'Periksa'"></button>
             </div>
 
             <div class="mbi-summary ssi-summary" x-show="summary !== null" x-cloak aria-live="polite">
@@ -545,16 +534,14 @@
                         <label class="mbi-field">
                             <span>Kode barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().kode_barang"
-                                @input="markRowDirty(activeRowIndex)"
-                                @paste="handlePaste($event, activeRowIndex, 0)" maxlength="100"
-                                placeholder="Contoh: STR-001">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 0)"
+                                maxlength="100" placeholder="Contoh: STR-001">
                         </label>
                         <label class="mbi-field">
                             <span>Nama barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().nama_barang"
-                                @input="markRowDirty(activeRowIndex)"
-                                @paste="handlePaste($event, activeRowIndex, 1)" maxlength="255"
-                                placeholder="Nama lengkap barang">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 1)"
+                                maxlength="255" placeholder="Nama lengkap barang">
                         </label>
                         <div class="mbi-field-row">
                             <label class="mbi-field">
@@ -607,9 +594,8 @@
                         <label class="mbi-field">
                             <span>Catatan</span>
                             <input type="text" class="form-control" x-model="activeRow().catatan"
-                                @input="markRowDirty(activeRowIndex)"
-                                @paste="handlePaste($event, activeRowIndex, 8)" maxlength="1000"
-                                placeholder="Opsional">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 8)"
+                                maxlength="1000" placeholder="Opsional">
                         </label>
                     </div>
                 </template>
@@ -673,8 +659,8 @@
             <button class="btn btn-outline ssi-footer-clear" type="button" :disabled="submitting"
                 @click="requestClearGrid()">Kosongkan</button>
             <button class="btn btn-primary ssi-footer-save" type="button"
-                :disabled="submitting || uploadingExcel || analyzing"
-                @click="submitProcess(false)" x-text="submitting ? 'Menyimpan…' : 'Simpan'"></button>
+                :disabled="submitting || uploadingExcel || analyzing" @click="submitProcess(false)"
+                x-text="submitting ? 'Menyimpan…' : 'Simpan'"></button>
         </footer>
     </div>
 </div>

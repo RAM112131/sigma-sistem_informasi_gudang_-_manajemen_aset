@@ -235,6 +235,7 @@ class LaporanQueryService
             ->leftJoin('divisi_pemintas AS divisi', 'divisi.id_divisi_peminta', '=', 'detail.divisi_peminta_id')
             ->leftJoin('users AS pencatat', 'pencatat.id', '=', 'header.dicatat_oleh')
             ->leftJoin('users AS pelaksana', 'pelaksana.id', '=', 'header.pelaksana_fisik_id')
+            ->leftJoin('users AS posted_by_user', 'posted_by_user.id', '=', 'header.posted_by')
             ->where('header.unit_bisnis_id', $unitBisnisId ?? 0)
             ->where('header.status', 'posted')
             ->where('header.tanggal_pengeluaran', '>=', $awalHari->toDateString())
@@ -246,9 +247,18 @@ class LaporanQueryService
                 'header.tanggal_pengeluaran AS tanggal',
                 'header.jenis_penerima',
                 'unit_tujuan.nama AS unit_tujuan',
+                'header.pemohon',
+                'header.petugas',
+                'pelaksana.name AS pelaksana_fisik',
+                'pencatat.name AS dicatat_oleh',
+                'posted_by_user.name AS posted_by',
+                'header.posted_at',
+                'header.unit_peminta_teks',
                 'divisi.nama AS divisi_peminta',
                 'header.sumber_pencatatan',
                 'header.nomor_bukti_asal',
+                'header.tanggal_bukti_asal',
+                'header.file_bukti_path',
                 'header.catatan',
                 'barang.kode AS kode_barang',
                 'barang.nama AS nama_barang',
@@ -259,7 +269,6 @@ class LaporanQueryService
                 DB::raw('COALESCE(detail.nilai_pengeluaran, detail.qty * COALESCE(detail.hpp_unit_snapshot, detail.hpp_unit_saat_transaksi, header.hpp_unit_snapshot, 0)) AS total_harga'),
                 'detail.keterangan_detail',
                 'detail.kategori_penggunaan',
-                DB::raw('COALESCE(pelaksana.name, pencatat.name) AS dicatat_oleh'),
             ])
             ->orderBy('header.tanggal_pengeluaran')
             ->orderBy('header.id')

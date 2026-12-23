@@ -122,8 +122,24 @@
                 return '';
             }
 
+            const esc = function(value) {
+                return String(value ?? '').replace(/[&<>"']/g, function(character) {
+                    return {
+                        '&': '&amp;',
+                        '<': '&lt;',
+                        '>': '&gt;',
+                        '"': '&quot;',
+                        "'": '&#039;'
+                    } [character];
+                });
+            };
+
             const rupiah = function(value) {
                 return 'Rp ' + Math.round(Number(value || 0)).toLocaleString('id-ID');
+            };
+
+            const multiline = function(value) {
+                return esc(value).replace(/\r?\n/g, '<br>');
             };
 
             const rows = (doc.items || []).map(function(item, idx) {
@@ -133,17 +149,17 @@
                 return '<tr style="' + (idx % 2 === 1 ? 'background:#F8FAFC;' : '') +
                     ' border-bottom:1pt solid #CBD5E1;">' +
                     '<td style="text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;">' +
-                    (item.no || (idx + 1)) + '</td>' +
+                    esc(item.no || (idx + 1)) + '</td>' +
                     '<td style="padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;font-weight:bold;font-size:8pt;">' +
-                    (item.kode || '—') + '</td>' +
+                    esc(item.kode || '—') + '</td>' +
                     '<td style="padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;font-weight:600;">' +
-                    (item.nama || '—') + '</td>' +
-                    '<td style="padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;">' + (
-                        item.kategori || '—') + '</td>' +
+                    esc(item.nama || '—') + '</td>' +
+                    '<td style="padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;">' +
+                    esc(item.kategori || '—') + '</td>' +
                     '<td style="text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;">' +
-                    (item.satuan || '—') + '</td>' +
+                    esc(item.satuan || '—') + '</td>' +
                     '<td style="text-align:center;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;font-weight:bold;">' +
-                    (item.qty || 0).toLocaleString('id-ID') + '</td>' +
+                    Number(item.qty || 0).toLocaleString('id-ID') + '</td>' +
                     '<td style="text-align:right;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;white-space:nowrap;">' +
                     (hargaSatuan > 0 ? rupiah(hargaSatuan) : '—') + '</td>' +
                     '<td style="text-align:right;padding:6pt 8pt;border:1pt solid #CBD5E1;vertical-align:middle;font-weight:bold;white-space:nowrap;">' +
@@ -154,27 +170,45 @@
             const kepadaTd = doc.showKepada ?
                 '<td style="vertical-align:top;width:50%;font-size:8.5pt;">' +
                 '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Kepada</span>: <strong>' +
-                (doc.tujuan || '—') + '</strong></div>' +
+                esc(doc.tujuan || '—') + '</strong></div>' +
                 '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Pemohon / Penerima</span>: <strong>' +
-                (doc.pemohon || '—') + '</strong></div>' +
+                esc(doc.pemohon || '—') + '</strong></div>' +
                 '</td>' :
                 '';
 
             const pemohonRow = !doc.showKepada ?
                 '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Pemohon</span>: <strong>' +
-                (doc.pemohon || '—') + '</strong></div>' :
+                esc(doc.pemohon || '—') + '</strong></div>' :
                 '';
 
             const reqType = doc.nomorPr ?
-                '<span style="color:#64748B;">No. Req: </span><strong>' + doc.nomorPr + '</strong>' :
+                '<span style="color:#64748B;">No. Req: </span><strong>' + esc(doc.nomorPr) + '</strong>' :
                 '<span style="color:#64748B;">Jenis: </span><strong>Pengeluaran Langsung</strong>';
 
+            const sumberLabel = (function(value) {
+                return {
+                    'bukti_kertas': 'Bukti Kertas',
+                    'dokumen_internal': 'Dokumen Internal',
+                    'impor_excel': 'Impor Excel'
+                } [value] || (value ? String(value) : '—');
+            })(doc.sumberPencatatan);
+
+            const buktiRows =
+                '<div style="margin-bottom:2pt;"><span style="color:#64748B;">Sumber Pencatatan</span>: ' +
+                esc(sumberLabel) + '</div>' +
+                (doc.nomorBuktiAsal ?
+                    '<div style="margin-bottom:2pt;"><span style="color:#64748B;">No. Bukti Asal</span>: ' +
+                    esc(doc.nomorBuktiAsal) + '</div>' : '') +
+                (doc.tanggalBuktiAsal ?
+                    '<div style="margin-bottom:2pt;"><span style="color:#64748B;">Tanggal Bukti Asal</span>: ' +
+                    esc(doc.tanggalBuktiAsal) + '</div>' : '');
+
             const catatanHtml = doc.catatan ?
-                '<strong>Catatan:</strong><br>' + doc.catatan :
+                '<strong>Catatan:</strong><br>' + multiline(doc.catatan) :
                 '<span style="color:#94A3B8;font-style:italic;">Tidak ada catatan tambahan.</span>';
 
             const totalQty = doc.totalQty || (doc.items ? doc.items.reduce(function(a, it) {
-                return a + (it.qty || 0);
+                return a + (Number(it.qty) || 0);
             }, 0) : 0);
             const totalJenis = doc.totalJenis || (doc.items ? doc.items.length : 0);
             const totalHarga = (doc.items || []).reduce(function(a, it) {
@@ -191,9 +225,10 @@
                 '<div style="font-size:7.5pt;color:#64748B;margin-top:3pt;">Gudang Store &middot; SIGMA Warehouse System</div>' +
                 '</td>' +
                 '<td style="vertical-align:top;text-align:right;width:45%;font-size:8.5pt;line-height:1.6;">' +
-                '<span style="color:#64748B;">No. Out: </span><strong>' + (doc.nomorKeluar || '—') +
+                '<span style="color:#64748B;">No. Out: </span><strong>' + esc(doc.nomorKeluar || '—') +
                 '</strong><br>' +
-                '<span style="color:#64748B;">Tanggal: </span><strong>' + (doc.waktu || '—') + '</strong><br>' +
+                '<span style="color:#64748B;">Tanggal: </span><strong>' + esc(doc.waktu || '—') +
+                '</strong><br>' +
                 reqType +
                 '</td>' +
                 '</tr>' +
@@ -207,7 +242,7 @@
                 ';">' +
                 '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Dari</span>: <strong>Gudang Store</strong></div>' +
                 '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Petugas</span>: <strong>' +
-                (doc.petugas || 'Admin Store') + '</strong></div>' +
+                esc(doc.petugas || 'Admin Store') + '</strong></div>' +
                 pemohonRow +
                 '</td>' +
                 kepadaTd +
@@ -236,7 +271,9 @@
                 +
                 '<table style="margin-bottom:20pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
-                '<td style="vertical-align:top;width:55%;font-size:8pt;">' + catatanHtml + '</td>' +
+                '<td style="vertical-align:top;width:55%;font-size:8pt;">' +
+                '<div style="margin-bottom:8pt;color:#475569;">' + buktiRows + '</div>' +
+                catatanHtml + '</td>' +
                 '<td style="vertical-align:top;text-align:right;width:45%;font-size:8pt;">' +
                 'Total Jenis Barang: <b>' + totalJenis + ' Jenis</b><br>' +
                 'Total Kuantitas: <b>' + totalQty.toLocaleString('id-ID') + '</b><br>' +
@@ -252,12 +289,12 @@
                 '<td style="width:50%;vertical-align:top;font-size:8.5pt;text-align:center;padding:0 15pt;">' +
                 '<div style="font-weight:600;margin-bottom:45pt;">Pengirim (Petugas Store),</div>' +
                 '<span style="border-top:1pt solid #94A3B8;padding-top:4pt;font-size:8pt;display:inline-block;width:160pt;">' +
-                (doc.petugas || 'Admin Store') + '</span>' +
+                esc(doc.petugas || 'Admin Store') + '</span>' +
                 '</td>' +
                 '<td style="width:50%;vertical-align:top;font-size:8.5pt;text-align:center;padding:0 15pt;">' +
                 '<div style="font-weight:600;margin-bottom:45pt;">Penerima / Pemohon,</div>' +
                 '<span style="border-top:1pt solid #94A3B8;padding-top:4pt;font-size:8pt;display:inline-block;width:160pt;">' +
-                (doc.pemohon || '—') + '</span>' +
+                esc(doc.pemohon || '—') + '</span>' +
                 '</td>' +
                 '</tr>' +
                 '</table>';

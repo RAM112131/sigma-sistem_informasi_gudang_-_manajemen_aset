@@ -16,6 +16,9 @@ return new class extends Migration
             $table->foreignId('unit_bisnis_id')->constrained('unit_bisnis')->cascadeOnDelete();
             $table->foreignId('pembelian_id')->nullable()->constrained('pembelians')->nullOnDelete();
             $table->foreignId('transfer_id')->nullable()->constrained('transfer_stoks')->nullOnDelete();
+            $table->foreignId('pengeluaran_store_id')->nullable()->after('transfer_id');
+            $table->string('nomor_pr_eksternal', 80)->nullable()->after('pengeluaran_store_id');
+            $table->string('nomor_po_eksternal', 80)->nullable()->after('nomor_pr_eksternal');
             $table->string('sumber_penerimaan', 32)->default('supplier');
             $table->foreignId('supplier_id')->nullable()->constrained('suppliers', 'id_supplier')->nullOnDelete();
             $table->string('pemesan', 255)->nullable();

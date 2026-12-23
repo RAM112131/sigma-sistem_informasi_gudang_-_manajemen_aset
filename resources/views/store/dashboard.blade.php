@@ -237,9 +237,17 @@
                                     $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—';
                                 $tanggalFormatted = $pengeluaran->tanggal_pengeluaran?->format('d/m/Y') ?? '—';
                                 $catatanFull = trim((string) ($pengeluaran->catatan ?? ''));
+                                $penerimaLabel =
+                                    (string) ($pengeluaran->getAttribute('penerima_label') ??
+                                        $pengeluaran->penerimaLabel());
+                                $petugasLabel =
+                                    (string) ($pengeluaran->getAttribute('petugas_label') ??
+                                        $pengeluaran->petugasLabel());
                                 $pengeluaranPayload = [
                                     'nomor' => (string) $pengeluaran->nomor_pengeluaran,
                                     'tanggal' => $tanggalFormatted,
+                                    'penerima' => $penerimaLabel,
+                                    'petugas' => $petugasLabel,
                                     'jumlah_item' => number_format((int) $pengeluaran->details_count) . ' jenis barang',
                                     'total_harga' => $totalHargaFormatted,
                                     'catatan' => $catatanFull !== '' ? $catatanFull : 'Tidak ada catatan tambahan.',
@@ -260,6 +268,11 @@
                                             <span aria-hidden="true">·</span>
                                             <span>{{ number_format((int) $pengeluaran->details_count) }} jenis
                                                 barang</span>
+                                        </div>
+                                        <div class="store-list-card-meta">
+                                            <span>Penerima: {{ $penerimaLabel }}</span>
+                                            <span aria-hidden="true">·</span>
+                                            <span>Petugas: {{ $petugasLabel }}</span>
                                         </div>
                                         @if ($catatanFull !== '')
                                             <p class="store-list-card-note">
@@ -292,7 +305,15 @@
                                         <td>
                                             <strong
                                                 class="store-document-number">{{ $pengeluaran->nomor_pengeluaran }}</strong>
-                                            <small>{{ \Illuminate\Support\Str::limit((string) ($pengeluaran->catatan ?? '—'), 60) }}</small>
+                                            <small>Penerima:
+                                                {{ $pengeluaran->getAttribute('penerima_label') ?? $pengeluaran->penerimaLabel() }}
+                                                · Petugas:
+                                                {{ $pengeluaran->getAttribute('petugas_label') ?? $pengeluaran->petugasLabel() }}
+                                                @if (trim((string) ($pengeluaran->catatan ?? '')) !== '')
+                                                    ·
+                                                    {{ \Illuminate\Support\Str::limit((string) $pengeluaran->catatan, 40) }}
+                                                @endif
+                                            </small>
                                         </td>
                                         <td>{{ $pengeluaran->tanggal_pengeluaran?->format('d/m/Y') ?? '—' }}</td>
                                         <td>{{ number_format((int) $pengeluaran->details_count) }} jenis barang</td>
@@ -509,6 +530,14 @@
                     <div>
                         <dt>Total harga</dt>
                         <dd class="tabular"><strong x-text="selectedPengeluaran?.total_harga"></strong></dd>
+                    </div>
+                    <div>
+                        <dt>Penerima</dt>
+                        <dd x-text="selectedPengeluaran?.penerima"></dd>
+                    </div>
+                    <div>
+                        <dt>Petugas</dt>
+                        <dd x-text="selectedPengeluaran?.petugas"></dd>
                     </div>
                     <div class="store-sheet-dl-full">
                         <dt>Catatan</dt>

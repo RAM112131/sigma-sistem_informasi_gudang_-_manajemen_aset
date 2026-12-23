@@ -125,12 +125,22 @@ final class DashboardStoreService
         $pengeluaranTerbaru = Pengeluaran::query()
             ->where('unit_bisnis_id', $storeUnit->id)
             ->where('status', 'posted')
+            ->with([
+                'unitTujuan:id,nama',
+                'pencatat:id,name',
+                'pelaksanaFisik:id,name',
+                'details.divisiPeminta:id_divisi_peminta,nama',
+            ])
             ->withCount('details')
             ->withSum('details', 'nilai_pengeluaran')
             ->orderByDesc('tanggal_pengeluaran')
             ->orderByDesc('id')
             ->limit(5)
-            ->get();
+            ->get()
+            ->each(static function (Pengeluaran $pengeluaran): void {
+                $pengeluaran->setAttribute('penerima_label', $pengeluaran->penerimaLabel());
+                $pengeluaran->setAttribute('petugas_label', $pengeluaran->petugasLabel());
+            });
 
         return [
             'stokKritis' => $stokKritis,

@@ -27,6 +27,9 @@ final class Pengeluaran extends Model
         'sumber_pencatatan',
         'nomor_bukti_asal',
         'tanggal_bukti_asal',
+        'pemohon',
+        'petugas',
+        'unit_peminta_teks',
         'pelaksana_fisik_id',
         'file_bukti_path',
         'catatan',
@@ -36,7 +39,6 @@ final class Pengeluaran extends Model
         'posted_at',
     ];
 
-    
     protected function casts(): array
     {
         return [
@@ -87,6 +89,17 @@ final class Pengeluaran extends Model
         return $query->where('unit_bisnis_id', $unitBisnisId);
     }
 
+    public function petugasLabel(): string
+    {
+        $petugas = trim((string) ($this->petugas ?? ''));
+
+        if ($petugas !== '') {
+            return $petugas;
+        }
+
+        return $this->pelaksanaFisik?->name ?? $this->pencatat?->name ?? 'Admin Store';
+    }
+
     public function penerimaLabel(): string
     {
         return match ($this->jenis_penerima) {
@@ -95,17 +108,8 @@ final class Pengeluaran extends Model
                 ->map(static fn (DetailPengeluaran $detail): ?string => $detail->divisiPeminta?->nama)
                 ->filter()
                 ->unique()
-                ->implode(', ') ?: 'Divisi / Area',
-            default => $this->penerimaNamaFromCatatan() ?: 'Karyawan',
+                ->implode(', ') ?: (trim((string) ($this->pemohon ?? '')) ?: 'Divisi / Area'),
+            default => trim((string) ($this->pemohon ?? '')) ?: 'Karyawan',
         };
-    }
-
-    public function penerimaNamaFromCatatan(): string
-    {
-        if (preg_match('/Penerima:\s*([^|]+)/i', (string) $this->catatan, $matches) === 1) {
-            return trim($matches[1]);
-        }
-
-        return '';
     }
 }
