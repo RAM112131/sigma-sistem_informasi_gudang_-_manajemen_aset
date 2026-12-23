@@ -277,9 +277,7 @@
             </div>
 
             <div class="mbi-filter-chips ssi-filter-chips" role="tablist" aria-label="Filter status baris">
-                <button type="button" class="mbi-chip ssi-chip-all-desktop" :class="{ 'is-active': statusFilter === 'all' }"
-                    @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
-                <button type="button" class="mbi-chip ssi-chip-all-mobile" :class="{ 'is-active': statusFilter === 'all' }"
+                <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
                     @click="setStatusFilter('all')" x-text="`Semua (${filledCount()})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
                     @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
@@ -292,7 +290,7 @@
 
             {{-- MOBILE (<768px): Clean Compact Card List (follows mobile-first-blade List View rule) --}}
             <div class="ssi-mobile-list-wrap" aria-label="Daftar baris stok awal untuk mobile">
-                <div class="ssi-empty-state" x-show="!hasFilledRows() && statusFilter === 'all'" x-cloak>
+                <div class="ssi-empty-state" x-show="!hasFilledRows() && !showBlankRows && statusFilter === 'all'" x-cloak>
                     <div class="ssi-empty-icon" aria-hidden="true">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -304,19 +302,16 @@
                     </div>
                     <p class="ssi-empty-title">Belum ada data barang</p>
                     <p class="ssi-empty-desc">
-                        Unggah file Excel di atas, tempel banyak baris sekaligus, atau tambah baris manual.
+                        Unggah file Excel di atas, atau tempel banyak baris sekaligus.
                     </p>
                     <div class="ssi-empty-actions">
                         <button type="button" class="btn btn-primary" @click="openInlinePaste()">
                             Tempel Massal
                         </button>
-                        <button type="button" class="btn btn-outline" @click="startManualEntry()">
-                            + Tambah Baris
-                        </button>
                     </div>
                 </div>
 
-                <div class="ssi-mobile-list" x-show="hasFilledRows() || statusFilter !== 'all'">
+                <div class="ssi-mobile-list" x-show="hasFilledRows() || showBlankRows || statusFilter !== 'all'">
                     <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
                         <button type="button" class="ssi-row-item" :class="rowBorderClass(item.row)"
                             @click="openRowEditor(item.index)"
@@ -347,7 +342,7 @@
                 </div>
 
                 <div class="mbi-card-empty"
-                    x-show="(hasFilledRows() || statusFilter !== 'all') && visibleRows().length === 0" x-cloak>
+                    x-show="(hasFilledRows() || showBlankRows || statusFilter !== 'all') && visibleRows().length === 0" x-cloak>
                     Tidak ada baris dengan status ini.
                     <button type="button" class="ssi-link-btn" @click="setStatusFilter('all')">Reset filter</button>
                 </div>
