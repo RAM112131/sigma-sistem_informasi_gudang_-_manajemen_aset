@@ -1416,3 +1416,1064 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        /* =====================================================================
+           Store Stock Import — Isolated Mobile-First Interactive Styles (.ssi-*)
+           Sidebar & shared master-data/import/_form.css remain untouched.
+           ===================================================================== */
+
+        .ssi-back-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .ssi-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 44px;
+        }
+
+        .ssi-mobile-page-title {
+            display: none;
+        }
+
+        .ssi-alert-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .ssi-alert-action {
+            flex: 0 0 auto;
+            min-height: 36px;
+            padding: 4px 10px;
+            border: 1px solid #d9827b;
+            border-radius: 6px;
+            background: #fff;
+            color: #9f2922;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ssi-paste-toast {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 0 0 12px;
+            padding: 10px 14px;
+            border: 1px solid #9fd0b4;
+            border-left: 4px solid #145c54;
+            border-radius: 8px;
+            background: #eef8f4;
+            color: #145c54;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .ssi-paste-toast-close {
+            display: inline-flex;
+            flex: 0 0 36px;
+            width: 36px;
+            height: 36px;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .ssi-inline-loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .ssi-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(20, 92, 84, 0.25);
+            border-top-color: var(--brand-primary);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
+        .ssi-full-btn {
+            width: 100%;
+            min-height: 46px;
+            justify-content: center;
+        }
+
+        .ssi-link-btn {
+            border: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--brand-primary);
+            font: inherit;
+            font-weight: 700;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .ssi-danger-btn {
+            color: #b42318;
+            border-color: rgba(180, 35, 24, 0.35);
+        }
+
+        .ssi-danger-solid-btn {
+            background: #b42318;
+            border-color: #b42318;
+            color: #fff;
+        }
+
+        .ssi-inline-error {
+            margin: 0;
+            color: #b42318;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* Desktop-only vs Mobile-only defaults */
+        .ssi-stepper,
+        .ssi-input-mode-toggle,
+        .ssi-quick-paste,
+        .ssi-meta-toggle,
+        .ssi-mobile-manual-alt,
+        .ssi-mobile-review-tools,
+        .ssi-step-confirm,
+        .ssi-mobile-footer {
+            display: none;
+        }
+
+        .ssi-sheet-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .ssi-sheet-nav-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .ssi-sheet-nav-btn {
+            display: inline-flex;
+            flex: 0 0 44px;
+            width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            background: var(--surface-card);
+            color: var(--text-primary);
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .ssi-sheet-nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .ssi-sheet-notes.is-warn {
+            border-color: #f0d08a;
+            background: #fffbeb;
+            color: #8a560f;
+        }
+
+        .ssi-sheet-notes.is-info {
+            border-color: #a9cbb2;
+            background: #f2f9f4;
+            color: #145c54;
+        }
+
+        .ssi-sheet-paste-hint {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .ssi-sheet-actions {
+            display: grid;
+            gap: 8px;
+            padding-top: 6px;
+        }
+
+        .ssi-sheet-subactions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .ssi-sheet-subactions .btn {
+            width: 100%;
+            min-height: 44px;
+            justify-content: center;
+        }
+
+        .ssi-quick-paste-sheet {
+            display: grid;
+            gap: 12px;
+        }
+
+        .ssi-confirm-sheet {
+            display: grid;
+            gap: 16px;
+        }
+
+        .ssi-confirm-sheet p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .ssi-col-picker {
+            display: grid;
+            gap: 8px;
+        }
+
+        .ssi-col-picker-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ssi-col-chips {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .ssi-col-chips::-webkit-scrollbar {
+            display: none;
+        }
+
+        .ssi-col-chip {
+            flex: 0 0 auto;
+            min-height: 40px;
+            padding: 0 14px;
+            border: 1px solid #ced8d4;
+            border-radius: 999px;
+            background: #fff;
+            color: #364540;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            scroll-snap-align: start;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .ssi-col-chip.is-active {
+            border-color: var(--brand-primary);
+            background: #eef6f4;
+            color: var(--brand-primary);
+        }
+
+        .ssi-paste-field {
+            display: block;
+        }
+
+        .ssi-paste-textarea {
+            width: 100%;
+            min-height: 108px;
+            padding: 12px;
+            border: 1.5px dashed #145c54;
+            border-radius: 10px;
+            background: #f4faf8;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 16px;
+            line-height: 1.45;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .ssi-paste-textarea:focus {
+            outline: none;
+            border-style: solid;
+            border-color: var(--brand-primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.14);
+        }
+
+        .ssi-paste-target {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .ssi-radio-pill {
+            display: inline-flex;
+            min-height: 42px;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            background: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .ssi-radio-pill input {
+            accent-color: var(--brand-primary);
+        }
+
+        .ssi-radio-pill.is-active {
+            border-color: var(--brand-primary);
+            background: #eef6f4;
+            color: var(--brand-primary);
+        }
+
+        .ssi-quick-paste-footer {
+            display: grid;
+            gap: 8px;
+        }
+
+        .ssi-paste-preview {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .ssi-apply-paste-btn {
+            width: 100%;
+            min-height: 46px;
+            justify-content: center;
+        }
+
+        /* =====================================================================
+           Mobile View (≤767px): Guided 3-Step Interactive Flow
+           ===================================================================== */
+        @media (max-width: 767px) {
+            /* Keep header area clean while importing */
+            .store-stock-tabs.is-import-mode {
+                display: none;
+            }
+
+            .store-stock-create-toolbar.is-import-mode {
+                margin-bottom: 10px;
+            }
+
+            .store-stock-create-toolbar.is-import-mode .ssi-back-btn {
+                flex: 0 0 auto;
+                width: auto;
+                padding: 0 12px;
+                font-size: 13px;
+            }
+
+            .store-stock-create-toolbar.is-import-mode .ssi-back-btn span {
+                display: inline;
+            }
+
+            .ssi-mobile-page-title {
+                display: inline-block;
+                font-size: 14px;
+                font-weight: 800;
+                color: var(--text-primary);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            /* Slightly roomier small-phone buttons on main stock tabs */
+            .store-stock-tabs .btn,
+            .store-stock-create-actions .btn {
+                min-height: 44px;
+                font-size: 13px;
+                padding: 0 8px;
+            }
+
+            .ssi-page {
+                padding-bottom: calc(96px + env(safe-area-inset-bottom));
+            }
+
+            /* Guided Stepper Bar */
+            .ssi-stepper {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin-bottom: 12px;
+                padding: 8px 10px;
+                border: 1px solid var(--surface-border);
+                border-radius: 12px;
+                background: var(--surface-card);
+            }
+
+            .ssi-step-btn {
+                position: relative;
+                display: inline-flex;
+                flex: 1 1 0;
+                min-width: 0;
+                min-height: 44px;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 6px 8px;
+                border: 0;
+                border-radius: 9px;
+                background: transparent;
+                color: var(--text-muted);
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+
+            .ssi-step-btn.is-active {
+                background: #eef6f4;
+                color: var(--brand-primary);
+            }
+
+            .ssi-step-btn.is-done {
+                color: #205b32;
+            }
+
+            .ssi-step-btn.is-error {
+                color: #b42318;
+            }
+
+            .ssi-step-num {
+                display: inline-flex;
+                flex: 0 0 22px;
+                width: 22px;
+                height: 22px;
+                align-items: center;
+                justify-content: center;
+                border-radius: 999px;
+                background: #e6ece9;
+                color: #4b5753;
+                font-size: 11.5px;
+                font-weight: 800;
+            }
+
+            .ssi-step-btn.is-active .ssi-step-num {
+                background: var(--brand-primary);
+                color: #fff;
+            }
+
+            .ssi-step-btn.is-done .ssi-step-num {
+                background: #205b32;
+                color: #fff;
+            }
+
+            .ssi-step-btn.is-error .ssi-step-num {
+                background: #b42318;
+                color: #fff;
+            }
+
+            .ssi-step-label {
+                white-space: nowrap;
+            }
+
+            .ssi-step-badge {
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                min-width: 16px;
+                height: 16px;
+                padding: 0 4px;
+                border-radius: 999px;
+                background: #b42318;
+                color: #fff;
+                font-size: 10px;
+                font-weight: 800;
+                line-height: 16px;
+                text-align: center;
+            }
+
+            .ssi-step-divider {
+                flex: 0 0 10px;
+                height: 1px;
+                background: var(--surface-border);
+            }
+
+            /* Show only active step panel on mobile */
+            .ssi-step-panel {
+                display: none;
+            }
+
+            .ssi-step-panel.is-mobile-active {
+                display: block;
+            }
+
+            /* Step 1: Segmented Toggle Upload vs Paste */
+            .ssi-input-mode-toggle {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+                padding: 4px;
+                margin-bottom: 14px;
+                border-radius: 10px;
+                background: #eef2f0;
+            }
+
+            .ssi-mode-btn {
+                display: inline-flex;
+                min-height: 44px;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                padding: 0 10px;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: #4f5e59;
+                font: inherit;
+                font-size: 13.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+            }
+
+            .ssi-mode-btn.is-active {
+                background: #fff;
+                color: var(--brand-primary);
+                box-shadow: 0 1px 4px rgba(16, 32, 27, 0.12);
+            }
+
+            .ssi-upload-card.is-mobile-hidden {
+                display: none;
+            }
+
+            .ssi-template-link {
+                display: inline-flex;
+                align-items: center;
+                min-height: 36px;
+            }
+
+            .ssi-quick-paste.is-mobile-active {
+                display: grid;
+                gap: 12px;
+            }
+
+            /* Step 1 Collapsible Note */
+            .ssi-desktop-only-label {
+                display: none;
+            }
+
+            .ssi-meta-toggle {
+                display: flex;
+                min-height: 44px;
+                width: 100%;
+                align-items: center;
+                justify-content: space-between;
+                padding: 8px 12px;
+                border: 1px dashed #ced8d4;
+                border-radius: 8px;
+                background: #fafcfb;
+                color: var(--text-primary);
+                font: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .ssi-meta-toggle-icon {
+                font-size: 18px;
+                line-height: 1;
+                color: var(--brand-primary);
+            }
+
+            .ssi-meta-note-input {
+                display: none;
+                margin-top: 6px;
+            }
+
+            .ssi-meta-note-input.is-expanded {
+                display: block;
+            }
+
+            .ssi-mobile-manual-alt {
+                display: block;
+                margin-top: 12px;
+                padding-top: 12px;
+                border-top: 1px solid #e6ece9;
+            }
+
+            /* Step 2: Review tools & Filter Chips with snap */
+            .ssi-mobile-review-tools {
+                display: grid;
+                gap: 10px;
+                margin-bottom: 12px;
+            }
+
+            .ssi-review-actions-row {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .ssi-review-actions-row .btn {
+                min-height: 44px;
+                padding: 0 8px;
+                font-size: 12.5px;
+                justify-content: center;
+                white-space: nowrap;
+            }
+
+            .ssi-review-alert-chip {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 8px 12px;
+                border: 1px solid #f0c2a8;
+                border-radius: 8px;
+                background: #fff7f2;
+                color: #8a4516;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .ssi-review-alert-chip button {
+                min-height: 36px;
+                padding: 0 12px;
+                border: 1px solid #e2a47a;
+                border-radius: 6px;
+                background: #fff;
+                color: #8a4516;
+                font: inherit;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .ssi-filter-chips {
+                scroll-snap-type: x proximity;
+                margin-bottom: 12px;
+            }
+
+            .ssi-filter-chips .mbi-chip {
+                scroll-snap-align: start;
+                min-height: 42px;
+            }
+
+            .ssi-desktop-actions {
+                display: none;
+            }
+
+            /* Step 2: Empty State */
+            .ssi-empty-state {
+                display: grid;
+                justify-items: center;
+                gap: 10px;
+                padding: 24px 16px;
+                border: 1px dashed #ced8d4;
+                border-radius: 12px;
+                background: #fafcfb;
+                text-align: center;
+            }
+
+            .ssi-empty-icon {
+                display: inline-flex;
+                width: 52px;
+                height: 52px;
+                align-items: center;
+                justify-content: center;
+                border-radius: 999px;
+                background: #eef6f4;
+                color: var(--brand-primary);
+            }
+
+            .ssi-empty-title {
+                margin: 0;
+                font-size: 16px;
+                font-weight: 800;
+                color: var(--text-primary);
+            }
+
+            .ssi-empty-desc {
+                margin: 0;
+                max-width: 300px;
+                font-size: 13px;
+                line-height: 1.45;
+                color: var(--text-muted);
+            }
+
+            .ssi-empty-actions {
+                display: grid;
+                width: 100%;
+                gap: 8px;
+                margin-top: 6px;
+            }
+
+            .ssi-empty-actions .btn {
+                width: 100%;
+                min-height: 44px;
+                justify-content: center;
+            }
+
+            /* Step 2: Interactive Mobile Row Cards with Inline Direct Paste */
+            .ssi-mobile-list {
+                display: grid;
+                gap: 10px;
+            }
+
+            .ssi-row-card {
+                display: grid;
+                gap: 8px;
+                padding: 10px 12px;
+                border: 1px solid #d7ddda;
+                border-left: 4px solid #cbd5d1;
+                border-radius: 10px;
+                background: #fff;
+            }
+
+            .ssi-row-card.is-valid {
+                border-left-color: #205b32;
+            }
+
+            .ssi-row-card.is-registered {
+                border-left-color: #2f4b6e;
+            }
+
+            .ssi-row-card.is-error {
+                border-left-color: #b42318;
+                background: #fffafa;
+            }
+
+            .ssi-row-card.is-pending {
+                border-left-color: #c97a2b;
+            }
+
+            .ssi-row-card-head {
+                display: flex;
+                width: 100%;
+                min-height: 44px;
+                align-items: center;
+                gap: 8px;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                text-align: left;
+                cursor: pointer;
+            }
+
+            .ssi-row-card-summary {
+                display: grid;
+                min-width: 0;
+                flex: 1 1 auto;
+                gap: 2px;
+            }
+
+            .ssi-row-card-title {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+
+            .ssi-row-card-meta {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            .ssi-row-card-right {
+                display: flex;
+                flex: 0 0 auto;
+                align-items: center;
+                gap: 4px;
+            }
+
+            .ssi-row-card-right .mbi-status {
+                display: inline-block;
+                padding: 3px 7px;
+                border-radius: 999px;
+                background: #eef1f4;
+                color: #46525e;
+                font-size: 10px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .ssi-row-card-right .mbi-status-new,
+            .ssi-row-card-right .mbi-status-reused {
+                background: #e7f4eb;
+                color: #205b32;
+            }
+
+            .ssi-row-card-right .mbi-status-invalid {
+                background: #fff0e5;
+                color: #8a4516;
+            }
+
+            .ssi-row-card-right .mbi-status-registered {
+                background: #e8eef5;
+                color: #2f4b6e;
+            }
+
+            .ssi-row-chevron {
+                color: #8d9aa4;
+                font-size: 20px;
+                line-height: 1;
+            }
+
+            .ssi-row-inline-note {
+                margin: 0;
+                padding: 6px 9px;
+                border-radius: 6px;
+                font-size: 12px;
+                line-height: 1.35;
+            }
+
+            .ssi-row-inline-note.is-error {
+                background: #fff2f1;
+                color: #9f2922;
+            }
+
+            .ssi-row-inline-note.is-warn {
+                background: #fff8ea;
+                color: #8a560f;
+            }
+
+            .ssi-row-inline-note.is-info {
+                background: #eef8f1;
+                color: #145c54;
+            }
+
+            .ssi-row-quick-fields {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+                gap: 8px;
+                padding-top: 8px;
+                border-top: 1px dashed #e6ece9;
+            }
+
+            .ssi-quick-field {
+                display: grid;
+                gap: 3px;
+                min-width: 0;
+            }
+
+            .ssi-quick-field span {
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--text-muted);
+            }
+
+            .ssi-quick-field input {
+                width: 100%;
+                min-height: 44px;
+                padding: 8px 10px;
+                border: 1px solid #d5dedb;
+                border-radius: 8px;
+                background: #fafcfb;
+                color: var(--text-primary);
+                font: inherit;
+                font-size: 16px;
+                box-sizing: border-box;
+            }
+
+            .ssi-quick-field input::placeholder {
+                font-size: 12.5px;
+                color: #8e9ba6;
+            }
+
+            .ssi-quick-field input:focus {
+                outline: none;
+                border-color: var(--brand-primary);
+                background: #fff;
+                box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.14);
+            }
+
+            /* Step 3: Confirmation Summary */
+            .ssi-confirm-title {
+                margin: 0;
+                font-size: 18px;
+                font-weight: 800;
+            }
+
+            .ssi-confirm-subtitle {
+                margin: 4px 0 14px;
+                font-size: 13px;
+                color: var(--text-muted);
+            }
+
+            .ssi-confirm-meta {
+                display: grid;
+                gap: 10px;
+                margin: 0 0 14px;
+                padding: 12px;
+                border: 1px solid var(--surface-border);
+                border-radius: 10px;
+                background: #fafcfb;
+            }
+
+            .ssi-confirm-meta dt {
+                font-size: 11.5px;
+                font-weight: 700;
+                color: var(--text-muted);
+            }
+
+            .ssi-confirm-meta dd {
+                margin: 2px 0 0;
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--text-primary);
+                overflow-wrap: anywhere;
+            }
+
+            .ssi-confirm-stats {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+
+            .ssi-cstat {
+                padding: 10px 12px;
+                border: 1px solid var(--surface-border);
+                border-radius: 10px;
+                background: #fff;
+            }
+
+            .ssi-cstat span {
+                display: block;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            .ssi-cstat strong {
+                display: block;
+                margin-top: 2px;
+                font-size: 20px;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .ssi-cstat.is-ready strong {
+                color: #205b32;
+            }
+
+            .ssi-cstat.is-error strong {
+                color: #b42318;
+            }
+
+            .ssi-cstat.is-registered strong {
+                color: #2f4b6e;
+            }
+
+            .ssi-confirm-warning {
+                display: grid;
+                gap: 8px;
+                margin-bottom: 14px;
+                padding: 10px 12px;
+                border: 1px solid #f0c2a8;
+                border-radius: 8px;
+                background: #fff7f2;
+                color: #8a4516;
+                font-size: 13px;
+                font-weight: 600;
+            }
+
+            .ssi-confirm-secondary-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .ssi-confirm-secondary-actions .btn {
+                min-height: 44px;
+                justify-content: center;
+            }
+
+            /* Hide desktop footer on mobile; use contextual mobile footer */
+            .ssi-desktop-footer {
+                display: none !important;
+            }
+
+            .ssi-mobile-footer {
+                position: fixed;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 45;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+                border-top: 1px solid #d7ddda;
+                background: rgb(255 255 255 / 96%);
+                box-shadow: 0 -6px 20px rgb(26 45 37 / 10%);
+                backdrop-filter: blur(8px);
+                transition: transform 0.18s ease, opacity 0.18s ease;
+            }
+
+            .ssi-mobile-footer.is-hidden,
+            body.sheet-open .ssi-mobile-footer {
+                opacity: 0;
+                transform: translateY(100%);
+                pointer-events: none;
+            }
+
+            .ssi-mobile-footer-info {
+                min-width: 0;
+                font-size: 12.5px;
+                font-weight: 700;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .ssi-mobile-footer-cta {
+                flex: 0 0 auto;
+            }
+
+            .ssi-mobile-footer-cta .btn {
+                min-height: 46px;
+                padding: 0 18px;
+                font-size: 14px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ssi-spinner,
+            .ssi-step-btn,
+            .ssi-mode-btn,
+            .ssi-col-chip,
+            .ssi-mobile-footer {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
