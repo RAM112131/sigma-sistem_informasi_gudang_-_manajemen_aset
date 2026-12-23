@@ -1180,8 +1180,17 @@
 .m-meta-summary,
 .m-items-toolbar,
 .m-row-head,
-.m-history-list {
+.m-history-list,
+.m-qty-btn,
+.m-sticky-summary,
+.m-sheet-backdrop,
+.m-sheet-head,
+.m-sheet-search {
     display: none;
+}
+
+.m-qty-wrap {
+    display: contents;
 }
 
 .m-meta-wrap {
@@ -1316,12 +1325,20 @@
     }
 
     .receipt-items-table tbody tr {
-        display: block;
-        margin-bottom: 6px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 8px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
         border: 1px solid var(--surface-border);
         border-radius: 10px;
         background: var(--surface-card);
         overflow: hidden;
+    }
+
+    .receipt-items-table tbody tr.m-row-collapsed {
+        display: block;
+        padding-bottom: 0;
     }
 
     .receipt-items-table tbody tr.m-row-error {
@@ -1332,11 +1349,22 @@
     .receipt-items-table tbody td {
         display: block;
         width: 100%;
-        padding: 6px 10px;
+        padding: 0 10px;
         border: 0;
+        min-width: 0;
+    }
+
+    .receipt-items-table tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 3px;
+        color: var(--text-muted);
+        font-size: .72rem;
+        font-weight: 700;
     }
 
     .receipt-items-table tbody td.m-row-head {
+        grid-column: 1 / -1;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -1344,6 +1372,216 @@
         padding: 6px 8px 6px 10px;
         background: var(--surface-base);
         cursor: pointer;
+    }
+
+    .receipt-items-table tbody td.m-row-head::before {
+        display: none;
+    }
+
+    .receipt-items-table tbody td.m-td-barang,
+    .receipt-items-table tbody td.m-td-kategori,
+    .receipt-items-table tbody td.m-td-kondisi,
+    .receipt-items-table tbody td.m-td-total {
+        grid-column: 1 / -1;
+    }
+
+    .receipt-items-table tbody td.m-td-kategori {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .receipt-items-table tbody td.m-td-kategori::before {
+        margin-bottom: 0;
+    }
+
+    .receipt-items-table tbody td.m-td-satuan {
+        padding-right: 0;
+    }
+
+    .receipt-items-table tbody td.m-td-qty {
+        padding-left: 0;
+    }
+
+    .receipt-items-table tbody td.m-td-pemakai {
+        padding-right: 0;
+    }
+
+    .receipt-items-table tbody td.m-td-harga {
+        padding-left: 0;
+    }
+
+    .receipt-items-table tbody td.m-td-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px;
+        margin: 2px 10px 0;
+        width: auto;
+        border-radius: 7px;
+        background: var(--surface-base);
+    }
+
+    .receipt-items-table tbody td.m-td-total::before {
+        margin-bottom: 0;
+    }
+
+    .receipt-items-table tbody td.m-td-total .tabular {
+        font-size: .88rem !important;
+        font-weight: 800;
+        color: var(--brand-primary);
+    }
+
+    .m-qty-wrap {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) 40px;
+        border: 1px solid var(--surface-border);
+        border-radius: 8px;
+        background: var(--surface-card);
+        overflow: hidden;
+    }
+
+    .m-qty-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border: 0;
+        background: var(--surface-base);
+        color: var(--text-primary);
+        font-size: 1.15rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .m-qty-wrap input.form-control {
+        min-height: 44px;
+        border: 0;
+        border-radius: 0;
+        padding: 4px 2px;
+        text-align: center;
+        font-weight: 700;
+    }
+
+    /* Sticky bottom action bar */
+    .receipt-form-panel form {
+        padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+
+    .m-sticky-actions {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 40;
+        align-items: center;
+        justify-content: space-between !important;
+        gap: 10px;
+        margin-bottom: 0 !important;
+        padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+        border-top: 1px solid var(--surface-border);
+        background: var(--surface-card);
+        box-shadow: 0 -6px 18px rgba(15, 23, 42, .08);
+    }
+
+    .m-sticky-summary {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .m-sticky-summary strong {
+        font-size: .84rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .m-sticky-summary span {
+        font-size: .72rem;
+        color: var(--text-muted);
+    }
+
+    .m-cancel-btn {
+        display: none;
+    }
+
+    .m-sticky-actions .btn-primary {
+        min-height: 46px;
+        padding: 10px 18px !important;
+        border-radius: 10px;
+        font-size: .9rem;
+    }
+
+    /* Mobile bottom sheet picker for Barang & Satuan */
+    .m-sheet-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 99998;
+        background: rgba(15, 23, 42, .52);
+    }
+
+    .m-picker-sheet {
+        position: fixed !important;
+        inset-inline: 0 !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-height: 82dvh !important;
+        z-index: 99999 !important;
+        border-radius: 16px 16px 0 0 !important;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        box-shadow: 0 -10px 32px rgba(15, 23, 42, .22) !important;
+    }
+
+    .m-sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 10px 8px 16px;
+        border-bottom: 1px solid var(--surface-border);
+        background: var(--surface-card);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .m-sheet-head strong {
+        font-size: .95rem;
+        font-weight: 800;
+    }
+
+    .m-sheet-close {
+        min-width: 44px;
+        min-height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 1.5rem;
+        line-height: 1;
+    }
+
+    .m-sheet-search {
+        display: block;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--surface-border);
+        background: var(--surface-base);
+        position: sticky;
+        top: 63px;
+        z-index: 1;
+    }
+
+    .m-sheet-search .form-control {
+        min-height: 44px;
+        font-size: 1rem;
+        background: var(--surface-card);
+    }
+
+    .m-picker-sheet > button {
+        min-height: 48px;
+        padding: 10px 16px !important;
     }
 
     .receipt-items-table tbody tr.m-row-collapsed td.m-row-head {

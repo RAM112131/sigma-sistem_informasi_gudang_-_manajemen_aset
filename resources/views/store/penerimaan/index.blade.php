@@ -384,6 +384,19 @@
                         return (group.items || []).reduce((total, row) => total + Number(row.qty_diterima || 0), 0);
                     },
 
+                    stepQty(row, delta, groupIndex, itemIndex) {
+                        row.qty_diterima = Math.max(0, Number(row.qty_diterima || 0) + delta);
+                        this.clearError(`source_groups.${groupIndex}.items.${itemIndex}.qty_diterima`);
+                    },
+
+                    totalFilledItems() {
+                        return this.sourceGroups.reduce((total, g) => total + (g.items || []).filter(r => !this.isBlankItem(r)).length, 0);
+                    },
+
+                    totalQtyAllGroups() {
+                        return this.sourceGroups.reduce((total, g) => total + this.groupQty(g), 0);
+                    },
+
                     groupTotal(group) {
                         return (group.items || []).reduce((total, row) => total + (Number(row.qty_diterima || 0) *
                             Number(row.harga_satuan || 0)), 0);
@@ -1172,7 +1185,7 @@
                                                     <button type="button" class="m-row-del" @click.stop="removeRow(groupIndex, itemIndex)"
                                                         aria-label="Hapus barang">×</button>
                                                 </td>
-                                                <td style="position:relative;" data-label="Nama Barang">
+                                                <td style="position:relative;" class="m-td-barang" data-label="Nama Barang">
                                                     <input type="hidden"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][barang_id]'"
@@ -1191,10 +1204,10 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.barang_id')"></span>
                                                 </td>
-                                                <td><span class="badge badge-neutral"
+                                                <td class="m-td-kategori" data-label="Kategori"><span class="badge badge-neutral"
                                                         style="display:block;overflow:hidden;text-overflow:ellipsis;"
                                                         x-text="row.kategori_nama || '—'"></span></td>
-                                                <td>
+                                                <td class="m-td-satuan" data-label="Satuan">
                                                     <input type="hidden"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][satuan_id]'"
@@ -1213,22 +1226,26 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.satuan_id')"></span>
                                                 </td>
-                                                <td>
+                                                <td class="m-td-qty" data-label="Qty Diterima">
+                                                    <div class="m-qty-wrap">
+                                                    <button type="button" class="m-qty-btn" @click="stepQty(row, -1, groupIndex, itemIndex)" aria-label="Kurangi qty">−</button>
                                                     <input type="number"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_diterima]'"
                                                         x-model.number="row.qty_diterima" class="form-control tabular"
-                                                        min="1" placeholder="0" required
+                                                        min="1" inputmode="numeric" placeholder="0" required
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_diterima'"
                                                         @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')">
+                                                    <button type="button" class="m-qty-btn" @click="stepQty(row, 1, groupIndex, itemIndex)" aria-label="Tambah qty">+</button>
+                                                    </div>
                                                     <span
                                                         x-show="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')"
                                                         x-cloak
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')"></span>
                                                 </td>
-                                                <td>
+                                                <td class="m-td-kondisi" data-label="Kondisi">
                                                     <select
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][kondisi]'"
@@ -1289,18 +1306,18 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih')"></span>
                                                 </td>
-                                                <td><input type="text"
+                                                <td class="m-td-pemakai" data-label="User / Pemakai"><input type="text"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][pemakai]'"
                                                         x-model="row.pemakai" placeholder="Stok / TMS / SHT"
                                                         class="form-control" maxlength="255"
                                                         aria-label="User atau pemakai barang"></td>
-                                                <td><input type="number"
+                                                <td class="m-td-harga" data-label="Harga / unit"><input type="number" inputmode="numeric"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][harga_satuan]'"
                                                         x-model.number="row.harga_satuan" min="0" step="1000"
                                                         placeholder="Opsional" class="form-control tabular"></td>
-                                                <td><input type="hidden"
+                                                <td class="m-td-total" data-label="Subtotal"><input type="hidden"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][total_harga]'"
                                                         :value="Number(row.qty_diterima || 0) * Number(row.harga_satuan || 0)"><span
@@ -1330,8 +1347,12 @@
                     style="margin:0 0 12px;padding:9px;font-weight:700;" @click="addSourceGroup()">+ Tambah
                     Supplier</button>
 
-                <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
-                    <button type="button" class="btn btn-outline"
+                <div class="m-sticky-actions" style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+                    <div class="m-sticky-summary">
+                        <strong x-text="totalFilledItems() + ' brg · ' + totalQtyAllGroups() + ' qty'"></strong>
+                        <span x-text="sourceGroups.length + ' supplier'"></span>
+                    </div>
+                    <button type="button" class="btn btn-outline m-cancel-btn"
                         @click="currentTab='riwayat_penerimaan'">Batal</button>
                     <button type="submit" class="btn btn-primary" style="padding:10px 24px;font-weight:800;"
                         :disabled="isSubmitting">
@@ -1340,8 +1361,21 @@
                 </div>
             </form>
 
-            <div x-show="dropdownOpen && dropdownRow" x-cloak data-receipt-autocomplete :style="dropdownStyle"
+            <div class="m-sheet-backdrop" x-show="(dropdownOpen || unitDropdownOpen) && isMobile" x-cloak
+                @click="closeBarangDropdown(); closeUnitDropdown()"></div>
+
+            <div x-show="dropdownOpen && dropdownRow" x-cloak data-receipt-autocomplete class="m-picker-sheet"
+                :style="isMobile ? {} : dropdownStyle"
                 style="overflow-y:auto;background:var(--surface-card);border:1px solid var(--surface-border);border-radius:7px;box-shadow:0 12px 28px rgba(0,0,0,.22);">
+                <div class="m-sheet-head">
+                    <strong>Pilih Barang</strong>
+                    <button type="button" class="m-sheet-close" @click="closeBarangDropdown()" aria-label="Tutup daftar barang">×</button>
+                </div>
+                <div class="m-sheet-search" x-if="dropdownRow">
+                    <input type="search" class="form-control" x-model="dropdownRow.barang_search"
+                        @input="dropdownRow.barang_id = ''; clearError('source_groups.' + activeGroupIndex + '.items.' + activeRowIndex + '.barang_id')"
+                        placeholder="Ketik nama atau kode barang..." autocomplete="off">
+                </div>
                 <template x-for="brg in filteredBarangs(dropdownRow?.barang_search, activeGroupIndex, dropdownRow)"
                     :key="brg.id">
                     <button type="button"
@@ -1374,8 +1408,18 @@
                 @endif
             </div>
 
-            <div x-show="unitDropdownOpen && unitDropdownRow" x-cloak data-receipt-unit :style="unitDropdownStyle"
+            <div x-show="unitDropdownOpen && unitDropdownRow" x-cloak data-receipt-unit class="m-picker-sheet"
+                :style="isMobile ? {} : unitDropdownStyle"
                 style="overflow-y:auto;background:var(--surface-card);border:1px solid var(--surface-border);border-radius:7px;box-shadow:0 12px 28px rgba(0,0,0,.22);">
+                <div class="m-sheet-head">
+                    <strong>Pilih Satuan</strong>
+                    <button type="button" class="m-sheet-close" @click="closeUnitDropdown()" aria-label="Tutup daftar satuan">×</button>
+                </div>
+                <div class="m-sheet-search" x-if="unitDropdownRow">
+                    <input type="search" class="form-control" x-model="unitDropdownRow.satuan_search"
+                        @input="unitDropdownRow.satuan_id = ''; unitDropdownRow.satuan_nama = ''"
+                        placeholder="Ketik nama satuan..." autocomplete="off">
+                </div>
                 <template x-for="satuan in filteredReceiptSatuans(unitDropdownRow?.satuan_search)"
                     :key="satuan.id_satuan">
                     <button type="button" role="option"
