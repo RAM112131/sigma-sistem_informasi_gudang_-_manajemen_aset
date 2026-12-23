@@ -1416,3 +1416,69 @@
                 grid-template-columns: 1fr;
             }
         }
+
+/* Store Stock Import — Minimal direct-paste grid styles (.ssi-*) */
+.ssi-back-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.ssi-back-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.ssi-back-label-mobile,.ssi-mobile-page-title,.ssi-grid-hint{display:none}
+.ssi-back-label-desktop{display:inline}
+.ssi-alert-banner{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ssi-alert-action{flex:0 0 auto;min-height:36px;padding:4px 12px;border:1px solid #d9827b;border-radius:6px;background:#fff;color:#9f2922;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.ssi-paste-toast{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 14px;border:1px solid #9fd0b4;border-left:4px solid #145c54;border-radius:8px;background:#eef8f4;color:#145c54;font-size:13px;font-weight:600}
+.ssi-paste-toast-close{display:inline-flex;flex:0 0 36px;width:36px;height:36px;align-items:center;justify-content:center;border:0;border-radius:6px;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.ssi-inline-loading{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.ssi-spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(20,92,84,.25);border-top-color:var(--brand-primary);border-radius:50%;animation:spin .75s linear infinite}
+.ssi-pick-label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.ssi-pick-label.is-disabled{opacity:.6;pointer-events:none}
+.ssi-progress{margin:0 0 12px;padding:10px 12px;border:1px solid #cce2da;border-radius:10px;background:#f2f9f7}
+.ssi-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12.5px;color:#145c54}
+.ssi-progress-track{height:6px;border-radius:999px;background:#dceae5;overflow:hidden}
+.ssi-progress-fill{height:100%;border-radius:999px;background:#145c54;transition:width .18s ease}
+.ssi-row-num-btn{width:100%;height:40px;border:0;padding:0;background:transparent;color:#145c54;font:inherit;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
+.ssi-row-num-btn:hover,.ssi-row-num-btn:active{background:#e6f3ef}
+.ssi-grid tbody tr.is-error td:first-child{background:#fff2f1}
+.ssi-grid tbody tr.is-error .ssi-row-num-btn{color:#b42318}
+.ssi-grid tbody tr.is-valid td:first-child{background:#eef8f1}
+.ssi-grid tbody tr.is-registered td:first-child{background:#eef3fa}
+.ssi-full-btn{width:100%;min-height:46px;justify-content:center}
+.ssi-danger-btn{color:#b42318;border-color:rgba(180,35,24,.35)}
+.ssi-danger-solid-btn{background:#b42318;border-color:#b42318;color:#fff}
+.ssi-sheet-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ssi-sheet-nav-info{display:flex;align-items:center;gap:8px;min-width:0}
+.ssi-sheet-nav-btn{display:inline-flex;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;border:1px solid var(--surface-border);border-radius:10px;background:var(--surface-card);color:var(--text-primary);font-size:22px;line-height:1;cursor:pointer}
+.ssi-sheet-nav-btn:disabled{opacity:.4;cursor:not-allowed}
+.ssi-sheet-notes.is-warn{border-color:#f0d08a;background:#fffbeb;color:#8a560f}
+.ssi-sheet-notes.is-info{border-color:#a9cbb2;background:#f2f9f4;color:#145c54}
+.ssi-sheet-actions{display:grid;gap:8px;padding-top:6px}
+.ssi-sheet-subactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ssi-sheet-subactions .btn{width:100%;min-height:44px;justify-content:center}
+.ssi-confirm-sheet{display:grid;gap:12px}
+.ssi-confirm-sheet p{margin:0;color:var(--text-muted);font-size:14px;line-height:1.5}
+
+@media (max-width:767px){
+    .store-stock-tabs.is-import-mode,.ssi-desktop-desc,.ssi-paste-info{display:none}
+    .store-stock-create-toolbar.is-import-mode{margin-bottom:10px}
+    .store-stock-create-toolbar.is-import-mode .ssi-back-btn{flex:0 0 auto;width:auto;min-height:40px;padding:0 10px 0 4px;font-size:13.5px;font-weight:700;border-color:transparent;background:transparent;color:var(--brand-primary)}
+    .store-stock-create-toolbar.is-import-mode .ssi-back-label-desktop{display:none}
+    .store-stock-create-toolbar.is-import-mode .ssi-back-label-mobile{display:inline}
+    .ssi-mobile-page-title{display:inline-block;flex:1 1 auto;text-align:right;font-size:15px;font-weight:800;color:var(--text-primary);white-space:nowrap}
+    .ssi-page{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+    .ssi-page .ssi-dropzone{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:12px}
+    .ssi-page .ssi-upload-action,.ssi-page .ssi-pick-label{width:100%;min-height:44px}
+    .ssi-page .ssi-meta-bar{grid-template-columns:1fr;gap:10px;margin-top:12px;padding-top:12px}
+    .ssi-page .ssi-filter-chips{margin-bottom:10px;scroll-snap-type:x proximity}
+    .ssi-page .ssi-filter-chips .mbi-chip{scroll-snap-align:start;min-height:38px;padding:0 12px;font-size:12.5px}
+    .ssi-grid-hint{display:block;margin:0 0 8px;font-size:12px;line-height:1.35;color:#5b6b79}
+    .ssi-page .ssi-grid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-height:58vh;min-height:240px}
+    .ssi-page .ssi-grid th{position:sticky;top:0;z-index:2;height:42px}
+    .ssi-page .ssi-grid th.ssi-sticky-col,.ssi-page .ssi-grid td.ssi-sticky-col{position:sticky;left:0;z-index:3;box-shadow:1px 0 0 #d7ddda}
+    .ssi-page .ssi-grid th.ssi-sticky-col{z-index:4;background:#edf2f0}
+    .ssi-page .ssi-grid tr,.ssi-page .ssi-grid td:first-child,.ssi-page .ssi-row-num-btn{height:44px}
+    .ssi-page .ssi-grid input{height:44px;font-size:16px;padding:8px 10px}
+    .ssi-page .ssi-action-footer{transition:transform .16s ease,opacity .16s ease}
+    .ssi-page .ssi-action-footer.is-typing,body.sheet-open .ssi-page .ssi-action-footer{opacity:0;transform:translateY(100%);pointer-events:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+    .ssi-spinner,.ssi-progress-fill,.ssi-action-footer{animation:none!important;transition:none!important}
+}
