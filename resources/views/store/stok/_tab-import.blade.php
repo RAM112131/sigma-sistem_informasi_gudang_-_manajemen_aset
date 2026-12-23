@@ -31,8 +31,8 @@
 
         <div class="mbi-alert ssi-alert-banner" x-show="errorMessage !== ''" x-cloak role="alert" aria-live="polite">
             <span class="ssi-alert-text" x-text="errorMessage"></span>
-            <button type="button" class="ssi-alert-action" x-show="errorCount() > 0" @click="jumpToIssues()">Lihat
-                error</button>
+            <button type="button" class="ssi-alert-action" x-show="errorCount() > 0"
+                @click="openIssuesScreen('fix')">Perbaiki</button>
         </div>
 
         <div class="ssi-alert-success" x-show="successMessage !== ''" x-cloak role="status" aria-live="polite"
@@ -64,64 +64,326 @@
             @endforeach
         </datalist>
 
-        <nav class="ssi-stepper" aria-label="Langkah impor stok awal">
-            <button type="button" class="ssi-step-btn"
-                :class="{ 'is-active': mobileStep === 1, 'is-done': mobileStep > 1 && hasFilledRows() }"
-                :aria-current="mobileStep === 1 ? 'step' : null" @click="goToStep(1)">
-                <span class="ssi-step-num" x-text="mobileStep > 1 && hasFilledRows() ? '✓' : '1'">1</span>
-                <span class="ssi-step-label">Input</span>
-            </button>
-            <span class="ssi-step-divider" aria-hidden="true"></span>
-            <button type="button" class="ssi-step-btn"
-                :class="{
-                    'is-active': mobileStep === 2,
-                    'is-error': errorCount() > 0 && mobileStep !== 2,
-                    'is-done': mobileStep > 2 && errorCount() === 0 && hasFilledRows()
-                }"
-                :aria-current="mobileStep === 2 ? 'step' : null" @click="goToStep(2)">
-                <span class="ssi-step-num"
-                    x-text="mobileStep > 2 && errorCount() === 0 && hasFilledRows() ? '✓' : '2'">2</span>
-                <span class="ssi-step-label"
-                    x-text="errorCount() > 0 ? `Tinjau (${errorCount()})` : 'Tinjau'">Tinjau</span>
-            </button>
-            <span class="ssi-step-divider" aria-hidden="true"></span>
-            <button type="button" class="ssi-step-btn" :class="{ 'is-active': mobileStep === 3 }"
-                :aria-current="mobileStep === 3 ? 'step' : null" @click="goToStep(3)">
-                <span class="ssi-step-num">3</span>
-                <span class="ssi-step-label">Simpan</span>
-            </button>
-        </nav>
+        <div class="ssi-mobile-flow">
+            <section class="ssi-mscreen" x-show="mobileScreen === 'input'" x-cloak
+                aria-label="Pilih metode impor stok awal">
 
-        <section class="mbi-card ssi-step-panel ssi-step-upload" :class="{ 'is-mobile-active': mobileStep === 1 }"
-            aria-label="Pilih cara input Import Stok Awal Store">
+                <div class="ssi-m-date-card">
+                    <div class="ssi-m-date-row">
+                        <label for="ssi-m-tanggal" class="ssi-m-date-label">Tanggal Acuan</label>
+                        <input id="ssi-m-tanggal" type="date" class="ssi-m-date-input" x-model="tanggalAcuan" required>
+                    </div>
+                    <button type="button" class="ssi-m-note-toggle"
+                        @click="metaExpanded = !metaExpanded"
+                        :aria-expanded="metaExpanded ? 'true' : 'false'">
+                        <span x-text="catatanUmum ? `Catatan: ${catatanUmum}` : '+ Tambah catatan umum (opsional)'"></span>
+                    </button>
+                    <input type="text" class="ssi-m-note-input" x-show="metaExpanded" x-cloak
+                        x-model="catatanUmum" maxlength="500"
+                        placeholder="Contoh: Stok opname awal Tamanhati Store">
+                </div>
 
-            <div class="ssi-input-mode-toggle" role="tablist" aria-label="Metode input data">
-                <button type="button" role="tab" class="ssi-mode-btn"
-                    :class="{ 'is-active': mobileInputMode === 'paste' }"
-                    :aria-selected="mobileInputMode === 'paste'" @click="setMobileInputMode('paste')">
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="8" y="2" width="8" height="4" rx="1" />
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                    </svg>
-                    <span>Tempel Massal</span>
+                <button type="button" class="ssi-choice-card is-primary"
+                    :disabled="uploadingExcel"
+                    @click="$refs.excelInput.click()">
+                    <div class="ssi-choice-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                    </div>
+                    <div class="ssi-choice-body">
+                        <strong x-show="!uploadingExcel">Unggah File Excel / CSV</strong>
+                        <strong x-show="uploadingExcel" x-cloak class="ssi-inline-loading">
+                            <span class="ssi-spinner" aria-hidden="true"></span>
+                            Membaca file…
+                        </strong>
+                        <span>Disarankan untuk ratusan–1.000+ baris</span>
+                    </div>
+                    <span class="ssi-choice-arrow" aria-hidden="true">&rsaquo;</span>
                 </button>
-                <button type="button" role="tab" class="ssi-mode-btn"
-                    :class="{ 'is-active': mobileInputMode === 'upload' }"
-                    :aria-selected="mobileInputMode === 'upload'" @click="setMobileInputMode('upload')">
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="17 8 12 3 7 8" />
-                        <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                    <span>Unggah File</span>
-                </button>
-            </div>
 
+                <div class="ssi-template-row">
+                    <span>Format: .xlsx, .xls, .csv (maks. 50 MB)</span>
+                    <a href="{{ route('store.stok.import-template') }}" data-turbo="false">Unduh template</a>
+                </div>
+
+                <button type="button" class="ssi-choice-card"
+                    @click="setMobileScreen('paste')">
+                    <div class="ssi-choice-icon is-soft" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="8" y="2" width="8" height="4" rx="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                    </div>
+                    <div class="ssi-choice-body">
+                        <strong>Tempel dari Clipboard</strong>
+                        <span>Copy dari Excel/Sheets lalu cek kolom sebelum masuk</span>
+                    </div>
+                    <span class="ssi-choice-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+
+                <button type="button" class="ssi-choice-card is-resume" x-show="hasFilledRows()" x-cloak
+                    @click="setMobileScreen('summary')">
+                    <div class="ssi-choice-body">
+                        <strong x-text="`Lanjutkan ${filledEntries().length} baris yang sudah dimuat`"></strong>
+                        <span x-text="`${readyCount()} siap · ${errorCount() + registeredCount()} perlu cek`"></span>
+                    </div>
+                    <span class="ssi-choice-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+
+                <div class="ssi-m-manual-link-wrap">
+                    <button type="button" class="ssi-m-text-link" @click="startManualEntry()">
+                        Atau input satu barang manual
+                    </button>
+                </div>
+            </section>
+
+            <section class="ssi-mscreen" x-show="mobileScreen === 'paste'" x-cloak
+                aria-label="Tempel data massal dengan pratinjau kolom">
+
+                <div class="ssi-m-subhead">
+                    <button type="button" class="ssi-m-back-pill"
+                        @click="setMobileScreen(hasFilledRows() ? 'summary' : 'input')">&lsaquo; Kembali</button>
+                    <span class="ssi-m-subhead-title">Tempel Massal</span>
+                </div>
+
+                <div class="ssi-m-card">
+                    <div class="ssi-m-paste-top">
+                        <label for="ssi-m-paste-area" class="ssi-m-label">
+                            Tempel baris dari Excel, Sheets, atau catatan
+                        </label>
+                        <button type="button" class="ssi-m-clear-mini" x-show="quickPasteText !== ''" x-cloak
+                            @click="quickPasteText = ''; pasteColumnMap = []">Bersihkan</button>
+                    </div>
+                    <textarea id="ssi-m-paste-area" class="ssi-paste-textarea" x-model="quickPasteText"
+                        placeholder="Tekan lama lalu Tempel di sini…&#10;Contoh: STR-001[Tab]Kertas A4[Tab]ATK[Tab]Rim[Tab]10"
+                        rows="4"></textarea>
+                    <div class="ssi-m-paste-hint">
+                        <span x-show="pastePreviewCount() === 0">Mendukung 1–1.000+ baris sekaligus (Tab, ;, atau Enter).</span>
+                        <span x-show="pastePreviewCount() > 0" x-cloak class="is-ready"
+                            x-text="`${pastePreviewCount()} baris & ${pasteMaxCols()} kolom terdeteksi`"></span>
+                    </div>
+
+                    <div class="ssi-paste-target" x-show="hasFilledRows() && pastePreviewCount() > 0" x-cloak>
+                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'append' }">
+                            <input type="radio" name="ssi_mp_target" value="append" x-model="quickPasteTarget">
+                            <span>Tambahkan</span>
+                        </label>
+                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'replace' }">
+                            <input type="radio" name="ssi_mp_target" value="replace" x-model="quickPasteTarget">
+                            <span>Ganti semua</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="ssi-m-card ssi-preview-card" x-show="pastePreviewCount() > 0" x-cloak>
+                    <div class="ssi-preview-head">
+                        <strong>Cocokkan Kolom</strong>
+                        <span>Pratinjau 3 baris pertama</span>
+                    </div>
+
+                    <div class="ssi-preview-scroll">
+                        <table class="ssi-preview-table">
+                            <thead>
+                                <tr>
+                                    <template x-for="colIdx in pasteMaxCols()" :key="'pm-h-' + colIdx">
+                                        <th>
+                                            <select class="ssi-col-select"
+                                                :aria-label="`Pilih tujuan kolom ${colIdx}`"
+                                                x-model="pasteColumnMap[colIdx - 1]">
+                                                <option value="">— Abaikan —</option>
+                                                <template x-for="opt in pasteStartFieldOptions()" :key="'pm-o-' + colIdx + '-' + opt.field">
+                                                    <option :value="opt.field" x-text="opt.label"></option>
+                                                </template>
+                                            </select>
+                                        </th>
+                                    </template>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(pRow, rIdx) in pastePreviewSampleRows()" :key="'pm-r-' + rIdx">
+                                    <tr>
+                                        <template x-for="colIdx in pasteMaxCols()" :key="'pm-c-' + rIdx + '-' + colIdx">
+                                            <td x-text="pRow[colIdx - 1] ?? '—'"></td>
+                                        </template>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
+                </div>
+
+                <div class="ssi-m-bottom-action">
+                    <button type="button" class="btn btn-primary ssi-full-btn"
+                        :disabled="pastePreviewCount() === 0"
+                        @click="applyMappedPaste(false)"
+                        x-text="pastePreviewCount() > 0 ? `Terapkan ${pastePreviewCount()} Baris` : 'Tempel Data Dulu'"></button>
+                </div>
+            </section>
+
+            <section class="ssi-mscreen" x-show="mobileScreen === 'summary'" x-cloak
+                aria-label="Ringkasan hasil pemeriksaan impor">
+
+                <div class="ssi-summary-hero">
+                    <div class="ssi-summary-total-row">
+                        <div>
+                            <span class="ssi-summary-eyebrow">Total Data Dimuat</span>
+                            <strong class="ssi-summary-total" x-text="`${filledEntries().length} baris`"></strong>
+                        </div>
+                        <span class="ssi-summary-check-pill" x-show="analyzing" x-cloak>
+                            <span class="ssi-spinner" aria-hidden="true"></span>
+                            Memeriksa…
+                        </span>
+                    </div>
+
+                    <div class="ssi-summary-tiles">
+                        <div class="ssi-stile is-ready">
+                            <span class="ssi-stile-dot" aria-hidden="true"></span>
+                            <strong x-text="readyCount()"></strong>
+                            <span>Siap disimpan</span>
+                        </div>
+                        <div class="ssi-stile is-registered">
+                            <span class="ssi-stile-dot" aria-hidden="true"></span>
+                            <strong x-text="registeredCount()"></strong>
+                            <span>Sudah ada</span>
+                        </div>
+                        <div class="ssi-stile is-error">
+                            <span class="ssi-stile-dot" aria-hidden="true"></span>
+                            <strong x-text="errorCount()"></strong>
+                            <span>Perlu cek</span>
+                        </div>
+                    </div>
+
+                    <p class="ssi-summary-meta" x-show="loadedFileName !== ''" x-cloak>
+                        Sumber file: <strong x-text="loadedFileName"></strong>
+                    </p>
+                </div>
+
+                <div class="ssi-summary-actions">
+                    <button type="button" class="btn btn-primary ssi-full-btn"
+                        x-show="readyCount() > 0"
+                        :disabled="submitting || analyzing"
+                        @click="submitProcess(errorCount() > 0 || registeredCount() > 0)"
+                        x-text="submitting ? 'Menyimpan…' : ((errorCount() > 0 || registeredCount() > 0) ? `Simpan ${readyCount()} Baris Valid` : `Simpan ${readyCount()} Stok Awal`)"></button>
+
+                    <button type="button" class="btn ssi-full-btn"
+                        :class="readyCount() > 0 ? 'btn-outline' : 'btn-primary'"
+                        x-show="errorCount() > 0 || registeredCount() > 0" x-cloak
+                        @click="openIssuesScreen('fix')"
+                        x-text="errorCount() > 0 ? `Perbaiki ${errorCount()} Baris Bermasalah` : `Tinjau ${registeredCount()} Baris Sudah Ada`"></button>
+
+                    <button type="button" class="btn btn-outline ssi-full-btn"
+                        x-show="errorCount() === 0 && registeredCount() === 0 && hasFilledRows()"
+                        @click="openIssuesScreen('all')">
+                        Lihat Semua Baris
+                    </button>
+                </div>
+
+                <div class="ssi-summary-links">
+                    <button type="button" @click="setMobileScreen('paste')">+ Tempel Lagi</button>
+                    <span aria-hidden="true">&middot;</span>
+                    <button type="button" @click="setMobileScreen('input')">Ganti File</button>
+                    <span aria-hidden="true">&middot;</span>
+                    <button type="button" class="is-danger" @click="requestClearGrid()">Kosongkan</button>
+                </div>
+            </section>
+
+            <section class="ssi-mscreen" x-show="mobileScreen === 'issues'" x-cloak
+                aria-label="Daftar baris yang perlu diperiksa">
+
+                <div class="ssi-m-subhead">
+                    <button type="button" class="ssi-m-back-pill"
+                        @click="setMobileScreen('summary')">&lsaquo; Ringkasan</button>
+                    <span class="ssi-m-subhead-title"
+                        x-text="statusFilter === 'fix' ? `Perlu Cek (${errorCount()})` : 'Daftar Baris'"></span>
+                </div>
+
+                <div class="ssi-bulk-fix" x-show="hasAnyBulkMissing() && errorCount() > 0" x-cloak>
+                    <span class="ssi-bulk-fix-label">Isi cepat kolom yang masih kosong di semua baris:</span>
+                    <div class="ssi-bulk-fix-row">
+                        <select class="ssi-bulk-select" x-model="bulkFillFieldName" aria-label="Pilih kolom yang mau diisi massal">
+                            <option value="kategori" x-text="`Kategori (${missingFieldCounts().kategori})`"></option>
+                            <option value="satuan" x-text="`Satuan (${missingFieldCounts().satuan})`"></option>
+                            <option value="lokasi" x-text="`Lokasi (${missingFieldCounts().lokasi})`"></option>
+                            <option value="minimum_stok">Min. Stok</option>
+                        </select>
+                        <input type="text" class="ssi-bulk-input" x-model="bulkFillValue"
+                            :list="bulkFillFieldName === 'kategori' ? 'ssi-category-suggestions' : (bulkFillFieldName === 'satuan' ? 'ssi-unit-suggestions' : (bulkFillFieldName === 'lokasi' ? 'ssi-lokasi-suggestions' : ''))"
+                            placeholder="Nilai…" aria-label="Nilai isi massal">
+                        <button type="button" class="btn btn-primary btn-sm"
+                            :disabled="String(bulkFillValue || '').trim() === ''"
+                            @click="applyBulkFillMissing()">Terapkan</button>
+                    </div>
+                </div>
+
+                <div class="mbi-filter-chips ssi-filter-chips" role="tablist" aria-label="Filter status baris">
+                    <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'fix' }"
+                        @click="setStatusFilter('fix')" x-text="`Perlu Cek (${filterCount('fix')})`"></button>
+                    <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'registered' }"
+                        @click="setStatusFilter('registered')"
+                        x-text="`Ada (${filterCount('registered')})`"></button>
+                    <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
+                        @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
+                    <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
+                        @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
+                </div>
+
+                <div class="ssi-mobile-list" x-show="visibleRows().length > 0">
+                    <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
+                        <button type="button" class="ssi-row-card ssi-row-compact"
+                            :class="rowBorderClass(item.row)"
+                            @click="openRowEditor(item.index)"
+                            :aria-label="`Edit baris ${item.index + 1}`">
+                            <span class="ssi-row-index" x-text="item.index + 1"></span>
+                            <div class="ssi-row-body">
+                                <div class="ssi-row-top">
+                                    <span class="ssi-row-name"
+                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() && !String(item.row.kode_barang || '').trim() }"
+                                        x-text="String(item.row.nama_barang || '').trim() || String(item.row.kode_barang || '').trim() || 'Baris kosong — ketuk untuk isi'"></span>
+                                    <span class="ssi-status-pill" :class="statusBadgeClass(item.row)"
+                                        x-text="item.row.status === 'error' && !item.row.stok_awal_exists ? 'Cek' : item.row.status_label"></span>
+                                </div>
+                                <div class="ssi-row-sub">
+                                    <span
+                                        x-text="`${String(item.row.kode_barang || '').trim() || 'Tanpa kode'} · ${item.row.qty !== '' ? item.row.qty : '-'} ${String(item.row.satuan || '').trim()}`.trim()"></span>
+                                    <template x-if="String(item.row.lokasi || '').trim() !== ''">
+                                        <span x-text="` · ${String(item.row.lokasi).trim()}`"></span>
+                                    </template>
+                                </div>
+                                <span class="ssi-row-err" x-show="hasRowNotes(item.row)" x-cloak
+                                    :class="noteTone(item.row)"
+                                    x-text="String(rowNotes(item.row)[0] || '').replace(/kode_barang/g, 'Kode barang').replace(/nama_barang/g, 'Nama barang').replace(/minimum_stok/g, 'Min. stok').replace(/harga_satuan/g, 'Harga')"></span>
+                            </div>
+                            <span class="ssi-row-chevron" aria-hidden="true">&rsaquo;</span>
+                        </button>
+                    </template>
+                </div>
+
+                <div class="mbi-card-empty" x-show="visibleRows().length === 0" x-cloak>
+                    Tidak ada baris pada filter ini.
+                    <button type="button" class="ssi-link-btn" @click="setStatusFilter('all')">Lihat semua</button>
+                </div>
+
+                <nav class="mbi-pagination ssi-m-pagination" x-show="totalPages() > 1" x-cloak
+                    aria-label="Halaman daftar baris">
+                    <button class="btn btn-outline btn-sm" type="button" @click="prevPage()"
+                        :disabled="page <= 1">&lsaquo; Prev</button>
+                    <span x-text="`Hal. ${page}/${totalPages()}`"></span>
+                    <button class="btn btn-outline btn-sm" type="button" @click="nextPage()"
+                        :disabled="page >= totalPages()">Next &rsaquo;</button>
+                </nav>
+            </section>
+        </div>
+
+        <section class="mbi-card ssi-desktop-only-section" aria-label="Pilih cara input Import Stok Awal Store">
             <div class="mbi-methods-grid">
-                <div class="mbi-dropzone ssi-upload-card"
-                    :class="{ 'is-dragging': draggingFile, 'is-mobile-hidden': mobileInputMode !== 'upload' }"
+                <div class="mbi-dropzone" :class="{ 'is-dragging': draggingFile }"
                     @dragover.prevent="draggingFile = true" @dragleave.prevent="draggingFile = false"
                     @drop.prevent="handleDrop($event)">
                     <div class="mbi-method-icon" aria-hidden="true">
@@ -139,16 +401,11 @@
                         </p>
                         <p class="mbi-method-meta">
                             .xlsx, .xls, .csv &middot; maks. 50 MB &middot;
-                            <a class="mbi-template-link ssi-template-link"
-                                href="{{ route('store.stok.import-template') }}" data-turbo="false">Unduh template
-                                .xlsx</a>
+                            <a class="mbi-template-link" href="{{ route('store.stok.import-template') }}"
+                                data-turbo="false">Unduh template .xlsx</a>
                         </p>
-                        <p class="mbi-method-file ssi-upload-status" x-show="loadedFileName !== '' || uploadingExcel"
-                            x-cloak>
-                            <span class="ssi-inline-loading" x-show="uploadingExcel">
-                                <span class="ssi-spinner" aria-hidden="true"></span>
-                                Sedang membaca file Excel…
-                            </span>
+                        <p class="mbi-method-file" x-show="loadedFileName !== '' || uploadingExcel" x-cloak>
+                            <span x-show="uploadingExcel">Membaca file Excel…</span>
                             <span x-show="!uploadingExcel && loadedFileName !== ''">
                                 File: <strong x-text="loadedFileName"></strong>
                             </span>
@@ -157,15 +414,12 @@
                     <form class="mbi-upload-action" method="POST" action="{{ route('store.stok.import-excel') }}"
                         enctype="multipart/form-data" data-turbo="false">
                         @csrf
-                        <input class="sr-only" id="store-stock-excel" name="file" type="file"
-                            x-ref="excelInput" aria-label="Pilih file Excel"
+                        <input class="sr-only" id="store-stock-excel" name="file" type="file" x-ref="excelInput"
+                            aria-label="Pilih file Excel"
                             accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
                             @change="autoSubmitExcel($event)">
                         <button class="btn btn-primary mbi-pick-btn" type="button" :disabled="uploadingExcel"
-                            @click="$refs.excelInput.click()">
-                            <span x-show="!uploadingExcel">Pilih file</span>
-                            <span x-show="uploadingExcel" x-cloak>Membaca…</span>
-                        </button>
+                            @click="$refs.excelInput.click()">Pilih file</button>
                     </form>
                 </div>
 
@@ -190,50 +444,6 @@
                         </p>
                     </div>
                 </div>
-
-                <div class="ssi-quick-paste" :class="{ 'is-mobile-active': mobileInputMode === 'paste' }">
-                    <div class="ssi-col-picker">
-                        <span class="ssi-col-picker-label">Mulai tempel dari kolom (bisa ratusan–1.000+ baris
-                            sekaligus):</span>
-                        <div class="ssi-col-chips" role="radiogroup" aria-label="Pilih kolom awal tempel">
-                            <template x-for="opt in pasteStartFieldOptions()" :key="'qp-col-' + opt.field">
-                                <button type="button" role="radio" class="ssi-col-chip"
-                                    :aria-checked="pasteStartCol === opt.index ? 'true' : 'false'"
-                                    :class="{ 'is-active': pasteStartCol === opt.index }"
-                                    @click="setPasteStartCol(opt.index)" x-text="opt.label"></button>
-                            </template>
-                        </div>
-                    </div>
-
-                    <label class="ssi-paste-field">
-                        <span class="sr-only">Area tempel massal data dari Excel atau Google Sheets</span>
-                        <textarea class="ssi-paste-textarea" x-model="quickPasteText"
-                            :placeholder="`Tekan lama lalu Tempel banyak baris sekaligus di sini (mulai kolom ${fieldLabel(pasteStartCol, true)})…`"
-                            rows="5"></textarea>
-                    </label>
-
-                    <div class="ssi-paste-target" x-show="hasFilledRows()" x-cloak>
-                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'append' }">
-                            <input type="radio" name="ssi_paste_target" value="append" x-model="quickPasteTarget">
-                            <span>Tambahkan di bawah</span>
-                        </label>
-                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'replace' }">
-                            <input type="radio" name="ssi_paste_target" value="replace"
-                                x-model="quickPasteTarget">
-                            <span>Ganti mulai baris 1</span>
-                        </label>
-                    </div>
-
-                    <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
-
-                    <div class="ssi-quick-paste-footer">
-                        <span class="ssi-paste-preview"
-                            x-text="pastePreviewCount() > 0 ? `${pastePreviewCount()} baris terdeteksi & siap diterapkan` : 'Salin dari Excel / Sheets (Tab / ;) atau daftar 1 kolom (Enter)'"></span>
-                        <button type="button" class="btn btn-primary ssi-apply-paste-btn"
-                            :disabled="pastePreviewCount() === 0" @click="applyQuickPaste(false)"
-                            x-text="pastePreviewCount() > 0 ? `Terapkan ${pastePreviewCount()} Baris` : 'Terapkan ke Daftar'"></button>
-                    </div>
-                </div>
             </div>
 
             <div class="mbi-unit-bar ssi-meta-bar">
@@ -241,119 +451,30 @@
                     <label for="ssi-tanggal-acuan" class="ssi-meta-label">
                         Tanggal Acuan <span class="mbi-required">*</span>
                     </label>
-                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan"
-                        required>
+                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan" required>
                 </div>
                 <div class="ssi-meta-field ssi-meta-note">
-                    <button type="button" class="ssi-meta-toggle" @click="metaExpanded = !metaExpanded"
-                        :aria-expanded="metaExpanded ? 'true' : 'false'">
-                        <span>Catatan Umum (opsional)</span>
-                        <span class="ssi-meta-toggle-icon" x-text="metaExpanded ? '−' : '+'">+</span>
-                    </button>
-                    <label for="ssi-catatan-umum" class="ssi-meta-label ssi-desktop-only-label">Catatan Umum
-                        (opsional)</label>
-                    <input id="ssi-catatan-umum" type="text" class="form-control ssi-meta-note-input"
-                        :class="{ 'is-expanded': metaExpanded }" x-model="catatanUmum" maxlength="500"
-                        placeholder="Contoh: Stok opname awal Tamanhati Store">
+                    <label for="ssi-catatan-umum" class="ssi-meta-label">Catatan Umum (opsional)</label>
+                    <input id="ssi-catatan-umum" type="text" class="form-control" x-model="catatanUmum"
+                        maxlength="500" placeholder="Contoh: Stok opname awal Tamanhati Store">
                 </div>
-            </div>
-
-            <div class="ssi-mobile-manual-alt">
-                <button type="button" class="btn btn-outline ssi-full-btn" @click="startManualEntry()">
-                    + Input Satu Barang Manual
-                </button>
             </div>
         </section>
 
-        <section class="mbi-card ssi-step-panel ssi-step-review" :class="{ 'is-mobile-active': mobileStep === 2 }"
-            aria-labelledby="ssi-paste-heading">
-
-            <div class="ssi-mobile-review-tools">
-                <div class="ssi-review-actions-row">
-                    <button type="button" class="btn btn-primary btn-sm ssi-review-paste-btn"
-                        @click="openQuickPasteSheet()">+ Tempel</button>
-                    <button type="button" class="btn btn-outline btn-sm" @click="addRows(1)">+ Baris</button>
-                    <button type="button" class="btn btn-outline btn-sm" @click="analyze()" :disabled="analyzing"
-                        x-text="analyzing ? 'Cek…' : 'Periksa'"></button>
-                </div>
-            </div>
-
-            <div class="mbi-filter-chips ssi-filter-chips" role="tablist" aria-label="Filter status baris">
+        <section class="mbi-card ssi-desktop-only-section" aria-labelledby="ssi-paste-heading">
+            <div class="mbi-filter-chips" role="tablist" aria-label="Filter status baris">
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
                     @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
-                <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'fix' }"
-                    @click="setStatusFilter('fix')" x-text="`Perlu Cek (${filterCount('fix')})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
                     @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'registered' }"
-                    @click="setStatusFilter('registered')" x-text="`Ada (${filterCount('registered')})`"></button>
+                    @click="setStatusFilter('registered')"
+                    x-text="`Sudah Ada (${filterCount('registered')})`"></button>
+                <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'fix' }"
+                    @click="setStatusFilter('fix')" x-text="`Perlu Diperbaiki (${filterCount('fix')})`"></button>
             </div>
 
-            <div class="mbi-card-editor ssi-mobile-editor" aria-label="Daftar baris Import Stok Awal untuk mobile">
-                <div class="ssi-empty-state" x-show="!hasFilledRows() && statusFilter === 'all'" x-cloak>
-                    <div class="ssi-empty-icon" aria-hidden="true">
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                            <line x1="12" y1="18" x2="12" y2="12" />
-                            <line x1="9" y1="15" x2="15" y2="15" />
-                        </svg>
-                    </div>
-                    <h3 class="ssi-empty-title">Belum ada data stok awal</h3>
-                    <p class="ssi-empty-desc">
-                        Tempel langsung ratusan–1.000+ baris dari Excel/Sheets, unggah file .xlsx/.csv, atau input
-                        manual.
-                    </p>
-                    <div class="ssi-empty-actions">
-                        <button type="button" class="btn btn-primary"
-                            @click="setMobileInputMode('paste'); goToStep(1)">Tempel Massal</button>
-                        <button type="button" class="btn btn-outline"
-                            @click="setMobileInputMode('upload'); goToStep(1)">Unggah File</button>
-                        <button type="button" class="btn btn-outline" @click="startManualEntry()">+ Tambah
-                            Manual</button>
-                    </div>
-                </div>
-
-                <div class="ssi-mobile-list" x-show="hasFilledRows() || statusFilter !== 'all'">
-                    <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
-                        <button type="button" class="ssi-row-card ssi-row-compact" :class="rowBorderClass(item.row)"
-                            @click="openRowEditor(item.index)" :aria-label="`Edit baris ${item.index + 1}`">
-                            <span class="ssi-row-index" x-text="item.index + 1"></span>
-                            <div class="ssi-row-body">
-                                <div class="ssi-row-top">
-                                    <span class="ssi-row-name"
-                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() && !String(item.row
-                                                .kode_barang || '').trim() }"
-                                        x-text="String(item.row.nama_barang || '').trim() || String(item.row.kode_barang || '').trim() || 'Baris kosong — ketuk untuk isi'"></span>
-                                    <span class="ssi-status-pill" :class="statusBadgeClass(item.row)"
-                                        x-text="item.row.status === 'error' && !item.row.stok_awal_exists ? 'Cek' : item.row.status_label"></span>
-                                </div>
-                                <div class="ssi-row-sub">
-                                    <span
-                                        x-text="`${String(item.row.kode_barang || '').trim() || 'Tanpa kode'} · ${item.row.qty !== '' ? item.row.qty : '-'} ${String(item.row.satuan || '').trim()}`.trim()"></span>
-                                    <template x-if="String(item.row.lokasi || '').trim() !== ''">
-                                        <span x-text="` · ${String(item.row.lokasi).trim()}`"></span>
-                                    </template>
-                                </div>
-                                <span class="ssi-row-err" x-show="hasRowNotes(item.row)" x-cloak
-                                    :class="noteTone(item.row)"
-                                    x-text="String(rowNotes(item.row)[0] || '').replace(/kode_barang/g, 'Kode barang').replace(/nama_barang/g, 'Nama barang').replace(/minimum_stok/g, 'Min. stok').replace(/harga_satuan/g, 'Harga')"></span>
-                            </div>
-                            <span class="ssi-row-chevron" aria-hidden="true">&rsaquo;</span>
-                        </button>
-                    </template>
-                </div>
-
-                <div class="mbi-card-empty"
-                    x-show="(hasFilledRows() || statusFilter !== 'all') && visibleRows().length === 0" x-cloak>
-                    Tidak ada baris dengan status ini.
-                    <button type="button" class="ssi-link-btn" @click="setStatusFilter('all')">Tampilkan
-                        semua</button>
-                </div>
-            </div>
-
-            <div class="mbi-grid-wrap mbi-desktop-grid ssi-grid-wrap">
+            <div class="mbi-grid-wrap ssi-grid-wrap">
                 <table class="mbi-grid ssi-grid" aria-label="Grid import stok awal Gudang Store">
                     <colgroup>
                         <col class="ssi-col-row">
@@ -471,7 +592,7 @@
                 </table>
             </div>
 
-            <div class="mbi-actions ssi-desktop-actions">
+            <div class="mbi-actions">
                 <button class="btn btn-outline btn-sm" type="button" @click="addRows(1)">+ Tambah baris</button>
                 <button class="btn btn-outline btn-sm" type="button" @click="analyze()" :disabled="analyzing"
                     x-text="analyzing ? 'Memeriksa data...' : 'Periksa data'"></button>
@@ -510,60 +631,6 @@
             </nav>
         </section>
 
-        <section class="mbi-card ssi-step-panel ssi-step-confirm" :class="{ 'is-mobile-active': mobileStep === 3 }"
-            aria-label="Ringkasan sebelum simpan impor stok awal">
-            <h2 class="ssi-confirm-title">Ringkasan Impor</h2>
-            <p class="ssi-confirm-subtitle">Periksa kembali sebelum menyimpan stok awal ke Gudang Store.</p>
-
-            <dl class="ssi-confirm-meta">
-                <div>
-                    <dt>Tanggal Acuan</dt>
-                    <dd x-text="tanggalAcuan || 'Belum diisi'"></dd>
-                </div>
-                <div>
-                    <dt>Catatan Umum</dt>
-                    <dd x-text="catatanUmum || '—'"></dd>
-                </div>
-            </dl>
-
-            <div class="ssi-confirm-stats">
-                <div class="ssi-cstat is-ready">
-                    <span>Siap Simpan</span>
-                    <strong x-text="readyCount()"></strong>
-                </div>
-                <div class="ssi-cstat is-pending">
-                    <span>Belum Diperiksa</span>
-                    <strong x-text="pendingCount()"></strong>
-                </div>
-                <div class="ssi-cstat is-registered">
-                    <span>Sudah Ada</span>
-                    <strong x-text="registeredCount()"></strong>
-                </div>
-                <div class="ssi-cstat is-error">
-                    <span>Perlu Diperbaiki</span>
-                    <strong x-text="errorCount()"></strong>
-                </div>
-            </div>
-
-            <div class="ssi-confirm-warning" x-show="!hasFilledRows()" x-cloak>
-                Belum ada baris barang yang diisi. Silakan kembali ke Langkah 1 untuk menempel data atau mengunggah
-                file.
-            </div>
-
-            <div class="ssi-confirm-warning" x-show="hasFilledRows() && (errorCount() > 0 || registeredCount() > 0)"
-                x-cloak>
-                <span
-                    x-text="`Masih ada ${errorCount() + registeredCount()} baris yang belum siap disimpan. Perbaiki atau hapus baris tersebut dulu.`"></span>
-                <button type="button" class="btn btn-outline btn-sm" @click="jumpToIssues()">Tinjau Baris</button>
-            </div>
-
-            <div class="ssi-confirm-secondary-actions">
-                <button type="button" class="btn btn-outline" @click="goToStep(2)">Kembali Tinjau</button>
-                <button type="button" class="btn btn-outline ssi-danger-btn" :disabled="submitting"
-                    @click="requestClearGrid()">Kosongkan Data</button>
-            </div>
-        </section>
-
         <x-ui.bottom-sheet name="ssi-row-editor" title="Edit Baris Stok Awal">
             <div class="mbi-sheet-body" x-show="activeRow() !== null">
                 <div class="ssi-sheet-nav">
@@ -582,29 +649,26 @@
                 <template x-if="activeRow() && hasRowNotes(activeRow())">
                     <ul class="mbi-sheet-notes ssi-sheet-notes" :class="noteTone(activeRow())">
                         <template x-for="(noteText, nIdx) in rowNotes(activeRow())" :key="'ssi-sn-' + nIdx">
-                            <li x-text="noteText"></li>
+                            <li x-text="String(noteText || '').replace(/kode_barang/g, 'Kode barang').replace(/nama_barang/g, 'Nama barang').replace(/minimum_stok/g, 'Min. stok').replace(/harga_satuan/g, 'Harga')"></li>
                         </template>
                     </ul>
                 </template>
-
-                <p class="ssi-sheet-paste-hint">
-                    Tip: Anda bisa menempel data banyak baris langsung di kolom mana pun (otomatis mengisi baris
-                    berikutnya).
-                </p>
 
                 <template x-if="activeRow()">
                     <div class="mbi-row-card-fields">
                         <label class="mbi-field">
                             <span>Kode barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().kode_barang"
-                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 0)"
-                                maxlength="100" placeholder="Contoh: STR-001">
+                                @input="markRowDirty(activeRowIndex)"
+                                @paste="handlePaste($event, activeRowIndex, 0)" maxlength="100"
+                                placeholder="Contoh: STR-001">
                         </label>
                         <label class="mbi-field">
                             <span>Nama barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().nama_barang"
-                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 1)"
-                                maxlength="255" placeholder="Nama lengkap barang">
+                                @input="markRowDirty(activeRowIndex)"
+                                @paste="handlePaste($event, activeRowIndex, 1)" maxlength="255"
+                                placeholder="Nama lengkap barang">
                         </label>
                         <div class="mbi-field-row">
                             <label class="mbi-field">
@@ -657,8 +721,9 @@
                         <label class="mbi-field">
                             <span>Catatan</span>
                             <input type="text" class="form-control" x-model="activeRow().catatan"
-                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 8)"
-                                maxlength="1000" placeholder="Opsional">
+                                @input="markRowDirty(activeRowIndex)"
+                                @paste="handlePaste($event, activeRowIndex, 8)" maxlength="1000"
+                                placeholder="Opsional">
                         </label>
                     </div>
                 </template>
@@ -673,52 +738,6 @@
                             Hapus Baris
                         </button>
                     </div>
-                </div>
-            </div>
-        </x-ui.bottom-sheet>
-
-        <x-ui.bottom-sheet name="ssi-quick-paste" title="Tempel Data Massal">
-            <div class="ssi-quick-paste-sheet">
-                <div class="ssi-col-picker">
-                    <span class="ssi-col-picker-label">Mulai tempel dari kolom:</span>
-                    <div class="ssi-col-chips" role="radiogroup" aria-label="Pilih kolom awal tempel cepat">
-                        <template x-for="opt in pasteStartFieldOptions()" :key="'qps-col-' + opt.field">
-                            <button type="button" role="radio" class="ssi-col-chip"
-                                :aria-checked="pasteStartCol === opt.index ? 'true' : 'false'"
-                                :class="{ 'is-active': pasteStartCol === opt.index }"
-                                @click="setPasteStartCol(opt.index)" x-text="opt.label"></button>
-                        </template>
-                    </div>
-                </div>
-
-                <label class="ssi-paste-field">
-                    <span class="sr-only">Area tempel cepat</span>
-                    <textarea class="ssi-paste-textarea" x-model="quickPasteText"
-                        :placeholder="`Tekan lama lalu Tempel banyak baris di sini (mulai kolom ${fieldLabel(pasteStartCol, true)})…`"
-                        rows="6"></textarea>
-                </label>
-
-                <div class="ssi-paste-target" x-show="hasFilledRows()" x-cloak>
-                    <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'append' }">
-                        <input type="radio" name="ssi_sheet_paste_target" value="append"
-                            x-model="quickPasteTarget">
-                        <span>Tambahkan di bawah</span>
-                    </label>
-                    <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'replace' }">
-                        <input type="radio" name="ssi_sheet_paste_target" value="replace"
-                            x-model="quickPasteTarget">
-                        <span>Ganti mulai baris 1</span>
-                    </label>
-                </div>
-
-                <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
-
-                <div class="ssi-sheet-actions">
-                    <button type="button" class="btn btn-primary ssi-full-btn" :disabled="pastePreviewCount() === 0"
-                        @click="applyQuickPaste(true)"
-                        x-text="pastePreviewCount() > 0 ? `Terapkan ${pastePreviewCount()} Baris` : 'Terapkan ke Daftar'"></button>
-                    <button type="button" class="btn btn-outline ssi-full-btn"
-                        @click="closeQuickPasteSheet()">Batal</button>
                 </div>
             </div>
         </x-ui.bottom-sheet>
@@ -754,44 +773,11 @@
             </ul>
         </div>
 
-        <footer class="ssi-mobile-footer" :class="{ 'is-hidden': isTyping }"
-            aria-label="Navigasi langkah impor Stok Awal">
-            <div class="ssi-mobile-footer-info">
-                <template x-if="mobileStep === 1">
-                    <span
-                        x-text="hasFilledRows() ? `${filledEntries().length} baris di daftar` : 'Pilih cara input'"></span>
-                </template>
-                <template x-if="mobileStep === 2">
-                    <span x-text="`${readyCount()} siap · ${errorCount() + registeredCount()} perlu cek`"></span>
-                </template>
-                <template x-if="mobileStep === 3">
-                    <span x-text="`${readyCount()} barang siap impor`"></span>
-                </template>
-            </div>
-
-            <div class="ssi-mobile-footer-cta">
-                <template x-if="mobileStep === 1">
-                    <button type="button" class="btn btn-primary" :disabled="!hasFilledRows() && !uploadingExcel"
-                        @click="goToStep(2)">Tinjau Data &rarr;</button>
-                </template>
-                <template x-if="mobileStep === 2">
-                    <button type="button" class="btn btn-primary" :disabled="!hasFilledRows()"
-                        @click="goToStep(3)">Lanjut Simpan &rarr;</button>
-                </template>
-                <template x-if="mobileStep === 3">
-                    <button type="button" class="btn btn-primary"
-                        :disabled="submitting || uploadingExcel || analyzing || !hasFilledRows()"
-                        @click="submitProcess()" x-text="submitting ? 'Menyimpan…' : 'Simpan Stok Awal'"></button>
-                </template>
-            </div>
-        </footer>
-
         <footer class="mbi-action-footer ssi-desktop-footer" aria-label="Aksi impor Stok Awal Store">
-            <button class="btn btn-outline" type="button" :disabled="submitting"
-                @click="requestClearGrid()">Kosongkan
+            <button class="btn btn-outline" type="button" :disabled="submitting" @click="requestClearGrid()">Kosongkan
                 grid</button>
             <button class="btn btn-primary" type="button" :disabled="submitting || uploadingExcel || analyzing"
-                @click="submitProcess()" x-text="submitting ? 'Menyimpan...' : 'Simpan'"></button>
+                @click="submitProcess(false)" x-text="submitting ? 'Menyimpan...' : 'Simpan'"></button>
         </footer>
     </div>
 </div>

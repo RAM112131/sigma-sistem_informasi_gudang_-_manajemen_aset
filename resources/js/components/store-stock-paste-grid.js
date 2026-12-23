@@ -201,13 +201,17 @@ export function createStoreStockPasteGrid(config = {}) {
     activeNote: null,
     activeRowIndex: null,
     mobileStep: 1,
+    mobileScreen: 'input',
     mobileInputMode: 'paste',
     metaExpanded: false,
     pasteStartCol: 0,
     quickPasteText: '',
     quickPasteTarget: 'replace',
     quickPasteError: '',
+    pasteColumnMap: [],
     pasteFeedback: '',
+    bulkFillFieldName: 'kategori',
+    bulkFillValue: '',
     isTyping: false,
     pasteFeedbackTimer: null,
     debounceTimer: null,
@@ -219,12 +223,16 @@ export function createStoreStockPasteGrid(config = {}) {
         this.rows = incoming.map((row, index) => normalizeIncomingRow(row, index));
         if (this.hasFilledRows()) {
           this.mobileStep = 2;
+          this.mobileScreen = 'summary';
         }
       } else {
         this.rows = Array.from({ length: DEFAULT_BLANK_ROWS }, (_, index) =>
           createBlankRow(index + 1),
         );
       }
+      this.$watch('quickPasteText', () => {
+        this.syncPasteColumnMap();
+      });
     },
 
     destroy() {
@@ -259,8 +267,200 @@ export function createStoreStockPasteGrid(config = {}) {
       }));
     },
 
+    pasteMatrix() {
+      return parseClipboardMatrix('', this.quickPasteText, true);
+    },
+
     pastePreviewCount() {
-      return parseClipboardMatrix('', this.quickPasteText, true).length;
+      return this.pasteMatrix().length;
+    },
+
+    pasteMaxCols() {
+      const matrix = this.pasteMatrix();
+      let max = 0;
+      for (let i = 0; i < Math.min(matrix.length, 20); i += 1) {
+        if (matrix[i].length > max) {
+          max = matrix[i].length;
+        }
+      }
+      return max;
+    },
+
+    pastePreviewSampleRows() {
+      return this.pasteMatrix().slice(0, 3);
+    },
+
+    syncPasteColumnMap() {
+      const colCount = this.pasteMaxCols();
+      if (colCount === 0) {
+        this.pasteColumnMap = [];
+        return;
+      }
+      const start = Math.min(Math.max(0, Number(this.pasteStartCol) || 0), this.gridFields.length - 1);
+      const nextMap = [];
+      for (let i = 0; i < colCount; i += 1) {
+        const defaultField = this.gridFields[start + i] || '';
+        nextMap.push(this.pasteColumnMap[i] !== undefined ? this.pasteColumnMap[i] : defaultField);
+      }
+      this.pasteColumnMap = nextMap;
+    },
+
+    setMobileScreen(screen) {
+      const allowed = ['input', 'paste', 'summary', 'issues'];
+      this.mobileScreen = allowed.includes(screen) ? screen : 'input';
+      if (this.mobileScreen === 'input') {
+        this.mobileStep = 1;
+      } else if (this.mobileScreen === 'summary') {
+        this.mobileStep = 3;
+      } else if (this.mobileScreen === 'issues') {
+        this.mobileStep = 2;
+      }
+      this.hideNote(true);
+      this.$nextTick(() => {
+        const el = this.$el;
+        if (el && typeof el.scrollIntoView === 'function') {
+          const prefersReduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          el.scrollIntoView({
+            behavior: prefersReduced ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+      });
+    },
+
+    openIssuesScreen(filter = 'fix') {
+      if (filter === 'fix' && this.errorCount() === 0 && this.registeredCount() > 0) {
+        this.statusFilter = 'registered';
+      } else if (filter === 'fix' && this.errorCount() === 0) {
+        this.statusFilter = 'all';
+      } else {
+        this.statusFilter = filter;
+      }
+      this.page = 1;
+      this.setMobileScreen('issues');
+    },
+
+    missingFieldCounts() {
+      const counts = { kategori: 0, satuan: 0, lokasi: 0, kode_barang: 0, qty: 0 };
+      this.rows.forEach((row) => {
+        if (!this.hasContent(row)) {
+          return;
+        }
+        if (String(row.kategori || '').trim() === '') counts.kategori += 1;
+        if (String(row.satuan || '').trim() === '') counts.satuan += 1;
+        if (String(row.lokasi || '').trim() === '') counts.lokasi += 1;
+        if (String(row.kode_barang || '').trim() === '') counts.kode_barang += 1;
+        if (String(row.qty ?? '').trim() === '') counts.qty += 1;
+      });
+      return counts;
+    },
+
+    hasAnyBulkMissing() {
+      const c = this.missingFieldCounts();
+      return c.kategori > 0 || c.satuan > 0 || c.lokasi > 0;
+    },
+
+    applyBulkFillMissing() {
+      const field = this.bulkFillFieldName;
+      const val = String(this.bulkFillValue || '').trim();
+      if (!val || !['kategori', 'satuan', 'lokasi', 'minimum_stok'].includes(field)) {
+        return;
+      }
+      let updated = 0;
+      this.rows.forEach((row) => {
+        if (!this.hasContent(row)) {
+          return;
+        }
+        if (String(row[field] ?? '').trim() === '') {
+          row[field] = val;
+          row.status = 'pending';
+          row.status_label = 'Belum diperiksa';
+          row.issues = [];
+          updated += 1;
+        }
+      });
+      if (updated > 0) {
+        this.bulkFillValue = '';
+        this.showPasteFeedback(`${updated} baris kosong diisi ${FIELD_FULL_LABELS[field] || field}: "${val}".`);
+        this.analyze();
+      }
+    },
+
+    applyMappedPaste(fromSheet = false) {
+      this.quickPasteError = '';
+      const matrix = this.pasteMatrix();
+      if (matrix.length === 0) {
+        this.quickPasteError = 'Tempel minimal 1 baris data terlebih dahulu.';
+        return;
+      }
+
+      const activeMap =
+        this.pasteColumnMap.length > 0
+          ? this.pasteColumnMap
+          : Array.from(
+              { length: this.pasteMaxCols() },
+              (_, i) => this.gridFields[this.pasteStartCol + i] || '',
+            );
+
+      const hasAnyMappedField = activeMap.some((f) => f && this.gridFields.includes(f));
+      if (!hasAnyMappedField) {
+        this.quickPasteError = 'Pilih minimal 1 kolom tujuan (bukan "Abaikan").';
+        return;
+      }
+
+      let startRowIndex = 0;
+      if (this.quickPasteTarget === 'append') {
+        let lastFilled = -1;
+        this.rows.forEach((row, index) => {
+          if (this.hasContent(row)) {
+            lastFilled = index;
+          }
+        });
+        startRowIndex = lastFilled + 1;
+      } else {
+        this.rows = [];
+      }
+
+      matrix.forEach((cells, offset) => {
+        const targetIndex = startRowIndex + offset;
+        while (this.rows.length <= targetIndex) {
+          this.rows.push(createBlankRow(this.rows.length + 1));
+        }
+        const targetRow = this.rows[targetIndex];
+        cells.forEach((cellValue, colIdx) => {
+          const field = activeMap[colIdx];
+          if (field && this.gridFields.includes(field)) {
+            targetRow[field] = String(cellValue || '').trim();
+          }
+        });
+        targetRow.status = 'pending';
+        targetRow.status_label = 'Belum diperiksa';
+        targetRow.stok_awal_exists = false;
+        targetRow.issues = [];
+        targetRow.preparation_notes = [];
+        targetRow.warnings = [];
+      });
+
+      this.rows.forEach((row, idx) => {
+        row.row = idx + 1;
+      });
+      this.page = 1;
+      this.quickPasteText = '';
+      this.pasteColumnMap = [];
+      this.statusFilter = 'all';
+      this.errorMessage = '';
+      this.successMessage = '';
+
+      if (fromSheet) {
+        this.closeQuickPasteSheet();
+      }
+
+      this.showPasteFeedback(`${matrix.length} baris berhasil dimuat. Memeriksa data…`);
+      this.mobileStep = 3;
+      this.mobileScreen = 'summary';
+      this.analyze();
     },
 
     filledEntries() {
@@ -639,8 +839,10 @@ export function createStoreStockPasteGrid(config = {}) {
       this.successMessage = '';
       this.quickPasteText = '';
       this.quickPasteError = '';
+      this.pasteColumnMap = [];
       this.pasteFeedback = '';
       this.mobileStep = 1;
+      this.mobileScreen = 'input';
 
       if (this.$refs.excelInput) {
         this.$refs.excelInput.value = '';
@@ -947,7 +1149,8 @@ export function createStoreStockPasteGrid(config = {}) {
         this.page = 1;
         if (incomingRows.length > 0) {
           this.showPasteFeedback(`${incomingRows.length} baris dimuat dari ${this.loadedFileName}.`);
-          this.mobileStep = 2;
+          this.mobileStep = 3;
+          this.mobileScreen = 'summary';
         }
       } catch {
         this.errorMessage = 'Gagal terhubung ke server saat membaca file Excel.';
@@ -1029,7 +1232,7 @@ export function createStoreStockPasteGrid(config = {}) {
       this.removeRow(idx);
     },
 
-    async submitProcess() {
+    async submitProcess(onlyValid = false) {
       this.errorMessage = '';
       this.successMessage = '';
 
@@ -1051,15 +1254,30 @@ export function createStoreStockPasteGrid(config = {}) {
         await this.analyze();
       }
 
-      const notReadyRows = this.rows.filter(
-        (row) => this.hasContent(row) && !['ok', 'new'].includes(row.status),
-      );
-      if (notReadyRows.length > 0) {
-        this.errorMessage = `Masih ada ${notReadyRows.length} baris yang belum siap disimpan (Sudah Ada atau Perlu Diperbaiki). Perbaiki atau hapus baris tersebut terlebih dahulu.`;
-        return;
+      let rowsToSave = filled;
+      if (onlyValid) {
+        const validIndexSet = new Set();
+        this.rows.forEach((row, index) => {
+          if (this.hasContent(row) && ['ok', 'new'].includes(row.status)) {
+            validIndexSet.add(index + 1);
+          }
+        });
+        rowsToSave = filled.filter((row) => validIndexSet.has(row.row));
+        if (rowsToSave.length === 0) {
+          this.errorMessage = 'Belum ada baris valid yang siap disimpan.';
+          return;
+        }
+      } else {
+        const notReadyRows = this.rows.filter(
+          (row) => this.hasContent(row) && !['ok', 'new'].includes(row.status),
+        );
+        if (notReadyRows.length > 0) {
+          this.errorMessage = `Masih ada ${notReadyRows.length} baris yang belum siap disimpan (Sudah Ada atau Perlu Diperbaiki). Perbaiki atau hapus baris tersebut terlebih dahulu.`;
+          return;
+        }
       }
 
-      const normalizedRows = filled.map((row) => {
+      const normalizedRows = rowsToSave.map((row) => {
         const mapped = {
           row: row.row,
           kode_barang: row.kode_barang,

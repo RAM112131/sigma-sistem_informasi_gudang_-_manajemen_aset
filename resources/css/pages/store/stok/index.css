@@ -2621,3 +2621,533 @@
                 transition: none !important;
             }
         }
+
+        /* =====================================================================
+           Store Stock Import — Clean 4-Screen Mobile Flow (.ssi-mobile-flow)
+           Desktop (≥768px) stays 100% spreadsheet grid.
+           ===================================================================== */
+        .ssi-mobile-flow {
+            display: none;
+        }
+
+        @media (max-width: 767px) {
+            .ssi-desktop-only-section,
+            .ssi-desktop-footer {
+                display: none !important;
+            }
+
+            .ssi-page {
+                padding-bottom: calc(28px + env(safe-area-inset-bottom));
+            }
+
+            .ssi-mobile-flow {
+                display: block;
+            }
+
+            .ssi-mscreen {
+                display: grid;
+                gap: 12px;
+            }
+
+            .ssi-m-date-card {
+                display: grid;
+                gap: 8px;
+                padding: 12px 14px;
+                border: 1px solid #e2e8e5;
+                border-radius: 14px;
+                background: #fff;
+            }
+
+            .ssi-m-date-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .ssi-m-date-label {
+                font-size: 13.5px;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+
+            .ssi-m-date-input {
+                min-height: 40px;
+                padding: 6px 10px;
+                border: 1px solid #d4ddd9;
+                border-radius: 8px;
+                background: #fafcfb;
+                color: var(--text-primary);
+                font: inherit;
+                font-size: 15px;
+            }
+
+            .ssi-m-note-toggle {
+                padding: 2px 0;
+                border: 0;
+                background: transparent;
+                color: var(--brand-primary);
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                text-align: left;
+                cursor: pointer;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .ssi-m-note-input {
+                width: 100%;
+                min-height: 44px;
+                padding: 8px 12px;
+                border: 1px solid #d4ddd9;
+                border-radius: 8px;
+                background: #fff;
+                color: var(--text-primary);
+                font: inherit;
+                font-size: 16px;
+                box-sizing: border-box;
+            }
+
+            .ssi-choice-card {
+                display: flex;
+                width: 100%;
+                align-items: center;
+                gap: 14px;
+                padding: 16px 14px;
+                border: 1px solid #dce4e1;
+                border-radius: 14px;
+                background: #fff;
+                color: var(--text-primary);
+                font: inherit;
+                text-align: left;
+                cursor: pointer;
+                transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+            }
+
+            .ssi-choice-card:active {
+                transform: scale(0.99);
+            }
+
+            .ssi-choice-card.is-primary {
+                border-color: var(--brand-primary);
+                background: #f2f9f7;
+            }
+
+            .ssi-choice-card.is-resume {
+                border-style: dashed;
+                border-color: #8eb8ae;
+                background: #fafcfb;
+            }
+
+            .ssi-choice-icon {
+                display: inline-flex;
+                flex: 0 0 44px;
+                width: 44px;
+                height: 44px;
+                align-items: center;
+                justify-content: center;
+                border-radius: 12px;
+                background: var(--brand-primary);
+                color: #fff;
+            }
+
+            .ssi-choice-icon.is-soft {
+                background: #eaf3f1;
+                color: var(--brand-primary);
+            }
+
+            .ssi-choice-body {
+                display: grid;
+                flex: 1 1 auto;
+                min-width: 0;
+                gap: 3px;
+            }
+
+            .ssi-choice-body strong {
+                font-size: 15px;
+                font-weight: 800;
+                line-height: 1.25;
+                color: var(--text-primary);
+            }
+
+            .ssi-choice-body span {
+                font-size: 12.5px;
+                line-height: 1.35;
+                color: var(--text-muted);
+            }
+
+            .ssi-choice-arrow {
+                flex: 0 0 auto;
+                font-size: 24px;
+                line-height: 1;
+                color: #8b98a3;
+            }
+
+            .ssi-template-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-top: -6px;
+                padding: 0 4px;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            .ssi-template-row a {
+                color: var(--brand-primary);
+                font-weight: 700;
+                text-decoration: underline;
+            }
+
+            .ssi-m-manual-link-wrap {
+                padding-top: 6px;
+                text-align: center;
+            }
+
+            .ssi-m-text-link {
+                min-height: 44px;
+                padding: 0 12px;
+                border: 0;
+                background: transparent;
+                color: var(--text-muted);
+                font: inherit;
+                font-size: 13.5px;
+                font-weight: 600;
+                text-decoration: underline;
+                cursor: pointer;
+            }
+
+            .ssi-m-subhead {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .ssi-m-back-pill {
+                display: inline-flex;
+                min-height: 36px;
+                align-items: center;
+                padding: 0 10px;
+                border: 1px solid #d7e0dc;
+                border-radius: 999px;
+                background: #fff;
+                color: var(--brand-primary);
+                font: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .ssi-m-subhead-title {
+                font-size: 14px;
+                font-weight: 800;
+                color: var(--text-primary);
+            }
+
+            .ssi-m-card {
+                display: grid;
+                gap: 10px;
+                padding: 14px;
+                border: 1px solid #e2e8e5;
+                border-radius: 14px;
+                background: #fff;
+            }
+
+            .ssi-m-paste-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .ssi-m-label {
+                font-size: 13px;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+
+            .ssi-m-clear-mini {
+                border: 0;
+                background: transparent;
+                color: #b42318;
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .ssi-m-paste-hint {
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            .ssi-m-paste-hint .is-ready {
+                color: #166534;
+                font-weight: 700;
+            }
+
+            .ssi-preview-card {
+                padding: 12px 0 0;
+                overflow: hidden;
+            }
+
+            .ssi-preview-head {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 0 14px;
+            }
+
+            .ssi-preview-head strong {
+                font-size: 13.5px;
+                color: var(--text-primary);
+            }
+
+            .ssi-preview-head span {
+                font-size: 11.5px;
+                color: var(--text-muted);
+            }
+
+            .ssi-preview-scroll {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                border-top: 1px solid #e6ece9;
+            }
+
+            .ssi-preview-table {
+                width: max-content;
+                min-width: 100%;
+                border-collapse: collapse;
+                font-size: 12.5px;
+            }
+
+            .ssi-preview-table th {
+                padding: 8px;
+                background: #f4f8f6;
+                border-right: 1px solid #e6ece9;
+                border-bottom: 1px solid #e6ece9;
+                text-align: left;
+            }
+
+            .ssi-preview-table td {
+                max-width: 150px;
+                padding: 8px 10px;
+                border-right: 1px solid #eef2f0;
+                border-bottom: 1px solid #eef2f0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                color: var(--text-primary);
+            }
+
+            .ssi-col-select {
+                min-width: 112px;
+                min-height: 36px;
+                padding: 4px 8px;
+                border: 1px solid #b9ccc6;
+                border-radius: 7px;
+                background: #fff;
+                color: var(--brand-primary);
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 700;
+            }
+
+            .ssi-m-bottom-action {
+                padding-top: 2px;
+            }
+
+            .ssi-summary-hero {
+                display: grid;
+                gap: 14px;
+                padding: 18px 16px;
+                border: 1px solid #dce4e1;
+                border-radius: 16px;
+                background: #fff;
+            }
+
+            .ssi-summary-total-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .ssi-summary-eyebrow {
+                display: block;
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--text-muted);
+            }
+
+            .ssi-summary-total {
+                display: block;
+                font-size: 28px;
+                font-weight: 850;
+                line-height: 1.15;
+                color: var(--text-primary);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .ssi-summary-check-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 10px;
+                border-radius: 999px;
+                background: #eef6f4;
+                color: var(--brand-primary);
+                font-size: 12px;
+                font-weight: 700;
+            }
+
+            .ssi-summary-tiles {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .ssi-stile {
+                display: grid;
+                gap: 2px;
+                padding: 10px 8px;
+                border-radius: 12px;
+                background: #f6f8f7;
+                text-align: center;
+            }
+
+            .ssi-stile-dot {
+                width: 8px;
+                height: 8px;
+                margin: 0 auto 2px;
+                border-radius: 50%;
+            }
+
+            .ssi-stile.is-ready {
+                background: #eefaf2;
+            }
+
+            .ssi-stile.is-ready .ssi-stile-dot {
+                background: #16a34a;
+            }
+
+            .ssi-stile.is-registered {
+                background: #eff5ff;
+            }
+
+            .ssi-stile.is-registered .ssi-stile-dot {
+                background: #2563eb;
+            }
+
+            .ssi-stile.is-error {
+                background: #fef2f2;
+            }
+
+            .ssi-stile.is-error .ssi-stile-dot {
+                background: #dc2626;
+            }
+
+            .ssi-stile strong {
+                font-size: 22px;
+                font-weight: 850;
+                line-height: 1.1;
+                font-variant-numeric: tabular-nums;
+                color: var(--text-primary);
+            }
+
+            .ssi-stile span {
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--text-muted);
+            }
+
+            .ssi-summary-meta {
+                margin: 0;
+                padding-top: 10px;
+                border-top: 1px solid #eef2f0;
+                font-size: 12px;
+                color: var(--text-muted);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .ssi-summary-actions {
+                display: grid;
+                gap: 8px;
+            }
+
+            .ssi-summary-links {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                padding-top: 4px;
+            }
+
+            .ssi-summary-links button {
+                min-height: 40px;
+                padding: 0 4px;
+                border: 0;
+                background: transparent;
+                color: var(--brand-primary);
+                font: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            .ssi-summary-links button.is-danger {
+                color: #b42318;
+            }
+
+            .ssi-bulk-fix {
+                display: grid;
+                gap: 8px;
+                padding: 10px 12px;
+                border: 1px solid #d5e4df;
+                border-radius: 12px;
+                background: #f3f9f7;
+            }
+
+            .ssi-bulk-fix-label {
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--brand-primary);
+            }
+
+            .ssi-bulk-fix-row {
+                display: grid;
+                grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) auto;
+                gap: 6px;
+                align-items: center;
+            }
+
+            .ssi-bulk-select,
+            .ssi-bulk-input {
+                min-width: 0;
+                min-height: 40px;
+                padding: 6px 8px;
+                border: 1px solid #c5d6d0;
+                border-radius: 8px;
+                background: #fff;
+                color: var(--text-primary);
+                font: inherit;
+                font-size: 14px;
+            }
+
+            .ssi-bulk-fix-row .btn {
+                min-height: 40px;
+                padding: 0 12px;
+                white-space: nowrap;
+            }
+
+            .ssi-m-pagination {
+                margin-top: 4px;
+            }
+        }
