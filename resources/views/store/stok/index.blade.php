@@ -58,7 +58,8 @@
         @endif
 
 
-        <nav class="store-stock-tabs" role="tablist" aria-label="Bagian stok gudang">
+        <nav class="store-stock-tabs" :class="{ 'is-import-mode': currentTab === 'import_data_awal' }" role="tablist"
+            aria-label="Bagian stok gudang">
             @if ($canReadStoreStok)
                 <button id="store-stock-tab-current" type="button" class="btn" role="tab"
                     aria-controls="store-stock-panel-current"
@@ -79,14 +80,21 @@
 
 
         @if ($canCreateStoreStok || $canImportStoreStok)
-            <div class="store-stock-create-toolbar">
+            <div class="store-stock-create-toolbar" :class="{ 'is-import-mode': currentTab === 'import_data_awal' }">
                 <template x-if="currentTab === 'import_data_awal'">
-                    <div>
+                    <div class="ssi-back-bar">
                         @if ($canReadStoreStok)
-                            <button type="button" class="btn btn-outline" @click="currentTab = 'stok_saat_ini'">
-                                Kembali ke Stok Real-Time
+                            <button type="button" class="btn btn-outline ssi-back-btn"
+                                @click="currentTab = 'stok_saat_ini'">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path d="m15 18-6-6 6-6" />
+                                </svg>
+                                <span>Kembali ke Stok Real-Time</span>
                             </button>
                         @endif
+                        <span class="ssi-mobile-page-title">Impor Stok Awal</span>
                     </div>
                 </template>
 

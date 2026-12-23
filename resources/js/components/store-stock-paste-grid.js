@@ -19,8 +19,81 @@ const UNIT_GRID_FIELDS = [
   'lokasi',
   'catatan',
 ];
+const FIELD_LABELS = {
+  kode_barang: 'Kode',
+  nama_barang: 'Nama',
+  kategori: 'Kategori',
+  satuan: 'Satuan',
+  qty: 'Qty',
+  harga_satuan: 'Harga',
+  minimum_stok: 'Min. Stok',
+  lokasi: 'Lokasi',
+  catatan: 'Catatan',
+};
+const FIELD_FULL_LABELS = {
+  kode_barang: 'Kode barang',
+  nama_barang: 'Nama barang',
+  kategori: 'Kategori',
+  satuan: 'Satuan',
+  qty: 'Qty',
+  harga_satuan: 'Harga per unit',
+  minimum_stok: 'Min. Stok',
+  lokasi: 'Lokasi / Rak',
+  catatan: 'Catatan',
+};
 const DEFAULT_BLANK_ROWS = 5;
 const PAGE_SIZE = 50;
+
+function parseClipboardMatrix(htmlText = '', rawText = '', allowSingleLine = false) {
+  let matrix = [];
+
+  if (htmlText && htmlText.includes('<tr') && htmlText.includes('<td')) {
+    const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+    const trs = Array.from(doc.querySelectorAll('tr'));
+    matrix = trs
+      .map((tr) =>
+        Array.from(tr.querySelectorAll('td, th')).map((cell) =>
+          (cell.textContent || '').replace(/\u00a0/g, ' ').trim(),
+        ),
+      )
+      .filter((cells) => cells.some((v) => v !== ''));
+  }
+
+  if (matrix.length === 0) {
+    const normalized = String(rawText || '');
+    if (normalized.trim() === '') {
+      return [];
+    }
+    const hasStructuredDelimiter =
+      normalized.includes('\t') ||
+      normalized.includes(';') ||
+      normalized.includes('\n') ||
+      normalized.includes('\r');
+    if (!hasStructuredDelimiter && !allowSingleLine) {
+      return [];
+    }
+    const pastedLines = normalized
+      .split(/\r\n|\n|\r/)
+      .filter((line) => line.trim() !== '');
+    if (pastedLines.length === 0) {
+      return [];
+    }
+    const delimiter = pastedLines.some((line) => line.includes('\t'))
+      ? '\t'
+      : pastedLines.some((line) => line.includes(';'))
+        ? ';'
+        : null;
+    matrix = pastedLines.map((line) =>
+      delimiter ? line.split(delimiter) : [line],
+    );
+  }
+
+  if (matrix.length > 1 && isHeaderPasteRow(matrix[0])) {
+    matrix = matrix.slice(1);
+  }
+
+  return matrix;
+}
 
 function createBlankRow(rowNumber = 1) {
   return {
@@ -127,6 +200,16 @@ export function createStoreStockPasteGrid(config = {}) {
     successMessage: '',
     activeNote: null,
     activeRowIndex: null,
+    mobileStep: 1,
+    mobileInputMode: 'paste',
+    metaExpanded: false,
+    pasteStartCol: 0,
+    quickPasteText: '',
+    quickPasteTarget: 'replace',
+    quickPasteError: '',
+    pasteFeedback: '',
+    isTyping: false,
+    pasteFeedbackTimer: null,
     debounceTimer: null,
     abortController: null,
 
@@ -134,6 +217,9 @@ export function createStoreStockPasteGrid(config = {}) {
       const incoming = Array.isArray(config.initialRows) ? config.initialRows : [];
       if (incoming.length > 0) {
         this.rows = incoming.map((row, index) => normalizeIncomingRow(row, index));
+        if (this.hasFilledRows()) {
+          this.mobileStep = 2;
+        }
       } else {
         this.rows = Array.from({ length: DEFAULT_BLANK_ROWS }, (_, index) =>
           createBlankRow(index + 1),
@@ -146,10 +232,195 @@ export function createStoreStockPasteGrid(config = {}) {
         clearTimeout(this.debounceTimer);
         this.debounceTimer = null;
       }
+      if (this.pasteFeedbackTimer) {
+        clearTimeout(this.pasteFeedbackTimer);
+        this.pasteFeedbackTimer = null;
+      }
       if (this.abortController) {
         this.abortController.abort();
         this.abortController = null;
       }
+    },
+
+    fieldLabel(colIndex, full = false) {
+      const field = this.gridFields[colIndex] || '';
+      if (full) {
+        return FIELD_FULL_LABELS[field] || field;
+      }
+      return FIELD_LABELS[field] || field;
+    },
+
+    pasteStartFieldOptions() {
+      return this.gridFields.map((field, index) => ({
+        index,
+        field,
+        label: FIELD_LABELS[field] || field,
+        fullLabel: FIELD_FULL_LABELS[field] || field,
+      }));
+    },
+
+    pastePreviewCount() {
+      return parseClipboardMatrix('', this.quickPasteText, true).length;
+    },
+
+    filledEntries() {
+      const result = [];
+      this.rows.forEach((row, index) => {
+        if (this.hasContent(row)) {
+          result.push({ row, index });
+        }
+      });
+      return result;
+    },
+
+    hasFilledRows() {
+      return this.rows.some((row) => this.hasContent(row));
+    },
+
+    readyCount() {
+      return this.rows.filter(
+        (row) => this.hasContent(row) && ['ok', 'new'].includes(row.status),
+      ).length;
+    },
+
+    errorCount() {
+      return this.rows.filter(
+        (row) => this.hasContent(row) && row.status === 'error' && !row.stok_awal_exists,
+      ).length;
+    },
+
+    registeredCount() {
+      return this.rows.filter(
+        (row) => this.hasContent(row) && (row.status === 'registered' || row.stok_awal_exists),
+      ).length;
+    },
+
+    pendingCount() {
+      return this.rows.filter(
+        (row) => this.hasContent(row) && row.status === 'pending',
+      ).length;
+    },
+
+    rowBorderClass(row) {
+      if (!row || !this.hasContent(row)) {
+        return 'is-empty';
+      }
+      if (row.status === 'ok' || row.status === 'new') {
+        return 'is-valid';
+      }
+      if (row.status === 'registered' || row.stok_awal_exists) {
+        return 'is-registered';
+      }
+      if (row.status === 'error') {
+        return 'is-error';
+      }
+      return 'is-pending';
+    },
+
+    showPasteFeedback(message) {
+      this.pasteFeedback = String(message || '').trim();
+      if (this.pasteFeedbackTimer) {
+        clearTimeout(this.pasteFeedbackTimer);
+      }
+      if (this.pasteFeedback !== '') {
+        this.pasteFeedbackTimer = setTimeout(() => {
+          this.pasteFeedback = '';
+          this.pasteFeedbackTimer = null;
+        }, 4500);
+      }
+    },
+
+    onFieldFocusIn(event) {
+      const tag = event?.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        this.isTyping = true;
+      }
+    },
+
+    onFieldFocusOut() {
+      setTimeout(() => {
+        const activeTag = document.activeElement?.tagName;
+        this.isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+      }, 60);
+    },
+
+    goToStep(step) {
+      const nextStep = Math.min(3, Math.max(1, Number(step) || 1));
+      this.mobileStep = nextStep;
+      this.hideNote(true);
+      this.$nextTick(() => {
+        const el = this.$el;
+        if (el && typeof el.scrollIntoView === 'function') {
+          const prefersReduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          el.scrollIntoView({
+            behavior: prefersReduced ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+      });
+    },
+
+    setMobileInputMode(mode) {
+      this.mobileInputMode = mode === 'paste' ? 'paste' : 'upload';
+      this.quickPasteError = '';
+      if (this.mobileInputMode === 'paste' && this.hasFilledRows()) {
+        this.quickPasteTarget = 'append';
+      }
+    },
+
+    setPasteStartCol(colIndex) {
+      const idx = Number(colIndex);
+      if (idx >= 0 && idx < this.gridFields.length) {
+        this.pasteStartCol = idx;
+      }
+    },
+
+    startManualEntry() {
+      if (this.rows.length === 0) {
+        this.rows.push(createBlankRow(1));
+      }
+      this.statusFilter = 'all';
+      this.page = 1;
+      this.mobileStep = 2;
+      const firstEmpty = this.rows.findIndex((row) => !this.hasContent(row));
+      this.openRowEditor(firstEmpty >= 0 ? firstEmpty : 0);
+    },
+
+    jumpToIssues() {
+      if (this.errorCount() > 0) {
+        this.statusFilter = 'fix';
+      } else if (this.registeredCount() > 0) {
+        this.statusFilter = 'registered';
+      } else {
+        this.statusFilter = 'all';
+      }
+      this.page = 1;
+      this.goToStep(2);
+    },
+
+    openQuickPasteSheet() {
+      this.quickPasteError = '';
+      this.quickPasteTarget = this.hasFilledRows() ? 'append' : 'replace';
+      this.$dispatch('open-sheet', 'ssi-quick-paste');
+    },
+
+    closeQuickPasteSheet() {
+      this.$dispatch('close-sheet', 'ssi-quick-paste');
+    },
+
+    requestClearGrid() {
+      if (!this.hasFilledRows() && this.loadedFileName === '') {
+        this.clearGrid();
+        return;
+      }
+      this.$dispatch('open-sheet', 'ssi-confirm-clear');
+    },
+
+    confirmClearGrid() {
+      this.$dispatch('close-sheet', 'ssi-confirm-clear');
+      this.clearGrid();
     },
 
     hasContent(row) {
@@ -366,6 +637,10 @@ export function createStoreStockPasteGrid(config = {}) {
       this.page = 1;
       this.errorMessage = '';
       this.successMessage = '';
+      this.quickPasteText = '';
+      this.quickPasteError = '';
+      this.pasteFeedback = '';
+      this.mobileStep = 1;
 
       if (this.$refs.excelInput) {
         this.$refs.excelInput.value = '';
@@ -389,60 +664,16 @@ export function createStoreStockPasteGrid(config = {}) {
       this.scheduleAnalyze(650);
     },
 
-    handlePaste(event, rowIndex, colIndex) {
-      const clipboard = event.clipboardData;
-      const htmlText = clipboard?.getData('text/html') || '';
-      const rawText = clipboard?.getData('text/plain') || '';
-      let matrix = [];
-
-      if (htmlText.includes('<tr') && htmlText.includes('<td')) {
-        const doc = new DOMParser().parseFromString(htmlText, 'text/html');
-        const trs = Array.from(doc.querySelectorAll('tr'));
-        matrix = trs
-          .map((tr) =>
-            Array.from(tr.querySelectorAll('td, th')).map((cell) =>
-              (cell.textContent || '').replace(/\u00a0/g, ' ').trim(),
-            ),
-          )
-          .filter((cells) => cells.some((v) => v !== ''));
-      }
-
-      if (matrix.length === 0) {
-        if (!rawText.includes('\t') && !rawText.includes(';') && !rawText.includes('\n') && !rawText.includes('\r')) {
-          return;
-        }
-        const pastedLines = rawText
-          .split(/\r\n|\n|\r/)
-          .filter((line) => line.trim() !== '');
-        if (pastedLines.length === 0) {
-          return;
-        }
-        const delimiter = pastedLines.some((line) => line.includes('\t'))
-          ? '\t'
-          : pastedLines.some((line) => line.includes(';'))
-            ? ';'
-            : '\t';
-        matrix = pastedLines.map((line) => line.split(delimiter));
-      }
-
-      if (matrix.length === 0) {
-        return;
-      }
-
-      event.preventDefault();
-      if (matrix.length > 1 && isHeaderPasteRow(matrix[0])) {
-        matrix = matrix.slice(1);
-      }
-
+    applyMatrixToRows(matrix, startRowIndex, startColIndex) {
       matrix.forEach((cells, offset) => {
-        const targetIndex = rowIndex + offset;
+        const targetIndex = startRowIndex + offset;
         while (this.rows.length <= targetIndex) {
           this.rows.push(createBlankRow(this.rows.length + 1));
         }
 
         const targetRow = this.rows[targetIndex];
         cells.forEach((cellValue, cellOffset) => {
-          const field = this.gridFields[colIndex + cellOffset];
+          const field = this.gridFields[startColIndex + cellOffset];
           if (field) {
             targetRow[field] = String(cellValue || '').trim();
           }
@@ -455,12 +686,69 @@ export function createStoreStockPasteGrid(config = {}) {
         targetRow.warnings = [];
       });
 
-      this.page = Math.floor(rowIndex / this.pageSize) + 1;
+      this.rows.forEach((row, idx) => {
+        row.row = idx + 1;
+      });
+      this.page = Math.floor(startRowIndex / this.pageSize) + 1;
       this.errorMessage = '';
       this.successMessage = '';
+    },
+
+    applyQuickPaste(fromSheet = false) {
+      this.quickPasteError = '';
+      const matrix = parseClipboardMatrix('', this.quickPasteText, true);
+      if (matrix.length === 0) {
+        this.quickPasteError = 'Tempel minimal 1 baris data terlebih dahulu.';
+        return;
+      }
+
+      let startRowIndex = 0;
+      if (this.quickPasteTarget === 'append') {
+        let lastFilled = -1;
+        this.rows.forEach((row, index) => {
+          if (this.hasContent(row)) {
+            lastFilled = index;
+          }
+        });
+        startRowIndex = lastFilled + 1;
+      } else {
+        this.rows = [];
+      }
+
+      const colIndex = Math.min(Math.max(0, Number(this.pasteStartCol) || 0), this.gridFields.length - 1);
+      this.applyMatrixToRows(matrix, startRowIndex, colIndex);
+      this.quickPasteText = '';
+      this.statusFilter = 'all';
+
+      if (fromSheet) {
+        this.closeQuickPasteSheet();
+      }
+
+      this.showPasteFeedback(
+        `${matrix.length} baris berhasil ditempel mulai dari kolom ${this.fieldLabel(colIndex, true)}.`,
+      );
+      this.mobileStep = 2;
+      this.analyze();
+    },
+
+    handlePaste(event, rowIndex, colIndex) {
+      const clipboard = event.clipboardData;
+      const htmlText = clipboard?.getData('text/html') || '';
+      const rawText = clipboard?.getData('text/plain') || '';
+      const matrix = parseClipboardMatrix(htmlText, rawText, false);
+
+      if (matrix.length === 0) {
+        return;
+      }
+
+      event.preventDefault();
+      this.applyMatrixToRows(matrix, rowIndex, colIndex);
       if (matrix.length > 1 && this.activeRowIndex !== null) {
         this.closeRowEditor();
       }
+      this.showPasteFeedback(
+        `${matrix.length} baris berhasil ditempel mulai dari kolom ${this.fieldLabel(colIndex, true)}.`,
+      );
       this.analyze();
     },
 
@@ -657,6 +945,10 @@ export function createStoreStockPasteGrid(config = {}) {
         this.loadedFileName = data.file_name || file.name;
         this.statusFilter = 'all';
         this.page = 1;
+        if (incomingRows.length > 0) {
+          this.showPasteFeedback(`${incomingRows.length} baris dimuat dari ${this.loadedFileName}.`);
+          this.mobileStep = 2;
+        }
       } catch {
         this.errorMessage = 'Gagal terhubung ke server saat membaca file Excel.';
         if (input) {
@@ -672,6 +964,47 @@ export function createStoreStockPasteGrid(config = {}) {
         return null;
       }
       return this.rows[this.activeRowIndex];
+    },
+
+    activeFilteredPosition() {
+      if (this.activeRowIndex === null) {
+        return -1;
+      }
+      return this.filteredEntries().findIndex((entry) => entry.index === this.activeRowIndex);
+    },
+
+    hasPrevRow() {
+      return this.activeFilteredPosition() > 0;
+    },
+
+    hasNextRow() {
+      const pos = this.activeFilteredPosition();
+      const total = this.filteredEntries().length;
+      return pos >= 0 && pos < total - 1;
+    },
+
+    openPrevRow() {
+      const entries = this.filteredEntries();
+      const pos = this.activeFilteredPosition();
+      if (pos > 0) {
+        this.activeRowIndex = entries[pos - 1].index;
+      }
+    },
+
+    openNextRow() {
+      const entries = this.filteredEntries();
+      const pos = this.activeFilteredPosition();
+      if (pos >= 0 && pos < entries.length - 1) {
+        this.activeRowIndex = entries[pos + 1].index;
+      }
+    },
+
+    saveAndNextRow() {
+      if (this.hasNextRow()) {
+        this.openNextRow();
+        return;
+      }
+      this.closeRowEditor();
     },
 
     openRowEditor(index) {
