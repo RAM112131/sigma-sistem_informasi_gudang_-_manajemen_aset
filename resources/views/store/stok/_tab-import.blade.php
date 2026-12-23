@@ -32,7 +32,7 @@
         {{-- Always-mounted file input so mobile & desktop triggers work reliably --}}
         <input class="sr-only" id="store-stock-excel" name="file" type="file" x-ref="excelInput"
             aria-label="Pilih file Excel"
-            accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             @change="autoSubmitExcel($event)">
 
         {{-- Inline Alerts (errors do not auto-dismiss) --}}
@@ -71,10 +71,29 @@
             @endforeach
         </datalist>
 
-        {{-- CARD 1: Upload Excel / CSV + Paste Guide + Date & Note (same on mobile & desktop) --}}
-        <section class="mbi-card ssi-top-card" aria-label="Pilih cara input Import Stok Awal Store">
+        {{-- CARD 1: Upload Excel / Inline Bulk Paste + Date & Note (NO modal!) --}}
+        <section class="mbi-card ssi-top-card" x-ref="topImportCard"
+            aria-label="Pilih cara input Import Stok Awal Store">
+
+            {{-- Mobile Segmented Tab (2 equal input methods, inline inside Card 1) --}}
+            <div class="ssi-mode-tabs" role="tablist" aria-label="Metode input stok awal">
+                <button type="button" role="tab" class="ssi-mode-tab"
+                    :class="{ 'is-active': card1Mode === 'upload' }"
+                    :aria-selected="card1Mode === 'upload' ? 'true' : 'false'"
+                    @click="card1Mode = 'upload'">
+                    Unggah File
+                </button>
+                <button type="button" role="tab" class="ssi-mode-tab"
+                    :class="{ 'is-active': card1Mode === 'paste' }"
+                    :aria-selected="card1Mode === 'paste' ? 'true' : 'false'"
+                    @click="card1Mode = 'paste'">
+                    Tempel Massal
+                </button>
+            </div>
+
             <div class="mbi-methods-grid ssi-methods-grid">
-                <div class="mbi-dropzone ssi-dropzone" :class="{ 'is-dragging': draggingFile }"
+                <div class="mbi-dropzone ssi-dropzone"
+                    :class="{ 'is-dragging': draggingFile, 'is-mobile-hidden': card1Mode !== 'upload' }"
                     @dragover.prevent="draggingFile = true" @dragleave.prevent="draggingFile = false"
                     @drop.prevent="handleDrop($event)">
                     <div class="mbi-method-icon" aria-hidden="true">
@@ -91,7 +110,7 @@
                             Seret &amp; lepas file di sini, data langsung masuk ke tabel
                         </p>
                         <p class="mbi-method-meta">
-                            .xlsx, .xls, .csv &middot; maks. 50 MB &middot;
+                            .xlsx &middot; maks. 50 MB &middot;
                             <a class="mbi-template-link ssi-template-link"
                                 href="{{ route('store.stok.import-template') }}" data-turbo="false">Unduh template
                                 .xlsx</a>
@@ -115,6 +134,7 @@
                     </div>
                 </div>
 
+                {{-- Desktop Paste Info Box --}}
                 <div class="mbi-paste-box ssi-paste-info">
                     <div class="mbi-method-icon" aria-hidden="true">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -136,6 +156,97 @@
                         </p>
                     </div>
                 </div>
+
+                {{-- Mobile Inline Bulk Paste Panel (Zero Modal — comfortable for 1,000+ rows) --}}
+                <div class="ssi-inline-paste" :class="{ 'is-mobile-active': card1Mode === 'paste' }">
+                    <div class="ssi-col-order-wrap">
+                        <span class="ssi-col-order-label">Urutan kolom standar:</span>
+                        <div class="ssi-col-order-chips" aria-hidden="true">
+                            <span>Kode</span><span>Nama</span><span>Kategori</span><span>Satuan</span>
+                            <span>Qty</span><span>Harga</span><span>Min. Stok</span><span>Lokasi</span><span>Catatan</span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-primary ssi-full-btn ssi-clipboard-btn"
+                        @click="pasteFromClipboardApi()">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="8" y="2" width="8" height="4" rx="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                        <span>Tempel dari Clipboard</span>
+                    </button>
+
+                    <div class="ssi-qp-fallback">
+                        <input type="text" class="ssi-qp-trigger-input"
+                            @paste.prevent="handleDirectPasteInput($event)"
+                            @input="$event.target.value = ''"
+                            placeholder="Atau tekan lama di sini → Tempel"
+                            aria-label="Tekan lama lalu tempel data dari clipboard">
+                        <button type="button" class="ssi-qp-reset" x-show="pastePreviewCount() > 0" x-cloak
+                            @click="quickPasteText = ''; pasteColumnMap = []; pasteHasHeader = false">Reset</button>
+                    </div>
+
+                    <div class="ssi-preview-box" x-show="pastePreviewCount() > 0" x-cloak>
+                        <div class="ssi-preview-head">
+                            <strong x-text="`${pastePreviewCount()} baris · ${pasteMaxCols()} kolom`"></strong>
+                            <span>Pratinjau 5 baris</span>
+                        </div>
+                        <label class="ssi-header-toggle">
+                            <input type="checkbox" x-model="pasteHasHeader">
+                            <span>Baris pertama adalah header (lewati)</span>
+                        </label>
+                        <div class="ssi-preview-scroll">
+                            <table class="ssi-preview-table">
+                                <thead>
+                                    <tr>
+                                        <template x-for="colIdx in pasteMaxCols()" :key="'pm-h-' + colIdx">
+                                            <th>
+                                                <select class="ssi-col-select"
+                                                    :aria-label="`Pilih tujuan kolom ${colIdx}`"
+                                                    x-model="pasteColumnMap[colIdx - 1]">
+                                                    <option value="">— Abaikan —</option>
+                                                    <template x-for="opt in pasteStartFieldOptions()"
+                                                        :key="'pm-o-' + colIdx + '-' + opt.field">
+                                                        <option :value="opt.field" x-text="opt.label"></option>
+                                                    </template>
+                                                </select>
+                                            </th>
+                                        </template>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="(pRow, rIdx) in pastePreviewSampleRows()" :key="'pm-r-' + rIdx">
+                                        <tr>
+                                            <template x-for="colIdx in pasteMaxCols()"
+                                                :key="'pm-c-' + rIdx + '-' + colIdx">
+                                                <td x-text="pRow[colIdx - 1] ?? '—'"></td>
+                                            </template>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="ssi-paste-target" x-show="hasFilledRows() && pastePreviewCount() > 0" x-cloak>
+                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'append' }">
+                            <input type="radio" name="ssi_ip_target" value="append" x-model="quickPasteTarget">
+                            <span>Tambahkan di bawah</span>
+                        </label>
+                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'replace' }">
+                            <input type="radio" name="ssi_ip_target" value="replace" x-model="quickPasteTarget">
+                            <span>Ganti mulai baris 1</span>
+                        </label>
+                    </div>
+
+                    <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
+
+                    <button type="button" class="btn btn-primary ssi-full-btn"
+                        x-show="pastePreviewCount() > 0" x-cloak
+                        @click="applyMappedPaste(false)"
+                        x-text="`Terapkan ${pastePreviewCount()} Baris`"></button>
+                </div>
             </div>
 
             <div class="mbi-unit-bar ssi-meta-bar">
@@ -153,11 +264,23 @@
             </div>
         </section>
 
-        {{-- CARD 2: Filter Chips + Mobile Card List / Desktop Table Grid --}}
+        {{-- CARD 2: Filter Chips + Progress Bar + Mobile Card List / Desktop Table Grid --}}
         <section class="mbi-card ssi-data-card" aria-labelledby="ssi-paste-heading">
+            <div class="ssi-progress" x-show="analyzing && analyzeTotal > 0" x-cloak aria-live="polite">
+                <div class="ssi-progress-head">
+                    <span x-text="`Memeriksa ${analyzeProgress} / ${analyzeTotal} baris…`"></span>
+                    <strong x-text="`${analyzePercent()}%`"></strong>
+                </div>
+                <div class="ssi-progress-track">
+                    <div class="ssi-progress-fill" :style="{ width: `${analyzePercent()}%` }"></div>
+                </div>
+            </div>
+
             <div class="mbi-filter-chips ssi-filter-chips" role="tablist" aria-label="Filter status baris">
-                <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
+                <button type="button" class="mbi-chip ssi-chip-all-desktop" :class="{ 'is-active': statusFilter === 'all' }"
                     @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
+                <button type="button" class="mbi-chip ssi-chip-all-mobile" :class="{ 'is-active': statusFilter === 'all' }"
+                    @click="setStatusFilter('all')" x-text="`Semua (${filledCount()})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
                     @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'registered' }"
@@ -184,8 +307,8 @@
                         Unggah file Excel di atas, tempel banyak baris sekaligus, atau tambah baris manual.
                     </p>
                     <div class="ssi-empty-actions">
-                        <button type="button" class="btn btn-primary" @click="openQuickPasteSheet()">
-                            + Tempel Massal
+                        <button type="button" class="btn btn-primary" @click="openInlinePaste()">
+                            Tempel Massal
                         </button>
                         <button type="button" class="btn btn-outline" @click="startManualEntry()">
                             + Tambah Baris
@@ -353,7 +476,7 @@
             <div class="mbi-actions ssi-actions-bar">
                 <button class="btn btn-outline btn-sm" type="button" @click="addRows(1)">+ Tambah baris</button>
                 <button class="btn btn-outline btn-sm ssi-mobile-paste-btn" type="button"
-                    @click="openQuickPasteSheet()">+ Tempel</button>
+                    @click="openInlinePaste()">+ Tempel</button>
                 <button class="btn btn-outline btn-sm" type="button" @click="analyze()" :disabled="analyzing"
                     x-text="analyzing ? 'Memeriksa…' : 'Periksa data'"></button>
             </div>
@@ -501,90 +624,6 @@
                             Hapus Baris
                         </button>
                     </div>
-                </div>
-            </div>
-        </x-ui.bottom-sheet>
-
-        {{-- Bottom Sheet: Bulk Paste (keeps main page uncluttered) --}}
-        <x-ui.bottom-sheet name="ssi-quick-paste" title="Tempel Data Massal">
-            <div class="ssi-qp-sheet">
-                <button type="button" class="btn btn-primary ssi-full-btn ssi-clipboard-btn"
-                    @click="pasteFromClipboardApi()">
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="8" y="2" width="8" height="4" rx="1" />
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                    </svg>
-                    <span>Tempel dari Clipboard</span>
-                </button>
-
-                <div class="ssi-qp-fallback">
-                    <input type="text" class="ssi-qp-trigger-input"
-                        @paste.prevent="handleDirectPasteInput($event)"
-                        @input="$event.target.value = ''"
-                        placeholder="Atau tekan lama di sini → Tempel"
-                        aria-label="Tekan lama lalu tempel data dari clipboard">
-                    <button type="button" class="ssi-qp-reset" x-show="pastePreviewCount() > 0" x-cloak
-                        @click="quickPasteText = ''; pasteColumnMap = []">Reset</button>
-                </div>
-
-                <div class="ssi-preview-box" x-show="pastePreviewCount() > 0" x-cloak>
-                    <div class="ssi-preview-head">
-                        <strong x-text="`${pastePreviewCount()} baris terdeteksi`"></strong>
-                        <span>Cocokkan kolom (3 baris awal)</span>
-                    </div>
-                    <div class="ssi-preview-scroll">
-                        <table class="ssi-preview-table">
-                            <thead>
-                                <tr>
-                                    <template x-for="colIdx in pasteMaxCols()" :key="'pm-h-' + colIdx">
-                                        <th>
-                                            <select class="ssi-col-select"
-                                                :aria-label="`Pilih tujuan kolom ${colIdx}`"
-                                                x-model="pasteColumnMap[colIdx - 1]">
-                                                <option value="">— Abaikan —</option>
-                                                <template x-for="opt in pasteStartFieldOptions()"
-                                                    :key="'pm-o-' + colIdx + '-' + opt.field">
-                                                    <option :value="opt.field" x-text="opt.label"></option>
-                                                </template>
-                                            </select>
-                                        </th>
-                                    </template>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <template x-for="(pRow, rIdx) in pastePreviewSampleRows()" :key="'pm-r-' + rIdx">
-                                    <tr>
-                                        <template x-for="colIdx in pasteMaxCols()" :key="'pm-c-' + rIdx + '-' + colIdx">
-                                            <td x-text="pRow[colIdx - 1] ?? '—'"></td>
-                                        </template>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="ssi-paste-target" x-show="hasFilledRows() && pastePreviewCount() > 0" x-cloak>
-                    <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'append' }">
-                        <input type="radio" name="ssi_qp_target" value="append" x-model="quickPasteTarget">
-                        <span>Tambahkan di bawah</span>
-                    </label>
-                    <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'replace' }">
-                        <input type="radio" name="ssi_qp_target" value="replace" x-model="quickPasteTarget">
-                        <span>Ganti mulai baris 1</span>
-                    </label>
-                </div>
-
-                <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
-
-                <div class="ssi-sheet-actions">
-                    <button type="button" class="btn btn-primary ssi-full-btn"
-                        :disabled="pastePreviewCount() === 0"
-                        @click="applyMappedPaste(true)"
-                        x-text="pastePreviewCount() > 0 ? `Terapkan ${pastePreviewCount()} Baris` : 'Terapkan ke Daftar'"></button>
-                    <button type="button" class="btn btn-outline ssi-full-btn"
-                        @click="closeQuickPasteSheet()">Batal</button>
                 </div>
             </div>
         </x-ui.bottom-sheet>

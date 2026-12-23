@@ -200,6 +200,7 @@ export function createStoreStockPasteGrid(config = {}) {
     successMessage: '',
     activeNote: null,
     activeRowIndex: null,
+    card1Mode: 'upload',
     mobileStep: 1,
     mobileScreen: 'input',
     mobileInputMode: 'paste',
@@ -209,9 +210,12 @@ export function createStoreStockPasteGrid(config = {}) {
     quickPasteTarget: 'replace',
     quickPasteError: '',
     pasteColumnMap: [],
+    pasteHasHeader: false,
     pasteFeedback: '',
     bulkFillFieldName: 'kategori',
     bulkFillValue: '',
+    analyzeProgress: 0,
+    analyzeTotal: 0,
     isTyping: false,
     pasteFeedbackTimer: null,
     debounceTimer: null,
@@ -268,7 +272,11 @@ export function createStoreStockPasteGrid(config = {}) {
     },
 
     pasteMatrix() {
-      return parseClipboardMatrix('', this.quickPasteText, true);
+      const raw = parseClipboardMatrix('', this.quickPasteText, true);
+      if (this.pasteHasHeader && raw.length > 0) {
+        return raw.slice(1);
+      }
+      return raw;
     },
 
     pastePreviewCount() {
@@ -287,7 +295,36 @@ export function createStoreStockPasteGrid(config = {}) {
     },
 
     pastePreviewSampleRows() {
-      return this.pasteMatrix().slice(0, 3);
+      return this.pasteMatrix().slice(0, 5);
+    },
+
+    filledCount() {
+      return this.rows.filter((row) => this.hasContent(row)).length;
+    },
+
+    analyzePercent() {
+      if (this.analyzeTotal <= 0) {
+        return 0;
+      }
+      return Math.min(100, Math.round((this.analyzeProgress / this.analyzeTotal) * 100));
+    },
+
+    openInlinePaste() {
+      this.card1Mode = 'paste';
+      this.quickPasteError = '';
+      this.quickPasteTarget = this.hasFilledRows() ? 'append' : 'replace';
+      this.$nextTick(() => {
+        const el = this.$refs.topImportCard || this.$el;
+        if (el && typeof el.scrollIntoView === 'function') {
+          const prefersReduced =
+            typeof window !== 'undefined' &&
+            window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          el.scrollIntoView({
+            behavior: prefersReduced ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+      });
     },
 
     syncPasteColumnMap() {
@@ -490,6 +527,8 @@ export function createStoreStockPasteGrid(config = {}) {
         this.closeQuickPasteSheet();
       }
 
+      this.card1Mode = 'upload';
+      this.pasteHasHeader = false;
       this.showPasteFeedback(`${matrix.length} baris berhasil dimuat. Memeriksa data…`);
       this.mobileStep = 3;
       this.mobileScreen = 'summary';
@@ -1042,35 +1081,60 @@ export function createStoreStockPasteGrid(config = {}) {
       }
       this.abortController = new AbortController();
       this.analyzing = true;
+      this.analyzeTotal = payload.length;
+      this.analyzeProgress = 0;
+
+      const CHUNK_SIZE = 250;
+      const aggregate = { total: 0, new: 0, ok: 0, registered: 0, already_exists: 0, error: 0 };
 
       try {
         const csrfToken =
           document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-        const response = await fetch(this.analyzeUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            'X-CSRF-TOKEN': csrfToken,
-          },
-          body: JSON.stringify({ rows: payload }),
-          signal: this.abortController.signal,
-        });
 
-        if (!response.ok) {
-          this.errorMessage = 'Gagal memeriksa data. Periksa kembali isian atau coba lagi.';
-          return;
+        for (let offset = 0; offset < payload.length; offset += CHUNK_SIZE) {
+          const chunkPayload = payload.slice(offset, offset + CHUNK_SIZE);
+          const chunkIndexes = rowIndexes.slice(offset, offset + CHUNK_SIZE);
+
+          const response = await fetch(this.analyzeUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ rows: chunkPayload }),
+            signal: this.abortController.signal,
+          });
+
+          if (!response.ok) {
+            this.errorMessage = 'Gagal memeriksa data. Periksa kembali isian atau coba lagi.';
+            return;
+          }
+
+          const data = await response.json();
+          this.applyAnalyzedRows(chunkIndexes, Array.isArray(data.rows) ? data.rows : []);
+
+          if (data.summary) {
+            aggregate.total += Number(data.summary.total ?? chunkPayload.length);
+            aggregate.new += Number(data.summary.new ?? 0);
+            aggregate.ok += Number(data.summary.ok ?? 0);
+            aggregate.registered += Number(data.summary.registered ?? data.summary.already_exists ?? 0);
+            aggregate.already_exists += Number(data.summary.already_exists ?? data.summary.registered ?? 0);
+            aggregate.error += Number(data.summary.error ?? 0);
+          }
+
+          this.analyzeProgress = Math.min(payload.length, offset + chunkPayload.length);
         }
 
-        const data = await response.json();
-        this.applyAnalyzedRows(rowIndexes, Array.isArray(data.rows) ? data.rows : []);
-        this.summary = data.summary || null;
+        this.summary = aggregate;
       } catch (error) {
         if (error?.name !== 'AbortError') {
           this.errorMessage = 'Gagal terhubung ke server saat memeriksa data.';
         }
       } finally {
         this.analyzing = false;
+        this.analyzeProgress = 0;
+        this.analyzeTotal = 0;
       }
     },
 

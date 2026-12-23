@@ -1422,7 +1422,19 @@
    ===================================================================== */
 .ssi-back-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
 .ssi-back-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.ssi-back-label-mobile,.ssi-mobile-page-title,.ssi-mobile-list-wrap,.ssi-mobile-paste-btn{display:none}
+/* Hidden on desktop; shown below 768px */
+.ssi-back-label-mobile,.ssi-mobile-page-title,.ssi-mode-tabs,.ssi-inline-paste,.ssi-chip-all-mobile,.ssi-mobile-list-wrap,.ssi-mobile-paste-btn{display:none}
+.ssi-progress{margin:0 0 12px;padding:10px 12px;border:1px solid #cce2da;border-radius:10px;background:#f2f9f7}
+.ssi-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12.5px;color:#145c54}
+.ssi-progress-track{height:6px;border-radius:999px;background:#dceae5;overflow:hidden}
+.ssi-progress-fill{height:100%;border-radius:999px;background:#145c54;transition:width .18s ease}
+.ssi-col-order-wrap{display:grid;gap:6px}
+.ssi-col-order-label{font-size:12px;font-weight:700;color:var(--text-muted)}
+.ssi-col-order-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ssi-col-order-chips::-webkit-scrollbar{display:none}
+.ssi-col-order-chips span{flex:0 0 auto;padding:4px 9px;border:1px solid #d7e3df;border-radius:999px;background:#f7faf9;color:#36504a;font-size:11.5px;font-weight:600;white-space:nowrap}
+.ssi-header-toggle{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-bottom:1px solid #e6ece9;background:#fafcfb;font-size:12.5px;font-weight:600;color:var(--text-primary);cursor:pointer}
+.ssi-header-toggle input{width:16px;height:16px;accent-color:var(--brand-primary)}
 .ssi-back-label-desktop{display:inline}
 .ssi-alert-banner{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ssi-alert-action{flex:0 0 auto;min-height:36px;padding:4px 12px;border:1px solid #d9827b;border-radius:6px;background:#fff;color:#9f2922;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
@@ -1448,7 +1460,7 @@
 .ssi-sheet-actions{display:grid;gap:8px;padding-top:6px}
 .ssi-sheet-subactions,.ssi-paste-target{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ssi-sheet-subactions .btn{width:100%;min-height:44px;justify-content:center}
-.ssi-confirm-sheet,.ssi-qp-sheet{display:grid;gap:12px}
+.ssi-confirm-sheet{display:grid;gap:12px}
 .ssi-confirm-sheet p{margin:0;color:var(--text-muted);font-size:14px;line-height:1.5}
 .ssi-clipboard-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
 .ssi-qp-fallback{display:flex;align-items:center;gap:8px}
@@ -1470,7 +1482,13 @@
 .ssi-radio-pill.is-active{border-color:var(--brand-primary);background:#eef6f4;color:var(--brand-primary)}
 
 @media (max-width:767px){
-    .store-stock-tabs.is-import-mode,.ssi-desktop-desc,.ssi-paste-info{display:none}
+    .store-stock-tabs.is-import-mode,.ssi-desktop-desc,.ssi-paste-info,.ssi-chip-all-desktop,.ssi-dropzone.is-mobile-hidden{display:none}
+    .ssi-chip-all-mobile{display:inline-flex}
+    .ssi-mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px;margin-bottom:12px;border-radius:10px;background:#eef2f0}
+    .ssi-mode-tab{min-height:42px;border:0;border-radius:8px;background:transparent;color:#4f5e59;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+    .ssi-mode-tab.is-active{background:#fff;color:var(--brand-primary);box-shadow:0 1px 4px rgba(16,32,27,.12)}
+    .ssi-inline-paste.is-mobile-active{display:grid;gap:12px}
+    .ssi-qp-trigger-input{min-height:64px;padding:12px}
     .store-stock-create-toolbar.is-import-mode{margin-bottom:10px}
     .store-stock-create-toolbar.is-import-mode .ssi-back-btn{flex:0 0 auto;width:auto;min-height:40px;padding:0 10px 0 4px;font-size:13.5px;font-weight:700;border-color:transparent;background:transparent;color:var(--brand-primary)}
     .store-stock-create-toolbar.is-import-mode .ssi-back-label-desktop{display:none}
