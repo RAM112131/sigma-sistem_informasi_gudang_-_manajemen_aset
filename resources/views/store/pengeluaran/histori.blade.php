@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Histori Pengeluaran — SIGMA Store')
+@section('title', 'Riwayat Pengeluaran — SIGMA Store')
 @section('mobile_title', 'Pengeluaran Store')
 
 @push('styles')
@@ -127,7 +127,7 @@
 
         <header class="page-header expense-history-header">
             <div>
-                <h1 class="page-title">Histori Pengeluaran</h1>
+                <h1 class="page-title">Riwayat Pengeluaran</h1>
                 <p class="page-subtitle">Riwayat pengeluaran barang dari Gudang Store ke karyawan, divisi, dan unit
                     bisnis lain.</p>
             </div>
@@ -142,7 +142,7 @@
         </div>
 
         <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results" :search-value="$search"
-            placeholder="Cari nomor dokumen, barang, atau penerima..." aria-label="Cari histori pengeluaran"
+            placeholder="Cari nomor dokumen, barang, atau penerima..." aria-label="Cari riwayat pengeluaran"
             :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])" :hidden="['tab' => 'histori']">
             <label class="sr-only" for="expense-status-filter">Filter status</label>
             <select id="expense-status-filter" name="status" data-filter-label="Status" aria-label="Filter status">
@@ -319,7 +319,7 @@
                     </article>
                 @empty
                     <div class="card expense-history-empty">
-                        <strong>Belum ada histori pengeluaran</strong>
+                        <strong>Belum ada riwayat pengeluaran</strong>
                         <p>
                             @if ($hasActiveFilter)
                                 Tidak ada dokumen yang sesuai dengan filter saat ini. Coba ubah kata kunci atau reset

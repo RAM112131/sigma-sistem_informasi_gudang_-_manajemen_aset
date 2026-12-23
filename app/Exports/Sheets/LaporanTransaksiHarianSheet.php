@@ -53,62 +53,38 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
             match ($this->jenis) {
                 'penerimaan' => [
                     'No',
-                    'Nomor Penerimaan',
                     'Tanggal Terima',
+                    'Nomor Penerimaan',
                     'Supplier / Sumber',
+                    'Jenis Pembayaran',
                     'Pemesan',
                     'Pengambil / Kurir',
-                    'Metode Pembayaran',
-                    'Surat Jalan',
-                    'Catatan Tindak Lanjut',
-                    'Catatan Supplier',
-                    'No. PR Eksternal',
-                    'No. PO Eksternal',
                     'Kode Barang',
                     'Nama Barang',
                     'Satuan',
-                    'Kondisi',
                     'Qty Diterima',
                     'Qty Real',
-                    'Qty Rusak',
-                    'Qty Kurang',
-                    'Qty Lebih',
                     'Qty Return',
                     'Qty Bersih',
                     'Harga per unit',
                     'Total harga',
                     'User / Pemakai',
-                    'Diterima Oleh',
-                    'Catatan Barang',
                 ],
                 'pengeluaran' => [
                     'No',
-                    'Nomor Pengeluaran',
                     'Tanggal Pengeluaran',
-                    'Jenis Penerima',
-                    'Penerima / Bagian',
-                    'Pemohon',
-                    'Petugas',
-                    'Pelaksana Fisik',
-                    'Dicatat Oleh',
-                    'Diposting Oleh',
-                    'Tanggal Diposting',
-                    'Unit Peminta',
-                    'Divisi / Area',
-                    'Sumber Pencatatan',
-                    'No. Bukti Asal',
-                    'Tanggal Bukti Asal',
-                    'Lampiran Bukti',
+                    'Nomor Pengeluaran',
                     'Kode Barang',
                     'Nama Barang',
                     'Jenis Barang',
+                    'Penerima / Bagian',
                     'Qty Keluar',
                     'Satuan',
                     'Harga per unit',
                     'Total harga',
-                    'Kategori Penggunaan',
+                    'Sumber Pencatatan',
+                    'No. Bukti Asal',
                     'Keterangan',
-                    'Catatan',
                 ],
             },
         ];
@@ -129,62 +105,38 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         return match ($this->jenis) {
             'penerimaan' => [
                 $nomor,
-                $row->nomor_dokumen,
                 $this->formatDate($row->tanggal_diterima),
+                $row->nomor_dokumen,
                 $row->sumber,
+                $row->metode_pembayaran ?: '-',
                 $row->pemesan ?: '-',
                 $row->pengambil_barang ?: '-',
-                $row->metode_pembayaran ?: '-',
-                $this->suratJalanLabel($row->tanpa_surat_jalan),
-                $row->alasan_tanpa_sj ?: '-',
-                $row->catatan_header ?: '-',
-                $row->nomor_pr_eksternal ?: '-',
-                $row->nomor_po_eksternal ?: '-',
                 $row->kode_barang,
                 $row->nama_barang,
                 $row->satuan,
-                $row->kondisi ?: 'Baik',
                 $row->qty_receipt,
                 $row->qty_real,
-                $row->qty_rusak,
-                $row->qty_kurang,
-                $row->qty_lebih,
                 $row->qty_return,
                 $row->qty_bersih,
                 $row->harga_satuan,
                 $row->total_harga,
                 $row->pemakai ?: '-',
-                $row->diterima_oleh ?? '-',
-                $row->catatan_detail ?: '-',
             ],
             'pengeluaran' => [
                 $nomor,
-                $row->nomor_dokumen,
                 $this->formatDate($row->tanggal),
-                $this->jenisPenerimaLabel((string) ($row->jenis_penerima ?? '')),
-                $this->penerimaLabel($row),
-                $row->pemohon ?: '-',
-                $row->petugas ?: ($row->pelaksana_fisik ?: '-'),
-                $row->pelaksana_fisik ?: '-',
-                $row->dicatat_oleh ?: '-',
-                $row->posted_by ?: '-',
-                $this->formatDateTime($row->posted_at),
-                $row->unit_peminta_teks ?: '-',
-                $row->divisi_peminta ?: '-',
-                $this->sumberPencatatanLabel((string) ($row->sumber_pencatatan ?? '')),
-                $row->nomor_bukti_asal ?: '-',
-                $this->formatDate($row->tanggal_bukti_asal),
-                $row->file_bukti_path ? basename((string) $row->file_bukti_path) : '-',
+                $row->nomor_dokumen,
                 $row->kode_barang,
                 $row->nama_barang,
                 $row->kategori_barang ?: 'Umum',
+                $this->penerimaLabel($row),
                 $row->qty,
                 $row->satuan,
                 $row->harga_satuan,
                 $row->total_harga,
-                $this->kategoriPenggunaanLabel((string) ($row->kategori_penggunaan ?? '')),
-                $row->keterangan_detail ?: '-',
-                $row->catatan ?: '-',
+                $this->sumberPencatatanLabel((string) ($row->sumber_pencatatan ?? '')),
+                $row->nomor_bukti_asal ?: '-',
+                $row->keterangan_detail ?: ($row->catatan ?: '-'),
             ],
         };
     }
@@ -198,48 +150,12 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         return Carbon::parse((string) $value)->format('d/m/Y');
     }
 
-    private function formatDateTime(mixed $value): string
-    {
-        if ($value === null || $value === '') {
-            return '-';
-        }
-
-        return Carbon::parse((string) $value)->format('d/m/Y H:i');
-    }
-
-    private function suratJalanLabel(mixed $belumAda): string
-    {
-        return (bool) $belumAda ? 'Belum ada' : 'Ada';
-    }
-
-    private function jenisPenerimaLabel(string $jenis): string
-    {
-        return match ($jenis) {
-            'unit_bisnis' => 'Unit Bisnis',
-            'divisi' => 'Divisi / Area',
-            'karyawan' => 'Karyawan',
-            default => $jenis !== '' ? ucfirst($jenis) : '-',
-        };
-    }
-
     private function penerimaLabel(mixed $row): string
     {
         return match ((string) ($row->jenis_penerima ?? '')) {
             'unit_bisnis' => (string) ($row->unit_tujuan ?: ($row->pemohon ?: 'Unit Bisnis')),
             'divisi' => (string) ($row->divisi_peminta ?: ($row->pemohon ?: 'Divisi / Area')),
             default => (string) ($row->pemohon ?: 'Karyawan'),
-        };
-    }
-
-    private function kategoriPenggunaanLabel(string $kategori): string
-    {
-        return match ($kategori) {
-            'belum_diklasifikasikan' => 'Belum Diklasifikasikan',
-            'produksi' => 'Produksi',
-            'teknisi' => 'Teknisi',
-            'operasional' => 'Operasional',
-            'lainnya' => 'Lainnya',
-            default => $kategori !== '' ? ucfirst($kategori) : '-',
         };
     }
 
@@ -257,25 +173,21 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
     {
         return match ($this->jenis) {
             'penerimaan' => [
-                'A' => 6, 'B' => 24, 'C' => 16, 'D' => 28, 'E' => 22, 'F' => 22,
-                'G' => 18, 'H' => 14, 'I' => 28, 'J' => 28, 'K' => 18, 'L' => 18,
-                'M' => 16, 'N' => 32, 'O' => 12, 'P' => 18, 'Q' => 14, 'R' => 14,
-                'S' => 14, 'T' => 14, 'U' => 14, 'V' => 14, 'W' => 14, 'X' => 18,
-                'Y' => 18, 'Z' => 22, 'AA' => 24, 'AB' => 28,
+                'A' => 6, 'B' => 16, 'C' => 24, 'D' => 28, 'E' => 18, 'F' => 22,
+                'G' => 22, 'H' => 16, 'I' => 30, 'J' => 12, 'K' => 14, 'L' => 14,
+                'M' => 14, 'N' => 14, 'O' => 18, 'P' => 18, 'Q' => 24,
             ],
             'pengeluaran' => [
-                'A' => 6, 'B' => 24, 'C' => 18, 'D' => 16, 'E' => 28, 'F' => 24,
-                'G' => 22, 'H' => 22, 'I' => 22, 'J' => 22, 'K' => 18, 'L' => 24,
-                'M' => 24, 'N' => 22, 'O' => 20, 'P' => 18, 'Q' => 24, 'R' => 18,
-                'S' => 32, 'T' => 22, 'U' => 14, 'V' => 12, 'W' => 18, 'X' => 18,
-                'Y' => 24, 'Z' => 32, 'AA' => 32,
+                'A' => 6, 'B' => 18, 'C' => 24, 'D' => 16, 'E' => 30, 'F' => 22,
+                'G' => 30, 'H' => 14, 'I' => 12, 'J' => 18, 'K' => 18, 'L' => 20,
+                'M' => 18, 'N' => 32,
             ],
         };
     }
 
     public function styles(Worksheet $sheet): array
     {
-        $lastColumn = $this->jenis === 'penerimaan' ? 'AB' : 'AA';
+        $lastColumn = $this->jenis === 'penerimaan' ? 'Q' : 'N';
         $lastRow = $sheet->getHighestRow();
 
         $sheet->mergeCells("A1:{$lastColumn}1");
@@ -301,17 +213,15 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $sheet->freezePane('A4');
 
         if ($this->jenis === 'penerimaan') {
-            $sheet->getStyle("C4:C{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-            $sheet->getStyle("Q4:W{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
-            $sheet->getStyle("X4:Y{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+            $sheet->getStyle("B4:B{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+            $sheet->getStyle("K4:N{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+            $sheet->getStyle("O4:P{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         if ($this->jenis === 'pengeluaran') {
-            $sheet->getStyle("C4:C{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-            $sheet->getStyle("K4:K{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy hh:mm');
-            $sheet->getStyle("P4:P{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-            $sheet->getStyle("U4:U{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
-            $sheet->getStyle("W4:X{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+            $sheet->getStyle("B4:B{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+            $sheet->getStyle("H4:H{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+            $sheet->getStyle("J4:K{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         return [];

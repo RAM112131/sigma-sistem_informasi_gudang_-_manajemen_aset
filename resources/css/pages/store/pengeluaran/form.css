@@ -212,61 +212,35 @@
     color: var(--status-critical);
 }
 
-/* Mobile Open Recipient Cards */
-.expense-recipient-desktop {
-    display: none;
+/* Recipient pair: type select + dynamic destination */
+.expense-recipient-group {
+    min-width: 0;
 }
 
-.expense-recipient-cards {
+.expense-recipient-pair {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     gap: 8px;
+    align-items: start;
+    min-width: 0;
 }
 
-.expense-recipient-card {
-    display: flex;
+.expense-recipient-pair .expense-form-field,
+.expense-recipient-detail {
+    min-width: 0;
+}
+
+.expense-recipient-pair .form-control {
     width: 100%;
-    min-height: 48px;
-    align-items: center;
-    gap: 10px;
-    padding: 0 14px;
-    border: 1px solid var(--surface-border);
-    border-radius: var(--radius);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.875rem;
-    font-weight: 700;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    min-width: 0;
 }
 
-.expense-radio-dot {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    border: 2px solid var(--text-subtle);
-    border-radius: 50%;
-    background: #FFFFFF;
+.expense-recipient-pair select.form-control {
+    text-overflow: ellipsis;
 }
 
-.expense-recipient-card.is-active {
-    border-color: var(--brand-primary);
-    background: rgba(20, 92, 84, 0.07);
-    color: var(--brand-primary);
-}
-
-.expense-recipient-card.is-active .expense-radio-dot {
-    border: 5px solid var(--brand-primary);
-}
-
-.expense-recipient-card:focus-visible {
-    outline: 2px solid var(--brand-primary);
-    outline-offset: 2px;
-}
-
-.expense-recipient-mobile-input {
-    margin-top: 12px;
+.expense-recipient-group .expense-field-error {
+    margin-top: 6px;
 }
 
 /* Items Section */
@@ -696,8 +670,8 @@
         padding: 18px;
     }
 
-    .expense-recipient-cards {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .expense-recipient-pair {
+        gap: 10px;
     }
 }
 
@@ -717,7 +691,6 @@
 
     .expense-stepper,
     .expense-step-heading,
-    .expense-recipient-mobile,
     .expense-mobile-recipient-pill,
     .expense-mobile-items,
     .expense-sticky-bar,
@@ -730,112 +703,10 @@
     }
 
     .expense-form-grid {
-        grid-template-columns: minmax(170px, 0.9fr) minmax(180px, 0.9fr) minmax(280px, 1.8fr);
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.85fr) minmax(280px, 2.05fr);
         gap: 16px;
         align-items: start;
         margin-bottom: 20px;
-    }
-
-    .expense-recipient-desktop {
-        display: block;
-    }
-
-    .recipient-accordion {
-        position: relative;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
-        background: #FFFFFF;
-        overflow: hidden;
-    }
-
-    .recipient-accordion-trigger {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        width: 100%;
-        min-height: 40px;
-        padding: 8px 12px;
-        border: 0;
-        background: #F8FAFC;
-        text-align: left;
-        cursor: pointer;
-    }
-
-    .recipient-accordion-trigger.is-open {
-        background: #EFF6FF;
-        border-bottom: 1px solid #E2E8F0;
-    }
-
-    .recipient-accordion-heading {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        min-width: 0;
-    }
-
-    .recipient-accordion-title {
-        color: #0F172A;
-        font-size: 0.85rem;
-        font-weight: 700;
-        line-height: 1.25;
-    }
-
-    .recipient-accordion-subtitle {
-        color: #64748B;
-        font-size: 0.74rem;
-        line-height: 1.3;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .recipient-accordion-chevron {
-        flex: 0 0 auto;
-        width: 18px;
-        height: 18px;
-        color: #64748B;
-        transition: transform 0.2s ease;
-    }
-
-    .recipient-accordion-trigger.is-open .recipient-accordion-chevron {
-        transform: rotate(180deg);
-    }
-
-    .recipient-accordion-panel {
-        padding: 12px;
-    }
-
-    .recipient-kind-options {
-        display: flex;
-        gap: 6px;
-        padding: 4px;
-        margin-bottom: 12px;
-        border: 1px solid #E2E8F0;
-        border-radius: 8px;
-        background: #F8FAFC;
-    }
-
-    .recipient-kind-option {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 7px 8px;
-        border: 1px solid transparent;
-        border-radius: 6px;
-        background: transparent;
-        color: #475569;
-        font-size: 0.78rem;
-        font-weight: 600;
-        line-height: 1.25;
-        text-align: center;
-        cursor: pointer;
-    }
-
-    .recipient-kind-option.is-active {
-        border-color: var(--brand-primary);
-        background: #FFFFFF;
-        color: var(--brand-primary);
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
     .expense-items-section {
@@ -1043,11 +914,15 @@
     }
 }
 
+@media (max-width: 379px) {
+    .expense-recipient-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .expense-tab,
-    .expense-step-btn,
-    .expense-recipient-card,
-    .recipient-accordion-chevron {
+    .expense-step-btn {
         transition: none !important;
         transform: none !important;
     }

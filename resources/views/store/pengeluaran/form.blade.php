@@ -178,63 +178,39 @@
                             @enderror
                         </div>
 
-                        {{-- Desktop Recipient Accordion (>= 1024px) --}}
-                        <div class="expense-form-field expense-form-field-wide expense-recipient-desktop">
-                            <label class="form-label">Penerima / Tujuan <span class="required-mark">*</span></label>
+                        {{-- Recipient: type dropdown + dynamic destination field --}}
+                        <div class="expense-recipient-group">
+                            <div class="expense-recipient-pair">
+                                <div class="expense-form-field">
+                                    <label class="form-label" for="jenis-penerima">Penerima <span
+                                            class="required-mark">*</span></label>
+                                    <select id="jenis-penerima"
+                                        class="form-control @error('jenis_penerima') is-invalid @enderror"
+                                        x-model="jenisPenerima" @change="selectJenisPenerima($event.target.value)">
+                                        <option value="karyawan" @selected($oldJenisPenerima === 'karyawan')>Perorangan / Karyawan
+                                        </option>
+                                        <option value="divisi" @selected($oldJenisPenerima === 'divisi')>Divisi / Area Store</option>
+                                        <option value="unit_bisnis" @selected($oldJenisPenerima === 'unit_bisnis')>Unit Bisnis</option>
+                                    </select>
+                                </div>
 
-                            <div class="recipient-accordion" @click.outside="recipientOpen = false">
-                                <button type="button" class="recipient-accordion-trigger"
-                                    :class="{ 'is-open': recipientOpen }" @click="toggleRecipientOpen()"
-                                    :aria-expanded="recipientOpen.toString()" aria-controls="recipient-accordion-panel">
-                                    <span class="recipient-accordion-heading">
-                                        <span class="recipient-accordion-title" x-text="recipientKindLabel"></span>
-                                        <span class="recipient-accordion-subtitle" x-show="recipientDetailLabel !== ''"
-                                            x-text="recipientDetailLabel"></span>
-                                    </span>
-                                    <svg class="recipient-accordion-chevron" viewBox="0 0 20 20" fill="none"
-                                        aria-hidden="true">
-                                        <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="1.8"
-                                            stroke-linecap="round" stroke-linejoin="round" />
-                                    </svg>
-                                </button>
+                                <div class="expense-form-field">
+                                    <label class="form-label"
+                                        :for="jenisPenerima === 'karyawan' ? 'recipient-detail' : (
+                                            jenisPenerima === 'divisi' ? 'recipient-divisi' : 'recipient-unit')"
+                                        for="recipient-detail">Tujuan <span class="required-mark">*</span></label>
 
-                                <div id="recipient-accordion-panel" class="recipient-accordion-panel" x-show="recipientOpen"
-                                    x-cloak>
-                                    <div class="recipient-kind-options" role="radiogroup" aria-label="Jenis penerima">
-                                        <button type="button" class="recipient-kind-option"
-                                            :class="{ 'is-active': jenisPenerima === 'karyawan' }"
-                                            @click="selectJenisPenerima('karyawan')" role="radio"
-                                            :aria-checked="(jenisPenerima === 'karyawan').toString()">
-                                            Perorangan / Karyawan
-                                        </button>
-                                        <button type="button" class="recipient-kind-option"
-                                            :class="{ 'is-active': jenisPenerima === 'divisi' }"
-                                            @click="selectJenisPenerima('divisi')" role="radio"
-                                            :aria-checked="(jenisPenerima === 'divisi').toString()">
-                                            Divisi / Area Store
-                                        </button>
-                                        <button type="button" class="recipient-kind-option"
-                                            :class="{ 'is-active': jenisPenerima === 'unit_bisnis' }"
-                                            @click="selectJenisPenerima('unit_bisnis')" role="radio"
-                                            :aria-checked="(jenisPenerima === 'unit_bisnis').toString()">
-                                            Unit Bisnis
-                                        </button>
-                                    </div>
-
-                                    <div class="recipient-kind-fields">
+                                    <div class="expense-recipient-detail">
                                         <div x-show="jenisPenerima === 'karyawan'" x-cloak>
-                                            <label class="form-label" for="pemohon-desktop">Nama Penerima</label>
-                                            <input id="pemohon-desktop" type="text"
+                                            <input id="recipient-detail" type="text"
                                                 class="form-control @error('pemohon') is-invalid @enderror"
                                                 placeholder="Tulis nama penerima..." x-model="pemohon"
-                                                autocomplete="off">
+                                                @input="stepError = ''" autocomplete="off" aria-label="Nama penerima">
                                         </div>
 
                                         <div x-show="jenisPenerima === 'divisi'" x-cloak>
-                                            <label class="form-label" for="divisi-peminta-id-desktop">Divisi /
-                                                Area</label>
-                                            <select id="divisi-peminta-id-desktop" class="form-control"
-                                                x-model="divisiPemintaId">
+                                            <select id="recipient-divisi" class="form-control" x-model="divisiPemintaId"
+                                                @change="stepError = ''" aria-label="Divisi / Area Store">
                                                 <option value="">Pilih divisi / area Store</option>
                                                 @foreach ($divisis as $divisi)
                                                     <option value="{{ $divisi->id_divisi_peminta }}"
@@ -250,11 +226,10 @@
                                         </div>
 
                                         <div x-show="jenisPenerima === 'unit_bisnis'" x-cloak>
-                                            <label class="form-label" for="unit-tujuan-id-desktop">Unit Bisnis
-                                                Tujuan</label>
-                                            <select id="unit-tujuan-id-desktop"
+                                            <select id="recipient-unit"
                                                 class="form-control @error('unit_tujuan_id') is-invalid @enderror"
-                                                x-model="unitTujuanId">
+                                                x-model="unitTujuanId" @change="stepError = ''"
+                                                aria-label="Unit Bisnis Tujuan">
                                                 <option value="">Pilih unit bisnis tujuan</option>
                                                 @foreach ($tujuanUnits as $unit)
                                                     <option value="{{ $unit->id }}" @selected((string) $oldUnitTujuanId === (string) $unit->id)>
@@ -264,83 +239,6 @@
                                             </select>
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-
-                            @if ($errors->hasAny(['jenis_penerima', 'pemohon', 'unit_tujuan_id']))
-                                <small class="expense-field-error" role="alert">
-                                    {{ $errors->first('jenis_penerima') ?: ($errors->first('pemohon') ?: $errors->first('unit_tujuan_id')) }}
-                                </small>
-                            @endif
-                        </div>
-
-                        {{-- Mobile Open Recipient Selector (< 1024px) --}}
-                        <div class="expense-form-field expense-recipient-mobile">
-                            <span class="form-label">Penerima / Tujuan <span class="required-mark">*</span></span>
-                            <div class="expense-recipient-cards" role="radiogroup" aria-label="Penerima atau tujuan">
-                                <button type="button" class="expense-recipient-card"
-                                    :class="{ 'is-active': jenisPenerima === 'karyawan' }"
-                                    @click="selectJenisPenerima('karyawan')" role="radio"
-                                    :aria-checked="(jenisPenerima === 'karyawan').toString()">
-                                    <span class="expense-radio-dot" aria-hidden="true"></span>
-                                    <span>Perorangan / Karyawan</span>
-                                </button>
-                                <button type="button" class="expense-recipient-card"
-                                    :class="{ 'is-active': jenisPenerima === 'divisi' }"
-                                    @click="selectJenisPenerima('divisi')" role="radio"
-                                    :aria-checked="(jenisPenerima === 'divisi').toString()">
-                                    <span class="expense-radio-dot" aria-hidden="true"></span>
-                                    <span>Divisi / Area Store</span>
-                                </button>
-                                <button type="button" class="expense-recipient-card"
-                                    :class="{ 'is-active': jenisPenerima === 'unit_bisnis' }"
-                                    @click="selectJenisPenerima('unit_bisnis')" role="radio"
-                                    :aria-checked="(jenisPenerima === 'unit_bisnis').toString()">
-                                    <span class="expense-radio-dot" aria-hidden="true"></span>
-                                    <span>Unit Bisnis</span>
-                                </button>
-                            </div>
-
-                            <div class="expense-recipient-mobile-input">
-                                <div x-show="jenisPenerima === 'karyawan'" x-cloak>
-                                    <label class="form-label" for="pemohon-mobile">Nama Penerima <span
-                                            class="required-mark">*</span></label>
-                                    <input id="pemohon-mobile" type="text"
-                                        class="form-control @error('pemohon') is-invalid @enderror"
-                                        placeholder="Tulis nama penerima..." x-model="pemohon" autocomplete="off">
-                                </div>
-
-                                <div x-show="jenisPenerima === 'divisi'" x-cloak>
-                                    <label class="form-label" for="divisi-peminta-id-mobile">Divisi / Area <span
-                                            class="required-mark">*</span></label>
-                                    <select id="divisi-peminta-id-mobile" class="form-control" x-model="divisiPemintaId">
-                                        <option value="">Pilih divisi / area Store</option>
-                                        @foreach ($divisis as $divisi)
-                                            <option value="{{ $divisi->id_divisi_peminta }}"
-                                                @selected((string) $oldDivisiPemintaId === (string) $divisi->id_divisi_peminta)>
-                                                {{ $divisi->nama }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                    @if ($divisis->isEmpty())
-                                        <small class="expense-field-hint">Belum ada divisi / area aktif di Store
-                                            ini.</small>
-                                    @endif
-                                </div>
-
-                                <div x-show="jenisPenerima === 'unit_bisnis'" x-cloak>
-                                    <label class="form-label" for="unit-tujuan-id-mobile">Unit Bisnis Tujuan <span
-                                            class="required-mark">*</span></label>
-                                    <select id="unit-tujuan-id-mobile"
-                                        class="form-control @error('unit_tujuan_id') is-invalid @enderror"
-                                        x-model="unitTujuanId">
-                                        <option value="">Pilih unit bisnis tujuan</option>
-                                        @foreach ($tujuanUnits as $unit)
-                                            <option value="{{ $unit->id }}" @selected((string) $oldUnitTujuanId === (string) $unit->id)>
-                                                {{ $unit->nama }}
-                                            </option>
-                                        @endforeach
-                                    </select>
                                 </div>
                             </div>
 

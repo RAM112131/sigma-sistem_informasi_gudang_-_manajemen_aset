@@ -317,6 +317,12 @@ final class PengeluaranStoreControllerTest extends TestCase
     public function test_store_expense_form_only_exposes_prd_fields(): void
     {
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $this->createUnitBisnis('TEST-TUJUAN', 'Gudang Umum Tujuan', 'gudang_umum');
+        DivisiPeminta::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'nama' => 'Divisi Produksi',
+            'is_aktif' => true,
+        ]);
         $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
 
         $this->assertCount(
@@ -328,10 +334,13 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->get(route('store.pengeluaran.index'))
             ->assertOk()
             ->assertSeeText('Tanggal Pengeluaran')
-            ->assertSeeText('Penerima / Tujuan')
+            ->assertSeeText('Penerima')
+            ->assertSeeText('Tujuan')
             ->assertSeeText('Perorangan / Karyawan')
             ->assertSeeText('Divisi / Area Store')
             ->assertSeeText('Unit Bisnis')
+            ->assertSeeText('Gudang Umum Tujuan')
+            ->assertSeeText('Divisi Produksi')
             ->assertSeeText('No. Pengeluaran')
             ->assertSee('id="nomor-pengeluaran"', false)
             ->assertSee('OUT-STR-')
@@ -339,9 +348,13 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertSee('name="pemohon"', false)
             ->assertSee('name="divisi_peminta_id"', false)
             ->assertSee('name="unit_tujuan_id"', false)
-            ->assertSee('id="recipient-accordion-panel"', false)
-            ->assertSee('class="recipient-accordion-trigger"', false)
-            ->assertDontSee('recipient-accordion-item', false)
+            ->assertSee('id="jenis-penerima"', false)
+            ->assertSee('id="recipient-detail"', false)
+            ->assertSee('id="recipient-divisi"', false)
+            ->assertSee('id="recipient-unit"', false)
+            ->assertSee('selectJenisPenerima($event.target.value)', false)
+            ->assertDontSee('Penerima / Tujuan')
+            ->assertDontSee('recipient-accordion', false)
             ->assertDontSee('Terima barang atas nama pribadi')
             ->assertDontSee('Kirim ke unit bisnis lain')
             ->assertSeeText('Daftar Barang yang Dikeluarkan')

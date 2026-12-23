@@ -1,21 +1,20 @@
 .laporan-page-header {
-    margin-bottom: 14px;
+    margin-bottom: 12px;
 }
 
 .laporan-page-title {
     margin: 0;
     color: var(--text-primary);
-    font-size: 22px;
-    font-weight: 800;
+    font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.5rem);
+    font-weight: 850;
     letter-spacing: -0.02em;
-    line-height: 1.25;
+    line-height: 1.2;
 }
 
 .laporan-page {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    display: grid;
     min-width: 0;
+    gap: 12px;
     color: var(--text-primary);
 }
 
@@ -23,11 +22,10 @@
     display: none !important;
 }
 
-/* Toolbar */
+/* Toolbar (mobile-first: 360px) */
 .laporan-toolbar {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    display: grid;
+    gap: 10px;
     padding: 12px;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
@@ -36,9 +34,8 @@
 }
 
 .laporan-toolbar-top {
-    display: flex;
+    display: grid;
     min-width: 0;
-    flex-direction: column;
     gap: 10px;
 }
 
@@ -48,45 +45,43 @@
 
 .laporan-period-input {
     width: 100%;
-    min-height: 40px;
-    padding: 6px 10px;
-    font-size: 13px;
+    min-height: 46px;
+    padding: 8px 12px;
+    font-size: 16px;
     font-weight: 600;
 }
 
+/* Segmented Tabs 3 Kolom di Mobile */
 .laporan-tabs {
-    display: flex;
-    max-width: 100%;
-    gap: 3px;
-    padding: 3px;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius);
     background: var(--surface-base);
-    scrollbar-width: none;
-}
-
-.laporan-tabs::-webkit-scrollbar {
-    display: none;
 }
 
 .laporan-tab {
     display: inline-flex;
-    min-height: 36px;
-    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
-    padding: 6px 14px;
+    padding: 0 6px;
     border: 0;
     border-radius: calc(var(--radius) - 2px);
     background: transparent;
     color: var(--text-muted);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 0.78rem;
     font-weight: 700;
     line-height: 1.2;
-    white-space: nowrap;
+    text-align: center;
     cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -101,44 +96,61 @@
 }
 
 .laporan-tab:focus-visible,
+.laporan-restock-filter:focus-within,
 .laporan-export-toggle:focus-visible,
 .laporan-export-option:focus-visible,
-.laporan-sheet-tab:focus-visible {
+.laporan-export-sheet-option:focus-visible,
+.laporan-sheet-tab:focus-visible,
+.laporan-date-arrow:focus-visible,
+.laporan-mobile-card:focus-visible,
+.laporan-mobile-search-clear:focus-visible {
     outline: 2px solid var(--brand-primary);
     outline-offset: 2px;
 }
 
 .laporan-toolbar-actions {
-    display: flex;
+    display: grid;
     min-width: 0;
-    flex-direction: column;
     gap: 10px;
 }
 
+/* Toggle Pill Filter Restock */
 .laporan-restock-filter {
     display: inline-flex;
-    min-height: 36px;
+    width: 100%;
+    min-height: 44px;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-base);
     color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.25;
     cursor: pointer;
     user-select: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.laporan-restock-filter.is-checked {
+    border-color: var(--status-warning);
+    background: rgba(184, 121, 26, 0.12);
+    color: #8a570f;
 }
 
 .laporan-restock-filter input {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     margin: 0;
-    accent-color: var(--brand-primary);
+    accent-color: var(--status-warning);
 }
 
 .laporan-export-area {
-    display: flex;
+    display: grid;
     min-width: 0;
-    flex-direction: column;
     gap: 6px;
 }
 
@@ -148,66 +160,26 @@
 
 .laporan-export-toggle {
     width: 100%;
-    min-height: 40px;
-    padding: 8px 14px;
+    min-height: 46px;
+    justify-content: center;
+    padding: 8px 16px;
 }
 
 .laporan-export-toggle:disabled,
-.laporan-export-option:disabled {
+.laporan-export-option:disabled,
+.laporan-export-sheet-option:disabled {
     cursor: wait;
     opacity: 0.65;
 }
 
+/* Dropdown hanya dipakai di desktop >= 1024px */
 .laporan-export-dropdown {
-    position: absolute;
-    z-index: 50;
-    top: calc(100% + 6px);
-    right: 0;
-    display: flex;
-    width: min(280px, calc(100vw - 48px));
-    flex-direction: column;
-    gap: 2px;
-    padding: 6px;
-    border: 1px solid var(--surface-border);
-    border-radius: var(--radius-lg);
-    background: var(--surface-card);
-    box-shadow: 0 12px 32px rgba(31, 37, 35, 0.16);
-}
-
-.laporan-export-option {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--text-primary);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-}
-
-.laporan-export-option:hover {
-    background: var(--surface-base);
-}
-
-.laporan-export-option strong {
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.laporan-export-option span {
-    color: var(--text-muted);
-    font-size: 12px;
-    line-height: 1.35;
+    display: none;
 }
 
 .laporan-export-message {
     color: var(--status-success);
-    font-size: 12px;
+    font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.35;
 }
@@ -229,9 +201,8 @@
 }
 
 .laporan-preview {
-    display: flex;
+    display: grid;
     min-width: 0;
-    flex-direction: column;
 }
 
 .laporan-preview-heading {
@@ -250,16 +221,15 @@
 .laporan-preview-title {
     margin: 0;
     color: var(--brand-primary);
-    font-size: 15px;
+    font-size: 1rem;
     font-weight: 800;
-    letter-spacing: 0.01em;
     line-height: 1.3;
 }
 
 .laporan-preview-meta {
     margin: 3px 0 0;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 0.8125rem;
     line-height: 1.4;
 }
 
@@ -271,36 +241,81 @@
     border: 1px solid var(--surface-border);
     border-radius: 999px;
     background: var(--surface-base);
-    color: var(--text-muted);
-    font-size: 12px;
+    color: var(--text-primary);
+    font-size: 0.75rem;
     font-weight: 700;
     white-space: nowrap;
 }
 
+/* Navigasi Tanggal dengan tombol Prev/Next 44px */
 .laporan-date-bar {
-    padding: 0 14px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px 12px;
+}
+
+.laporan-date-arrow {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.laporan-date-arrow:hover:not(:disabled) {
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
+}
+
+.laporan-date-arrow:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.laporan-date-arrow svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.2;
 }
 
 .laporan-sheet-tabs {
     display: flex;
+    flex: 1;
+    min-width: 0;
     gap: 6px;
     padding: 2px 1px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+}
+
+.laporan-sheet-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .laporan-sheet-tab {
     display: grid;
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
     flex: 0 0 auto;
     place-items: center;
     border: 1px solid var(--surface-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--surface-card);
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 0.875rem;
     font-weight: 700;
     text-decoration: none;
     scroll-snap-align: center;
@@ -318,23 +333,98 @@
     color: #fff;
 }
 
-/* Loading and error */
-.laporan-preview-loading,
-.laporan-preview-error {
+/* Quick Search Pratinjau Mobile */
+.laporan-mobile-search-wrap {
+    padding: 0 12px 10px;
+}
+
+.laporan-mobile-search {
+    position: relative;
     display: flex;
-    min-height: 190px;
+    align-items: center;
+}
+
+.laporan-mobile-search svg {
+    position: absolute;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--text-subtle);
+    stroke-linecap: round;
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.laporan-mobile-search-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 44px 8px 40px;
+    font-size: 16px;
+}
+
+.laporan-mobile-search-clear {
+    position: absolute;
+    right: 0;
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 20px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
     color: var(--text-muted);
-    font-size: 13px;
-    text-align: center;
+    font-size: 1.35rem;
+    cursor: pointer;
+}
+
+/* Loading skeleton & error */
+.laporan-preview-loading {
+    padding: 14px;
+}
+
+.laporan-skeleton-list {
+    display: grid;
+    gap: 10px;
+}
+
+.laporan-skeleton-card {
+    height: 112px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(90deg, var(--surface-base) 25%, #ebeae6 50%, var(--surface-base) 75%);
+    background-size: 200% 100%;
+    animation: laporan-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes laporan-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.laporan-loading-desktop {
+    display: none;
 }
 
 .laporan-preview-error {
+    display: flex;
+    min-height: 180px;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
     color: var(--status-critical);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+.laporan-retry-btn {
+    min-height: 44px;
 }
 
 .laporan-loading-indicator {
@@ -353,19 +443,36 @@
     }
 }
 
-/* Mobile cards */
+/* Mobile cards (interactive tappable) */
 .laporan-mobile-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    gap: 10px;
     padding: 0 12px 12px;
 }
 
 .laporan-mobile-card {
-    padding: 12px;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    gap: 10px;
+    padding: 14px;
     border: 1px solid var(--surface-border);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: var(--surface-card);
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+
+.laporan-mobile-card:hover {
+    border-color: var(--brand-primary);
+    background: rgba(20, 92, 84, 0.025);
+}
+
+.laporan-mobile-card:active {
+    transform: scale(0.99);
 }
 
 .laporan-mobile-card-head {
@@ -382,7 +489,7 @@
 .laporan-mobile-card-title {
     margin: 0;
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: 0.9375rem;
     font-weight: 800;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -392,7 +499,7 @@
     display: block;
     margin-top: 2px;
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 0.75rem;
     line-height: 1.35;
     overflow-wrap: anywhere;
 }
@@ -401,18 +508,18 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    padding: 3px 8px;
+    padding: 4px 10px;
     border-radius: 999px;
     background: rgba(63, 122, 82, 0.12);
     color: var(--status-success);
-    font-size: 10px;
+    font-size: 0.72rem;
     font-weight: 800;
     white-space: nowrap;
 }
 
 .laporan-status-badge.is-restock {
     background: rgba(184, 121, 26, 0.14);
-    color: #9a6413;
+    color: #8a570f;
 }
 
 .laporan-status-badge.is-safe {
@@ -424,7 +531,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    margin: 10px 0 0;
+    margin: 0;
 }
 
 .laporan-mobile-metric {
@@ -438,86 +545,55 @@
 .laporan-mobile-metric dt {
     margin: 0;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.3;
+    line-height: 1.25;
 }
 
 .laporan-mobile-metric dd {
     margin: 2px 0 0;
     color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.35;
+    font-size: 0.875rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
     overflow-wrap: anywhere;
 }
 
-.laporan-mobile-detail {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid var(--surface-border);
-}
-
-.laporan-mobile-detail summary {
+.laporan-mobile-card-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--surface-border);
     color: var(--brand-primary);
-    font-size: 12px;
+    font-size: 0.78rem;
     font-weight: 700;
-    line-height: 1.3;
-    list-style: none;
-    cursor: pointer;
-}
-
-.laporan-mobile-detail summary::-webkit-details-marker {
-    display: none;
-}
-
-.laporan-mobile-detail summary::after {
-    content: '+';
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1;
-}
-
-.laporan-mobile-detail[open] summary::after {
-    content: '-';
-}
-
-.laporan-mobile-detail-grid {
-    display: grid;
-    gap: 6px;
-    margin: 10px 0 0;
-}
-
-.laporan-mobile-detail-row {
-    display: grid;
-    grid-template-columns: minmax(100px, 42%) minmax(0, 1fr);
-    gap: 8px;
-    font-size: 11px;
-    line-height: 1.4;
-}
-
-.laporan-mobile-detail-row dt {
-    margin: 0;
-    color: var(--text-muted);
-}
-
-.laporan-mobile-detail-row dd {
-    margin: 0;
-    color: var(--text-primary);
-    font-weight: 600;
-    overflow-wrap: anywhere;
 }
 
 .laporan-mobile-empty {
-    margin: 0;
-    padding: 28px 12px;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 28px 14px;
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: 0.875rem;
     text-align: center;
+}
+
+.laporan-mobile-empty strong {
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+}
+
+.laporan-mobile-empty p {
+    margin: 0;
+    font-size: 0.8125rem;
+}
+
+.laporan-empty-btn {
+    min-height: 44px;
+    margin-top: 6px;
 }
 
 /* Desktop table hidden on mobile */
@@ -533,21 +609,154 @@
     padding: 10px 14px;
     border-top: 1px solid var(--surface-border);
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 0.75rem;
     line-height: 1.4;
 }
 
-/* Tablet and desktop */
+/* Bottom Sheet Contents */
+.laporan-export-sheet {
+    display: grid;
+    gap: 10px;
+}
+
+.laporan-export-sheet-option {
+    display: grid;
+    min-height: 60px;
+    gap: 3px;
+    padding: 12px 14px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.laporan-export-sheet-option:hover {
+    border-color: var(--brand-primary);
+    background: rgba(20, 92, 84, 0.05);
+}
+
+.laporan-export-sheet-option strong {
+    font-size: 0.9375rem;
+    font-weight: 800;
+}
+
+.laporan-export-sheet-option span {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.laporan-detail-sheet {
+    display: grid;
+    gap: 14px;
+}
+
+.laporan-detail-sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.laporan-detail-sheet-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.laporan-detail-sheet-sub {
+    margin: 3px 0 0;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.laporan-detail-sheet-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-base);
+    overflow: hidden;
+}
+
+.laporan-detail-sheet-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 42%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--surface-border);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.laporan-detail-sheet-row:last-child {
+    border-bottom: 0;
+}
+
+.laporan-detail-sheet-row dt {
+    margin: 0;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.laporan-detail-sheet-row dd {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Tablet */
 @media (min-width: 640px) {
     .laporan-page-header {
         margin-bottom: 16px;
     }
 
-    .laporan-page-title {
-        font-size: 24px;
+    .laporan-toolbar {
+        padding: 14px;
     }
 
+    .laporan-tab {
+        font-size: 0.875rem;
+    }
+
+    .laporan-mobile-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .laporan-mobile-empty {
+        grid-column: 1 / -1;
+    }
+
+    .laporan-preview-heading {
+        padding: 16px 18px 10px;
+    }
+
+    .laporan-date-bar {
+        padding: 0 18px 12px;
+    }
+
+    .laporan-mobile-search-wrap {
+        padding: 0 18px 12px;
+    }
+
+    .laporan-sheet-status {
+        padding: 10px 18px;
+    }
+}
+
+/* Desktop (>= 1024px) */
+@media (min-width: 1024px) {
     .laporan-toolbar {
+        display: flex;
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
@@ -557,7 +766,8 @@
     }
 
     .laporan-toolbar-top {
-        flex: 1 1 420px;
+        display: flex;
+        flex: 1 1 460px;
         flex-direction: row;
         align-items: center;
         flex-wrap: wrap;
@@ -570,50 +780,125 @@
 
     .laporan-period-input {
         width: 166px;
+        min-height: 40px;
+        font-size: 0.8125rem;
+    }
+
+    .laporan-tabs {
+        display: flex;
+        width: auto;
+    }
+
+    .laporan-tab {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 0.8125rem;
     }
 
     .laporan-toolbar-actions {
+        display: flex;
         flex-direction: row;
         align-items: center;
         flex-wrap: wrap;
         gap: 10px;
     }
 
+    .laporan-restock-filter {
+        width: auto;
+        min-height: 38px;
+        padding: 0 12px;
+        font-size: 0.8125rem;
+    }
+
     .laporan-export-area {
+        display: flex;
         flex-direction: row;
         align-items: center;
-        flex-wrap: wrap;
         gap: 10px;
     }
 
     .laporan-export-toggle {
         width: auto;
+        min-height: 40px;
     }
 
-    .laporan-preview-heading {
-        padding: 16px 18px 10px;
+    .laporan-export-dropdown {
+        position: absolute;
+        z-index: 50;
+        top: calc(100% + 6px);
+        right: 0;
+        display: flex;
+        width: 280px;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px;
+        border: 1px solid var(--surface-border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-card);
+        box-shadow: 0 12px 32px rgba(31, 37, 35, 0.16);
     }
 
-    .laporan-preview-title {
-        font-size: 16px;
+    .laporan-export-option {
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--text-primary);
+        font-family: inherit;
+        text-align: left;
+        cursor: pointer;
     }
 
-    .laporan-date-bar {
-        padding: 0 18px 12px;
+    .laporan-export-option:hover {
+        background: var(--surface-base);
     }
 
-    .laporan-sheet-status {
-        padding: 10px 18px;
+    .laporan-export-option strong {
+        font-size: 0.8125rem;
+        font-weight: 700;
     }
-}
 
-@media (min-width: 900px) {
+    .laporan-export-option span {
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        line-height: 1.35;
+    }
+
     .laporan-preview-heading {
         align-items: center;
     }
 
-    .laporan-mobile-list {
+    .laporan-date-arrow {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+    }
+
+    .laporan-sheet-tab {
+        min-width: 36px;
+        min-height: 36px;
+        font-size: 0.75rem;
+    }
+
+    .laporan-skeleton-list,
+    .laporan-mobile-search-wrap,
+    .laporan-mobile-list,
+    .laporan-sheet-wrap {
         display: none;
+    }
+
+    .laporan-loading-desktop {
+        display: flex;
+        min-height: 190px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: var(--text-muted);
+        font-size: 0.875rem;
     }
 
     .laporan-desktop-table {
@@ -694,29 +979,13 @@
     }
 }
 
-@media (max-width: 400px) {
-    .laporan-mobile-metrics {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .laporan-mobile-metric:last-child:nth-child(odd) {
-        grid-column: auto;
-    }
-
-    .laporan-export-dropdown {
-        width: 100%;
-        right: auto;
-        left: 0;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .laporan-page *,
     .laporan-page *::before,
     .laporan-page *::after {
         scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
     }
 }

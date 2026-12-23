@@ -1,4 +1,5 @@
-<div data-laporan-preview class="laporan-preview">
+<div data-laporan-preview data-jumlah-hari="{{ $jumlahHari }}" data-jumlah-data="{{ $jumlah_data }}"
+    class="laporan-preview">
     <div class="laporan-preview-heading">
         <div class="laporan-preview-copy">
             <h2 class="laporan-preview-title">{{ $judul }}</h2>
@@ -11,6 +12,13 @@
     </div>
 
     <div class="laporan-date-bar">
+        <button type="button" class="laporan-date-arrow" data-review-prev aria-label="Hari sebelumnya"
+            @if ($tanggal <= 1) disabled @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+            </svg>
+        </button>
+
         <nav class="laporan-sheet-tabs" aria-label="Pilih tanggal laporan">
             @for ($hari = 1; $hari <= $jumlahHari; $hari++)
                 <a href="{{ route('store.laporan.export.preview', ['jenis' => $jenis, 'periode' => $periode, 'tanggal' => $hari, 'hanya_perlu_restock' => $hanyaPerluRestock ? 1 : null]) }}"
@@ -19,6 +27,13 @@
                     @if ($hari === $tanggal) aria-current="page" @endif>{{ sprintf('%02d', $hari) }}</a>
             @endfor
         </nav>
+
+        <button type="button" class="laporan-date-arrow" data-review-next aria-label="Hari berikutnya"
+            @if ($tanggal >= $jumlahHari) disabled @endif>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+            </svg>
+        </button>
     </div>
 
     @php
@@ -45,23 +60,13 @@
             default => [
                 'subtitle' => ['Kode Barang', 'Kategori'],
                 'metrics' => [
-                    'Saldo' => 'Saldo',
-                    'Satuan' => 'Satuan',
-                    'Total harga' => 'Total Harga',
+                    'Qty Akhir' => 'Qty Akhir',
+                    'HPP Akhir' => 'HPP Akhir',
+                    'Nilai Akhir' => 'Nilai Akhir',
                 ],
                 'badge' => 'Status',
             ],
         };
-        $mobilePrimaryHeadings = array_values(
-            array_unique(
-                array_merge(
-                    ['Nama Barang'],
-                    $mobileConfig['subtitle'],
-                    array_keys($mobileConfig['metrics']),
-                    $mobileConfig['badge'] ? [$mobileConfig['badge']] : [],
-                ),
-            ),
-        );
     @endphp
 
     <div class="laporan-desktop-table">
@@ -93,28 +98,57 @@
         </div>
     </div>
 
+    @if (count($baris) > 0)
+        <div class="laporan-mobile-search-wrap">
+            <div class="laporan-mobile-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="search" x-model="previewSearch" placeholder="Cari di pratinjau (nama, kode, nomor)..."
+                    aria-label="Cari di pratinjau laporan" class="form-control laporan-mobile-search-input">
+                <button type="button" x-show="previewSearch !== ''" x-cloak @click="resetPreviewSearch()"
+                    class="laporan-mobile-search-clear" aria-label="Hapus pencarian">&times;</button>
+            </div>
+        </div>
+    @endif
+
     <div class="laporan-mobile-list">
         @forelse($baris as $barisLaporan)
             @php
+                $titleValue = (string) ($barisLaporan[$kolomIndex['Nama Barang'] ?? 0] ?? '-');
+                $subtitleParts = [];
+                foreach ($mobileConfig['subtitle'] as $heading) {
+                    $subtitleParts[] = (string) ($barisLaporan[$kolomIndex[$heading] ?? -1] ?? '-');
+                }
+                $subtitleValue = implode(' · ', $subtitleParts);
                 $statusValue = $mobileConfig['badge']
                     ? (string) ($barisLaporan[$kolomIndex[$mobileConfig['badge']] ?? -1] ?? '')
                     : '';
                 $isRestock = $jenis === 'persediaan' && strtolower($statusValue) === 'perlu restock';
+                $detailFields = [];
+                foreach ($kolom as $index => $heading) {
+                    $detailFields[] = [
+                        'label' => $heading,
+                        'value' => (string) ($barisLaporan[$index] ?? '-'),
+                    ];
+                }
+                $rowPayload = [
+                    'title' => $titleValue,
+                    'subtitle' => $subtitleValue,
+                    'badge' => $mobileConfig['badge'] ? $statusValue : null,
+                    'isRestock' => $isRestock,
+                    'fields' => $detailFields,
+                ];
+                $searchText = mb_strtolower($titleValue . ' ' . $subtitleValue);
             @endphp
-            <article class="laporan-mobile-card">
+            <button type="button" class="laporan-mobile-card" data-preview-search-text="{{ $searchText }}"
+                data-laporan-detail="{{ json_encode($rowPayload) }}" x-show="cardMatches(@js($searchText))"
+                aria-label="Lihat detail {{ $titleValue }}">
                 <div class="laporan-mobile-card-head">
                     <div class="laporan-mobile-card-copy">
-                        <h3 class="laporan-mobile-card-title">
-                            {{ $barisLaporan[$kolomIndex['Nama Barang'] ?? 0] ?? '-' }}
-                        </h3>
-                        <span class="laporan-mobile-card-sub">
-                            @foreach ($mobileConfig['subtitle'] as $heading)
-                                @if (!$loop->first)
-                                    ·
-                                @endif
-                                {{ $barisLaporan[$kolomIndex[$heading] ?? -1] ?? '-' }}
-                            @endforeach
-                        </span>
+                        <h3 class="laporan-mobile-card-title">{{ $titleValue }}</h3>
+                        <span class="laporan-mobile-card-sub">{{ $subtitleValue }}</span>
                     </div>
                     @if ($mobileConfig['badge'])
                         <span class="laporan-status-badge {{ $isRestock ? 'is-restock' : 'is-safe' }}">
@@ -132,24 +166,32 @@
                     @endforeach
                 </dl>
 
-                <details class="laporan-mobile-detail">
-                    <summary>Detail</summary>
-                    <dl class="laporan-mobile-detail-grid">
-                        @foreach ($kolom as $index => $heading)
-                            @if (in_array($heading, $mobilePrimaryHeadings, true))
-                                @continue
-                            @endif
-                            <div class="laporan-mobile-detail-row">
-                                <dt>{{ $heading }}</dt>
-                                <dd>{{ $barisLaporan[$index] ?? '-' }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                </details>
-            </article>
+                <span class="laporan-mobile-card-foot">
+                    <span>Ketuk untuk detail lengkap</span>
+                    <span aria-hidden="true">&rsaquo;</span>
+                </span>
+            </button>
         @empty
-            <p class="laporan-mobile-empty">Tidak ada data laporan untuk tanggal ini.</p>
+            <div class="laporan-mobile-empty">
+                <strong>Tidak ada data untuk tanggal ini</strong>
+                <p>Pilih tanggal atau periode lain untuk melihat pratinjau laporan.</p>
+                @if ($tanggal > 1)
+                    <button type="button" class="btn btn-outline laporan-empty-btn" data-review-prev>
+                        &larr; Hari sebelumnya
+                    </button>
+                @endif
+            </div>
         @endforelse
+
+        @if (count($baris) > 0)
+            <div class="laporan-mobile-empty" x-show="previewSearch.trim() !== '' && visibleCardCount() === 0" x-cloak>
+                <strong>Tidak ada barang yang cocok</strong>
+                <p>Tidak ditemukan hasil untuk "<span x-text="previewSearch"></span>" di pratinjau tanggal ini.</p>
+                <button type="button" class="btn btn-outline laporan-empty-btn" @click="resetPreviewSearch()">
+                    Reset pencarian
+                </button>
+            </div>
+        @endif
     </div>
 
     <div class="laporan-sheet-status">

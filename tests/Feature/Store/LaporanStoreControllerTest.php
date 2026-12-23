@@ -267,10 +267,10 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('LAPORAN PENERIMAAN STORE')
             ->assertSeeText('RCV-001')
             ->assertSeeText('CV Sumber Makmur')
-            ->assertSeeText('PR-001')
-            ->assertSeeText('PO-001')
             ->assertSeeText('2500')
             ->assertSeeText('25000')
+            ->assertDontSeeText('PR-001')
+            ->assertDontSeeText('PO-001')
             ->assertDontSeeText('RCV-DRAFT')
             ->assertDontSeeText('RCV-OTHER');
 
@@ -284,67 +284,74 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('LAPORAN PENGELUARAN STORE')
             ->assertSeeText('OUT-001')
             ->assertSeeText('Gudang Umum')
-            ->assertSeeText('Budi Pemohon')
-            ->assertSeeText('Sari Petugas')
-            ->assertSeeText('Staf Store Penguji')
-            ->assertSeeText('Line Produksi 2')
             ->assertSeeText('Bukti Kertas')
             ->assertSeeText('BA-001')
-            ->assertSeeText('15/12/2026')
-            ->assertSeeText('bukti-001.jpg')
             ->assertSeeText('Kabel untuk GU')
-            ->assertSeeText('Kirim ke Gudang Umum')
-            ->assertSeeText('Operasional')
             ->assertSeeText('2500')
             ->assertSeeText('10000')
+            ->assertDontSeeText('Budi Pemohon')
+            ->assertDontSeeText('Sari Petugas')
+            ->assertDontSeeText('bukti-001.jpg')
+            ->assertDontSeeText('Kirim ke Gudang Umum')
             ->assertDontSeeText('OUT-DRAFT')
             ->assertDontSeeText('OUT-OTHER');
 
         $receiptHeadings = (new LaporanTransaksiHarianSheet('2026-12', 16, 'penerimaan', $store->id))->headings()[2];
-        $this->assertContains('Harga per unit', $receiptHeadings);
-        $this->assertContains('Total harga', $receiptHeadings);
+        $this->assertSame([
+            'No',
+            'Tanggal Terima',
+            'Nomor Penerimaan',
+            'Supplier / Sumber',
+            'Jenis Pembayaran',
+            'Pemesan',
+            'Pengambil / Kurir',
+            'Kode Barang',
+            'Nama Barang',
+            'Satuan',
+            'Qty Diterima',
+            'Qty Real',
+            'Qty Return',
+            'Qty Bersih',
+            'Harga per unit',
+            'Total harga',
+            'User / Pemakai',
+        ], $receiptHeadings);
 
         $expenseSheet = new LaporanTransaksiHarianSheet('2026-12', 16, 'pengeluaran', $store->id);
         $expenseHeadings = $expenseSheet->headings()[2];
-        $this->assertContains('Harga per unit', $expenseHeadings);
-        $this->assertContains('Total harga', $expenseHeadings);
-        foreach ([
-            'Pemohon',
-            'Petugas',
-            'Pelaksana Fisik',
-            'Dicatat Oleh',
-            'Diposting Oleh',
-            'Tanggal Diposting',
-            'Unit Peminta',
-            'Divisi / Area',
+        $this->assertSame([
+            'No',
+            'Tanggal Pengeluaran',
+            'Nomor Pengeluaran',
+            'Kode Barang',
+            'Nama Barang',
+            'Jenis Barang',
+            'Penerima / Bagian',
+            'Qty Keluar',
+            'Satuan',
+            'Harga per unit',
+            'Total harga',
             'Sumber Pencatatan',
             'No. Bukti Asal',
-            'Tanggal Bukti Asal',
-            'Lampiran Bukti',
-            'Kategori Penggunaan',
             'Keterangan',
-            'Catatan',
-        ] as $heading) {
-            $this->assertContains($heading, $expenseHeadings);
-        }
+        ], $expenseHeadings);
         $mappedExpense = array_combine(
             $expenseHeadings,
             $expenseSheet->map($expenseSheet->query()->firstOrFail()),
         );
-        $this->assertSame('Budi Pemohon', $mappedExpense['Pemohon']);
-        $this->assertSame('Sari Petugas', $mappedExpense['Petugas']);
-        $this->assertSame('Staf Store Penguji', $mappedExpense['Pelaksana Fisik']);
-        $this->assertSame('Staf Store Penguji', $mappedExpense['Dicatat Oleh']);
-        $this->assertSame('Staf Store Penguji', $mappedExpense['Diposting Oleh']);
-        $this->assertSame('16/12/2026 10:05', $mappedExpense['Tanggal Diposting']);
-        $this->assertSame('Line Produksi 2', $mappedExpense['Unit Peminta']);
+        $this->assertSame('16/12/2026', $mappedExpense['Tanggal Pengeluaran']);
+        $this->assertSame('OUT-001', $mappedExpense['Nomor Pengeluaran']);
+        $this->assertSame('RPT-TRX-001', $mappedExpense['Kode Barang']);
+        $this->assertSame('Kunci Pas', $mappedExpense['Nama Barang']);
+        $this->assertSame('Perkakas', $mappedExpense['Jenis Barang']);
+        $this->assertSame('Gudang Umum', $mappedExpense['Penerima / Bagian']);
+        $this->assertEquals(4, (float) $mappedExpense['Qty Keluar']);
+        $this->assertSame('Pcs', $mappedExpense['Satuan']);
+        $this->assertEquals(2500, (float) $mappedExpense['Harga per unit']);
+        $this->assertEquals(10000, (float) $mappedExpense['Total harga']);
         $this->assertSame('Bukti Kertas', $mappedExpense['Sumber Pencatatan']);
         $this->assertSame('BA-001', $mappedExpense['No. Bukti Asal']);
-        $this->assertSame('15/12/2026', $mappedExpense['Tanggal Bukti Asal']);
-        $this->assertSame('bukti-001.jpg', $mappedExpense['Lampiran Bukti']);
-        $this->assertSame('Operasional', $mappedExpense['Kategori Penggunaan']);
         $this->assertSame('Kabel untuk GU', $mappedExpense['Keterangan']);
-        $this->assertSame('Kirim ke Gudang Umum', $mappedExpense['Catatan']);
 
         foreach (['penerimaan', 'pengeluaran'] as $jenis) {
             $response = $this->actingAs($user)
@@ -360,7 +367,7 @@ final class LaporanStoreControllerTest extends TestCase
         }
     }
 
-    public function test_store_receipt_report_includes_receipt_metadata_and_condition_fields(): void
+    public function test_store_receipt_report_uses_concise_columns_without_unused_metadata(): void
     {
         Cache::flush();
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
@@ -384,6 +391,8 @@ final class LaporanStoreControllerTest extends TestCase
             'unit_bisnis_id' => $store->id,
             'supplier_id' => $supplier->id_supplier,
             'sumber_penerimaan' => 'supplier',
+            'nomor_pr_eksternal' => 'PR-HAPUS',
+            'nomor_po_eksternal' => 'PO-HAPUS',
             'pemesan' => 'Bagian Pembelian',
             'pengambil_barang' => 'Kurir Ekspedisi',
             'metode_pembayaran' => 'Transfer',
@@ -420,40 +429,52 @@ final class LaporanStoreControllerTest extends TestCase
                 'tanggal' => 16,
             ]), ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()
+            ->assertSeeText('LAPORAN PENERIMAAN STORE')
+            ->assertSeeText('RCV-META-001')
+            ->assertSeeText('CV Metadata Jaya')
+            ->assertSeeText('Tang Kombinasi')
+            ->assertSeeText('Jenis Pembayaran')
             ->assertSeeText('Pemesan')
             ->assertSeeText('Pengambil / Kurir')
-            ->assertSeeText('Metode Pembayaran')
-            ->assertSeeText('Surat Jalan')
+            ->assertSeeText('User / Pemakai')
+            ->assertSeeText('Transfer')
             ->assertSeeText('Bagian Pembelian')
             ->assertSeeText('Kurir Ekspedisi')
-            ->assertSeeText('Transfer')
-            ->assertSeeText('Belum ada')
-            ->assertSeeText('Surat jalan menyusul')
-            ->assertSeeText('Rusak dan Kurang')
             ->assertSeeText('TMS')
-            ->assertSeeText('Dus penyok');
+            ->assertSeeText('1500')
+            ->assertSeeText('15000')
+            ->assertDontSeeText('No. PR Eksternal')
+            ->assertDontSeeText('No. PO Eksternal')
+            ->assertDontSeeText('PR-HAPUS')
+            ->assertDontSeeText('PO-HAPUS')
+            ->assertDontSeeText('Surat Jalan')
+            ->assertDontSeeText('Rusak dan Kurang')
+            ->assertDontSeeText('Dus penyok')
+            ->assertDontSeeText('Catatan Supplier Uji');
 
         $sheet = new LaporanTransaksiHarianSheet('2026-12', 16, 'penerimaan', $store->id);
         $headings = $sheet->headings()[2];
+        $this->assertNotContains('No. PR Eksternal', $headings);
+        $this->assertNotContains('No. PO Eksternal', $headings);
         $mapped = array_combine($headings, $sheet->map($sheet->query()->first()));
 
+        $this->assertSame('RCV-META-001', $mapped['Nomor Penerimaan']);
+        $this->assertSame('CV Metadata Jaya', $mapped['Supplier / Sumber']);
+        $this->assertSame('Transfer', $mapped['Jenis Pembayaran']);
         $this->assertSame('Bagian Pembelian', $mapped['Pemesan']);
         $this->assertSame('Kurir Ekspedisi', $mapped['Pengambil / Kurir']);
-        $this->assertSame('Transfer', $mapped['Metode Pembayaran']);
-        $this->assertSame('Belum ada', $mapped['Surat Jalan']);
-        $this->assertSame('Surat jalan menyusul', $mapped['Catatan Tindak Lanjut']);
-        $this->assertSame('Catatan Supplier Uji', $mapped['Catatan Supplier']);
-        $this->assertSame('Rusak dan Kurang', $mapped['Kondisi']);
+        $this->assertSame('RPT-META-001', $mapped['Kode Barang']);
+        $this->assertSame('Tang Kombinasi', $mapped['Nama Barang']);
         $this->assertEquals(12, (float) $mapped['Qty Diterima']);
         $this->assertEquals(10, (float) $mapped['Qty Real']);
-        $this->assertEquals(2, (float) $mapped['Qty Rusak']);
-        $this->assertEquals(1, (float) $mapped['Qty Kurang']);
-        $this->assertEquals(0, (float) $mapped['Qty Lebih']);
+        $this->assertEquals(0, (float) $mapped['Qty Return']);
+        $this->assertEquals(10, (float) $mapped['Qty Bersih']);
+        $this->assertEquals(1500, (float) $mapped['Harga per unit']);
+        $this->assertEquals(15000, (float) $mapped['Total harga']);
         $this->assertSame('TMS', $mapped['User / Pemakai']);
-        $this->assertSame('Dus penyok', $mapped['Catatan Barang']);
     }
 
-    public function test_store_stock_report_shows_harga_per_unit_and_total_harga_in_preview_and_export(): void
+    public function test_store_stock_report_uses_concise_inventory_columns_and_hpp_values(): void
     {
         Cache::flush();
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
@@ -502,10 +523,15 @@ final class LaporanStoreControllerTest extends TestCase
                 'tanggal' => 16,
             ]), ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()
-            ->assertSeeText('Harga per unit')
-            ->assertSeeText('Total harga')
+            ->assertSeeText('HPP Akhir')
+            ->assertSeeText('Nilai Akhir')
             ->assertSeeText('2500')
-            ->assertSeeText('12500');
+            ->assertSeeText('12500')
+            ->assertDontSeeText('Harga per unit')
+            ->assertDontSeeText('Total harga')
+            ->assertDontSeeText('Saldo')
+            ->assertDontSeeText('Qty Fisik')
+            ->assertDontSeeText('Selisih');
 
         $preview = app(LaporanQueryService::class)->stokPerTanggalPreview('2026-12', 16, false, 10, $store->id);
         $previewRow = collect($preview['baris'])->firstWhere(
@@ -520,9 +546,10 @@ final class LaporanStoreControllerTest extends TestCase
             ->where('barangs.id', $barang->id)
             ->first();
         $this->assertNotNull($queryRow);
-        $mapped = (new StokHarianSheet('2026-12', 16, false, $store->id))->map($queryRow);
-        $this->assertEquals(2500, (float) $mapped[6]);
-        $this->assertEquals(12500, (float) $mapped[7]);
+        $sheet = new StokHarianSheet('2026-12', 16, false, $store->id);
+        $mapped = array_combine($sheet->headings()[2], $sheet->map($queryRow));
+        $this->assertEquals(2500, (float) $mapped['HPP Akhir']);
+        $this->assertEquals(12500, (float) $mapped['Nilai Akhir']);
 
         $this->actingAs($user)
             ->get(route('store.laporan.export.generate', [
@@ -711,9 +738,10 @@ final class LaporanStoreControllerTest extends TestCase
             ->where('barangs.id', $barang->id)
             ->first();
         $this->assertNotNull($ownQueryRow);
-        $mapped = (new StokHarianSheet('2026-12', 16, false, $store->id))->map($ownQueryRow);
-        $this->assertEquals(0, (float) $mapped[6]);
-        $this->assertEquals(0, (float) $mapped[7]);
+        $ownSheet = new StokHarianSheet('2026-12', 16, false, $store->id);
+        $mapped = array_combine($ownSheet->headings()[2], $ownSheet->map($ownQueryRow));
+        $this->assertEquals(0, (float) $mapped['HPP Akhir']);
+        $this->assertEquals(0, (float) $mapped['Nilai Akhir']);
 
         $otherPreview = app(LaporanQueryService::class)->stokPerTanggalPreview('2026-12', 16, false, 10, $otherStore->id);
         $otherRow = collect($otherPreview['baris'])->firstWhere(
@@ -835,13 +863,17 @@ final class LaporanStoreControllerTest extends TestCase
 
         $sheet = new StokHarianSheet('2026-12', 16, false, $store->id);
         $headings = $sheet->headings()[2];
-        foreach ([
-            'Tanggal', 'Qty Awal', 'HPP Awal', 'Nilai Awal', 'Qty Masuk', 'Nilai Masuk',
+        $this->assertSame([
+            'Tanggal', 'Kode Barang', 'Nama Barang', 'Kategori', 'Satuan',
+            'Qty Awal', 'HPP Awal', 'Nilai Awal', 'Qty Masuk', 'Nilai Masuk',
             'Qty Tersedia', 'Nilai Tersedia', 'HPP Rata-rata', 'Qty Keluar', 'Nilai Keluar',
-            'Qty Akhir', 'HPP Akhir', 'Nilai Akhir', 'Qty Fisik', 'Selisih',
-        ] as $heading) {
-            $this->assertContains($heading, $headings);
-        }
+            'Qty Akhir', 'HPP Akhir', 'Nilai Akhir', 'Ambang Minimum', 'Status',
+        ], $headings);
+        $this->assertNotContains('Saldo', $headings);
+        $this->assertNotContains('Harga per unit', $headings);
+        $this->assertNotContains('Total harga', $headings);
+        $this->assertNotContains('Qty Fisik', $headings);
+        $this->assertNotContains('Selisih', $headings);
 
         $mapped = array_combine($headings, $sheet->map($sheet->query()->firstOrFail()));
         $this->assertSame('16/12/2026', $mapped['Tanggal']);
@@ -858,8 +890,8 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertEquals(12, (float) $mapped['Qty Akhir']);
         $this->assertEqualsWithDelta(1333.333333, (float) $mapped['HPP Akhir'], 0.000001);
         $this->assertEquals(16000, (float) $mapped['Nilai Akhir']);
-        $this->assertSame('-', $mapped['Qty Fisik']);
-        $this->assertSame('-', $mapped['Selisih']);
+        $this->assertEquals(2, (float) $mapped['Ambang Minimum']);
+        $this->assertSame('Aman', $mapped['Status']);
 
         $this->actingAs($this->createUserWithPermissions(['store_laporan.read'], unitBisnis: $store))
             ->get(route('store.laporan.export.preview', [

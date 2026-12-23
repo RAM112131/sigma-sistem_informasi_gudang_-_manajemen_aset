@@ -1,9 +1,3 @@
-const RECIPIENT_LABELS = {
-    karyawan: 'Perorangan / Karyawan',
-    divisi: 'Divisi / Area Store',
-    unit_bisnis: 'Unit Bisnis',
-};
-
 function createBlankItem() {
     return {
         id: null,
@@ -42,7 +36,6 @@ export function createStorePengeluaranForm({
         divisiPemintaId: String(divisiPemintaId || ''),
         divisiOptions,
         unitOptions,
-        recipientOpen: false,
         items: Array.isArray(items) && items.length > 0 ? items : [createBlankItem()],
         searchUrl,
         step: initialStep,
@@ -54,10 +47,6 @@ export function createStorePengeluaranForm({
         pickerLoading: false,
         pickerHasSearched: false,
         pickerError: '',
-
-        get recipientKindLabel() {
-            return RECIPIENT_LABELS[this.jenisPenerima] || RECIPIENT_LABELS.karyawan;
-        },
 
         get recipientDetailLabel() {
             if (this.jenisPenerima === 'karyawan') {
@@ -124,15 +113,17 @@ export function createStorePengeluaranForm({
             return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(Number(value) || 0));
         },
 
-        toggleRecipientOpen() {
-            this.recipientOpen = !this.recipientOpen;
-            this.clientError = '';
-        },
-
         selectJenisPenerima(kind) {
             this.jenisPenerima = kind;
             this.clientError = '';
             this.stepError = '';
+
+            const targetId = kind === 'karyawan'
+                ? 'recipient-detail'
+                : (kind === 'divisi' ? 'recipient-divisi' : 'recipient-unit');
+            this.$nextTick(() => {
+                this.$root.querySelector(`#${targetId}`)?.focus();
+            });
         },
 
         validateStepOne() {
@@ -143,13 +134,13 @@ export function createStorePengeluaranForm({
 
             if (this.jenisPenerima === 'karyawan') {
                 this.stepError = 'Isi nama penerima karyawan terlebih dahulu.';
-                this.$nextTick(() => this.$root.querySelector('#pemohon-mobile')?.focus());
+                this.$nextTick(() => this.$root.querySelector('#recipient-detail')?.focus());
             } else if (this.jenisPenerima === 'divisi') {
                 this.stepError = 'Pilih divisi / area Store terlebih dahulu.';
-                this.$nextTick(() => this.$root.querySelector('#divisi-peminta-id-mobile')?.focus());
+                this.$nextTick(() => this.$root.querySelector('#recipient-divisi')?.focus());
             } else {
                 this.stepError = 'Pilih unit bisnis tujuan terlebih dahulu.';
-                this.$nextTick(() => this.$root.querySelector('#unit-tujuan-id-mobile')?.focus());
+                this.$nextTick(() => this.$root.querySelector('#recipient-unit')?.focus());
             }
 
             return false;
@@ -354,19 +345,10 @@ export function createStorePengeluaranForm({
 
             if (!this.hasRecipient) {
                 event.preventDefault();
-                this.clientError = 'Lengkapi penerima / tujuan sesuai pilihan yang terbuka.';
                 if (isMobile) {
                     this.step = 1;
-                    this.validateStepOne();
-                } else {
-                    this.recipientOpen = true;
-                    this.$nextTick(() => {
-                        const input = this.$root.querySelector(
-                            '#recipient-accordion-panel input:not([disabled]), #recipient-accordion-panel select:not([disabled])',
-                        );
-                        input?.focus();
-                    });
                 }
+                this.validateStepOne();
                 return;
             }
 
