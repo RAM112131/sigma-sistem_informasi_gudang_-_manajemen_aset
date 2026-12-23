@@ -139,7 +139,7 @@ final class DashboardStoreService
             ->get()
             ->each(static function (Pengeluaran $pengeluaran): void {
                 $pengeluaran->setAttribute('penerima_label', $pengeluaran->penerimaLabel());
-                $pengeluaran->setAttribute('pelaksana_label', $pengeluaran->pelaksanaLabel());
+                $pengeluaran->setAttribute('petugas_label', $pengeluaran->petugasLabel());
             });
 
         return [

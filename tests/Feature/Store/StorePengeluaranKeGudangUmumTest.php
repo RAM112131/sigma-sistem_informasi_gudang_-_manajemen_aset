@@ -69,6 +69,7 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'unit_bisnis',
                 'unit_tujuan_id' => $gu->id,
+                'catatan' => 'Kirim ke Gudang Umum',
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 4,

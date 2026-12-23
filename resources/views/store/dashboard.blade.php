@@ -239,14 +239,10 @@
                                 $penerimaLabel =
                                     (string) ($pengeluaran->getAttribute('penerima_label') ??
                                         $pengeluaran->penerimaLabel());
-                                $pelaksanaLabel =
-                                    (string) ($pengeluaran->getAttribute('pelaksana_label') ??
-                                        $pengeluaran->pelaksanaLabel());
                                 $pengeluaranPayload = [
                                     'nomor' => (string) $pengeluaran->nomor_pengeluaran,
                                     'tanggal' => $tanggalFormatted,
                                     'penerima' => $penerimaLabel,
-                                    'pelaksana' => $pelaksanaLabel,
                                     'jumlah_item' => number_format((int) $pengeluaran->details_count) . ' jenis barang',
                                     'total_harga' => $totalHargaFormatted,
                                 ];
@@ -269,8 +265,6 @@
                                         </div>
                                         <div class="store-list-card-meta">
                                             <span>Penerima: {{ $penerimaLabel }}</span>
-                                            <span aria-hidden="true">·</span>
-                                            <span>Pelaksana: {{ $pelaksanaLabel }}</span>
                                         </div>
                                     </div>
                                     <span class="store-list-card-chevron" aria-hidden="true">&rsaquo;</span>
@@ -299,10 +293,7 @@
                                             <strong
                                                 class="store-document-number">{{ $pengeluaran->nomor_pengeluaran }}</strong>
                                             <small>Penerima:
-                                                {{ $pengeluaran->getAttribute('penerima_label') ?? $pengeluaran->penerimaLabel() }}
-                                                · Pelaksana:
-                                                {{ $pengeluaran->getAttribute('pelaksana_label') ?? $pengeluaran->pelaksanaLabel() }}
-                                            </small>
+                                                {{ $pengeluaran->getAttribute('penerima_label') ?? $pengeluaran->penerimaLabel() }}</small>
                                         </td>
                                         <td>{{ $pengeluaran->tanggal_pengeluaran?->format('d/m/Y') ?? '—' }}</td>
                                         <td>{{ number_format((int) $pengeluaran->details_count) }} jenis barang</td>
@@ -523,10 +514,6 @@
                     <div>
                         <dt>Penerima</dt>
                         <dd x-text="selectedPengeluaran?.penerima"></dd>
-                    </div>
-                    <div>
-                        <dt>Pelaksana</dt>
-                        <dd x-text="selectedPengeluaran?.pelaksana"></dd>
                     </div>
                 </dl>
 

@@ -27,6 +27,9 @@ final class Pengeluaran extends Model
         'sumber_pencatatan',
         'nomor_bukti_asal',
         'tanggal_bukti_asal',
+        'pemohon',
+        'petugas',
+        'unit_peminta_teks',
         'pelaksana_fisik_id',
         'file_bukti_path',
         'catatan',
@@ -86,29 +89,27 @@ final class Pengeluaran extends Model
         return $query->where('unit_bisnis_id', $unitBisnisId);
     }
 
-    public function pelaksanaLabel(): string
+    public function petugasLabel(): string
     {
-        return $this->pelaksanaFisik?->name
-            ?? $this->pencatat?->name
-            ?? 'Admin Store';
+        $petugas = trim((string) ($this->petugas ?? ''));
+
+        if ($petugas !== '') {
+            return $petugas;
+        }
+
+        return $this->pelaksanaFisik?->name ?? $this->pencatat?->name ?? 'Admin Store';
     }
 
     public function penerimaLabel(): string
     {
-        if ($this->jenis_penerima === 'unit_bisnis') {
-            return $this->unitTujuan?->nama ?? 'Unit Bisnis';
-        }
-
-        $divisi = $this->details
-            ->map(static fn (DetailPengeluaran $detail): ?string => $detail->divisiPeminta?->nama)
-            ->filter()
-            ->unique()
-            ->implode(', ');
-
-        if ($divisi !== '') {
-            return $divisi;
-        }
-
-        return $this->jenis_penerima === 'karyawan' ? 'Karyawan' : 'Divisi / Area';
+        return match ($this->jenis_penerima) {
+            'unit_bisnis' => $this->unitTujuan?->nama ?? 'Unit Bisnis',
+            'divisi' => $this->details
+                ->map(static fn (DetailPengeluaran $detail): ?string => $detail->divisiPeminta?->nama)
+                ->filter()
+                ->unique()
+                ->implode(', ') ?: (trim((string) ($this->pemohon ?? '')) ?: 'Divisi / Area'),
+            default => trim((string) ($this->pemohon ?? '')) ?: 'Karyawan',
+        };
     }
 }

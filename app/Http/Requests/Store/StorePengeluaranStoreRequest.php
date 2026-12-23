@@ -19,6 +19,13 @@ final class StorePengeluaranStoreRequest extends FormRequest
         return PermissionAccess::allows($this->user(), 'store_pengeluaran.create');
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('pemohon') && $this->filled('nama_penerima')) {
+            $this->merge(['pemohon' => $this->input('nama_penerima')]);
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -31,11 +38,15 @@ final class StorePengeluaranStoreRequest extends FormRequest
                 'integer',
                 Rule::exists('unit_bisnis', 'id')->where('is_aktif', true),
             ],
-            'pelaksana_fisik_id' => ['nullable', 'integer', 'exists:users,id'],
+            'pemohon' => ['nullable', 'string', 'max:150'],
+            'nama_penerima' => ['nullable', 'string', 'max:150'],
+            'petugas' => ['nullable', 'string', 'max:150'],
+            'unit_peminta_teks' => ['nullable', 'string', 'max:255'],
             'sumber_pencatatan' => ['nullable', 'string', Rule::in(['bukti_kertas', 'dokumen_internal', 'impor_excel'])],
             'nomor_bukti_asal' => ['nullable', 'string', 'max:80'],
             'tanggal_bukti_asal' => ['nullable', 'date', 'before_or_equal:today'],
             'foto_dokumen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
             'status' => ['nullable', 'string', Rule::in(['draft', 'posted'])],
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.barang_id' => ['required', 'integer', 'distinct', $this->activeBarangRule()],
@@ -48,6 +59,7 @@ final class StorePengeluaranStoreRequest extends FormRequest
                 Rule::in(['belum_diklasifikasikan', 'produksi', 'teknisi', 'operasional', 'lainnya']),
             ],
             'items.*.keterangan_detail' => ['nullable', 'string', 'max:500'],
+            'items.*.catatan' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -65,12 +77,16 @@ final class StorePengeluaranStoreRequest extends FormRequest
                     $validator->errors()->add('unit_tujuan_id', 'Unit tujuan wajib dipilih untuk pengeluaran ke unit bisnis.');
                 }
 
-                if ($jenisPenerima !== 'unit_bisnis') {
+                if ($jenisPenerima === 'karyawan' && ! $this->filled('pemohon') && ! $this->filled('nama_penerima')) {
+                    $validator->errors()->add('pemohon', 'Nama penerima karyawan wajib diisi.');
+                }
+
+                if ($jenisPenerima === 'divisi') {
                     foreach ((array) $this->input('items', []) as $index => $item) {
                         if (empty($item['divisi_peminta_id'])) {
                             $validator->errors()->add(
                                 "items.{$index}.divisi_peminta_id",
-                                'Penerima / bagian wajib dipilih untuk setiap barang.',
+                                'Divisi/area penerima wajib dipilih untuk setiap barang.',
                             );
                         }
                     }

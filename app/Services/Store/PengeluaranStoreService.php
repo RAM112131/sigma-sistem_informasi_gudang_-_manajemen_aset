@@ -63,17 +63,9 @@ final readonly class PengeluaranStoreService
             ->orderBy('nama')
             ->get(['id_divisi_peminta', 'nama']);
 
-        $pelaksanaFisiks = $unitBisnisId === null
-            ? collect()
-            : User::query()
-                ->where('is_aktif', true)
-                ->orderBy('name')
-                ->get(['id', 'name']);
-
         return [
             'tujuanUnits' => $tujuanUnits,
             'divisis' => $divisis,
-            'pelaksanaFisiks' => $pelaksanaFisiks,
             'nomorKeluar' => $this->generateNomorKeluar($unitBisnisId),
             'oldItems' => $this->hydrateOldItems($oldItems, $unitBisnisId),
         ];
@@ -97,7 +89,6 @@ final readonly class PengeluaranStoreService
                 'harga_satuan' => 0,
                 'qty' => 1,
                 'divisi_peminta_id' => '',
-                'kategori_penggunaan' => 'belum_diklasifikasikan',
                 'keterangan_detail' => '',
                 'results' => [],
                 'selected' => false,
@@ -141,8 +132,7 @@ final readonly class PengeluaranStoreService
                 'harga_satuan' => $selected && $barangId !== null ? (float) ($hppByBarang[$barangId] ?? 0) : 0,
                 'qty' => (float) ($item['qty'] ?? 1),
                 'divisi_peminta_id' => (string) ($item['divisi_peminta_id'] ?? ''),
-                'kategori_penggunaan' => (string) ($item['kategori_penggunaan'] ?? 'belum_diklasifikasikan'),
-                'keterangan_detail' => (string) ($item['keterangan_detail'] ?? ''),
+                'keterangan_detail' => (string) ($item['keterangan_detail'] ?? $item['catatan'] ?? ''),
                 'results' => [],
                 'selected' => $selected,
                 'loading' => false,
@@ -185,10 +175,12 @@ final readonly class PengeluaranStoreService
             $term = '%'.$search.'%';
             $query->where(static function ($inner) use ($term): void {
                 $inner->where('nomor_pengeluaran', 'like', $term)
+                    ->orWhere('catatan', 'like', $term)
+                    ->orWhere('pemohon', 'like', $term)
+                    ->orWhere('petugas', 'like', $term)
+                    ->orWhere('unit_peminta_teks', 'like', $term)
                     ->orWhere('nomor_bukti_asal', 'like', $term)
                     ->orWhereHas('unitTujuan', static fn ($uq) => $uq->where('nama', 'like', $term))
-                    ->orWhereHas('details.divisiPeminta', static fn ($dq) => $dq->where('nama', 'like', $term))
-                    ->orWhereHas('details', static fn ($dq) => $dq->where('keterangan_detail', 'like', $term))
                     ->orWhereHas('details.barang', static fn ($bq) => $bq
                         ->where('nama', 'like', $term)
                         ->orWhere('kode', 'like', $term));
@@ -369,6 +361,13 @@ final readonly class PengeluaranStoreService
 
                     $nomorKeluar = $this->reserveNomorKeluar($storeUnit->id, $postingDate);
 
+                    $pemohon = trim((string) ($validated['pemohon'] ?? $validated['nama_penerima'] ?? ''));
+                    if ($jenisPenerima === 'karyawan' && $pemohon === '') {
+                        throw ValidationException::withMessages([
+                            'pemohon' => 'Nama penerima karyawan wajib diisi.',
+                        ]);
+                    }
+
                     $unitTujuan = null;
                     if ($jenisPenerima === 'unit_bisnis') {
                         $unitTujuan = UnitBisnis::query()
@@ -446,14 +445,14 @@ final readonly class PengeluaranStoreService
                             }
                         }
 
-                        if ($jenisPenerima !== 'unit_bisnis' && ! $divisi instanceof DivisiPeminta) {
+                        if ($jenisPenerima === 'divisi' && ! $divisi instanceof DivisiPeminta) {
                             throw ValidationException::withMessages([
-                                'items' => 'Penerima / bagian wajib dipilih untuk pengeluaran internal.',
+                                'items' => 'Divisi/area penerima wajib dipilih untuk pengeluaran ke divisi.',
                             ]);
                         }
 
                         $hppUnit = (float) ($stok->hpp_terakhir ?? 0);
-                        $keterangan = trim((string) ($item['keterangan_detail'] ?? ''));
+                        $keterangan = trim((string) ($item['keterangan_detail'] ?? $item['catatan'] ?? ''));
 
                         $prepared[] = [
                             'barang' => $barang,
@@ -473,6 +472,9 @@ final readonly class PengeluaranStoreService
                         ]);
                     }
 
+                    $catatan = trim((string) ($validated['catatan'] ?? ''));
+                    $petugas = trim((string) ($validated['petugas'] ?? ''));
+                    $unitPemintaTeks = trim((string) ($validated['unit_peminta_teks'] ?? ''));
                     $nomorBuktiAsal = trim((string) ($validated['nomor_bukti_asal'] ?? ''));
                     $tanggalBuktiAsal = filled($validated['tanggal_bukti_asal'] ?? null)
                         ? Carbon::parse((string) $validated['tanggal_bukti_asal'])->toDateString()
@@ -489,8 +491,12 @@ final readonly class PengeluaranStoreService
                         'sumber_pencatatan' => $sumberPencatatan,
                         'nomor_bukti_asal' => $nomorBuktiAsal !== '' ? $nomorBuktiAsal : null,
                         'tanggal_bukti_asal' => $tanggalBuktiAsal,
-                        'pelaksana_fisik_id' => $validated['pelaksana_fisik_id'] ?? $userId,
+                        'pemohon' => $pemohon !== '' ? $pemohon : null,
+                        'petugas' => $petugas !== '' ? $petugas : null,
+                        'unit_peminta_teks' => $unitPemintaTeks !== '' ? $unitPemintaTeks : null,
+                        'pelaksana_fisik_id' => $userId,
                         'file_bukti_path' => $fotoPath,
+                        'catatan' => $catatan !== '' ? $catatan : null,
                         'status' => $status,
                         'dicatat_oleh' => $userId,
                         'posted_by' => $shouldPost ? $userId : null,
@@ -498,10 +504,12 @@ final readonly class PengeluaranStoreService
                     ]);
 
                     $ledger = $this->stockLedgerService ?? app(StockLedgerService::class);
-                    $tujuanLabel = $jenisPenerima === 'unit_bisnis'
-                        ? ($unitTujuan?->nama ?? 'Unit Bisnis')
-                        : (collect($prepared)->pluck('divisi_nama')->filter()->unique()->implode(', ')
-                            ?: ($jenisPenerima === 'karyawan' ? 'Karyawan' : 'Divisi / Area'));
+                    $tujuanLabel = match ($jenisPenerima) {
+                        'unit_bisnis' => $unitTujuan?->nama ?? 'Unit Bisnis',
+                        'divisi' => collect($prepared)->pluck('divisi_nama')->filter()->unique()->implode(', ')
+                            ?: ($pemohon !== '' ? $pemohon : 'Divisi / Area'),
+                        default => $pemohon !== '' ? $pemohon : 'Karyawan',
+                    };
 
                     foreach ($prepared as $item) {
                         $barang = $item['barang'];
@@ -527,7 +535,7 @@ final readonly class PengeluaranStoreService
                                 barang: $barang,
                                 qty: $qty,
                                 jenisMutasi: MutasiStok::JENIS_KELUAR,
-                                tanggal: $tanggal,
+                                tanggal: $postingDate->toDateString(),
                                 referensiType: Pengeluaran::class,
                                 referensiId: $header->id,
                                 catatan: "Pengeluaran Store ({$header->nomor_pengeluaran}) - {$tujuanLabel}",
@@ -568,7 +576,6 @@ final readonly class PengeluaranStoreService
             }
 
             $postingDate = now();
-            $tanggal = Carbon::parse((string) $locked->tanggal_pengeluaran)->toDateString();
             $ledger = $this->stockLedgerService ?? app(StockLedgerService::class);
             $firstHpp = null;
             $tujuanLabel = $locked->penerimaLabel();
@@ -605,7 +612,7 @@ final readonly class PengeluaranStoreService
                     barang: $detail->barang,
                     qty: (float) $detail->qty,
                     jenisMutasi: MutasiStok::JENIS_KELUAR,
-                    tanggal: $tanggal,
+                    tanggal: $postingDate->toDateString(),
                     referensiType: Pengeluaran::class,
                     referensiId: $locked->id,
                     catatan: "Pengeluaran Store ({$locked->nomor_pengeluaran}) - {$tujuanLabel}",
@@ -659,11 +666,13 @@ final readonly class PengeluaranStoreService
             'isLangsung' => true,
             'showKepada' => true,
             'jenisPenerima' => $issue->jenis_penerima,
-            'pelaksana' => $issue->pelaksanaLabel(),
+            'petugas' => $issue->petugasLabel(),
             'tujuan' => $issue->penerimaLabel(),
+            'pemohon' => trim((string) ($issue->pemohon ?? '')) !== '' ? (string) $issue->pemohon : $issue->penerimaLabel(),
             'sumberPencatatan' => $issue->sumber_pencatatan,
             'nomorBuktiAsal' => $issue->nomor_bukti_asal,
             'tanggalBuktiAsal' => $issue->tanggal_bukti_asal?->format('d/m/Y'),
+            'catatan' => $issue->catatan ?? '',
             'totalJenis' => $issue->details->count(),
             'totalQty' => (float) $issue->details->sum('qty'),
             'items' => $issue->details->values()->map(static function (DetailPengeluaran $it, int $idx): array {

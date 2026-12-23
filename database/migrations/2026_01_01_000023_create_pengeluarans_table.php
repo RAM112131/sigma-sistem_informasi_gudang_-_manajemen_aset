@@ -22,6 +22,9 @@ return new class extends Migration
             $table->string('sumber_pencatatan', 32)->default('dokumen_internal');
             $table->string('nomor_bukti_asal', 80)->nullable();
             $table->date('tanggal_bukti_asal')->nullable();
+            $table->string('pemohon', 150)->nullable();
+            $table->string('petugas', 150)->nullable();
+            $table->string('unit_peminta_teks', 255)->nullable();
             $table->foreignId('pelaksana_fisik_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('file_bukti_path')->nullable();
             $table->text('catatan')->nullable();

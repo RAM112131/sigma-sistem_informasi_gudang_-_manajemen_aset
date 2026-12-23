@@ -6,7 +6,6 @@ namespace Tests\Feature\Store;
 
 use App\Models\Barang;
 use App\Models\DetailPengeluaran;
-use App\Models\DivisiPeminta;
 use App\Models\KategoriBarang;
 use App\Models\MutasiStok;
 use App\Models\Pengeluaran;
@@ -24,15 +23,6 @@ final class PengeluaranStoreControllerTest extends TestCase
 {
     use CreatesMenuUsers;
     use RefreshDatabase;
-
-    private function createDivisi(int $unitBisnisId, string $nama = 'Produksi'): DivisiPeminta
-    {
-        return DivisiPeminta::query()->create([
-            'unit_bisnis_id' => $unitBisnisId,
-            'nama' => $nama,
-            'is_aktif' => true,
-        ]);
-    }
 
     public function test_internal_issue_menu_posts_a_document_and_decreases_store_stock(): void
     {
@@ -58,7 +48,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             ['store_pengeluaran.create'],
             unitBisnis: $store,
         );
-        $divisi = $this->createDivisi($store->id, 'Produksi');
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
@@ -66,10 +55,12 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'nomor_pengeluaran' => 'ISSUE-STORE-0001',
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'petugas' => 'Petugas Store',
+                'catatan' => 'Pemakaian internal',
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 3,
-                    'divisi_peminta_id' => $divisi->getKey(),
                 ]],
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
@@ -87,7 +78,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             'pengeluaran_id' => $issue->id,
             'barang_id' => $barang->id,
             'qty' => 3,
-            'divisi_peminta_id' => $divisi->getKey(),
             'nilai_pengeluaran' => 3000,
         ]);
         $this->assertSame(1, DetailPengeluaran::query()->where('pengeluaran_id', $issue->id)->count());
@@ -130,7 +120,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             ['store_pengeluaran.create', 'store_pengeluaran.read'],
             unitBisnis: $store,
         );
-        $divisi = $this->createDivisi($store->id, 'Teknisi');
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
@@ -138,10 +127,12 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'nomor_pengeluaran' => 'ISSUE-STORE-0003',
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'petugas' => 'Petugas Store',
+                'catatan' => 'Pemakaian internal',
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 2,
-                    'divisi_peminta_id' => $divisi->getKey(),
                 ]],
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
@@ -159,10 +150,9 @@ final class PengeluaranStoreControllerTest extends TestCase
         $this->actingAs($user)
             ->get(route('store.pengeluaran.index', ['tab' => 'histori']))
             ->assertOk()
-            ->assertSeeText('Teknisi')
-            ->assertSeeText($user->name)
             ->assertSeeText('Harga per unit')
-            ->assertSeeText('Total harga');
+            ->assertSeeText('Total harga')
+            ->assertSeeText('Teknisi');
 
         $printDoc = app(PengeluaranStoreService::class)
             ->getPrintDocument($issue->nomor_pengeluaran, $store->id);
@@ -238,7 +228,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             ['store_pengeluaran.create', 'store_pengeluaran.read', 'store_stok.read'],
             unitBisnis: $store,
         );
-        $divisi = $this->createDivisi($store->id, 'Produksi');
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
@@ -252,10 +241,12 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'nomor_pengeluaran' => 'ISSUE-STORE-NEG-0001',
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'petugas' => 'Petugas Store',
+                'catatan' => 'Tanpa HPP awal',
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 2,
-                    'divisi_peminta_id' => $divisi->getKey(),
                 ]],
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
@@ -322,23 +313,32 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertJsonPath('data.0.stok_tersedia', 7);
     }
 
-    public function test_store_expense_form_only_exposes_prd_fields_and_active_pelaksana_options(): void
+    public function test_store_expense_form_only_exposes_prd_fields(): void
     {
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
         $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
-        $activeStaff = User::factory()->create(['name' => 'Pelaksana Aktif', 'is_aktif' => true]);
-        $inactiveStaff = User::factory()->create(['name' => 'Pelaksana Nonaktif', 'is_aktif' => false]);
 
         $this->actingAs($user)
             ->get(route('store.pengeluaran.index'))
             ->assertOk()
-            ->assertSeeText('Pelaksana Fisik')
-            ->assertSeeText($activeStaff->name)
-            ->assertDontSeeText($inactiveStaff->name)
-            ->assertDontSee('name="pemohon"', false)
+            ->assertSeeText('Tanggal Pengeluaran')
+            ->assertSeeText('Penerima / Tujuan')
+            ->assertSeeText('No. Pengeluaran')
+            ->assertSee('id="nomor-pengeluaran"', false)
+            ->assertSee('OUT-STR-')
+            ->assertSeeText('Daftar Barang yang Dikeluarkan')
+            ->assertDontSeeText('Jenis Penerima')
+            ->assertDontSeeText('Nama Penerima')
+            ->assertDontSeeText('Unit Tujuan')
+            ->assertDontSeeText('Posting (kurangi stok)')
             ->assertDontSee('name="petugas"', false)
             ->assertDontSee('name="unit_peminta_teks"', false)
-            ->assertDontSee('name="catatan"', false);
+            ->assertDontSee('name="sumber_pencatatan"', false)
+            ->assertDontSee('name="nomor_bukti_asal"', false)
+            ->assertDontSee('name="tanggal_bukti_asal"', false)
+            ->assertDontSee('name="foto_dokumen"', false)
+            ->assertDontSee('name="catatan"', false)
+            ->assertDontSee('items[0][kategori_penggunaan]', false);
     }
 
     public function test_internal_issue_menu_rejects_quantity_above_available_stock_without_writing_a_document(): void
@@ -360,18 +360,14 @@ final class PengeluaranStoreControllerTest extends TestCase
             'is_aktif' => true,
         ]);
         $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
-        $divisi = $this->createDivisi($store->id, 'Produksi');
 
         $this->actingAs($user)
             ->from(route('store.pengeluaran.index'))
             ->post(route('store.pengeluaran.store'), [
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 3,
-                    'divisi_peminta_id' => $divisi->getKey(),
-                ]],
+                'pemohon' => 'Teknisi',
+                'items' => [['barang_id' => $barang->id, 'qty' => 3]],
             ])
             ->assertSessionHasErrors(['items']);
 
@@ -408,7 +404,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             'Store Draft Tester',
             $store,
         );
-        $divisi = $this->createDivisi($store->id, 'Produksi');
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
@@ -416,12 +411,9 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'nomor_pengeluaran' => 'ISSUE-DRAFT-0001',
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
                 'status' => 'draft',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 2,
-                    'divisi_peminta_id' => $divisi->getKey(),
-                ]],
+                'items' => [['barang_id' => $barang->id, 'qty' => 2]],
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
@@ -440,12 +432,9 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'nomor_pengeluaran' => 'ISSUE-DRAFT-0002',
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
                 'status' => 'draft',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 4,
-                    'divisi_peminta_id' => $divisi->getKey(),
-                ]],
+                'items' => [['barang_id' => $barang->id, 'qty' => 4]],
             ])
             ->assertSessionHasErrors(['items']);
 
@@ -474,7 +463,7 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->count());
     }
 
-    public function test_store_expense_persists_all_fields_and_uses_posting_date_for_numbering_and_issue_date_for_ledger(): void
+    public function test_store_expense_persists_all_fields_and_uses_posting_date_for_ledger_and_numbering(): void
     {
         Storage::fake('public');
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
@@ -501,8 +490,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             'Admin Store Penguji',
             $store,
         );
-        $staff = User::factory()->create(['name' => 'Sari Pelaksana']);
-        $divisi = $this->createDivisi($store->id, 'Produksi Line 2');
         $this->travelTo('2026-12-20 09:15:00');
 
         $this->actingAs($user)
@@ -510,19 +497,17 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'nomor_pengeluaran' => 'CLIENT-NUMBER-001',
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
-                'pelaksana_fisik_id' => $staff->id,
+                'pemohon' => 'Budi Pemohon',
+                'petugas' => 'Sari Petugas',
+                'unit_peminta_teks' => 'Produksi Line 2',
                 'sumber_pencatatan' => 'bukti_kertas',
                 'nomor_bukti_asal' => 'BK-123',
                 'tanggal_bukti_asal' => '2026-12-15',
                 'foto_dokumen' => UploadedFile::fake()->image('bukti.jpg'),
-                'pemohon' => 'Pemohon Lama',
-                'petugas' => 'Petugas Lama',
-                'unit_peminta_teks' => 'Unit Lama',
                 'catatan' => 'Catatan pengeluaran lengkap',
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 2,
-                    'divisi_peminta_id' => $divisi->getKey(),
                     'kategori_penggunaan' => 'produksi',
                     'keterangan_detail' => 'Untuk mesin produksi',
                 ]],
@@ -533,11 +518,13 @@ final class PengeluaranStoreControllerTest extends TestCase
         $this->assertStringStartsWith('OUT-STR-20122026-', $issue->nomor_pengeluaran);
         $this->assertSame('2026-12-16', $issue->tanggal_pengeluaran?->toDateString());
         $this->assertSame('2026-12-20 09:15:00', $issue->posted_at?->format('Y-m-d H:i:s'));
-        $this->assertSame($staff->id, (int) $issue->pelaksana_fisik_id);
+        $this->assertSame('Budi Pemohon', $issue->pemohon);
+        $this->assertSame('Sari Petugas', $issue->petugas);
+        $this->assertSame('Produksi Line 2', $issue->unit_peminta_teks);
         $this->assertSame('bukti_kertas', $issue->sumber_pencatatan);
         $this->assertSame('BK-123', $issue->nomor_bukti_asal);
         $this->assertSame('2026-12-15', $issue->tanggal_bukti_asal?->toDateString());
-        $this->assertNull($issue->catatan);
+        $this->assertSame('Catatan pengeluaran lengkap', $issue->catatan);
         $this->assertNotNull($issue->file_bukti_path);
         Storage::disk('public')->assertExists((string) $issue->file_bukti_path);
 
@@ -545,7 +532,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             'pengeluaran_id' => $issue->id,
             'barang_id' => $barang->id,
             'qty' => 2,
-            'divisi_peminta_id' => $divisi->getKey(),
             'kategori_penggunaan' => 'produksi',
             'keterangan_detail' => 'Untuk mesin produksi',
             'hpp_unit_snapshot' => 1200,
@@ -564,29 +550,25 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->where('barang_id', $barang->id)
             ->where('jenis_mutasi', MutasiStok::JENIS_KELUAR)
             ->firstOrFail();
-        $this->assertSame('2026-12-16', $mutation->tanggal?->toDateString());
+        $this->assertSame('2026-12-20', $mutation->tanggal?->toDateString());
 
         $this->actingAs($user)
             ->get(route('store.pengeluaran.index', ['tab' => 'histori']))
             ->assertOk()
-            ->assertSeeText('Produksi Line 2')
-            ->assertSeeText('Sari Pelaksana')
-            ->assertSeeText('BK-123')
-            ->assertSeeText('Untuk mesin produksi')
-            ->assertDontSeeText('Pemohon Lama')
-            ->assertDontSeeText('Petugas Lama')
-            ->assertDontSeeText('Unit Lama')
+            ->assertSeeText('Budi Pemohon')
+            ->assertSeeText('Harga per unit')
+            ->assertSeeText('Total harga')
+            ->assertDontSeeText('Produksi Line 2')
+            ->assertDontSeeText('BK-123')
             ->assertDontSeeText('Catatan pengeluaran lengkap')
-            ->assertSeeText(basename((string) $issue->file_bukti_path));
+            ->assertDontSeeText(basename((string) $issue->file_bukti_path));
 
         $printDoc = app(PengeluaranStoreService::class)
             ->getPrintDocument($issue->nomor_pengeluaran, $store->id);
         $this->assertNotNull($printDoc);
-        $this->assertSame('Sari Pelaksana', $printDoc['pelaksana']);
-        $this->assertSame('Produksi Line 2', $printDoc['tujuan']);
+        $this->assertSame('Budi Pemohon', $printDoc['pemohon']);
+        $this->assertSame('Sari Petugas', $printDoc['petugas']);
         $this->assertSame('BK-123', $printDoc['nomorBuktiAsal']);
-        $this->assertArrayNotHasKey('pemohon', $printDoc);
-        $this->assertArrayNotHasKey('petugas', $printDoc);
     }
 
     public function test_store_expense_rejects_future_document_and_evidence_dates(): void
@@ -609,7 +591,6 @@ final class PengeluaranStoreControllerTest extends TestCase
             'is_aktif' => true,
         ]);
         $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
-        $divisi = $this->createDivisi($store->id, 'Produksi');
         $this->travelTo('2026-12-20 09:15:00');
 
         $this->actingAs($user)
@@ -617,11 +598,8 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->post(route('store.pengeluaran.store'), [
                 'tanggal_pengeluaran' => '2026-12-21',
                 'jenis_penerima' => 'karyawan',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 1,
-                    'divisi_peminta_id' => $divisi->getKey(),
-                ]],
+                'pemohon' => 'Teknisi',
+                'items' => [['barang_id' => $barang->id, 'qty' => 1]],
             ])
             ->assertSessionHasErrors(['tanggal_pengeluaran']);
 
@@ -631,11 +609,8 @@ final class PengeluaranStoreControllerTest extends TestCase
                 'tanggal_pengeluaran' => '2026-12-20',
                 'tanggal_bukti_asal' => '2026-12-21',
                 'jenis_penerima' => 'karyawan',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 1,
-                    'divisi_peminta_id' => $divisi->getKey(),
-                ]],
+                'pemohon' => 'Teknisi',
+                'items' => [['barang_id' => $barang->id, 'qty' => 1]],
             ])
             ->assertSessionHasErrors(['tanggal_bukti_asal']);
 
@@ -683,24 +658,16 @@ final class PengeluaranStoreControllerTest extends TestCase
             'is_aktif' => true,
         ]);
         $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
-        $divisi = $this->createDivisi($store->id, 'Produksi');
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
             ->post(route('store.pengeluaran.store'), [
                 'tanggal_pengeluaran' => '2026-12-16',
                 'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
                 'items' => [
-                    [
-                        'barang_id' => $firstBarang->id,
-                        'qty' => 2,
-                        'divisi_peminta_id' => $divisi->getKey(),
-                    ],
-                    [
-                        'barang_id' => $secondBarang->id,
-                        'qty' => 3,
-                        'divisi_peminta_id' => $divisi->getKey(),
-                    ],
+                    ['barang_id' => $firstBarang->id, 'qty' => 2],
+                    ['barang_id' => $secondBarang->id, 'qty' => 3],
                 ],
             ])
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));

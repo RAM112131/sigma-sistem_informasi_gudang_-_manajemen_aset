@@ -201,7 +201,6 @@ export function createStoreStockPasteGrid(config = {}) {
     activeNote: null,
     activeRowIndex: null,
     card1Mode: 'upload',
-    showBlankRows: false,
     mobileStep: 1,
     mobileScreen: 'input',
     mobileInputMode: 'paste',
@@ -597,9 +596,7 @@ export function createStoreStockPasteGrid(config = {}) {
       }
       if (this.pasteFeedback !== '') {
         this.pasteFeedbackTimer = setTimeout(() => {
-          this.pasteHasHeader = false;
-      this.showBlankRows = false;
-      this.pasteFeedback = '';
+          this.pasteFeedback = '';
           this.pasteFeedbackTimer = null;
         }, 4500);
       }
@@ -874,14 +871,9 @@ export function createStoreStockPasteGrid(config = {}) {
     },
 
     addRows(count = 1) {
-      if (!this.hasFilledRows() && !this.showBlankRows) {
-        this.rows = [];
-      }
       for (let i = 0; i < count; i += 1) {
         this.rows.push(createBlankRow(this.rows.length + 1));
       }
-      this.showBlankRows = true;
-      this.statusFilter = 'all';
       this.page = this.totalPages();
     },
 
@@ -920,8 +912,6 @@ export function createStoreStockPasteGrid(config = {}) {
       this.quickPasteText = '';
       this.quickPasteError = '';
       this.pasteColumnMap = [];
-      this.pasteHasHeader = false;
-      this.showBlankRows = false;
       this.pasteFeedback = '';
       this.mobileStep = 1;
       this.mobileScreen = 'input';

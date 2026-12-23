@@ -46,7 +46,6 @@
                     'harga_satuan' => 0,
                     'qty' => 1,
                     'divisi_peminta_id' => '',
-                    'kategori_penggunaan' => 'belum_diklasifikasikan',
                     'keterangan_detail' => '',
                     'results' => [],
                     'selected' => false,
@@ -55,26 +54,88 @@
                 ],
             ];
         }
-        $kategoriPenggunaanOptions = [
-            'belum_diklasifikasikan' => 'Belum Diklasifikasikan',
-            'produksi' => 'Produksi',
-            'teknisi' => 'Teknisi',
-            'operasional' => 'Operasional',
-            'lainnya' => 'Lainnya',
-        ];
-        $sumberPencatatanOptions = [
-            'dokumen_internal' => 'Dokumen Internal',
-            'bukti_kertas' => 'Bukti Kertas',
-            'impor_excel' => 'Impor Excel',
-        ];
+
+        $recipientOptions = [];
+        foreach ($tujuanUnits as $unit) {
+            $recipientOptions[] = [
+                'kind' => 'unit_bisnis',
+                'id' => (string) $unit->id,
+                'label' => (string) $unit->nama,
+                'meta' => 'Unit Bisnis',
+            ];
+        }
+        foreach ($divisis as $divisi) {
+            $recipientOptions[] = [
+                'kind' => 'divisi',
+                'id' => (string) $divisi->id_divisi_peminta,
+                'label' => (string) $divisi->nama,
+                'meta' => 'Divisi / Area',
+            ];
+        }
+
+        $oldJenisPenerima = (string) old('jenis_penerima', 'karyawan');
+        if (!in_array($oldJenisPenerima, ['karyawan', 'divisi', 'unit_bisnis'], true)) {
+            $oldJenisPenerima = 'karyawan';
+        }
+        $oldPemohon = trim((string) old('pemohon', old('nama_penerima', '')));
+        $oldRecipientId = '';
+        if ($oldJenisPenerima === 'unit_bisnis') {
+            $oldRecipientId = (string) old('unit_tujuan_id', '');
+        } elseif ($oldJenisPenerima === 'divisi') {
+            foreach ((array) old('items', []) as $oldItem) {
+                if (!empty($oldItem['divisi_peminta_id'])) {
+                    $oldRecipientId = (string) $oldItem['divisi_peminta_id'];
+                    break;
+                }
+            }
+        }
+
+        $oldRecipientLabel = $oldPemohon;
+        if ($oldJenisPenerima !== 'karyawan' && $oldRecipientId !== '') {
+            foreach ($recipientOptions as $option) {
+                if ($option['kind'] === $oldJenisPenerima && $option['id'] === $oldRecipientId) {
+                    $oldRecipientLabel = $option['label'];
+                    break;
+                }
+            }
+        }
     @endphp
 
     <div x-data="{
-        jenisPenerima: @js(old('jenis_penerima', 'karyawan')),
-        unitTujuanId: @js((string) old('unit_tujuan_id', '')),
+        recipientOptions: @js($recipientOptions),
+        recipientQuery: @js($oldRecipientLabel),
+        recipientKind: @js($oldJenisPenerima),
+        recipientId: @js($oldRecipientId),
+        recipientOpen: false,
         items: @js($oldItems),
         isSubmitting: false,
         clientError: '',
+        get filteredRecipients() {
+            const term = this.recipientQuery.trim().toLowerCase();
+            return this.recipientOptions.filter(option => {
+                const matchLabel = option.label.toLowerCase().includes(term);
+                const matchMeta = option.meta.toLowerCase().includes(term);
+                const isSelected = this.recipientKind === option.kind && String(this.recipientId) === String(option.id) &&
+                    option.label.toLowerCase() === term;
+                return !isSelected && (term === '' || matchLabel || matchMeta);
+            }).slice(0, 12);
+        },
+        get hasRecipient() {
+            return this.recipientKind === 'karyawan' ? this.recipientQuery.trim().length > 0 : String(this.recipientId || '').length > 0;
+        },
+        onRecipientInput() {
+            this.recipientOpen = true;
+            this.recipientKind = 'karyawan';
+            this.recipientId = '';
+            this.clientError = '';
+        },
+        selectRecipient(option) {
+            this.recipientKind = option.kind;
+            this.recipientId = String(option.id);
+            this.recipientQuery = option.label;
+            this.recipientOpen = false;
+            this.clientError = '';
+        },
         addItem() {
             this.items.push({
                 id: null,
@@ -87,7 +148,6 @@
                 harga_satuan: 0,
                 qty: 1,
                 divisi_peminta_id: '',
-                kategori_penggunaan: 'belum_diklasifikasikan',
                 keterangan_detail: '',
                 results: [],
                 selected: false,
@@ -99,14 +159,6 @@
             if (this.items.length > 1) {
                 this.items.splice(index, 1);
             }
-        },
-        onJenisChange() {
-            if (this.jenisPenerima === 'unit_bisnis') {
-                this.items.forEach(item => { item.divisi_peminta_id = ''; });
-            } else {
-                this.unitTujuanId = '';
-            }
-            this.clientError = '';
         },
         async searchBarang(index) {
             const item = this.items[index];
@@ -179,9 +231,8 @@
                 this.escapeHtml(part)).join('');
         },
         get canSubmit() {
-            return this.items.length > 0 && this.items.every(
-                item => item.id && Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia) &&
-                (this.jenisPenerima === 'unit_bisnis' || String(item.divisi_peminta_id || '') !== '')
+            return this.hasRecipient && this.items.length > 0 && this.items.every(
+                item => item.id && Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia)
             );
         },
         submitForm(event) {
@@ -190,9 +241,18 @@
                 return;
             }
             this.clientError = '';
+            if (!this.hasRecipient) {
+                event.preventDefault();
+                this.clientError = 'Penerima / tujuan wajib diisi. Pilih dari daftar atau ketik nama penerima.';
+                this.$nextTick(() => {
+                    const input = this.$root.querySelector('#penerima-tujuan');
+                    if (input) input.focus();
+                });
+                return;
+            }
             if (!this.canSubmit) {
                 event.preventDefault();
-                this.clientError = 'Lengkapi barang, penerima/bagian, dan pastikan qty tidak melebihi stok tersedia sebelum menyimpan.';
+                this.clientError = 'Lengkapi barang dan pastikan qty tidak melebihi stok tersedia sebelum menyimpan.';
                 this.$nextTick(() => {
                     const focusTarget = this.$root.querySelector('input.is-invalid, select.is-invalid, input[type=number]');
                     if (focusTarget) focusTarget.focus();
@@ -205,8 +265,7 @@
         <div class="page-header mb-4">
             <div>
                 <h1 class="page-title">Buat Pengeluaran Store</h1>
-                <p class="page-subtitle">Catat pengeluaran barang dari Gudang Store ke divisi, karyawan, atau unit bisnis
-                    lain (termasuk Gudang Umum).</p>
+                <p class="page-subtitle">Catat barang keluar dari Gudang Store.</p>
             </div>
         </div>
 
@@ -224,13 +283,12 @@
         @include('store.pengeluaran.partials.tabs')
 
         <div class="card expense-form-card">
-            <form action="{{ route('store.pengeluaran.store') }}" method="POST" enctype="multipart/form-data"
-                @submit="submitForm($event)">
+            <form action="{{ route('store.pengeluaran.store') }}" method="POST" @submit="submitForm($event)">
                 @csrf
 
                 <div class="expense-form-grid">
                     <div class="expense-form-field">
-                        <label class="form-label" for="nomor-pengeluaran">No. Dokumen Keluar</label>
+                        <label class="form-label" for="nomor-pengeluaran">No. Pengeluaran</label>
                         <input id="nomor-pengeluaran" type="text" class="form-control expense-document-number"
                             value="{{ $nomorKeluar }}" readonly tabindex="-1">
                         <small class="expense-field-hint">Nomor dibuat otomatis oleh sistem saat disimpan.</small>
@@ -248,109 +306,36 @@
                         @enderror
                     </div>
 
-                    <div class="expense-form-field">
-                        <label class="form-label" for="jenis-penerima">Jenis Penerima <span
+                    <div class="expense-form-field" @click.outside="recipientOpen = false">
+                        <label class="form-label" for="penerima-tujuan">Penerima / Tujuan <span
                                 class="required-mark">*</span></label>
-                        <select id="jenis-penerima" name="jenis_penerima"
-                            class="form-control @error('jenis_penerima') is-invalid @enderror" x-model="jenisPenerima"
-                            @change="onJenisChange()" required>
-                            <option value="karyawan" @selected(old('jenis_penerima', 'karyawan') === 'karyawan')>Karyawan / Perorangan
-                            </option>
-                            <option value="divisi" @selected(old('jenis_penerima') === 'divisi')>Divisi / Area Store</option>
-                            <option value="unit_bisnis" @selected(old('jenis_penerima') === 'unit_bisnis')>Unit Bisnis Lain (Gudang Umum)
-                            </option>
-                        </select>
-                        @error('jenis_penerima')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field" x-show="jenisPenerima === 'unit_bisnis'" x-cloak>
-                        <label class="form-label" for="unit-tujuan-id">Unit Tujuan <span
-                                class="required-mark">*</span></label>
-                        <select id="unit-tujuan-id" name="unit_tujuan_id" x-model="unitTujuanId"
-                            class="form-control @error('unit_tujuan_id') is-invalid @enderror"
-                            :required="jenisPenerima === 'unit_bisnis'">
-                            <option value="">Pilih unit tujuan</option>
-                            @foreach ($tujuanUnits as $unit)
-                                <option value="{{ $unit->id }}" @selected((string) old('unit_tujuan_id') === (string) $unit->id)>
-                                    {{ $unit->nama }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('unit_tujuan_id')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="pelaksana-fisik-id">Pelaksana Fisik</label>
-                        <select id="pelaksana-fisik-id" name="pelaksana_fisik_id"
-                            class="form-control @error('pelaksana_fisik_id') is-invalid @enderror">
-                            <option value="">Admin Store (saya)</option>
-                            @foreach ($pelaksanaFisiks as $pelaksana)
-                                <option value="{{ $pelaksana->id }}" @selected((string) old('pelaksana_fisik_id') === (string) $pelaksana->id)>
-                                    {{ $pelaksana->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('pelaksana_fisik_id')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="status-pengeluaran">Status</label>
-                        <select id="status-pengeluaran" name="status" class="form-control">
-                            <option value="posted" @selected(old('status', 'posted') === 'posted')>Posting (kurangi stok)</option>
-                            <option value="draft" @selected(old('status') === 'draft')>Draft (belum mengurangi stok)</option>
-                        </select>
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="sumber-pencatatan">Sumber Pencatatan</label>
-                        <select id="sumber-pencatatan" name="sumber_pencatatan"
-                            class="form-control @error('sumber_pencatatan') is-invalid @enderror">
-                            @foreach ($sumberPencatatanOptions as $value => $label)
-                                <option value="{{ $value }}" @selected(old('sumber_pencatatan', 'dokumen_internal') === $value)>
-                                    {{ $label }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('sumber_pencatatan')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="nomor-bukti-asal">No. Bukti Asal</label>
-                        <input id="nomor-bukti-asal" type="text" name="nomor_bukti_asal"
-                            class="form-control @error('nomor_bukti_asal') is-invalid @enderror"
-                            value="{{ old('nomor_bukti_asal') }}" placeholder="Nomor bukti/kertas sumber...">
-                        @error('nomor_bukti_asal')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="tanggal-bukti-asal">Tanggal Bukti Asal</label>
-                        <input id="tanggal-bukti-asal" type="date" name="tanggal_bukti_asal"
-                            class="form-control @error('tanggal_bukti_asal') is-invalid @enderror"
-                            value="{{ old('tanggal_bukti_asal') }}" max="{{ now()->toDateString() }}">
-                        @error('tanggal_bukti_asal')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="foto-dokumen">Lampiran Bukti</label>
-                        <input id="foto-dokumen" type="file" name="foto_dokumen"
-                            class="form-control @error('foto_dokumen') is-invalid @enderror"
-                            accept="image/jpeg,image/png,image/webp">
-                        <small class="expense-field-hint">Opsional, maksimal 5 MB (JPG, PNG, atau WEBP).</small>
-                        @error('foto_dokumen')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
+                        <div class="item-search-wrap">
+                            <input id="penerima-tujuan" type="text"
+                                class="form-control @error('pemohon') is-invalid @enderror @error('unit_tujuan_id') is-invalid @enderror @error('jenis_penerima') is-invalid @enderror"
+                                placeholder="Ketik nama penerima, atau pilih divisi/unit tujuan..." x-model="recipientQuery"
+                                @input="onRecipientInput()" @focus="recipientOpen = true" autocomplete="off">
+                            <div x-show="recipientOpen && filteredRecipients.length > 0" x-cloak
+                                class="item-search-dropdown">
+                                <template x-for="option in filteredRecipients" :key="option.kind + '-' + option.id">
+                                    <button type="button" class="item-search-option" @click="selectRecipient(option)">
+                                        <div class="item-search-name" x-text="option.label"></div>
+                                        <div class="item-search-meta" x-text="option.meta"></div>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                        <small class="expense-field-hint">Ketik nama karyawan, atau pilih divisi/unit tujuan dari
+                            daftar.</small>
+                        @if ($errors->hasAny(['jenis_penerima', 'pemohon', 'unit_tujuan_id']))
+                            <small class="expense-field-error" role="alert">
+                                {{ $errors->first('jenis_penerima') ?: ($errors->first('pemohon') ?: $errors->first('unit_tujuan_id')) }}
+                            </small>
+                        @endif
+                        <input type="hidden" name="jenis_penerima" :value="recipientKind">
+                        <input type="hidden" name="pemohon"
+                            :value="recipientKind === 'karyawan' ? recipientQuery.trim() : ''">
+                        <input type="hidden" name="unit_tujuan_id"
+                            :value="recipientKind === 'unit_bisnis' ? recipientId : ''">
                     </div>
                 </div>
 
@@ -365,15 +350,10 @@
                             <thead>
                                 <tr>
                                     <th class="col-item">Barang</th>
-                                    <th class="col-center">Kategori</th>
-                                    <th class="col-center">Satuan</th>
-                                    <th class="col-center">Stok Tersedia</th>
+                                    <th class="col-center">Stok</th>
                                     <th class="col-right">Harga per unit</th>
-                                    <th class="col-center">Qty Dikeluarkan</th>
+                                    <th class="col-center">Qty</th>
                                     <th class="col-right">Total harga</th>
-                                    <th x-show="jenisPenerima !== 'unit_bisnis'" x-cloak>Penerima / Bagian</th>
-                                    <th>Kategori Penggunaan</th>
-                                    <th>Keterangan</th>
                                     <th class="col-action"></th>
                                 </tr>
                             </thead>
@@ -390,8 +370,7 @@
                                                     <div x-show="item.hasSearched && !item.selected" x-cloak
                                                         class="item-search-dropdown">
                                                         <div x-show="item.loading" class="item-search-state">Sedang
-                                                            mencari
-                                                            barang...</div>
+                                                            mencari barang...</div>
                                                         <template
                                                             x-if="!item.loading && item.results && item.results.length > 0">
                                                             <div>
@@ -406,10 +385,6 @@
                                                                             <span aria-hidden="true">·</span> Stok:
                                                                             <span
                                                                                 x-text="Number(b.stok_tersedia || 0)"></span>
-                                                                            <span aria-hidden="true">·</span> Harga per
-                                                                            unit:
-                                                                            <span
-                                                                                x-text="Number(b.harga_satuan || 0) > 0 ? 'Rp ' + Number(b.harga_satuan).toLocaleString('id-ID') : '—'"></span>
                                                                         </div>
                                                                     </button>
                                                                 </template>
@@ -417,8 +392,7 @@
                                                         </template>
                                                         <div x-show="!item.loading && item.results && item.results.length === 0"
                                                             class="item-search-empty">Tidak ada barang yang cocok dengan
-                                                            kata
-                                                            kunci pencarian.</div>
+                                                            kata kunci pencarian.</div>
                                                     </div>
                                                 </div>
                                             </template>
@@ -426,8 +400,11 @@
                                                 <div class="item-selected-box">
                                                     <div>
                                                         <strong x-text="item.name"></strong>
-                                                        <div class="item-selected-code">Kode: <span
-                                                                x-text="item.code"></span></div>
+                                                        <div class="item-selected-code">
+                                                            Kode: <span x-text="item.code"></span>
+                                                            <span aria-hidden="true">·</span>
+                                                            <span x-text="item.satuan || '—'"></span>
+                                                        </div>
                                                     </div>
                                                     <button type="button" class="btn btn-sm btn-outline item-change-btn"
                                                         @click="resetBarang(index)">Ganti</button>
@@ -437,8 +414,6 @@
                                                 :value="item.id">
                                         </td>
 
-                                        <td class="col-center" x-text="item.kategori || '—'"></td>
-                                        <td class="col-center" x-text="item.satuan || '—'"></td>
                                         <td class="col-center tabular">
                                             <strong :class="Number(item.stok_tersedia) < 1 ? 'text-danger' : 'text-success'"
                                                 x-text="Number(item.stok_tersedia || 0)"></strong>
@@ -456,34 +431,12 @@
                                             <span
                                                 x-text="item.selected && Number(item.qty || 0) > 0 ? 'Rp ' + Math.round(Number(item.qty || 0) * Number(item.harga_satuan || 0)).toLocaleString('id-ID') : '—'"></span>
                                         </td>
-                                        <td x-show="jenisPenerima !== 'unit_bisnis'">
-                                            <select :name="'items[' + index + '][divisi_peminta_id]'" class="form-control"
-                                                x-model="item.divisi_peminta_id"
-                                                :required="jenisPenerima !== 'unit_bisnis'">
-                                                <option value="">Pilih penerima / bagian</option>
-                                                @foreach ($divisis as $divisi)
-                                                    <option value="{{ $divisi->id_divisi_peminta }}">{{ $divisi->nama }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </td>
-                                        <td>
-                                            <select :name="'items[' + index + '][kategori_penggunaan]'"
-                                                class="form-control" x-model="item.kategori_penggunaan">
-                                                @foreach ($kategoriPenggunaanOptions as $value => $label)
-                                                    <option value="{{ $value }}">{{ $label }}</option>
-                                                @endforeach
-                                            </select>
-                                        </td>
-                                        <td>
-                                            <input type="text" class="form-control"
-                                                :name="'items[' + index + '][keterangan_detail]'"
-                                                x-model="item.keterangan_detail" placeholder="Keterangan pemakaian...">
-                                        </td>
                                         <td class="col-action">
                                             <button type="button" @click="removeItem(index)" class="remove-item-btn"
                                                 title="Hapus baris" :disabled="items.length <= 1">✕</button>
                                         </td>
+                                        <input type="hidden" :name="'items[' + index + '][divisi_peminta_id]'"
+                                            :value="recipientKind === 'divisi' ? recipientId : ''">
                                     </tr>
                                 </template>
                             </tbody>
@@ -494,11 +447,8 @@
                 </div>
 
                 <div class="expense-form-footer">
-                    <span class="expense-form-note">Harga per unit dan total harga mengikuti HPP stok Store
-                        sendiri.</span>
+                    <span class="expense-form-note">Harga per unit dan total harga mengikuti HPP stok Store.</span>
                     <div class="expense-form-actions">
-                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}"
-                            class="btn btn-outline">Reset</a>
                         <button type="submit" class="btn btn-primary expense-submit-btn" :disabled="isSubmitting">
                             <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan Pengeluaran'">Simpan Pengeluaran</span>
                         </button>

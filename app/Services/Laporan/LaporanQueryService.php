@@ -233,24 +233,42 @@ class LaporanQueryService
             ->leftJoin('satuans AS satuan_barang', 'satuan_barang.id_satuan', '=', 'barang.satuan_id')
             ->leftJoin('unit_bisnis AS unit_tujuan', 'unit_tujuan.id', '=', 'header.unit_tujuan_id')
             ->leftJoin('divisi_pemintas AS divisi', 'divisi.id_divisi_peminta', '=', 'detail.divisi_peminta_id')
+            ->leftJoin('users AS pencatat', 'pencatat.id', '=', 'header.dicatat_oleh')
+            ->leftJoin('users AS pelaksana', 'pelaksana.id', '=', 'header.pelaksana_fisik_id')
+            ->leftJoin('users AS posted_by_user', 'posted_by_user.id', '=', 'header.posted_by')
             ->where('header.unit_bisnis_id', $unitBisnisId ?? 0)
             ->where('header.status', 'posted')
             ->where('header.tanggal_pengeluaran', '>=', $awalHari->toDateString())
             ->where('header.tanggal_pengeluaran', '<', $nextDay)
             ->select([
                 'detail.id',
+                'header.id AS pengeluaran_id',
+                'header.nomor_pengeluaran AS nomor_dokumen',
                 'header.tanggal_pengeluaran AS tanggal',
-                'barang.kode AS kode_barang',
-                'barang.nama AS nama_barang',
-                DB::raw('COALESCE(satuan.nama, satuan_barang.nama) AS satuan'),
-                'detail.qty AS qty_keluar',
-                DB::raw('COALESCE(unit_tujuan.nama, divisi.nama) AS penerima_bagian'),
-                'kategori.nama AS jenis_barang',
+                'header.jenis_penerima',
+                'unit_tujuan.nama AS unit_tujuan',
+                'header.pemohon',
+                'header.petugas',
+                'pelaksana.name AS pelaksana_fisik',
+                'pencatat.name AS dicatat_oleh',
+                'posted_by_user.name AS posted_by',
+                'header.posted_at',
+                'header.unit_peminta_teks',
+                'divisi.nama AS divisi_peminta',
                 'header.sumber_pencatatan',
                 'header.nomor_bukti_asal',
-                'detail.keterangan_detail AS keterangan',
-                DB::raw('COALESCE(detail.hpp_unit_snapshot, detail.hpp_unit_saat_transaksi, header.hpp_unit_snapshot, 0) AS hpp_saat_transaksi'),
-                DB::raw('COALESCE(detail.nilai_pengeluaran, detail.qty * COALESCE(detail.hpp_unit_snapshot, detail.hpp_unit_saat_transaksi, header.hpp_unit_snapshot, 0)) AS total_nilai'),
+                'header.tanggal_bukti_asal',
+                'header.file_bukti_path',
+                'header.catatan',
+                'barang.kode AS kode_barang',
+                'barang.nama AS nama_barang',
+                'kategori.nama AS kategori_barang',
+                'detail.qty',
+                DB::raw('COALESCE(satuan.nama, satuan_barang.nama) AS satuan'),
+                DB::raw('COALESCE(detail.hpp_unit_snapshot, detail.hpp_unit_saat_transaksi, header.hpp_unit_snapshot, 0) AS harga_satuan'),
+                DB::raw('COALESCE(detail.nilai_pengeluaran, detail.qty * COALESCE(detail.hpp_unit_snapshot, detail.hpp_unit_saat_transaksi, header.hpp_unit_snapshot, 0)) AS total_harga'),
+                'detail.keterangan_detail',
+                'detail.kategori_penggunaan',
             ])
             ->orderBy('header.tanggal_pengeluaran')
             ->orderBy('header.id')
