@@ -989,8 +989,15 @@
                         this.barangsList.push(newBrg);
                         if (this.activeGroupIndex !== null && this.activeRowIndex !== null && this.sourceGroups[this
                                 .activeGroupIndex]?.items?.[this.activeRowIndex]) {
-                            this.selectBarang(this.sourceGroups[this.activeGroupIndex].items[this.activeRowIndex],
-                                newBrg);
+                            const targetGroup = this.sourceGroups[this.activeGroupIndex];
+                            const targetRow = targetGroup.items[this.activeRowIndex];
+                            this.selectBarang(targetRow, newBrg);
+                            targetGroup.expanded = true;
+                            targetRow.expanded = true;
+                            if (this.isMobile) {
+                                this.activeSupplierIndex = this.activeGroupIndex;
+                                this.mobileStep = 2;
+                            }
                         }
                     },
 
@@ -1039,8 +1046,7 @@
                     <span aria-hidden="true">◷</span> Riwayat Penerimaan
                 </button>
             </div>
-            <div class="receipt-date-strip" x-show="currentTab === 'penerimaan_baru' && (!isMobile || mobileStep === 1)"
-                x-cloak>
+            <div class="receipt-date-strip" x-show="currentTab === 'penerimaan_baru'" x-cloak>
                 <div class="receipt-date-field">
                     <label for="receipt-tanggal-diterima" class="receipt-date-label">Tanggal Penerimaan</label>
                     <input id="receipt-tanggal-diterima" type="date" name="tanggal_diterima"
@@ -1482,11 +1488,7 @@
                     <button type="button" class="m-sheet-close" @click="closeBarangDropdown()"
                         aria-label="Tutup daftar barang">×</button>
                 </div>
-                <div class="m-sheet-search" x-if="dropdownRow">
-                    <input type="search" class="form-control" x-model="dropdownRow.barang_search"
-                        @input="dropdownRow.barang_id = ''; clearError('source_groups.' + activeGroupIndex + '.items.' + activeRowIndex + '.barang_id')"
-                        placeholder="Ketik nama atau kode barang..." autocomplete="off">
-                </div>
+                <template x-if="dropdownRow"><div class="m-sheet-search"><input type="search" class="form-control" x-model="dropdownRow.barang_search" @input="dropdownRow.barang_id = ''; clearError('source_groups.' + activeGroupIndex + '.items.' + activeRowIndex + '.barang_id')" placeholder="Ketik nama atau kode barang..." autocomplete="off"></div></template>
                 <template x-for="brg in filteredBarangs(dropdownRow?.barang_search, activeGroupIndex, dropdownRow)"
                     :key="brg.id">
                     <button type="button"
@@ -1527,11 +1529,7 @@
                     <button type="button" class="m-sheet-close" @click="closeUnitDropdown()"
                         aria-label="Tutup daftar satuan">×</button>
                 </div>
-                <div class="m-sheet-search" x-if="unitDropdownRow">
-                    <input type="search" class="form-control" x-model="unitDropdownRow.satuan_search"
-                        @input="unitDropdownRow.satuan_id = ''; unitDropdownRow.satuan_nama = ''"
-                        placeholder="Ketik nama satuan..." autocomplete="off">
-                </div>
+                <template x-if="unitDropdownRow"><div class="m-sheet-search"><input type="search" class="form-control" x-model="unitDropdownRow.satuan_search" @input="unitDropdownRow.satuan_id = ''; unitDropdownRow.satuan_nama = ''" placeholder="Ketik nama satuan..." autocomplete="off"></div></template>
                 <template x-for="satuan in filteredReceiptSatuans(unitDropdownRow?.satuan_search)"
                     :key="satuan.id_satuan">
                     <button type="button" role="option"

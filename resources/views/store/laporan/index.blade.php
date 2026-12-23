@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    @if (\App\Support\Authorization\PermissionAccess::allows(auth()->user(), 'store_laporan.export'))
+    @if (\App\Support\Authorization\PermissionAccess::allows(auth()->user(), ['store_laporan.read', 'store_laporan.export']))
         @php
             $menuLaporan = [
                 [
@@ -292,7 +292,7 @@
     @else
         <div class="card" style="margin-top:16px;">
             <div class="card-body">
-                <p style="margin:0;">Anda tidak memiliki izin untuk membuat export laporan.</p>
+                <p style="margin:0;">Anda tidak memiliki izin untuk melihat laporan Store.</p>
             </div>
         </div>
     @endif

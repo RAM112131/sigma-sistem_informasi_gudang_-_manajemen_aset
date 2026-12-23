@@ -34,7 +34,7 @@ class LaporanQueryService
     ): Collection {
         return $this->stokPerTanggalQuery($periode, $tanggal, $hanyaPerluRestock, $unitBisnisId)
             ->get()
-            ->map(fn (Barang $barang): object => $this->persediaanRow($barang));
+            ->map(fn (Barang $barang): object => $this->formatStokHarian($barang));
     }
 
     public function stokPerTanggalPreview(
@@ -53,25 +53,58 @@ class LaporanQueryService
         $baris = $query
             ->limit($limit)
             ->get()
-            ->map(fn (Barang $barang): object => $this->persediaanRow($barang))
+            ->map(fn (Barang $barang): object => $this->formatStokHarian($barang))
             ->all();
 
         return ['baris' => $baris, 'jumlah_data' => $jumlahData];
     }
 
-    private function persediaanRow(Barang $barang): object
+    public function formatStokHarian(object $row): object
     {
-        $saldo = (float) ($barang->saldo ?? 0);
-        $minimumStok = (float) ($barang->minimum_stok ?? 0);
-        $hargaPerUnit = (float) ($barang->harga_per_unit ?? 0);
+        $barang = $row->barang ?? $row;
+        $saldo = (float) ($row->saldo ?? 0);
+        $minimumStok = (float) ($row->minimum_stok ?? $barang->minimum_stok ?? 0);
+        $hargaPerUnit = (float) ($row->harga_per_unit ?? 0);
+        $totalHarga = isset($row->total_harga)
+            ? (float) $row->total_harga
+            : round($saldo * $hargaPerUnit, 2);
+
+        $qtyMasuk = max(0.0, (float) ($row->qty_masuk ?? 0));
+        $nilaiMasuk = max(0.0, (float) ($row->nilai_masuk ?? 0));
+        $qtyKeluar = max(0.0, (float) ($row->qty_keluar ?? 0));
+        $nilaiKeluar = max(0.0, (float) ($row->nilai_keluar ?? 0));
+
+        $qtyAkhir = round($saldo, 4);
+        $nilaiAkhir = round($totalHarga, 4);
+        $qtyTersedia = round($qtyAkhir + $qtyKeluar, 4);
+        $nilaiTersedia = round($nilaiAkhir + $nilaiKeluar, 4);
+        $qtyAwal = round($qtyTersedia - $qtyMasuk, 4);
+        $nilaiAwal = round($nilaiTersedia - $nilaiMasuk, 4);
+        $hppAwal = $qtyAwal > 0 ? round($nilaiAwal / $qtyAwal, 6) : $hargaPerUnit;
+        $hppRataRata = $qtyTersedia > 0 ? round($nilaiTersedia / $qtyTersedia, 6) : $hppAwal;
 
         return (object) [
             'barang' => $barang,
             'saldo' => $saldo,
             'minimum_stok' => $minimumStok,
             'harga_per_unit' => $hargaPerUnit,
-            'total_harga' => round($saldo * $hargaPerUnit, 2),
-            'di_bawah_minimum' => (bool) ($barang->di_bawah_minimum ?? ($saldo <= $minimumStok)),
+            'total_harga' => $totalHarga,
+            'di_bawah_minimum' => (bool) ($row->di_bawah_minimum ?? ($saldo <= $minimumStok)),
+            'qty_masuk' => $qtyMasuk,
+            'nilai_masuk' => $nilaiMasuk,
+            'qty_keluar' => $qtyKeluar,
+            'nilai_keluar' => $nilaiKeluar,
+            'qty_awal' => $qtyAwal,
+            'hpp_awal' => $hppAwal,
+            'nilai_awal' => $nilaiAwal,
+            'qty_tersedia' => $qtyTersedia,
+            'nilai_tersedia' => $nilaiTersedia,
+            'hpp_rata_rata' => $hppRataRata,
+            'qty_akhir' => $qtyAkhir,
+            'hpp_akhir' => $hargaPerUnit,
+            'nilai_akhir' => $nilaiAkhir,
+            'qty_fisik' => $row->qty_fisik ?? null,
+            'selisih' => $row->selisih ?? null,
         ];
     }
 
@@ -94,7 +127,20 @@ class LaporanQueryService
         }
 
         $tanggalCutoff = $awalBulan->copy()->day($tanggal)->endOfDay();
+        $tanggalHari = $awalBulan->copy()->day($tanggal)->toDateString();
         $nextDay = $tanggalCutoff->copy()->addDay()->toDateString();
+
+        $dayMovements = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->where('status', 'posted')
+            ->where('tanggal', '>=', $tanggalHari)
+            ->where('tanggal', '<', $nextDay)
+            ->groupBy('barang_id')
+            ->select('barang_id')
+            ->selectRaw('SUM(CASE WHEN qty_perubahan > 0 THEN qty_perubahan ELSE 0 END) AS qty_masuk')
+            ->selectRaw('SUM(CASE WHEN qty_perubahan > 0 THEN COALESCE(nilai_mutasi, 0) ELSE 0 END) AS nilai_masuk')
+            ->selectRaw('SUM(CASE WHEN qty_perubahan < 0 THEN -qty_perubahan ELSE 0 END) AS qty_keluar')
+            ->selectRaw('SUM(CASE WHEN qty_perubahan < 0 THEN ABS(COALESCE(nilai_mutasi, 0)) ELSE 0 END) AS nilai_keluar');
 
         $movements = DB::table('mutasi_stoks')
             ->where('unit_bisnis_id', $unitBisnisId)
@@ -122,6 +168,7 @@ class LaporanQueryService
             })
             ->leftJoinSub($movements, 'saldo_barang', 'saldo_barang.barang_id', '=', 'barangs.id')
             ->leftJoinSub($anyMovements, 'riwayat_barang', 'riwayat_barang.barang_id', '=', 'barangs.id')
+            ->leftJoinSub($dayMovements, 'mutasi_hari', 'mutasi_hari.barang_id', '=', 'barangs.id')
             ->where('barangs.is_aktif', true)
             ->select([
                 'barangs.id',
@@ -136,6 +183,10 @@ class LaporanQueryService
             ->selectRaw("{$saldoExpr} AS saldo")
             ->selectRaw("{$minimumExpr} AS minimum_stok")
             ->selectRaw("CASE WHEN {$saldoExpr} <= {$minimumExpr} THEN 1 ELSE 0 END AS di_bawah_minimum")
+            ->selectRaw('COALESCE(mutasi_hari.qty_masuk, 0) AS qty_masuk')
+            ->selectRaw('COALESCE(mutasi_hari.nilai_masuk, 0) AS nilai_masuk')
+            ->selectRaw('COALESCE(mutasi_hari.qty_keluar, 0) AS qty_keluar')
+            ->selectRaw('COALESCE(mutasi_hari.nilai_keluar, 0) AS nilai_keluar')
             ->selectRaw(
                 'COALESCE(
                     (SELECT ms.harga_satuan

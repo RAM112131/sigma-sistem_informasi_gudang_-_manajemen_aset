@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Exports;
 
 use App\Exports\Sheets\LaporanTransaksiHarianSheet;
-use Carbon\Carbon;
+use App\Services\Laporan\LaporanQueryService;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
@@ -18,7 +18,11 @@ final class PenerimaanStoreExport implements Export, WithMultipleSheets
 
     public function sheets(): array
     {
-        $jumlahHari = Carbon::parse($this->periode.'-01')->daysInMonth;
+        $jumlahHari = app(LaporanQueryService::class)->jumlahHariTersediaDalamPeriode($this->periode);
+
+        if ($jumlahHari < 1) {
+            return [];
+        }
 
         return collect(range(1, $jumlahHari))
             ->map(fn (int $tanggal): LaporanTransaksiHarianSheet => new LaporanTransaksiHarianSheet(

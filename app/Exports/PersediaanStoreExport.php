@@ -22,6 +22,10 @@ final class PersediaanStoreExport implements Export, WithMultipleSheets
         $jumlahHari = app(LaporanQueryService::class)
             ->jumlahHariTersediaDalamPeriode($this->periode);
 
+        if ($jumlahHari < 1) {
+            return [];
+        }
+
         return collect(range(1, $jumlahHari))
             ->map(fn (int $tanggal): StokHarianSheet => new StokHarianSheet(
                 $this->periode,

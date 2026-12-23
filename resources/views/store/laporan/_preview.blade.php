@@ -4,12 +4,14 @@
             <strong>{{ $judul }}</strong>
             <span>{{ $subjudul }} · Gudang {{ $gudang->nama }}</span>
         </div>
-        <div class="laporan-export-control">
-            <button type="button" class="btn btn-primary"
-                data-export-url="{{ route('store.laporan.export.generate', ['jenis' => $jenis, 'periode' => $periode, 'hanya_perlu_restock' => $hanyaPerluRestock ? 1 : null]) }}"
-                data-filename="{{ $namaFile }}">Export Excel</button>
-            <span class="laporan-export-message" data-export-status role="status" aria-live="polite"></span>
-        </div>
+        @if ($canExport ?? false)
+            <div class="laporan-export-control">
+                <button type="button" class="btn btn-primary"
+                    data-export-url="{{ route('store.laporan.export.generate', ['jenis' => $jenis, 'periode' => $periode, 'hanya_perlu_restock' => $hanyaPerluRestock ? 1 : null]) }}"
+                    data-filename="{{ $namaFile }}">Export Excel</button>
+                <span class="laporan-export-message" data-export-status role="status" aria-live="polite"></span>
+            </div>
+        @endif
     </div>
 
     <div class="laporan-review-toolbar">

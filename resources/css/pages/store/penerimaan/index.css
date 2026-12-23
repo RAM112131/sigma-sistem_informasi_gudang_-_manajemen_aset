@@ -1224,9 +1224,12 @@
     .receipt-tabs .btn {
         flex: 1 1 auto;
         min-height: 44px;
-        padding: 8px 10px;
+        padding: 8px 6px;
         border-radius: 7px !important;
-        font-size: .82rem;
+        font-size: .75rem;
+        line-height: 1.2;
+        white-space: nowrap;
+        gap: 4px;
     }
 
     .receipt-date-strip {
@@ -2074,6 +2077,53 @@
     .receipt-detail-modal .modal-footer .btn {
         width: 100%;
         min-height: 44px;
+    }
+
+    /* Quick-Add modal & submodals -> comfortable mobile bottom sheet */
+    .modal-card.wide-modal,
+    .modal-card.quick-add-submodal-card {
+        width: 100%;
+        max-width: 100%;
+        max-height: 90dvh;
+        margin: 0;
+        border-radius: 16px 16px 0 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .modal-card.wide-modal .modal-body,
+    .modal-card.quick-add-submodal-card .modal-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .modal-card.wide-modal .form-control,
+    .modal-card.quick-add-submodal-card .form-control {
+        min-height: 44px;
+        font-size: 1rem;
+    }
+
+    .modal-card.wide-modal .modal-footer,
+    .modal-card.quick-add-submodal-card .modal-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        flex-shrink: 0;
+    }
+
+    .modal-card.wide-modal .modal-footer .btn,
+    .modal-card.quick-add-submodal-card .modal-footer .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .modal-card.wide-modal .quick-add-dropdown-item,
+    .modal-card.wide-modal .quick-add-dropdown-create {
+        min-height: 46px;
+        display: flex;
+        align-items: center;
     }
 
     .receipt-detail-table-wrap {

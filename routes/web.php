@@ -174,13 +174,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/pengeluaran/{pengeluaran}/post', [PengeluaranStoreController::class, 'post'])->name('pengeluaran.post');
         });
 
-        Route::get('/laporan', [LaporanStoreController::class, 'index'])
-            ->middleware('permission:store_laporan.read|store_laporan.export')
-            ->name('laporan.index');
-        Route::middleware('permission:store_laporan.export')->group(function () {
+        Route::middleware('permission:store_laporan.read|store_laporan.export')->group(function () {
+            Route::get('/laporan', [LaporanStoreController::class, 'index'])
+                ->name('laporan.index');
             Route::get('/laporan/{jenis}/preview', [LaporanExportController::class, 'preview'])
                 ->whereIn('jenis', ['persediaan', 'penerimaan', 'pengeluaran'])
                 ->name('laporan.export.preview');
+        });
+        Route::middleware('permission:store_laporan.export')->group(function () {
             Route::get('/laporan/{jenis}/export', [LaporanExportController::class, 'export'])
                 ->whereIn('jenis', ['persediaan', 'penerimaan', 'pengeluaran'])
                 ->name('laporan.export.generate');

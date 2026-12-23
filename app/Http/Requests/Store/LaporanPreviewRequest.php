@@ -6,7 +6,6 @@ namespace App\Http\Requests\Store;
 
 use App\Services\Laporan\LaporanQueryService;
 use App\Support\Authorization\PermissionAccess;
-use Carbon\Carbon;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -15,7 +14,7 @@ final class LaporanPreviewRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return PermissionAccess::allows($this->user(), 'store_laporan.export');
+        return PermissionAccess::allows($this->user(), ['store_laporan.read', 'store_laporan.export']);
     }
 
     public function rules(): array
@@ -48,10 +47,7 @@ final class LaporanPreviewRequest extends FormRequest
                 }
 
                 $periode = $this->string('periode')->toString();
-                $jenis = (string) $this->route('jenis');
-                $jumlahHari = $jenis === 'persediaan'
-                    ? app(LaporanQueryService::class)->jumlahHariTersediaDalamPeriode($periode)
-                    : Carbon::parse($periode.'-01')->daysInMonth;
+                $jumlahHari = app(LaporanQueryService::class)->jumlahHariTersediaDalamPeriode($periode);
 
                 if ($this->integer('tanggal') > $jumlahHari) {
                     $validator->errors()->add('tanggal', 'Tanggal preview tidak tersedia untuk periode tersebut.');

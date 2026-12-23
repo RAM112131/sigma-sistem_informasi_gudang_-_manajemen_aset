@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Store;
 
+use App\Exports\PenerimaanStoreExport;
+use App\Exports\PengeluaranStoreExport;
+use App\Exports\PersediaanStoreExport;
 use App\Exports\Sheets\LaporanTransaksiHarianSheet;
 use App\Exports\Sheets\StokHarianSheet;
 use App\Models\Barang;
@@ -392,7 +395,7 @@ final class LaporanStoreControllerTest extends TestCase
         DetailPenerimaan::query()->create([
             'penerimaan_id' => $receipt->id,
             'barang_id' => $barang->id,
-            'qty_receipt' => 10,
+            'qty_receipt' => 12,
             'qty_real' => 10,
             'qty_return' => 0,
             'kondisi' => 'Rusak dan Kurang',
@@ -440,7 +443,8 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertSame('Surat jalan menyusul', $mapped['Catatan Tindak Lanjut']);
         $this->assertSame('Catatan Supplier Uji', $mapped['Catatan Supplier']);
         $this->assertSame('Rusak dan Kurang', $mapped['Kondisi']);
-        $this->assertEquals(10, (float) $mapped['Qty Diterima']);
+        $this->assertEquals(12, (float) $mapped['Qty Diterima']);
+        $this->assertEquals(10, (float) $mapped['Qty Real']);
         $this->assertEquals(2, (float) $mapped['Qty Rusak']);
         $this->assertEquals(1, (float) $mapped['Qty Kurang']);
         $this->assertEquals(0, (float) $mapped['Qty Lebih']);
@@ -717,5 +721,154 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertNotNull($otherRow);
         $this->assertEquals(9000, $otherRow->harga_per_unit);
         $this->assertEquals(72000, $otherRow->total_harga);
+    }
+
+    public function test_store_report_read_permission_can_view_menu_and_preview_but_cannot_export(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $user = $this->createUserWithPermissions(['store_laporan.read'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.index'))
+            ->assertOk()
+            ->assertSeeText('Laporan Penerimaan Store')
+            ->assertSeeText('Laporan Pengeluaran Store')
+            ->assertSeeText('Laporan Persediaan Store');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('LAPORAN PERSEDIAAN STORE')
+            ->assertDontSeeText('Export Excel');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.generate', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+            ]))
+            ->assertRedirectToRoute('store.laporan.index');
+    }
+
+    public function test_store_report_preview_rejects_date_beyond_available_days_for_all_report_types(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $user = $this->createUserWithPermissions(['store_laporan.export'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        foreach (['penerimaan', 'pengeluaran', 'persediaan'] as $jenis) {
+            $this->actingAs($user)
+                ->from(route('store.laporan.index'))
+                ->get(route('store.laporan.export.preview', [
+                    'jenis' => $jenis,
+                    'periode' => '2026-12',
+                    'tanggal' => 17,
+                ]))
+                ->assertSessionHasErrors(['tanggal']);
+        }
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'penerimaan',
+                'periode' => '2026-10',
+                'tanggal' => 31,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk();
+    }
+
+    public function test_store_report_exports_limit_sheets_to_available_days_in_the_period(): void
+    {
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->assertCount(16, (new PenerimaanStoreExport('2026-12', 1))->sheets());
+        $this->assertCount(16, (new PengeluaranStoreExport('2026-12', 1))->sheets());
+        $this->assertCount(16, (new PersediaanStoreExport('2026-12', false, 1))->sheets());
+
+        $this->assertCount(31, (new PenerimaanStoreExport('2026-10', 1))->sheets());
+        $this->assertCount(30, (new PengeluaranStoreExport('2026-11', 1))->sheets());
+    }
+
+    public function test_store_inventory_report_includes_daily_hpp_columns_and_calculations(): void
+    {
+        Cache::flush();
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-HARIAN-001',
+            'nama' => 'Palu',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $stok = Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 12,
+            'nilai_persediaan' => 16000,
+            'hpp_terakhir' => 1333.333333,
+            'minimum_stok' => 2,
+            'is_aktif' => true,
+        ]);
+        $mutations = [
+            ['tanggal' => '2026-12-01', 'jenis_mutasi' => MutasiStok::JENIS_STOK_AWAL, 'arah' => 'masuk', 'qty_perubahan' => 10, 'harga_satuan' => 1000, 'nilai_mutasi' => 10000],
+            ['tanggal' => '2026-12-16', 'jenis_mutasi' => MutasiStok::JENIS_MASUK, 'arah' => 'masuk', 'qty_perubahan' => 5, 'harga_satuan' => 2000, 'nilai_mutasi' => 10000],
+            ['tanggal' => '2026-12-16', 'jenis_mutasi' => MutasiStok::JENIS_KELUAR, 'arah' => 'keluar', 'qty_perubahan' => -3, 'harga_satuan' => 1333.333333, 'nilai_mutasi' => -4000],
+        ];
+        foreach ($mutations as $mutation) {
+            MutasiStok::query()->create([
+                'unit_bisnis_id' => $store->id,
+                'barang_id' => $barang->id,
+                'referensi_type' => Stok::class,
+                'referensi_id' => $stok->id,
+                'status' => 'posted',
+                ...$mutation,
+            ]);
+        }
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $sheet = new StokHarianSheet('2026-12', 16, false, $store->id);
+        $headings = $sheet->headings()[2];
+        foreach ([
+            'Tanggal', 'Qty Awal', 'HPP Awal', 'Nilai Awal', 'Qty Masuk', 'Nilai Masuk',
+            'Qty Tersedia', 'Nilai Tersedia', 'HPP Rata-rata', 'Qty Keluar', 'Nilai Keluar',
+            'Qty Akhir', 'HPP Akhir', 'Nilai Akhir', 'Qty Fisik', 'Selisih',
+        ] as $heading) {
+            $this->assertContains($heading, $headings);
+        }
+
+        $mapped = array_combine($headings, $sheet->map($sheet->query()->firstOrFail()));
+        $this->assertSame('16/12/2026', $mapped['Tanggal']);
+        $this->assertEquals(10, (float) $mapped['Qty Awal']);
+        $this->assertEquals(1000, (float) $mapped['HPP Awal']);
+        $this->assertEquals(10000, (float) $mapped['Nilai Awal']);
+        $this->assertEquals(5, (float) $mapped['Qty Masuk']);
+        $this->assertEquals(10000, (float) $mapped['Nilai Masuk']);
+        $this->assertEquals(15, (float) $mapped['Qty Tersedia']);
+        $this->assertEquals(20000, (float) $mapped['Nilai Tersedia']);
+        $this->assertEqualsWithDelta(1333.333333, (float) $mapped['HPP Rata-rata'], 0.000001);
+        $this->assertEquals(3, (float) $mapped['Qty Keluar']);
+        $this->assertEquals(4000, (float) $mapped['Nilai Keluar']);
+        $this->assertEquals(12, (float) $mapped['Qty Akhir']);
+        $this->assertEqualsWithDelta(1333.333333, (float) $mapped['HPP Akhir'], 0.000001);
+        $this->assertEquals(16000, (float) $mapped['Nilai Akhir']);
+        $this->assertSame('-', $mapped['Qty Fisik']);
+        $this->assertSame('-', $mapped['Selisih']);
+
+        $this->actingAs($this->createUserWithPermissions(['store_laporan.read'], unitBisnis: $store))
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('HPP Rata-rata')
+            ->assertSeeText('Nilai Akhir')
+            ->assertSeeText('16000');
     }
 }

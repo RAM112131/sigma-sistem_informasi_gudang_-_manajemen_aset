@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Services\Laporan\LaporanPreviewService;
 use App\Services\Laporan\LaporanQueryService;
 use App\Services\Shared\UnitBisnisContextResolver;
-use Carbon\Carbon;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -59,9 +59,7 @@ final class LaporanExportController extends Controller
             $queryService,
             (int) $storeUnit->id,
         );
-        $jumlahHari = $jenis === 'persediaan'
-            ? $queryService->jumlahHariTersediaDalamPeriode($data['periode'])
-            : Carbon::parse($data['periode'].'-01')->daysInMonth;
+        $jumlahHari = $queryService->jumlahHariTersediaDalamPeriode($data['periode']);
 
         return view('store.laporan._preview', [
             ...$preview,
@@ -70,6 +68,7 @@ final class LaporanExportController extends Controller
             'tanggal' => (int) $data['tanggal'],
             'jumlahHari' => $jumlahHari,
             'hanyaPerluRestock' => $request->boolean('hanya_perlu_restock'),
+            'canExport' => PermissionAccess::allows($user instanceof User ? $user : null, 'store_laporan.export'),
             'namaFile' => sprintf('laporan-%s-%s.xlsx', $jenis, $data['periode']),
             'gudang' => $storeUnit,
         ]);
