@@ -1185,7 +1185,12 @@
 .m-sticky-summary,
 .m-sheet-backdrop,
 .m-sheet-head,
-.m-sheet-search {
+.m-sheet-search,
+.m-stepper,
+.m-supplier-chips,
+.m-step2-edit-sup,
+.m-step2-back-btn,
+.m-step1-next-btn {
     display: none;
 }
 
@@ -1517,6 +1522,198 @@
     .m-qty-wrap input.form-control::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
+    }
+
+    .receipt-source-head .btn-outline.m-step2-edit-sup {
+        width: auto;
+        height: 34px;
+        flex: 0 0 auto;
+        padding: 0 10px !important;
+        font-size: .74rem;
+        font-weight: 700;
+    }
+
+    /* Opsi A: Mobile 2-Step Stepper */
+    .m-stepper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        padding: 6px;
+        border: 1px solid var(--surface-border);
+        border-radius: 10px;
+        background: var(--surface-card);
+    }
+
+    .m-step-btn {
+        display: inline-flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: .8rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .m-step-btn.is-active {
+        background: var(--brand-primary);
+        color: #fff;
+    }
+
+    .m-step-dot {
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, .08);
+        font-size: .72rem;
+        font-weight: 800;
+    }
+
+    .m-step-btn.is-active .m-step-dot {
+        background: rgba(255, 255, 255, .24);
+    }
+
+    .m-step-line {
+        width: 14px;
+        height: 2px;
+        background: var(--surface-border);
+        flex-shrink: 0;
+    }
+
+    /* Opsi A: Step 2 Horizontal Supplier Chips */
+    .m-supplier-chips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 2px 0 10px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .m-supplier-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .m-sup-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 1px solid var(--surface-border);
+        border-radius: 999px;
+        background: var(--surface-card);
+        color: var(--text-primary);
+        font-size: .78rem;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .m-sup-chip.is-active {
+        border-color: var(--brand-primary);
+        background: var(--brand-primary);
+        color: #fff;
+    }
+
+    .m-sup-chip-count {
+        display: inline-grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
+        border-radius: 999px;
+        background: var(--surface-base);
+        color: var(--text-primary);
+        font-size: .68rem;
+        font-weight: 800;
+    }
+
+    .m-sup-chip.is-active .m-sup-chip-count {
+        background: rgba(255, 255, 255, .24);
+        color: #fff;
+    }
+
+    .m-sup-chip-add {
+        min-width: 40px;
+        justify-content: center;
+        border-style: dashed;
+        border-color: var(--brand-primary);
+        color: var(--brand-primary);
+        font-size: 1.05rem;
+    }
+
+    /* Step 1 shows ONLY supplier info & add supplier button */
+    .m-step-1 .m-meta-summary,
+    .m-step-1 .m-items-toolbar,
+    .m-step-1 .receipt-items-wrap,
+    .m-step-1 .receipt-source-content > .receipt-add-button,
+    .m-step-1 .m-step2-edit-sup,
+    .m-step-1 .m-step2-back-btn,
+    .m-step-1 .m-submit-btn {
+        display: none !important;
+    }
+
+    .m-step-1 .m-meta-wrap {
+        display: block !important;
+    }
+
+    .m-step-1 .m-step1-next-btn {
+        display: inline-flex;
+        min-height: 46px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: .9rem;
+        font-weight: 800;
+    }
+
+    /* Step 2 shows ONLY active supplier items & compact header */
+    .m-step-2 .m-meta-summary,
+    .m-step-2 .m-meta-wrap,
+    .m-step-2 .m-sup-expand-btn,
+    .m-step-2 .m-sup-del-btn,
+    .m-step-2 .m-add-supplier-btn,
+    .m-step-2 .m-step1-next-btn {
+        display: none !important;
+    }
+
+    .m-step-2 .m-step2-edit-sup {
+        display: inline-flex;
+    }
+
+    .m-step-2 .m-step2-back-btn {
+        display: inline-flex;
+        min-height: 46px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: .8rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .m-step-2 .m-sticky-summary {
+        display: none;
+    }
+
+    .m-step-2 .m-sticky-actions .m-submit-btn {
+        flex: 1;
+    }
+
+    .m-step-2 .receipt-source-title {
+        pointer-events: none;
+        background: transparent;
+        font-weight: 800;
+        flex: 1 1 calc(100% - 140px);
     }
 
     /* Sticky bottom action bar */
