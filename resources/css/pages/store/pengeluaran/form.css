@@ -64,17 +64,14 @@
 
 .expense-form-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: minmax(170px, 0.9fr) minmax(180px, 0.9fr) minmax(280px, 1.8fr);
     gap: 16px;
+    align-items: start;
     margin-bottom: 20px;
 }
 
 .expense-form-field {
     min-width: 0;
-}
-
-.expense-form-field-wide {
-    grid-column: 1 / -1;
 }
 
 .expense-form-field .form-label {
@@ -423,6 +420,16 @@
     font-weight: 800;
 }
 
+@media (max-width: 991px) {
+    .expense-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .expense-form-field-wide {
+        grid-column: 1 / -1;
+    }
+}
+
 @media (max-width: 640px) {
     .expense-form-card {
         padding: 14px;
@@ -440,6 +447,10 @@
 
     .expense-form-grid {
         grid-template-columns: 1fr;
+    }
+
+    .expense-form-field-wide {
+        grid-column: auto;
     }
 
     .expense-form-footer,
