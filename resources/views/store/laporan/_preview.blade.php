@@ -43,8 +43,12 @@
                 'subtitle' => ['Kode Barang', 'Nomor Penerimaan'],
                 'metrics' => [
                     'Supplier / Sumber' => 'Supplier',
+                    'Jenis Pembayaran' => 'Pembayaran',
+                    'Pemesan' => 'Pemesan',
+                    'Pengambil / Kurir' => 'Pengambil / Kurir',
                     'Qty Bersih' => 'Qty Bersih',
                     'Total harga' => 'Total Harga',
+                    'User / Pemakai' => 'User / Pemakai',
                 ],
                 'badge' => null,
             ],
@@ -70,6 +74,10 @@
     @endphp
 
     <div class="laporan-desktop-table">
+        <div class="laporan-table-hint" role="note">
+            <span>Semua kolom laporan ditampilkan.</span>
+            <span class="laporan-table-hint-action">Geser horizontal untuk melihat kolom lainnya</span>
+        </div>
         <div class="laporan-table-scroll">
             <table class="laporan-data-table">
                 <thead>
