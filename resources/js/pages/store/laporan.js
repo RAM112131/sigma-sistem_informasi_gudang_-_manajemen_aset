@@ -155,6 +155,20 @@ export function createStoreLaporanPage({
         },
 
         navigasiReview(event) {
+            const tableScrollButton = event.target.closest('[data-table-scroll]');
+            if (tableScrollButton) {
+                event.preventDefault();
+                const scrollContainer = tableScrollButton
+                    .closest('.laporan-desktop-table')
+                    ?.querySelector('.laporan-table-scroll');
+                const direction = tableScrollButton.dataset.tableScroll === 'left' ? -1 : 1;
+                scrollContainer?.scrollBy({
+                    left: direction * Math.max(260, scrollContainer.clientWidth * 0.7),
+                    behavior: 'smooth',
+                });
+                return;
+            }
+
             const prevBtn = event.target.closest('[data-review-prev]');
             if (prevBtn) {
                 event.preventDefault();

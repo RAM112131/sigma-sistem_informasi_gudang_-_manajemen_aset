@@ -76,7 +76,13 @@
     <div class="laporan-desktop-table">
         <div class="laporan-table-hint" role="note">
             <span>Semua kolom laporan ditampilkan.</span>
-            <span class="laporan-table-hint-action">Geser horizontal untuk melihat kolom lainnya</span>
+            <span class="laporan-table-hint-actions">
+                <span class="laporan-table-hint-action">Geser horizontal untuk melihat kolom lainnya</span>
+                <button type="button" class="laporan-table-scroll-button" data-table-scroll="left"
+                    aria-label="Geser tabel ke kiri">&larr;</button>
+                <button type="button" class="laporan-table-scroll-button" data-table-scroll="right"
+                    aria-label="Geser tabel ke kanan">&rarr;</button>
+            </span>
         </div>
         <div class="laporan-table-scroll">
             <table class="laporan-data-table">
