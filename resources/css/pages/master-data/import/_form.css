@@ -1312,3 +1312,165 @@
                 transition-duration: .01ms !important;
             }
         }
+
+        /* Master Data Import — Column Focus Mode (scoped to .mbi-focus-*) */
+        .mbi-col-focus-bar,
+        .mbi-grid-hint {
+            display: none;
+        }
+
+        .mbi-row-num-btn {
+            width: 100%;
+            height: 40px;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            color: #145c54;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+
+        .mbi-row-num-btn:hover,
+        .mbi-row-num-btn:active {
+            background: #e6f3ef;
+        }
+
+        .mbi-sheet-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .mbi-sheet-nav-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .mbi-sheet-nav-btn {
+            display: inline-flex;
+            flex: 0 0 44px;
+            width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d7ddda;
+            border-radius: 10px;
+            background: #fff;
+            color: #1f2523;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .mbi-sheet-nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 767px) {
+            .mbi-col-focus-bar {
+                display: flex;
+                gap: 6px;
+                overflow-x: auto;
+                padding: 2px 0 8px;
+                margin-bottom: 4px;
+                scroll-snap-type: x proximity;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+
+            .mbi-col-focus-bar::-webkit-scrollbar {
+                display: none;
+            }
+
+            .mbi-col-focus-pill {
+                flex: 0 0 auto;
+                min-height: 38px;
+                padding: 0 13px;
+                border: 1px solid #d5dedb;
+                border-radius: 8px;
+                background: #f7faf9;
+                color: #364540;
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 700;
+                white-space: nowrap;
+                scroll-snap-align: start;
+                cursor: pointer;
+            }
+
+            .mbi-col-focus-pill.is-active {
+                border-color: #145c54;
+                background: #145c54;
+                color: #fff;
+            }
+
+            .mbi-grid-hint {
+                display: block;
+                margin: 0 0 8px;
+                font-size: 12px;
+                line-height: 1.35;
+                color: #5b6b79;
+            }
+
+            .mbi-focus-grid-wrap {
+                overflow-x: hidden;
+                overflow-y: auto;
+                max-height: 58vh;
+                min-height: 240px;
+            }
+
+            .mbi-focus-grid {
+                width: 100%;
+                min-width: 0;
+                table-layout: fixed;
+            }
+
+            .mbi-focus-grid colgroup,
+            .mbi-focus-grid th,
+            .mbi-focus-grid td {
+                display: none;
+            }
+
+            .mbi-focus-grid th[data-col="row"],
+            .mbi-focus-grid td[data-col="row"] {
+                display: table-cell;
+                width: 46px;
+                border-right: 1px solid #d7ddda;
+            }
+
+            .mbi-focus-grid-wrap[data-mobile-col="kode_barang"] [data-col="kode_barang"],
+            .mbi-focus-grid-wrap[data-mobile-col="nama_barang"] [data-col="nama_barang"],
+            .mbi-focus-grid-wrap[data-mobile-col="kategori"] [data-col="kategori"],
+            .mbi-focus-grid-wrap[data-mobile-col="satuan"] [data-col="satuan"],
+            .mbi-focus-grid-wrap[data-mobile-col="status"] [data-col="status"] {
+                display: table-cell;
+                width: auto;
+                border-right: 0;
+            }
+
+            .mbi-focus-grid th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                height: 42px;
+            }
+
+            .mbi-focus-grid tr,
+            .mbi-focus-grid td:first-child,
+            .mbi-row-num-btn {
+                height: 46px;
+            }
+
+            .mbi-focus-grid input {
+                height: 46px;
+                font-size: 16px;
+                padding: 8px 12px;
+            }
+        }

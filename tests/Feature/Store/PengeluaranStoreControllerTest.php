@@ -6,6 +6,7 @@ namespace Tests\Feature\Store;
 
 use App\Models\Barang;
 use App\Models\DetailPengeluaran;
+use App\Models\DivisiPeminta;
 use App\Models\KategoriBarang;
 use App\Models\MutasiStok;
 use App\Models\Pengeluaran;
@@ -339,6 +340,67 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertDontSee('name="foto_dokumen"', false)
             ->assertDontSee('name="catatan"', false)
             ->assertDontSee('items[0][kategori_penggunaan]', false);
+    }
+
+    public function test_store_expense_to_store_division_saves_division_on_detail(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $divisi = DivisiPeminta::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'nama' => 'Produksi Store',
+            'is_aktif' => true,
+        ]);
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-STORE-DIV-001',
+            'nama' => 'Tali',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'nilai_persediaan' => 5000,
+            'hpp_terakhir' => 500,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_pengeluaran.create', 'store_pengeluaran.read'],
+            unitBisnis: $store,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.store'), [
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'divisi',
+                'items' => [[
+                    'barang_id' => $barang->id,
+                    'qty' => 2,
+                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
+                ]],
+            ])
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $issue = Pengeluaran::query()->firstOrFail();
+        $this->assertSame('divisi', $issue->jenis_penerima);
+        $this->assertNull($issue->unit_tujuan_id);
+        $this->assertDatabaseHas('detail_pengeluarans', [
+            'pengeluaran_id' => $issue->id,
+            'barang_id' => $barang->id,
+            'divisi_peminta_id' => $divisi->id_divisi_peminta,
+            'qty' => 2,
+            'nilai_pengeluaran' => 1000,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('store.pengeluaran.index', ['tab' => 'histori']))
+            ->assertOk()
+            ->assertSeeText('Produksi Store');
     }
 
     public function test_internal_issue_menu_rejects_quantity_above_available_stock_without_writing_a_document(): void

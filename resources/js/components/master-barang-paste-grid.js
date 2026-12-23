@@ -64,6 +64,7 @@ export function createMasterBarangPasteGrid(config = {}) {
     errorMessage: '',
     activeNote: null,
     activeRowIndex: null,
+    mobileFocusCol: 'kode_barang',
     debounceTimer: null,
     abortController: null,
 
@@ -93,6 +94,20 @@ export function createMasterBarangPasteGrid(config = {}) {
         this.abortController.abort();
         this.abortController = null;
       }
+    },
+
+    mobileFocusColumns() {
+      return [
+        { field: 'kode_barang', label: 'Kode' },
+        { field: 'nama_barang', label: 'Nama' },
+        { field: 'kategori', label: 'Kategori' },
+        { field: 'satuan', label: 'Satuan' },
+        { field: 'status', label: 'Status' },
+      ];
+    },
+
+    setMobileFocusCol(field) {
+      this.mobileFocusCol = String(field || 'kode_barang');
     },
 
     hasContent(row) {
@@ -593,6 +608,47 @@ export function createMasterBarangPasteGrid(config = {}) {
       }
       this.activeRowIndex = index;
       this.$dispatch('open-sheet', 'mbi-row-editor');
+    },
+
+    activeFilteredPosition() {
+      if (this.activeRowIndex === null) {
+        return -1;
+      }
+      return this.filteredEntries().findIndex((entry) => entry.index === this.activeRowIndex);
+    },
+
+    hasPrevRow() {
+      return this.activeFilteredPosition() > 0;
+    },
+
+    hasNextRow() {
+      const pos = this.activeFilteredPosition();
+      const total = this.filteredEntries().length;
+      return pos >= 0 && pos < total - 1;
+    },
+
+    openPrevRow() {
+      const entries = this.filteredEntries();
+      const pos = this.activeFilteredPosition();
+      if (pos > 0) {
+        this.activeRowIndex = entries[pos - 1].index;
+      }
+    },
+
+    openNextRow() {
+      const entries = this.filteredEntries();
+      const pos = this.activeFilteredPosition();
+      if (pos >= 0 && pos < entries.length - 1) {
+        this.activeRowIndex = entries[pos + 1].index;
+      }
+    },
+
+    saveAndNextRow() {
+      if (this.hasNextRow()) {
+        this.openNextRow();
+        return;
+      }
+      this.closeRowEditor();
     },
 
     closeRowEditor() {

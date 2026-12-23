@@ -156,50 +156,121 @@
                 @click="setStatusFilter('fix')" x-text="`Perlu Diperbaiki (${filterCount('fix')})`"></button>
         </div>
 
-        <div class="mbi-card-editor" aria-label="Daftar baris Master Barang untuk mobile">
-            <div class="mbi-compact-list">
-                <template x-for="item in visibleRows()" :key="'mcard-' + item.index">
-                    <div class="mbi-row-item" :class="{ 'is-error': hasRowNotes(item.row) }">
-                        <span class="mbi-row-num" x-text="`#${item.index + 1}`"></span>
-                        <div class="mbi-row-item-main">
-                            <input type="text" class="mbi-row-direct-input" x-model="item.row.kode_barang"
-                                @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
-                                maxlength="100" :aria-label="`Kode barang baris ${item.index + 1}`"
-                                placeholder="Tempel Excel / Kode barang…">
-                            <button type="button" class="mbi-row-meta-btn" @click="openRowEditor(item.index)"
-                                :aria-label="`Edit detail baris ${item.index + 1}`">
-                                <span class="mbi-row-item-meta">
-                                    <span
-                                        x-text="String(item.row.nama_barang || '').trim() || 'Ketuk untuk detail'"></span>
-                                    <template
-                                        x-if="String(item.row.kategori || '').trim() || String(item.row.satuan || '').trim()">
-                                        <span
-                                            x-text="` · ${String(item.row.kategori || '-').trim()} · ${String(item.row.satuan || '-').trim()}`"></span>
-                                    </template>
-                                </span>
-                            </button>
-                        </div>
-                        <div class="mbi-row-item-side">
-                            <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
-                                x-text="item.row.status_label"></span>
-                        </div>
-                        <button type="button" class="mbi-row-open-btn" @click="openRowEditor(item.index)"
-                            :aria-label="`Buka detail baris ${item.index + 1}`">&rsaquo;</button>
-                    </div>
-                </template>
-            </div>
-            <div class="mbi-card-empty" x-show="visibleRows().length === 0" x-cloak>
-                Tidak ada baris dengan status ini.
-            </div>
+        {{-- Mobile Column Focus Selector Pills (same UX as Store Stock Import) --}}
+        <div class="mbi-col-focus-bar" role="tablist" aria-label="Pilih kolom yang ditampilkan">
+            <template x-for="col in mobileFocusColumns()" :key="'mbi-mfc-' + col.field">
+                <button type="button" role="tab" class="mbi-col-focus-pill"
+                    :class="{ 'is-active': mobileFocusCol === col.field }"
+                    :aria-selected="mobileFocusCol === col.field ? 'true' : 'false'"
+                    @click="setMobileFocusCol(col.field)"
+                    x-text="col.label"></button>
+            </template>
+        </div>
+
+        <p class="mbi-grid-hint">
+            Pilih kolom di atas &middot; ketik atau tempel langsung ke bawah &middot; ketuk # untuk edit detail.
+        </p>
+
+        <div class="mbi-grid-wrap mbi-focus-grid-wrap" :data-mobile-col="mobileFocusCol" style="margin-top: 0;">
+            <table class="mbi-grid mbi-focus-grid" aria-label="Grid tempel Master Barang">
+                <colgroup>
+                    <col class="col-row">
+                    <col class="col-kode">
+                    <col class="col-nama">
+                    <col class="col-kat">
+                    <col class="col-sat">
+                    <col class="col-status">
+                    <col class="col-aksi">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th scope="col" class="mbi-col-center" data-col="row">#</th>
+                        <th scope="col" data-col="kode_barang">Kode barang <span class="mbi-required">*</span></th>
+                        <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span></th>
+                        <th scope="col" data-col="kategori">Kategori <span class="mbi-required">*</span></th>
+                        <th scope="col" data-col="satuan">Satuan <span class="mbi-required">*</span></th>
+                        <th scope="col" data-col="status">Status</th>
+                        <th scope="col" class="mbi-col-center" data-col="aksi">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="item in visibleRows()" :key="item.index">
+                        <tr>
+                            <td data-col="row">
+                                <button type="button" class="mbi-row-num-btn"
+                                    :aria-label="`Edit detail baris ${item.index + 1}`"
+                                    @click="openRowEditor(item.index)"
+                                    x-text="item.index + 1"></button>
+                            </td>
+                            <td data-col="kode_barang">
+                                <input type="text" x-model="item.row.kode_barang"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
+                                    aria-label="Kode barang" maxlength="100" placeholder="Ketik / tempel kode">
+                            </td>
+                            <td data-col="nama_barang">
+                                <input type="text" x-model="item.row.nama_barang"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 1)"
+                                    aria-label="Nama barang" maxlength="500" placeholder="Ketik / tempel nama barang">
+                            </td>
+                            <td data-col="kategori">
+                                <input type="text" list="mbi-category-suggestions" x-model="item.row.kategori"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 2)"
+                                    aria-label="Kategori" maxlength="200" placeholder="Kategori">
+                            </td>
+                            <td data-col="satuan">
+                                <input type="text" list="mbi-unit-suggestions" x-model="item.row.satuan"
+                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 3)"
+                                    aria-label="Satuan" maxlength="200" placeholder="Satuan">
+                            </td>
+                            <td class="mbi-result-cell" data-col="status">
+                                <div class="mbi-status-wrap">
+                                    <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
+                                        x-text="item.row.status_label"></span>
+                                    <button type="button" class="mbi-note-trigger" x-show="hasRowNotes(item.row)"
+                                        x-cloak :class="noteTone(item.row)"
+                                        :aria-label="`Lihat catatan pemeriksaan baris ${item.index + 1}`"
+                                        :aria-expanded="activeNote && activeNote.rowIndex === item.index ? 'true' : 'false'"
+                                        @mouseenter="showNote($event, item.row, item.index)"
+                                        @focus="showNote($event, item.row, item.index)" @mouseleave="hideNote()"
+                                        @blur="hideNote()" @click.stop="toggleNote($event, item.row, item.index)">
+                                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="2.2"
+                                            stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <line x1="12" y1="8" x2="12" y2="12" />
+                                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td data-col="aksi">
+                                <button type="button" class="btn btn-outline btn-sm"
+                                    @click="removeRow(item.index)">Hapus</button>
+                            </td>
+                        </tr>
+                    </template>
+                    <tr x-show="visibleRows().length === 0" x-cloak>
+                        <td colspan="7" style="text-align: center; padding: 20px; color: #5b6b79;">
+                            Tidak ada baris dengan status ini.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
         <x-ui.bottom-sheet name="mbi-row-editor" title="Edit Baris Impor">
             <div class="mbi-sheet-body" x-show="activeRow() !== null">
-                <div class="mbi-sheet-head">
-                    <span class="mbi-row-num"
-                        x-text="activeRowIndex !== null ? `Baris #${activeRowIndex + 1}` : ''"></span>
-                    <span class="mbi-status" :class="activeRow() ? `mbi-status-${activeRow().status}` : ''"
-                        x-text="activeRow() ? activeRow().status_label : ''"></span>
+                <div class="mbi-sheet-nav">
+                    <button type="button" class="mbi-sheet-nav-btn" :disabled="!hasPrevRow()"
+                        aria-label="Baris sebelumnya" @click="openPrevRow()">&lsaquo;</button>
+                    <div class="mbi-sheet-nav-info">
+                        <span class="mbi-row-num"
+                            x-text="activeRowIndex !== null ? `Baris #${activeRowIndex + 1}` : ''"></span>
+                        <span class="mbi-status" :class="activeRow() ? `mbi-status-${activeRow().status}` : ''"
+                            x-text="activeRow() ? activeRow().status_label : ''"></span>
+                    </div>
+                    <button type="button" class="mbi-sheet-nav-btn" :disabled="!hasNextRow()"
+                        aria-label="Baris berikutnya" @click="openNextRow()">&rsaquo;</button>
                 </div>
 
                 <template x-if="activeRow() && hasRowNotes(activeRow())">
@@ -244,95 +315,14 @@
                 </template>
 
                 <div class="mbi-sheet-actions">
-                    <button type="button" class="btn btn-primary" @click="closeRowEditor()">Selesai</button>
+                    <button type="button" class="btn btn-primary" @click="saveAndNextRow()"
+                        x-text="hasNextRow() ? 'Simpan & Lanjut →' : 'Selesai'"></button>
                     <button type="button" class="btn btn-outline mbi-row-remove" @click="removeActiveRow()">
                         Hapus Baris
                     </button>
                 </div>
             </div>
         </x-ui.bottom-sheet>
-
-        <div class="mbi-grid-wrap mbi-desktop-grid" style="margin-top: 0;">
-            <table class="mbi-grid" aria-label="Grid tempel Master Barang">
-                <colgroup>
-                    <col class="col-row">
-                    <col class="col-kode">
-                    <col class="col-nama">
-                    <col class="col-kat">
-                    <col class="col-sat">
-                    <col class="col-status">
-                    <col class="col-aksi">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th scope="col" class="mbi-col-center">Baris</th>
-                        <th scope="col">Kode barang <span class="mbi-required">*</span></th>
-                        <th scope="col">Nama barang <span class="mbi-required">*</span></th>
-                        <th scope="col">Kategori <span class="mbi-required">*</span></th>
-                        <th scope="col">Satuan <span class="mbi-required">*</span></th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="mbi-col-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="item in visibleRows()" :key="item.index">
-                        <tr>
-                            <td x-text="item.index + 1"></td>
-                            <td>
-                                <input type="text" x-model="item.row.kode_barang"
-                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
-                                    aria-label="Kode barang" maxlength="100">
-                            </td>
-                            <td>
-                                <input type="text" x-model="item.row.nama_barang"
-                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 1)"
-                                    aria-label="Nama barang" maxlength="500">
-                            </td>
-                            <td>
-                                <input type="text" list="mbi-category-suggestions" x-model="item.row.kategori"
-                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 2)"
-                                    aria-label="Kategori" maxlength="200">
-                            </td>
-                            <td>
-                                <input type="text" list="mbi-unit-suggestions" x-model="item.row.satuan"
-                                    @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 3)"
-                                    aria-label="Satuan" maxlength="200">
-                            </td>
-                            <td class="mbi-result-cell">
-                                <div class="mbi-status-wrap">
-                                    <span class="mbi-status" :class="`mbi-status-${item.row.status}`"
-                                        x-text="item.row.status_label"></span>
-                                    <button type="button" class="mbi-note-trigger" x-show="hasRowNotes(item.row)"
-                                        x-cloak :class="noteTone(item.row)"
-                                        :aria-label="`Lihat catatan pemeriksaan baris ${item.index + 1}`"
-                                        :aria-expanded="activeNote && activeNote.rowIndex === item.index ? 'true' : 'false'"
-                                        @mouseenter="showNote($event, item.row, item.index)"
-                                        @focus="showNote($event, item.row, item.index)" @mouseleave="hideNote()"
-                                        @blur="hideNote()" @click.stop="toggleNote($event, item.row, item.index)">
-                                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"
-                                            fill="none" stroke="currentColor" stroke-width="2.2"
-                                            stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="12" cy="12" r="9" />
-                                            <line x1="12" y1="8" x2="12" y2="12" />
-                                            <line x1="12" y1="16" x2="12.01" y2="16" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            </td>
-                            <td>
-                                <button type="button" class="btn btn-outline btn-sm"
-                                    @click="removeRow(item.index)">Hapus</button>
-                            </td>
-                        </tr>
-                    </template>
-                    <tr x-show="visibleRows().length === 0" x-cloak>
-                        <td colspan="7" style="text-align: center; padding: 20px; color: #5b6b79;">
-                            Tidak ada baris dengan status ini.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
 
         <div class="mbi-actions">
             <button class="btn btn-outline btn-sm" type="button" @click="addRows(1)">+ Tambah baris</button>

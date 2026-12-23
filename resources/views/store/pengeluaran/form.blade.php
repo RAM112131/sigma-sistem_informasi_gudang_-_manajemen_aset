@@ -326,6 +326,12 @@
                         </div>
                         <small class="expense-field-hint">Ketik nama karyawan, atau pilih divisi/unit tujuan dari
                             daftar.</small>
+                        <p class="expense-field-hint" x-show="hasRecipient" x-cloak>
+                            Tercatat sebagai:
+                            <strong x-show="recipientKind === 'unit_bisnis'">Pengiriman ke Unit Bisnis</strong>
+                            <strong x-show="recipientKind === 'divisi'">Pengeluaran untuk Divisi / Area Store</strong>
+                            <strong x-show="recipientKind === 'karyawan'">Penerima Perorangan / Karyawan</strong>
+                        </p>
                         @if ($errors->hasAny(['jenis_penerima', 'pemohon', 'unit_tujuan_id']))
                             <small class="expense-field-error" role="alert">
                                 {{ $errors->first('jenis_penerima') ?: ($errors->first('pemohon') ?: $errors->first('unit_tujuan_id')) }}
