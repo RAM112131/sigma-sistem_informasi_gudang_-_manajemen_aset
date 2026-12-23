@@ -73,12 +73,6 @@
                         border-color: var(--brand-primary);
                     }
 
-                    .receipt-date-hint {
-                        color: var(--text-muted);
-                        font-size: .68rem;
-                        line-height: 1.3;
-                    }
-
                     .receipt-date-error {
                         display: block;
                         color: var(--status-critical);

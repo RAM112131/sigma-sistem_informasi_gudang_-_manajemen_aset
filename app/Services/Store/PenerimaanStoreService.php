@@ -193,7 +193,7 @@ final readonly class PenerimaanStoreService
 
                 if ($nomorPenerimaan !== $sourceGroup['nomor_penerimaan_preview']) {
                     throw ValidationException::withMessages([
-                        'source_groups' => 'Nomor RCV berubah karena penerimaan lain baru saja disimpan. Muat ulang halaman sebelum mencoba lagi.',
+                        'source_groups' => 'Nomor penerimaan berubah karena penerimaan lain baru saja disimpan. Muat ulang halaman sebelum mencoba lagi.',
                     ]);
                 }
 
@@ -533,20 +533,20 @@ final readonly class PenerimaanStoreService
 
             if (isset($prefixesBySupplier[$supplier]) && $prefixesBySupplier[$supplier] !== $prefix) {
                 throw ValidationException::withMessages([
-                    'source_groups' => 'Supplier yang sama harus menggunakan nomor RCV yang sama.',
+                    'source_groups' => 'Supplier yang sama harus menggunakan nomor penerimaan yang sama.',
                 ]);
             }
 
             $tokenOwners = $supplierByToken[$token] ?? [];
             if ($tokenOwners !== [] && (count($tokenOwners) !== 1 || ! isset($tokenOwners[$supplier]))) {
                 throw ValidationException::withMessages([
-                    'source_groups' => '3 digit acak nomor RCV sudah digunakan supplier lain. Muat ulang halaman untuk membuat nomor baru.',
+                    'source_groups' => '3 digit acak nomor penerimaan sudah digunakan supplier lain. Muat ulang halaman untuk membuat nomor baru.',
                 ]);
             }
 
             if ($tokenOwners === [] && isset($usedTokens[$token])) {
                 throw ValidationException::withMessages([
-                    'source_groups' => '3 digit acak nomor RCV sudah digunakan. Muat ulang halaman untuk membuat nomor baru.',
+                    'source_groups' => '3 digit acak nomor penerimaan sudah digunakan. Muat ulang halaman untuk membuat nomor baru.',
                 ]);
             }
 

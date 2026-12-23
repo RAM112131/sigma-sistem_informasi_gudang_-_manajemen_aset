@@ -86,12 +86,12 @@
                         @if ($canReadStoreStok)
                             <button type="button" class="btn btn-outline ssi-back-btn"
                                 @click="currentTab = 'stok_saat_ini'">
-                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                                    stroke-linejoin="round">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="m15 18-6-6 6-6" />
                                 </svg>
-                                <span>Kembali ke Stok Real-Time</span>
+                                <span class="ssi-back-label-desktop">Kembali ke Stok Real-Time</span>
+                                <span class="ssi-back-label-mobile">Kembali</span>
                             </button>
                         @endif
                         <span class="ssi-mobile-page-title">Impor Stok Awal</span>

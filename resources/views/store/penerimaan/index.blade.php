@@ -903,7 +903,6 @@
                         form="store-penerimaan-form" class="receipt-date-input" data-field="tanggal_diterima" required
                         @input="delete clientErrors.tanggal_diterima">
                 </div>
-                <span class="receipt-date-hint">Tanggal lampau boleh dicatat; stok &amp; HPP diposting hari ini.</span>
                 <span x-show="fieldError('tanggal_diterima')" x-cloak class="field-error receipt-date-error"
                     x-text="fieldError('tanggal_diterima')"></span>
             </div>
@@ -967,9 +966,9 @@
                                 x-text="fieldError('source_groups.' + groupIndex + '.sumber_supplier')"></span>
                             <div class="receipt-meta-grid">
                                 <div class="form-group">
-                                    <label class="form-label">Nomor RCV (otomatis)</label>
+                                    <label class="form-label">No Penerimaan</label>
                                     <input type="text" class="form-control" :value="receiptNumberPreview(groupIndex)"
-                                        readonly aria-label="Nomor RCV otomatis">
+                                        readonly aria-label="No Penerimaan otomatis">
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Pembayaran <span
@@ -1308,8 +1307,8 @@
                 </div>
 
                 <x-search.filter-bar :action="route('store.penerimaan.index')" target="#receipt-history-results" :search-value="$search"
-                    placeholder="Ketik minimal 3 karakter; cari nomor RCV, supplier, atau barang..."
-                    aria-label="Cari nomor RCV, supplier, atau detail barang" :reset-url="route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan'])" :min-length="3"
+                    placeholder="Ketik minimal 3 karakter; cari nomor penerimaan, supplier, atau barang..."
+                    aria-label="Cari nomor penerimaan, supplier, atau detail barang" :reset-url="route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan'])" :min-length="3"
                     :hidden="['tab' => 'riwayat_penerimaan']">
                     <label for="receipt-supplier-filter" class="sr-only">Supplier</label>
                     <select id="receipt-supplier-filter" name="supplier" data-filter-label="Supplier"
@@ -1347,7 +1346,7 @@
                                 <table class="receipt-history-table">
                                     <thead>
                                         <tr>
-                                            <th>No. RCV</th>
+                                            <th>No. Penerimaan</th>
                                             <th>Tanggal</th>
                                             <th>Supplier</th>
                                             <th>Barang</th>

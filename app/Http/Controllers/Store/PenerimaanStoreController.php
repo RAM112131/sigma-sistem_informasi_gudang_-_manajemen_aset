@@ -82,6 +82,6 @@ final class PenerimaanStoreController extends Controller
         $itemCount = $receiptResult['item_count'];
 
         return redirect()->route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan'])
-            ->with('success', 'Penerimaan Barang berhasil disimpan dengan nomor RCV: '.implode(', ', $nomorPenerimaan)." ({$itemCount} baris barang); stok ter-update!");
+            ->with('success', 'Penerimaan Barang berhasil disimpan dengan No Penerimaan: '.implode(', ', $nomorPenerimaan)." ({$itemCount} baris barang); stok ter-update!");
     }
 }

@@ -1437,6 +1437,14 @@
             min-height: 44px;
         }
 
+        .ssi-back-label-mobile {
+            display: none;
+        }
+
+        .ssi-back-label-desktop {
+            display: inline;
+        }
+
         .ssi-mobile-page-title {
             display: none;
         }
@@ -1787,22 +1795,31 @@
             .store-stock-create-toolbar.is-import-mode .ssi-back-btn {
                 flex: 0 0 auto;
                 width: auto;
-                padding: 0 12px;
+                min-height: 38px;
+                padding: 0 10px 0 6px;
                 font-size: 13px;
+                font-weight: 700;
+                border-color: transparent;
+                background: transparent;
+                color: var(--brand-primary);
             }
 
-            .store-stock-create-toolbar.is-import-mode .ssi-back-btn span {
+            .store-stock-create-toolbar.is-import-mode .ssi-back-label-desktop {
+                display: none;
+            }
+
+            .store-stock-create-toolbar.is-import-mode .ssi-back-label-mobile {
                 display: inline;
             }
 
             .ssi-mobile-page-title {
                 display: inline-block;
-                font-size: 14px;
+                flex: 1 1 auto;
+                text-align: right;
+                font-size: 15px;
                 font-weight: 800;
                 color: var(--text-primary);
                 white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
             }
 
             /* Slightly roomier small-phone buttons on main stock tabs */
@@ -2021,62 +2038,194 @@
                 border-top: 1px solid #e6ece9;
             }
 
-            /* Step 2: Review tools & Filter Chips with snap */
+            /* Step 2: Compact Review Action Row */
             .ssi-mobile-review-tools {
-                display: grid;
-                gap: 10px;
-                margin-bottom: 12px;
+                display: block;
+                margin-bottom: 10px;
             }
 
             .ssi-review-actions-row {
                 display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: 1.25fr 1fr 1fr;
                 gap: 8px;
             }
 
             .ssi-review-actions-row .btn {
-                min-height: 44px;
-                padding: 0 8px;
-                font-size: 12.5px;
+                min-height: 40px;
+                padding: 0 10px;
+                font-size: 13px;
+                font-weight: 700;
                 justify-content: center;
                 white-space: nowrap;
             }
 
-            .ssi-review-alert-chip {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 8px;
-                padding: 8px 12px;
-                border: 1px solid #f0c2a8;
-                border-radius: 8px;
-                background: #fff7f2;
-                color: #8a4516;
-                font-size: 13px;
-                font-weight: 600;
-            }
-
-            .ssi-review-alert-chip button {
-                min-height: 36px;
-                padding: 0 12px;
-                border: 1px solid #e2a47a;
-                border-radius: 6px;
-                background: #fff;
-                color: #8a4516;
-                font: inherit;
-                font-size: 12px;
-                font-weight: 700;
-                cursor: pointer;
-            }
-
             .ssi-filter-chips {
-                scroll-snap-type: x proximity;
+                gap: 6px;
                 margin-bottom: 12px;
+                scroll-snap-type: x proximity;
             }
 
             .ssi-filter-chips .mbi-chip {
                 scroll-snap-align: start;
-                min-height: 42px;
+                min-height: 36px;
+                padding: 0 11px;
+                font-size: 12px;
+            }
+
+            /* Step 2: Sleek Compact List Cards (2.5x more rows visible on phone) */
+            .ssi-mobile-list {
+                display: grid;
+                gap: 0;
+                border: 1px solid #e2e8e5;
+                border-radius: 12px;
+                overflow: hidden;
+                background: #fff;
+            }
+
+            .ssi-row-compact {
+                display: flex;
+                width: 100%;
+                align-items: center;
+                gap: 10px;
+                padding: 11px 10px 11px 12px;
+                border: 0;
+                border-left: 3.5px solid #cbd5d1;
+                border-bottom: 1px solid #eef2f0;
+                border-radius: 0;
+                background: #fff;
+                color: inherit;
+                font: inherit;
+                text-align: left;
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+                transition: background-color 0.12s ease;
+            }
+
+            .ssi-row-compact:last-child {
+                border-bottom: 0;
+            }
+
+            .ssi-row-compact:active {
+                background: #f4f8f6;
+            }
+
+            .ssi-row-compact.is-valid {
+                border-left-color: #16a34a;
+            }
+
+            .ssi-row-compact.is-registered {
+                border-left-color: #2563eb;
+            }
+
+            .ssi-row-compact.is-error {
+                border-left-color: #dc2626;
+                background: #fffdfd;
+            }
+
+            .ssi-row-compact.is-pending {
+                border-left-color: #d97706;
+            }
+
+            .ssi-row-index {
+                flex: 0 0 24px;
+                width: 24px;
+                height: 24px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 6px;
+                background: #f1f5f3;
+                color: #4b5753;
+                font-size: 11px;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .ssi-row-body {
+                display: grid;
+                min-width: 0;
+                flex: 1 1 auto;
+                gap: 2px;
+            }
+
+            .ssi-row-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                min-width: 0;
+            }
+
+            .ssi-row-name {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+
+            .ssi-row-name.is-empty {
+                color: #8b98a3;
+                font-weight: 500;
+                font-style: italic;
+            }
+
+            .ssi-status-pill {
+                flex: 0 0 auto;
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: #eef1f4;
+                color: #46525e;
+                font-size: 10.5px;
+                font-weight: 700;
+                line-height: 1.3;
+                white-space: nowrap;
+            }
+
+            .ssi-status-pill.mbi-status-new,
+            .ssi-status-pill.mbi-status-reused {
+                background: #e7f6ec;
+                color: #166534;
+            }
+
+            .ssi-status-pill.mbi-status-invalid {
+                background: #fee2e2;
+                color: #b91c1c;
+            }
+
+            .ssi-status-pill.mbi-status-registered {
+                background: #e0ecff;
+                color: #1d4ed8;
+            }
+
+            .ssi-row-sub {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            .ssi-row-err {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-size: 11.5px;
+                font-weight: 600;
+            }
+
+            .ssi-row-err.is-error {
+                color: #b91c1c;
+            }
+
+            .ssi-row-err.is-warn {
+                color: #a16207;
+            }
+
+            .ssi-row-err.is-info {
+                color: #145c54;
             }
 
             .ssi-desktop-actions {
@@ -2134,13 +2283,8 @@
                 justify-content: center;
             }
 
-            /* Step 2: Interactive Mobile Row Cards with Inline Direct Paste */
-            .ssi-mobile-list {
-                display: grid;
-                gap: 10px;
-            }
-
-            .ssi-row-card {
+            /* Step 2: Legacy Row Card fallback rules removed in favor of .ssi-row-compact */
+            .ssi-row-card:not(.ssi-row-compact) {
                 display: grid;
                 gap: 8px;
                 padding: 10px 12px;
