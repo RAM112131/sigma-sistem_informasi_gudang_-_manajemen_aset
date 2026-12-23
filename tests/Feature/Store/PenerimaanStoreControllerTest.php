@@ -225,6 +225,91 @@ final class PenerimaanStoreControllerTest extends TestCase
             ->assertDontSee($prefix.'0001');
     }
 
+    public function test_supplier_receipt_persists_and_displays_all_receipt_fields(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RCV-STORE-FIELDS-001',
+            'nama' => 'Kabel Roll',
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_penerimaan.create', 'store_penerimaan.read'],
+            unitBisnis: $store,
+        );
+        $this->travelTo('2026-12-16 10:00:00');
+        $prefix = 'RCV-STR-16122026111-';
+
+        $this->actingAs($user)
+            ->post(route('store.penerimaan.store'), [
+                'tanggal_diterima' => '2026-12-15',
+                'source_groups' => [[
+                    'sumber_supplier' => 'Supplier Lengkap',
+                    'nomor_rcv_prefix' => $prefix,
+                    'nomor_penerimaan_preview' => $prefix.'0001',
+                    'pemesan' => 'Bagian Pembelian',
+                    'pengambil_barang' => 'Kurir Ekspedisi',
+                    'metode_pembayaran' => 'Transfer',
+                    'catatan_rekap' => 'Catatan Supplier Uji',
+                    'tanpa_surat_jalan' => 'belum_ada',
+                    'alasan_tanpa_sj' => 'Surat jalan menyusul',
+                    'items' => [[
+                        'barang_id' => $barang->id,
+                        'qty_diterima' => 10,
+                        'satuan_id' => $unitOfMeasure->getKey(),
+                        'harga_satuan' => 1500,
+                        'kondisi' => 'Rusak dan Kurang',
+                        'qty_rusak' => 2,
+                        'qty_kurang' => 1,
+                        'qty_lebih' => 0,
+                        'pemakai' => 'TMS',
+                        'catatan' => 'Dus penyok',
+                    ]],
+                ]],
+            ])
+            ->assertRedirect(route('store.penerimaan.index', ['tab' => 'riwayat_penerimaan']));
+
+        $receipt = Penerimaan::query()->where('nomor_penerimaan', $prefix.'0001')->firstOrFail();
+        $this->assertDatabaseHas('penerimaans', [
+            'id' => $receipt->id,
+            'pemesan' => 'Bagian Pembelian',
+            'pengambil_barang' => 'Kurir Ekspedisi',
+            'metode_pembayaran' => 'Transfer',
+            'tanpa_surat_jalan' => true,
+            'alasan_tanpa_sj' => 'Surat jalan menyusul',
+            'catatan' => 'Catatan Supplier Uji',
+            'pelaksana_fisik_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('detail_penerimaans', [
+            'penerimaan_id' => $receipt->id,
+            'barang_id' => $barang->id,
+            'kondisi' => 'Rusak dan Kurang',
+            'qty_rusak' => 2,
+            'qty_kurang' => 1,
+            'qty_lebih' => 0,
+            'pemakai' => 'TMS',
+            'catatan' => 'Dus penyok',
+            'total_netto' => 15000,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('store.penerimaan.index', ['date_from' => '2026-12-15', 'date_to' => '2026-12-15']))
+            ->assertOk()
+            ->assertSee('Bagian Pembelian', false)
+            ->assertSee('Kurir Ekspedisi', false)
+            ->assertSee('Transfer', false)
+            ->assertSee('Surat jalan menyusul', false)
+            ->assertSee('TMS', false)
+            ->assertSee('Dus penyok', false)
+            ->assertSeeText('Belum ada')
+            ->assertSeeText('Rusak')
+            ->assertSeeText('Kurang');
+    }
+
     public function test_supplier_receipt_menu_rejects_a_future_receipt_date(): void
     {
         $user = $this->createUserWithPermissions(['store_penerimaan.create']);

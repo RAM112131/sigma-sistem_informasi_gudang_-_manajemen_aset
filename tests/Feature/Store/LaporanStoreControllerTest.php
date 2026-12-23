@@ -298,6 +298,98 @@ final class LaporanStoreControllerTest extends TestCase
         }
     }
 
+    public function test_store_receipt_report_includes_receipt_metadata_and_condition_fields(): void
+    {
+        Cache::flush();
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'RPT-META-001',
+            'nama' => 'Tang Kombinasi',
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $supplier = Supplier::query()->create([
+            'nama' => 'CV Metadata Jaya',
+            'is_aktif' => true,
+        ]);
+
+        $receipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-META-001',
+            'unit_bisnis_id' => $store->id,
+            'supplier_id' => $supplier->id_supplier,
+            'sumber_penerimaan' => 'supplier',
+            'pemesan' => 'Bagian Pembelian',
+            'pengambil_barang' => 'Kurir Ekspedisi',
+            'metode_pembayaran' => 'Transfer',
+            'tanpa_surat_jalan' => true,
+            'alasan_tanpa_sj' => 'Surat jalan menyusul',
+            'tanggal_penerimaan' => '2026-12-16',
+            'status' => 'posted',
+            'catatan' => 'Catatan Supplier Uji',
+        ]);
+        DetailPenerimaan::query()->create([
+            'penerimaan_id' => $receipt->id,
+            'barang_id' => $barang->id,
+            'qty_receipt' => 10,
+            'qty_real' => 10,
+            'qty_return' => 0,
+            'kondisi' => 'Rusak dan Kurang',
+            'qty_rusak' => 2,
+            'qty_kurang' => 1,
+            'qty_lebih' => 0,
+            'pemakai' => 'TMS',
+            'satuan_id' => $unitOfMeasure->id_satuan,
+            'cost' => 1500,
+            'total_netto' => 15000,
+            'catatan' => 'Dus penyok',
+        ]);
+
+        $user = $this->createUserWithPermissions(['store_laporan.export'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'penerimaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSeeText('Pemesan')
+            ->assertSeeText('Pengambil / Kurir')
+            ->assertSeeText('Metode Pembayaran')
+            ->assertSeeText('Surat Jalan')
+            ->assertSeeText('Bagian Pembelian')
+            ->assertSeeText('Kurir Ekspedisi')
+            ->assertSeeText('Transfer')
+            ->assertSeeText('Belum ada')
+            ->assertSeeText('Surat jalan menyusul')
+            ->assertSeeText('Rusak dan Kurang')
+            ->assertSeeText('TMS')
+            ->assertSeeText('Dus penyok');
+
+        $sheet = new LaporanTransaksiHarianSheet('2026-12', 16, 'penerimaan', $store->id);
+        $headings = $sheet->headings()[2];
+        $mapped = array_combine($headings, $sheet->map($sheet->query()->first()));
+
+        $this->assertSame('Bagian Pembelian', $mapped['Pemesan']);
+        $this->assertSame('Kurir Ekspedisi', $mapped['Pengambil / Kurir']);
+        $this->assertSame('Transfer', $mapped['Metode Pembayaran']);
+        $this->assertSame('Belum ada', $mapped['Surat Jalan']);
+        $this->assertSame('Surat jalan menyusul', $mapped['Catatan Tindak Lanjut']);
+        $this->assertSame('Catatan Supplier Uji', $mapped['Catatan Supplier']);
+        $this->assertSame('Rusak dan Kurang', $mapped['Kondisi']);
+        $this->assertEquals(10, (float) $mapped['Qty Diterima']);
+        $this->assertEquals(2, (float) $mapped['Qty Rusak']);
+        $this->assertEquals(1, (float) $mapped['Qty Kurang']);
+        $this->assertEquals(0, (float) $mapped['Qty Lebih']);
+        $this->assertSame('TMS', $mapped['User / Pemakai']);
+        $this->assertSame('Dus penyok', $mapped['Catatan Barang']);
+    }
+
     public function test_store_stock_report_shows_harga_per_unit_and_total_harga_in_preview_and_export(): void
     {
         Cache::flush();

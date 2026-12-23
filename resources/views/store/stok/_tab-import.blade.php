@@ -64,6 +64,11 @@
             @endforeach
         </datalist>
 
+        <input class="sr-only" id="store-stock-excel" name="file" type="file" x-ref="excelInput"
+            aria-label="Pilih file Excel"
+            accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+            @change="autoSubmitExcel($event)">
+
         <div class="ssi-mobile-flow">
             <section class="ssi-mscreen" x-show="mobileScreen === 'input'" x-cloak
                 aria-label="Pilih metode impor stok awal">
@@ -83,9 +88,8 @@
                         placeholder="Contoh: Stok opname awal Tamanhati Store">
                 </div>
 
-                <button type="button" class="ssi-choice-card is-primary"
-                    :disabled="uploadingExcel"
-                    @click="$refs.excelInput.click()">
+                <label for="store-stock-excel" class="ssi-choice-card is-primary"
+                    :class="{ 'is-disabled': uploadingExcel }">
                     <div class="ssi-choice-icon" aria-hidden="true">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -103,7 +107,7 @@
                         <span>Disarankan untuk ratusan–1.000+ baris</span>
                     </div>
                     <span class="ssi-choice-arrow" aria-hidden="true">&rsaquo;</span>
-                </button>
+                </label>
 
                 <div class="ssi-template-row">
                     <span>Format: .xlsx, .xls, .csv (maks. 50 MB)</span>
@@ -152,20 +156,30 @@
                 </div>
 
                 <div class="ssi-m-card">
-                    <div class="ssi-m-paste-top">
-                        <label for="ssi-m-paste-area" class="ssi-m-label">
-                            Tempel baris dari Excel, Sheets, atau catatan
-                        </label>
-                        <button type="button" class="ssi-m-clear-mini" x-show="quickPasteText !== ''" x-cloak
-                            @click="quickPasteText = ''; pasteColumnMap = []">Bersihkan</button>
-                    </div>
-                    <textarea id="ssi-m-paste-area" class="ssi-paste-textarea" x-model="quickPasteText"
-                        placeholder="Tekan lama lalu Tempel di sini…&#10;Contoh: STR-001[Tab]Kertas A4[Tab]ATK[Tab]Rim[Tab]10"
-                        rows="4"></textarea>
-                    <div class="ssi-m-paste-hint">
-                        <span x-show="pastePreviewCount() === 0">Mendukung 1–1.000+ baris sekaligus (Tab, ;, atau Enter).</span>
+                    <button type="button" class="btn btn-primary ssi-full-btn ssi-clipboard-btn"
+                        @click="pasteFromClipboardApi()">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="8" y="2" width="8" height="4" rx="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                        <span>Tempel dari Clipboard</span>
+                    </button>
+
+                    <p class="ssi-m-paste-hint ssi-center-hint">
+                        <span x-show="pastePreviewCount() === 0">Salin baris dari Excel / Google Sheets lalu tekan tombol di atas.</span>
                         <span x-show="pastePreviewCount() > 0" x-cloak class="is-ready"
-                            x-text="`${pastePreviewCount()} baris & ${pasteMaxCols()} kolom terdeteksi`"></span>
+                            x-text="`${pastePreviewCount()} baris & ${pasteMaxCols()} kolom siap dipetakan`"></span>
+                    </p>
+
+                    <div class="ssi-m-manual-paste-fallback">
+                        <input type="text" class="ssi-m-paste-trigger-input"
+                            @paste.prevent="handleDirectPasteInput($event)"
+                            @input="$event.target.value = ''"
+                            placeholder="Atau tekan lama di sini → Tempel"
+                            aria-label="Tekan lama lalu tempel data dari clipboard">
+                        <button type="button" class="ssi-m-clear-mini" x-show="pastePreviewCount() > 0" x-cloak
+                            @click="quickPasteText = ''; pasteColumnMap = []">Reset</button>
                     </div>
 
                     <div class="ssi-paste-target" x-show="hasFilledRows() && pastePreviewCount() > 0" x-cloak>
@@ -414,12 +428,8 @@
                     <form class="mbi-upload-action" method="POST" action="{{ route('store.stok.import-excel') }}"
                         enctype="multipart/form-data" data-turbo="false">
                         @csrf
-                        <input class="sr-only" id="store-stock-excel" name="file" type="file" x-ref="excelInput"
-                            aria-label="Pilih file Excel"
-                            accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-                            @change="autoSubmitExcel($event)">
-                        <button class="btn btn-primary mbi-pick-btn" type="button" :disabled="uploadingExcel"
-                            @click="$refs.excelInput.click()">Pilih file</button>
+                        <label class="btn btn-primary mbi-pick-btn" for="store-stock-excel"
+                            :class="{ 'is-disabled': uploadingExcel }">Pilih file</label>
                     </form>
                 </div>
 

@@ -388,6 +388,39 @@ export function createStoreStockPasteGrid(config = {}) {
       }
     },
 
+    async pasteFromClipboardApi() {
+      this.quickPasteError = '';
+      if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+        this.quickPasteError = 'Browser tidak mengizinkan akses clipboard otomatis. Tekan lama kotak tempel di bawah lalu pilih Tempel.';
+        return;
+      }
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text || text.trim() === '') {
+          this.quickPasteError = 'Clipboard masih kosong. Salin data dari Excel/Sheets dulu.';
+          return;
+        }
+        this.quickPasteText = text;
+        this.syncPasteColumnMap();
+      } catch {
+        this.quickPasteError = 'Izin clipboard ditolak. Tekan lama kotak tempel di bawah lalu pilih Tempel.';
+      }
+    },
+
+    handleDirectPasteInput(event) {
+      const clipboard = event.clipboardData;
+      const rawText = clipboard?.getData('text/plain') || '';
+      const htmlText = clipboard?.getData('text/html') || '';
+      const matrix = parseClipboardMatrix(htmlText, rawText, true);
+      if (matrix.length === 0) {
+        this.quickPasteError = 'Data tempel kosong. Salin baris dari Excel/Sheets terlebih dahulu.';
+        return;
+      }
+      this.quickPasteError = '';
+      this.quickPasteText = matrix.map((row) => row.join('\t')).join('\n');
+      this.syncPasteColumnMap();
+    },
+
     applyMappedPaste(fromSheet = false) {
       this.quickPasteError = '';
       const matrix = this.pasteMatrix();

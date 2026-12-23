@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Penerimaan Barang Hari Ini — SIGMA Store')
+@section('title', 'Penerimaan Barang — SIGMA Store')
 
 @section('content')
     @php
@@ -122,6 +122,7 @@
                     unitCreating: false,
                     selectedDetailPenerimaan: null,
                     modalDetailOpen: false,
+                    isSubmitting: false,
                     historyDateFrom: config.historyDateFrom,
                     historyDateTo: config.historyDateTo,
                     sourceGroups: Array.isArray(config.sourceGroups) ? JSON.parse(JSON.stringify(config.sourceGroups)) :
@@ -375,7 +376,20 @@
                         return this.clientErrors[field] || this.validationErrors[field]?.[0] || '';
                     },
 
+                    clearError(field) {
+                        delete this.clientErrors[field];
+                        if (this.validationErrors && Array.isArray(this.validationErrors[field])) {
+                            delete this.validationErrors[field];
+                        }
+                    },
+
+                    suratJalanLabel(receipt) {
+                        return receipt?.tanpa_surat_jalan ? 'Belum ada' : 'Ada';
+                    },
+
                     validateReceipt(event) {
+                        if (this.isSubmitting) return;
+
                         const form = event.target;
                         const errors = {};
                         const tanggal = document.getElementById('receipt-tanggal-diterima');
@@ -469,10 +483,11 @@
 
                         this.clientErrors = errors;
                         if (Object.keys(errors).length > 0) {
+                            this.isSubmitting = false;
                             this.currentTab = 'penerimaan_baru';
                             const firstError = Object.keys(errors)[0];
                             this.$nextTick(() => {
-                                const field = form.querySelector(`[data-field='${firstError}']`);
+                                const field = document.querySelector(`[data-field="${firstError}"]`);
                                 field?.scrollIntoView({
                                     behavior: 'smooth',
                                     block: 'center',
@@ -485,6 +500,7 @@
                             return;
                         }
 
+                        this.isSubmitting = true;
                         this.$nextTick(() => form.submit());
                     },
 
@@ -873,8 +889,8 @@
 
         <div class="page-header">
             <div>
-                <h1 class="page-title">Penerimaan Barang Hari Ini</h1>
-                <p class="page-subtitle">Pencatatan penerimaan harian dengan rincian barang per supplier.</p>
+                <h1 class="page-title">Penerimaan Barang Store</h1>
+                <p class="page-subtitle">Catat penerimaan barang per supplier dan pantau riwayatnya.</p>
             </div>
         </div>
 
@@ -895,13 +911,13 @@
                     <span aria-hidden="true">◷</span> Riwayat Penerimaan
                 </button>
             </div>
-            <div class="receipt-date-strip">
+            <div class="receipt-date-strip" x-show="currentTab === 'penerimaan_baru'" x-cloak>
                 <div class="receipt-date-field">
                     <label for="receipt-tanggal-diterima" class="receipt-date-label">Tanggal Penerimaan</label>
                     <input id="receipt-tanggal-diterima" type="date" name="tanggal_diterima"
                         value="{{ old('tanggal_diterima', now()->toDateString()) }}" max="{{ now()->toDateString() }}"
                         form="store-penerimaan-form" class="receipt-date-input" data-field="tanggal_diterima" required
-                        @input="delete clientErrors.tanggal_diterima">
+                        @input="clearError('tanggal_diterima')">
                 </div>
                 <span x-show="fieldError('tanggal_diterima')" x-cloak class="field-error receipt-date-error"
                     x-text="fieldError('tanggal_diterima')"></span>
@@ -942,7 +958,7 @@
                                 :name="'source_groups[' + groupIndex + '][sumber_supplier]'" x-model="group.sumber_supplier"
                                 placeholder="Isi nama supplier terlebih dahulu" aria-label="Nama supplier" required
                                 :data-field="'source_groups.' + groupIndex + '.sumber_supplier'"
-                                @input="delete clientErrors['source_groups.' + groupIndex + '.sumber_supplier']"
+                                @input="clearError('source_groups.' + groupIndex + '.sumber_supplier')"
                                 @blur="assignReceiptToken(groupIndex)">
                             <span style="margin-left:auto;color:var(--text-muted);font-size:.74rem;white-space:nowrap;"
                                 x-text="(group.items || []).length + ' barang, ' + groupQty(group) + ' qty'"></span>
@@ -976,7 +992,7 @@
                                     <select :name="'source_groups[' + groupIndex + '][metode_pembayaran]'"
                                         x-model="group.metode_pembayaran" class="form-control"
                                         :data-field="'source_groups.' + groupIndex + '.metode_pembayaran'" required
-                                        @change="delete clientErrors['source_groups.' + groupIndex + '.metode_pembayaran']">
+                                        @change="clearError('source_groups.' + groupIndex + '.metode_pembayaran')">
                                         <option value="">Pilih</option>
                                         <option value="Tunai">Tunai</option>
                                         <option value="Transfer">Transfer</option>
@@ -993,7 +1009,7 @@
                                     <input type="text" :name="'source_groups[' + groupIndex + '][pemesan]'"
                                         x-model="group.pemesan" class="form-control"
                                         :data-field="'source_groups.' + groupIndex + '.pemesan'" required
-                                        @input="delete clientErrors['source_groups.' + groupIndex + '.pemesan']">
+                                        @input="clearError('source_groups.' + groupIndex + '.pemesan')">
                                     <span x-show="fieldError('source_groups.' + groupIndex + '.pemesan')" x-cloak
                                         class="field-error"
                                         x-text="fieldError('source_groups.' + groupIndex + '.pemesan')"></span>
@@ -1004,7 +1020,7 @@
                                     <input type="text" :name="'source_groups[' + groupIndex + '][pengambil_barang]'"
                                         x-model="group.pengambil_barang" class="form-control"
                                         :data-field="'source_groups.' + groupIndex + '.pengambil_barang'" required
-                                        @input="delete clientErrors['source_groups.' + groupIndex + '.pengambil_barang']">
+                                        @input="clearError('source_groups.' + groupIndex + '.pengambil_barang')">
                                     <span x-show="fieldError('source_groups.' + groupIndex + '.pengambil_barang')" x-cloak
                                         class="field-error"
                                         x-text="fieldError('source_groups.' + groupIndex + '.pengambil_barang')"></span>
@@ -1073,7 +1089,7 @@
                                                     <input type="text" x-model="row.barang_search"
                                                         data-receipt-autocomplete
                                                         @focus="openBarangDropdown(row, groupIndex, itemIndex, $event)"
-                                                        @input="row.barang_id = ''; delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.barang_id']; openBarangDropdown(row, groupIndex, itemIndex, $event)"
+                                                        @input="row.barang_id = ''; clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.barang_id'); openBarangDropdown(row, groupIndex, itemIndex, $event)"
                                                         placeholder="Cari nama/kode barang" class="form-control"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.barang_id'"
@@ -1096,7 +1112,7 @@
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.satuan_id'"
                                                         x-model="row.satuan_search" @focus="openUnitDropdown(row, $event)"
-                                                        @input="row.satuan_id = ''; row.satuan_nama = ''; delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.satuan_id']; openUnitDropdown(row, $event)"
+                                                        @input="row.satuan_id = ''; row.satuan_nama = ''; clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.satuan_id'); openUnitDropdown(row, $event)"
                                                         placeholder="Ketik atau pilih satuan..." autocomplete="off"
                                                         :aria-expanded="unitDropdownOpen && unitDropdownRow === row"
                                                         aria-haspopup="listbox">
@@ -1114,7 +1130,7 @@
                                                         min="1" placeholder="0" required
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_diterima'"
-                                                        @input="delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima']">
+                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')">
                                                     <span
                                                         x-show="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')"
                                                         x-cloak
@@ -1126,7 +1142,7 @@
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][kondisi]'"
                                                         x-model="row.kondisi" class="form-control"
-                                                        @change="if (!['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_rusak = 0; if (!['Kurang', 'Rusak dan Kurang'].includes(row.kondisi)) row.qty_kurang = 0; if (!['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_lebih = 0; delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak']; delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang']; delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih'];">
+                                                        @change="if (!['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_rusak = 0; if (!['Kurang', 'Rusak dan Kurang'].includes(row.kondisi)) row.qty_kurang = 0; if (!['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_lebih = 0; clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak'); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang'); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih');">
                                                         <option value="Baik">Baik</option>
                                                         <option value="Rusak">Rusak</option>
                                                         <option value="Kurang">Kurang</option>
@@ -1140,7 +1156,7 @@
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_rusak]'"
                                                         x-model.number="row.qty_rusak"
-                                                        @input="delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak']"
+                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"
                                                         min="1" :max="row.qty_diterima" placeholder="Qty rusak"
                                                         class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
@@ -1155,7 +1171,7 @@
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_kurang]'"
                                                         x-model.number="row.qty_kurang"
-                                                        @input="delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang']"
+                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang')"
                                                         min="1" placeholder="Qty kurang"
                                                         class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
@@ -1170,7 +1186,7 @@
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_lebih]'"
                                                         x-model.number="row.qty_lebih"
-                                                        @input="delete clientErrors['source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih']"
+                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih')"
                                                         min="1" :max="row.qty_diterima"
                                                         :required="['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)"
                                                         placeholder="Qty lebih" class="form-control receipt-condition-qty"
@@ -1226,8 +1242,10 @@
                 <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
                     <button type="button" class="btn btn-outline"
                         @click="currentTab='riwayat_penerimaan'">Batal</button>
-                    <button type="submit" class="btn btn-primary" style="padding:10px 24px;font-weight:800;">✓ Simpan
-                        Penerimaan</button>
+                    <button type="submit" class="btn btn-primary" style="padding:10px 24px;font-weight:800;"
+                        :disabled="isSubmitting">
+                        <span x-text="isSubmitting ? 'Menyimpan...' : '✓ Simpan Penerimaan'"></span>
+                    </button>
                 </div>
             </form>
 
@@ -1366,9 +1384,16 @@
                                                     fn($detail) => (float) ($detail->total_netto ??
                                                         (float) $detail->qty_real * (float) ($detail->cost ?? 0)),
                                                 );
-                                                $damagedQuantity = $details->sum('qty_return');
-                                                $shortQuantity = 0;
-                                                $excessQuantity = 0;
+                                                $damagedQuantity = $details->sum(
+                                                    fn($detail) => (float) ($detail->qty_rusak ?? 0),
+                                                );
+                                                $shortQuantity = $details->sum(
+                                                    fn($detail) => (float) ($detail->qty_kurang ?? 0),
+                                                );
+                                                $excessQuantity = $details->sum(
+                                                    fn($detail) => (float) ($detail->qty_lebih ?? 0),
+                                                );
+                                                $returnedQuantity = $details->sum('qty_return');
                                                 $highlight = function ($value) use ($search) {
                                                     $value = (string) $value;
                                                     $term = trim((string) $search);
@@ -1455,12 +1480,17 @@
                                                         <span class="badge badge-success">Lebih
                                                             {{ $excessQuantity }}</span>
                                                     @endif
-                                                    @if ($damagedQuantity === 0 && $shortQuantity === 0 && $excessQuantity === 0)
+                                                    @if ($returnedQuantity > 0)
+                                                        <span class="badge badge-neutral">Retur
+                                                            {{ $returnedQuantity }}</span>
+                                                    @endif
+                                                    @if ($damagedQuantity === 0 && $shortQuantity === 0 && $excessQuantity === 0 && $returnedQuantity === 0)
                                                         <span class="badge badge-success">Baik semua</span>
                                                     @endif
                                                 </td>
-                                                <td><span
-                                                        class="badge badge-success">{{ ucfirst((string) ($p->status ?? 'posted')) }}</span>
+                                                <td>
+                                                    <span
+                                                        class="badge {{ $p->tanpa_surat_jalan ? 'badge-warning' : 'badge-success' }}">{{ $p->tanpa_surat_jalan ? 'Belum ada' : 'Ada' }}</span>
                                                 </td>
                                                 <td>
                                                     <button type="button" class="btn btn-outline"
@@ -1515,6 +1545,28 @@
                             <span class="receipt-detail-supplier-index">1</span>
                             <strong x-text="selectedDetailPenerimaan?.supplier?.nama || 'Tanpa supplier'"></strong>
                         </header>
+                        <div class="receipt-detail-group-meta">
+                            <div>
+                                <span>Pemesan</span>
+                                <strong x-text="selectedDetailPenerimaan?.pemesan || '—'"></strong>
+                            </div>
+                            <div>
+                                <span>Pengambil / Kurir</span>
+                                <strong x-text="selectedDetailPenerimaan?.pengambil_barang || '—'"></strong>
+                            </div>
+                            <div>
+                                <span>Metode Pembayaran</span>
+                                <strong x-text="selectedDetailPenerimaan?.metode_pembayaran || '—'"></strong>
+                            </div>
+                            <div>
+                                <span>Surat Jalan</span>
+                                <strong x-text="suratJalanLabel(selectedDetailPenerimaan)"></strong>
+                            </div>
+                        </div>
+                        <p class="receipt-detail-group-note" x-show="selectedDetailPenerimaan?.alasan_tanpa_sj">
+                            Catatan tindak lanjut surat jalan:
+                            <span x-text="selectedDetailPenerimaan?.alasan_tanpa_sj"></span>
+                        </p>
                         <p class="receipt-detail-group-note" x-show="selectedDetailPenerimaan?.catatan">
                             Catatan: <span x-text="selectedDetailPenerimaan?.catatan"></span>
                         </p>
@@ -1524,9 +1576,14 @@
                                     <tr>
                                         <th>Barang</th>
                                         <th>Kategori</th>
+                                        <th>Kondisi</th>
                                         <th>Diterima</th>
-                                        <th>Layak Pakai</th>
+                                        <th>Rusak</th>
+                                        <th>Kurang</th>
+                                        <th>Lebih</th>
                                         <th>Retur</th>
+                                        <th>Layak Pakai</th>
+                                        <th>User / Pemakai</th>
                                         <th>Harga per unit</th>
                                         <th>Total harga</th>
                                     </tr>
@@ -1542,15 +1599,23 @@
                                             </td>
                                             <td data-label="Kategori"
                                                 x-text="dt.barang?.kategori?.nama || 'Tanpa kategori'"></td>
+                                            <td data-label="Kondisi" x-text="dt.kondisi || 'Baik'"></td>
                                             <td data-label="Diterima" class="tabular"
                                                 x-text="Number(dt.qty_real || 0) + ' ' + (dt.satuan?.nama || 'unit')">
                                             </td>
-                                            <td data-label="Layak Pakai" class="tabular"
-                                                x-text="Math.max(0, Number(dt.qty_real || 0) - Number(dt.qty_return || 0))">
-                                            </td>
+                                            <td data-label="Rusak" class="tabular"
+                                                x-text="Number(dt.qty_rusak || 0) || '—'"></td>
+                                            <td data-label="Kurang" class="tabular"
+                                                x-text="Number(dt.qty_kurang || 0) || '—'"></td>
+                                            <td data-label="Lebih" class="tabular"
+                                                x-text="Number(dt.qty_lebih || 0) || '—'"></td>
                                             <td data-label="Retur"><span class="badge"
                                                     :class="Number(dt.qty_return || 0) > 0 ? 'badge-critical' : 'badge-neutral'"
                                                     x-text="Number(dt.qty_return || 0) || '—'"></span></td>
+                                            <td data-label="Layak Pakai" class="tabular"
+                                                x-text="Math.max(0, Number(dt.qty_real || 0) - Number(dt.qty_return || 0))">
+                                            </td>
+                                            <td data-label="User / Pemakai" x-text="dt.pemakai || '—'"></td>
                                             <td data-label="Harga per unit" x-text="receiptMoney(dt.cost)"></td>
                                             <td data-label="Total harga" x-text="receiptMoney(receiptLineValue(dt))"></td>
                                         </tr>

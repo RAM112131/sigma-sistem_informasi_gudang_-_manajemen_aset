@@ -3147,6 +3147,57 @@
                 white-space: nowrap;
             }
 
+            .ssi-choice-card.is-disabled {
+                opacity: 0.65;
+                pointer-events: none;
+            }
+
+            .ssi-clipboard-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                min-height: 48px;
+            }
+
+            .ssi-center-hint {
+                text-align: center;
+                margin: 0;
+            }
+
+            .ssi-m-manual-paste-fallback {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .ssi-m-paste-trigger-input {
+                flex: 1 1 auto;
+                min-width: 0;
+                min-height: 44px;
+                padding: 8px 12px;
+                border: 1.5px dashed #8eb8ae;
+                border-radius: 10px;
+                background: #f4faf8;
+                color: var(--text-primary);
+                font: inherit;
+                font-size: 16px;
+                text-align: center;
+                box-sizing: border-box;
+            }
+
+            .ssi-m-paste-trigger-input::placeholder {
+                font-size: 13px;
+                color: #3d6b64;
+            }
+
+            .ssi-m-paste-trigger-input:focus {
+                outline: none;
+                border-style: solid;
+                border-color: var(--brand-primary);
+                background: #fff;
+            }
+
             .ssi-m-pagination {
                 margin-top: 4px;
             }

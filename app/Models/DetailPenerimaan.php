@@ -23,6 +23,11 @@ final class DetailPenerimaan extends Model
         'qty_receipt',
         'qty_real',
         'qty_return',
+        'kondisi',
+        'qty_rusak',
+        'qty_kurang',
+        'qty_lebih',
+        'pemakai',
         'satuan_id',
         'cost',
         'total_netto',
@@ -34,13 +39,15 @@ final class DetailPenerimaan extends Model
         'source_row_number',
     ];
 
-    
     protected function casts(): array
     {
         return [
             'qty_receipt' => 'decimal:4',
             'qty_real' => 'decimal:4',
             'qty_return' => 'decimal:4',
+            'qty_rusak' => 'decimal:4',
+            'qty_kurang' => 'decimal:4',
+            'qty_lebih' => 'decimal:4',
             'cost' => 'decimal:6',
             'total_netto' => 'decimal:4',
             'date_create_source' => 'datetime',

@@ -18,6 +18,11 @@ return new class extends Migration
             $table->foreignId('transfer_id')->nullable()->constrained('transfer_stoks')->nullOnDelete();
             $table->string('sumber_penerimaan', 32)->default('supplier');
             $table->foreignId('supplier_id')->nullable()->constrained('suppliers', 'id_supplier')->nullOnDelete();
+            $table->string('pemesan', 255)->nullable();
+            $table->string('pengambil_barang', 255)->nullable();
+            $table->string('metode_pembayaran', 32)->nullable();
+            $table->boolean('tanpa_surat_jalan')->default(false);
+            $table->text('alasan_tanpa_sj')->nullable();
             $table->date('tanggal_penerimaan');
             $table->string('status', 20)->default('draft');
             $table->text('catatan')->nullable();

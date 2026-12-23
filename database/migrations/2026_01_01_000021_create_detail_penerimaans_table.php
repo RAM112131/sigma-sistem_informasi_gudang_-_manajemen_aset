@@ -18,6 +18,11 @@ return new class extends Migration
             $table->decimal('qty_receipt', 18, 4)->nullable();
             $table->decimal('qty_real', 18, 4);
             $table->decimal('qty_return', 18, 4)->default(0);
+            $table->string('kondisi', 32)->default('Baik');
+            $table->decimal('qty_rusak', 18, 4)->default(0);
+            $table->decimal('qty_kurang', 18, 4)->default(0);
+            $table->decimal('qty_lebih', 18, 4)->default(0);
+            $table->string('pemakai', 255)->nullable();
             $table->foreignId('satuan_id')->nullable()->constrained('satuans', 'id_satuan')->nullOnDelete();
             $table->decimal('cost', 20, 6)->default(0);
             $table->decimal('total_netto', 20, 4)->default(0);

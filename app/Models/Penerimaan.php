@@ -26,6 +26,11 @@ final class Penerimaan extends Model
         'nomor_po_eksternal',
         'sumber_penerimaan',
         'supplier_id',
+        'pemesan',
+        'pengambil_barang',
+        'metode_pembayaran',
+        'tanpa_surat_jalan',
+        'alasan_tanpa_sj',
         'tanggal_penerimaan',
         'status',
         'catatan',
@@ -40,6 +45,7 @@ final class Penerimaan extends Model
     {
         return [
             'tanggal_penerimaan' => 'date',
+            'tanpa_surat_jalan' => 'boolean',
             'posted_at' => 'datetime',
         ];
     }
