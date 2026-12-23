@@ -1204,7 +1204,7 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.barang_id')"></span>
                                                 </td>
-                                                <td class="m-td-kategori" data-label="Kategori"><span class="badge badge-neutral"
+                                                <td class="m-td-kategori" data-label="Kategori" x-show="!isMobile || row.barang_id"><span class="badge badge-neutral"
                                                         style="display:block;overflow:hidden;text-overflow:ellipsis;"
                                                         x-text="row.kategori_nama || '—'"></span></td>
                                                 <td class="m-td-satuan" data-label="Satuan">

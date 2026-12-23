@@ -1272,16 +1272,60 @@
         font-weight: 700;
     }
 
-    .receipt-source-content .form-control {
-        min-height: 44px;
-        font-size: 1rem;
+    .receipt-source-head {
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        padding: 10px 12px;
     }
 
     .receipt-source-title {
         width: auto;
         min-width: 0;
-        flex: 1;
-        font-size: .92rem;
+        flex: 1 1 calc(100% - 124px);
+        font-size: .95rem;
+        padding: 4px 0;
+    }
+
+    .receipt-source-head > span[style*="margin-left:auto"] {
+        order: 4;
+        flex: 1 1 100%;
+        margin-left: 30px !important;
+        font-size: .72rem !important;
+    }
+
+    .receipt-source-head .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0 !important;
+        flex: 0 0 36px;
+        border-radius: 8px;
+        font-size: 1.05rem;
+    }
+
+    .receipt-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px;
+    }
+
+    .receipt-meta-grid .form-group:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .receipt-meta-grid .form-group:first-child .form-control {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: .82rem;
+        color: var(--text-muted);
+        background: var(--surface-base);
+    }
+
+    .receipt-source-content .form-control {
+        min-height: 44px;
+        font-size: 1rem;
     }
 
     /* Quick filter inside supplier item list */
@@ -1326,10 +1370,10 @@
 
     .receipt-items-table tbody tr {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px 8px;
+        grid-template-columns: minmax(0, 1fr) minmax(132px, 1.12fr);
+        gap: 8px;
         margin-bottom: 8px;
-        padding-bottom: 8px;
+        padding-bottom: 10px;
         border: 1px solid var(--surface-border);
         border-radius: 10px;
         background: var(--surface-card);
@@ -1434,7 +1478,7 @@
 
     .m-qty-wrap {
         display: grid;
-        grid-template-columns: 40px minmax(0, 1fr) 40px;
+        grid-template-columns: 38px minmax(0, 1fr) 38px;
         border: 1px solid var(--surface-border);
         border-radius: 8px;
         background: var(--surface-card);
@@ -1454,6 +1498,10 @@
         cursor: pointer;
     }
 
+    .m-qty-btn:active {
+        background: var(--surface-border);
+    }
+
     .m-qty-wrap input.form-control {
         min-height: 44px;
         border: 0;
@@ -1461,6 +1509,14 @@
         padding: 4px 2px;
         text-align: center;
         font-weight: 700;
+        appearance: textfield;
+        -moz-appearance: textfield;
+    }
+
+    .m-qty-wrap input.form-control::-webkit-outer-spin-button,
+    .m-qty-wrap input.form-control::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
     }
 
     /* Sticky bottom action bar */
@@ -1628,19 +1684,29 @@
     }
 
     .m-row-chevron {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        flex: 0 0 28px;
         color: var(--text-muted);
-        font-size: 1.1rem;
-        padding: 0 4px;
+        font-size: 1.2rem;
+        line-height: 1;
     }
 
     .m-row-del {
-        min-width: 38px;
-        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
         border: 1px solid var(--surface-border);
         border-radius: 7px;
         background: var(--surface-card);
         color: var(--status-critical);
-        font-size: 1.1rem;
+        font-size: 1.15rem;
         line-height: 1;
     }
 
