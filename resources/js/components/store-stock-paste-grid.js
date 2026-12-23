@@ -201,6 +201,7 @@ export function createStoreStockPasteGrid(config = {}) {
     activeNote: null,
     activeRowIndex: null,
     card1Mode: 'upload',
+    mobileFocusCol: 'kode_barang',
     mobileStep: 1,
     mobileScreen: 'input',
     mobileInputMode: 'paste',
@@ -252,6 +253,20 @@ export function createStoreStockPasteGrid(config = {}) {
         this.abortController.abort();
         this.abortController = null;
       }
+    },
+
+    mobileFocusColumns() {
+      const cols = this.gridFields.map((field, index) => ({
+        field,
+        label: FIELD_LABELS[field] || field,
+        index,
+      }));
+      cols.push({ field: 'status', label: 'Status', index: -1 });
+      return cols;
+    },
+
+    setMobileFocusCol(field) {
+      this.mobileFocusCol = String(field || 'kode_barang');
     },
 
     fieldLabel(colIndex, full = false) {

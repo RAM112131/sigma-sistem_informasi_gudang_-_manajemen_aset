@@ -35,7 +35,6 @@
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             @change="autoSubmitExcel($event)">
 
-        {{-- Inline Alerts (errors do not auto-dismiss) --}}
         <div class="mbi-alert ssi-alert-banner" x-show="errorMessage !== ''" x-cloak role="alert" aria-live="polite">
             <span class="ssi-alert-text" x-text="errorMessage"></span>
             <button type="button" class="ssi-alert-action" x-show="errorCount() > 0"
@@ -71,29 +70,10 @@
             @endforeach
         </datalist>
 
-        {{-- CARD 1: Upload Excel / Inline Bulk Paste + Date & Note (NO modal!) --}}
-        <section class="mbi-card ssi-top-card" x-ref="topImportCard"
-            aria-label="Pilih cara input Import Stok Awal Store">
-
-            {{-- Mobile Segmented Tab (2 equal input methods, inline inside Card 1) --}}
-            <div class="ssi-mode-tabs" role="tablist" aria-label="Metode input stok awal">
-                <button type="button" role="tab" class="ssi-mode-tab"
-                    :class="{ 'is-active': card1Mode === 'upload' }"
-                    :aria-selected="card1Mode === 'upload' ? 'true' : 'false'"
-                    @click="card1Mode = 'upload'">
-                    Unggah File
-                </button>
-                <button type="button" role="tab" class="ssi-mode-tab"
-                    :class="{ 'is-active': card1Mode === 'paste' }"
-                    :aria-selected="card1Mode === 'paste' ? 'true' : 'false'"
-                    @click="card1Mode = 'paste'">
-                    Tempel Massal
-                </button>
-            </div>
-
-            <div class="mbi-methods-grid ssi-methods-grid">
-                <div class="mbi-dropzone ssi-dropzone"
-                    :class="{ 'is-dragging': draggingFile, 'is-mobile-hidden': card1Mode !== 'upload' }"
+        {{-- CARD 1: Upload Excel (.xlsx) + Tanggal Acuan + Catatan --}}
+        <section class="mbi-card" aria-label="Pilih cara input Import Stok Awal Store">
+            <div class="mbi-methods-grid">
+                <div class="mbi-dropzone ssi-dropzone" :class="{ 'is-dragging': draggingFile }"
                     @dragover.prevent="draggingFile = true" @dragleave.prevent="draggingFile = false"
                     @drop.prevent="handleDrop($event)">
                     <div class="mbi-method-icon" aria-hidden="true">
@@ -111,9 +91,8 @@
                         </p>
                         <p class="mbi-method-meta">
                             .xlsx &middot; maks. 50 MB &middot;
-                            <a class="mbi-template-link ssi-template-link"
-                                href="{{ route('store.stok.import-template') }}" data-turbo="false">Unduh template
-                                .xlsx</a>
+                            <a class="mbi-template-link" href="{{ route('store.stok.import-template') }}"
+                                data-turbo="false">Unduh template .xlsx</a>
                         </p>
                         <p class="mbi-method-file" x-show="loadedFileName !== '' || uploadingExcel" x-cloak>
                             <span class="ssi-inline-loading" x-show="uploadingExcel">
@@ -134,7 +113,6 @@
                     </div>
                 </div>
 
-                {{-- Desktop Paste Info Box --}}
                 <div class="mbi-paste-box ssi-paste-info">
                     <div class="mbi-method-icon" aria-hidden="true">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -156,97 +134,6 @@
                         </p>
                     </div>
                 </div>
-
-                {{-- Mobile Inline Bulk Paste Panel (Zero Modal — comfortable for 1,000+ rows) --}}
-                <div class="ssi-inline-paste" :class="{ 'is-mobile-active': card1Mode === 'paste' }">
-                    <div class="ssi-col-order-wrap">
-                        <span class="ssi-col-order-label">Urutan kolom standar:</span>
-                        <div class="ssi-col-order-chips" aria-hidden="true">
-                            <span>Kode</span><span>Nama</span><span>Kategori</span><span>Satuan</span>
-                            <span>Qty</span><span>Harga</span><span>Min. Stok</span><span>Lokasi</span><span>Catatan</span>
-                        </div>
-                    </div>
-
-                    <button type="button" class="btn btn-primary ssi-full-btn ssi-clipboard-btn"
-                        @click="pasteFromClipboardApi()">
-                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="8" y="2" width="8" height="4" rx="1" />
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                        </svg>
-                        <span>Tempel dari Clipboard</span>
-                    </button>
-
-                    <div class="ssi-qp-fallback">
-                        <input type="text" class="ssi-qp-trigger-input"
-                            @paste.prevent="handleDirectPasteInput($event)"
-                            @input="$event.target.value = ''"
-                            placeholder="Atau tekan lama di sini → Tempel"
-                            aria-label="Tekan lama lalu tempel data dari clipboard">
-                        <button type="button" class="ssi-qp-reset" x-show="pastePreviewCount() > 0" x-cloak
-                            @click="quickPasteText = ''; pasteColumnMap = []; pasteHasHeader = false">Reset</button>
-                    </div>
-
-                    <div class="ssi-preview-box" x-show="pastePreviewCount() > 0" x-cloak>
-                        <div class="ssi-preview-head">
-                            <strong x-text="`${pastePreviewCount()} baris · ${pasteMaxCols()} kolom`"></strong>
-                            <span>Pratinjau 5 baris</span>
-                        </div>
-                        <label class="ssi-header-toggle">
-                            <input type="checkbox" x-model="pasteHasHeader">
-                            <span>Baris pertama adalah header (lewati)</span>
-                        </label>
-                        <div class="ssi-preview-scroll">
-                            <table class="ssi-preview-table">
-                                <thead>
-                                    <tr>
-                                        <template x-for="colIdx in pasteMaxCols()" :key="'pm-h-' + colIdx">
-                                            <th>
-                                                <select class="ssi-col-select"
-                                                    :aria-label="`Pilih tujuan kolom ${colIdx}`"
-                                                    x-model="pasteColumnMap[colIdx - 1]">
-                                                    <option value="">— Abaikan —</option>
-                                                    <template x-for="opt in pasteStartFieldOptions()"
-                                                        :key="'pm-o-' + colIdx + '-' + opt.field">
-                                                        <option :value="opt.field" x-text="opt.label"></option>
-                                                    </template>
-                                                </select>
-                                            </th>
-                                        </template>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template x-for="(pRow, rIdx) in pastePreviewSampleRows()" :key="'pm-r-' + rIdx">
-                                        <tr>
-                                            <template x-for="colIdx in pasteMaxCols()"
-                                                :key="'pm-c-' + rIdx + '-' + colIdx">
-                                                <td x-text="pRow[colIdx - 1] ?? '—'"></td>
-                                            </template>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="ssi-paste-target" x-show="hasFilledRows() && pastePreviewCount() > 0" x-cloak>
-                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'append' }">
-                            <input type="radio" name="ssi_ip_target" value="append" x-model="quickPasteTarget">
-                            <span>Tambahkan di bawah</span>
-                        </label>
-                        <label class="ssi-radio-pill" :class="{ 'is-active': quickPasteTarget === 'replace' }">
-                            <input type="radio" name="ssi_ip_target" value="replace" x-model="quickPasteTarget">
-                            <span>Ganti mulai baris 1</span>
-                        </label>
-                    </div>
-
-                    <p class="ssi-inline-error" x-show="quickPasteError !== ''" x-cloak x-text="quickPasteError"></p>
-
-                    <button type="button" class="btn btn-primary ssi-full-btn"
-                        x-show="pastePreviewCount() > 0" x-cloak
-                        @click="applyMappedPaste(false)"
-                        x-text="`Terapkan ${pastePreviewCount()} Baris`"></button>
-                </div>
             </div>
 
             <div class="mbi-unit-bar ssi-meta-bar">
@@ -264,8 +151,8 @@
             </div>
         </section>
 
-        {{-- CARD 2: Filter Chips + Progress Bar + Mobile Card List / Desktop Table Grid --}}
-        <section class="mbi-card ssi-data-card" aria-labelledby="ssi-paste-heading">
+        {{-- CARD 2: Column Focus Mode (Mobile: # + 1 full-width column, zero sideways scroll!) / Desktop: Full 12-col grid --}}
+        <section class="mbi-card" aria-labelledby="ssi-paste-heading">
             <div class="ssi-progress" x-show="analyzing && analyzeTotal > 0" x-cloak aria-live="polite">
                 <div class="ssi-progress-head">
                     <span x-text="`Memeriksa ${analyzeProgress} / ${analyzeTotal} baris…`"></span>
@@ -277,84 +164,33 @@
             </div>
 
             <div class="mbi-filter-chips ssi-filter-chips" role="tablist" aria-label="Filter status baris">
-                <button type="button" class="mbi-chip ssi-chip-all-desktop" :class="{ 'is-active': statusFilter === 'all' }"
+                <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'all' }"
                     @click="setStatusFilter('all')" x-text="`Semua (${filterCount('all')})`"></button>
-                <button type="button" class="mbi-chip ssi-chip-all-mobile" :class="{ 'is-active': statusFilter === 'all' }"
-                    @click="setStatusFilter('all')" x-text="`Semua (${filledCount()})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'valid' }"
                     @click="setStatusFilter('valid')" x-text="`Valid (${filterCount('valid')})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'registered' }"
                     @click="setStatusFilter('registered')"
                     x-text="`Sudah Ada (${filterCount('registered')})`"></button>
                 <button type="button" class="mbi-chip" :class="{ 'is-active': statusFilter === 'fix' }"
-                    @click="setStatusFilter('fix')" x-text="`Perlu Cek (${filterCount('fix')})`"></button>
+                    @click="setStatusFilter('fix')" x-text="`Perlu Diperbaiki (${filterCount('fix')})`"></button>
             </div>
 
-            {{-- MOBILE (<768px): Clean Compact Card List (follows mobile-first-blade List View rule) --}}
-            <div class="ssi-mobile-list-wrap" aria-label="Daftar baris stok awal untuk mobile">
-                <div class="ssi-empty-state" x-show="!hasFilledRows() && statusFilter === 'all'" x-cloak>
-                    <div class="ssi-empty-icon" aria-hidden="true">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                            <line x1="12" y1="18" x2="12" y2="12" />
-                            <line x1="9" y1="15" x2="15" y2="15" />
-                        </svg>
-                    </div>
-                    <p class="ssi-empty-title">Belum ada data barang</p>
-                    <p class="ssi-empty-desc">
-                        Unggah file Excel di atas, tempel banyak baris sekaligus, atau tambah baris manual.
-                    </p>
-                    <div class="ssi-empty-actions">
-                        <button type="button" class="btn btn-primary" @click="openInlinePaste()">
-                            Tempel Massal
-                        </button>
-                        <button type="button" class="btn btn-outline" @click="startManualEntry()">
-                            + Tambah Baris
-                        </button>
-                    </div>
-                </div>
-
-                <div class="ssi-mobile-list" x-show="hasFilledRows() || statusFilter !== 'all'">
-                    <template x-for="item in visibleRows()" :key="'ssi-mcard-' + item.index">
-                        <button type="button" class="ssi-row-item" :class="rowBorderClass(item.row)"
-                            @click="openRowEditor(item.index)"
-                            :aria-label="`Edit baris ${item.index + 1}`">
-                            <span class="ssi-row-index" x-text="item.index + 1"></span>
-                            <div class="ssi-row-body">
-                                <div class="ssi-row-top">
-                                    <span class="ssi-row-name"
-                                        :class="{ 'is-empty': !String(item.row.nama_barang || '').trim() && !String(item.row.kode_barang || '').trim() }"
-                                        x-text="String(item.row.nama_barang || '').trim() || String(item.row.kode_barang || '').trim() || 'Ketuk untuk isi barang'"></span>
-                                    <span class="ssi-status-pill" :class="statusBadgeClass(item.row)"
-                                        x-text="item.row.status === 'error' && !item.row.stok_awal_exists ? 'Cek' : item.row.status_label"></span>
-                                </div>
-                                <div class="ssi-row-sub">
-                                    <span
-                                        x-text="`${String(item.row.kode_barang || '').trim() || 'Tanpa kode'} · ${item.row.qty !== '' ? item.row.qty : '-'} ${String(item.row.satuan || '').trim()}`.trim()"></span>
-                                    <template x-if="String(item.row.lokasi || '').trim() !== ''">
-                                        <span x-text="` · ${String(item.row.lokasi).trim()}`"></span>
-                                    </template>
-                                </div>
-                                <span class="ssi-row-err" x-show="hasRowNotes(item.row)" x-cloak
-                                    :class="noteTone(item.row)"
-                                    x-text="String(rowNotes(item.row)[0] || '').replace(/kode_barang/g, 'Kode barang').replace(/nama_barang/g, 'Nama barang').replace(/minimum_stok/g, 'Min. stok').replace(/harga_satuan/g, 'Harga')"></span>
-                            </div>
-                            <span class="ssi-row-chevron" aria-hidden="true">&rsaquo;</span>
-                        </button>
-                    </template>
-                </div>
-
-                <div class="mbi-card-empty"
-                    x-show="(hasFilledRows() || statusFilter !== 'all') && visibleRows().length === 0" x-cloak>
-                    Tidak ada baris dengan status ini.
-                    <button type="button" class="ssi-link-btn" @click="setStatusFilter('all')">Reset filter</button>
-                </div>
+            {{-- Mobile Column Focus Selector Pills --}}
+            <div class="ssi-col-focus-bar" role="tablist" aria-label="Pilih kolom yang ditampilkan">
+                <template x-for="col in mobileFocusColumns()" :key="'mfc-' + col.field">
+                    <button type="button" role="tab" class="ssi-col-focus-pill"
+                        :class="{ 'is-active': mobileFocusCol === col.field }"
+                        :aria-selected="mobileFocusCol === col.field ? 'true' : 'false'"
+                        @click="setMobileFocusCol(col.field)"
+                        x-text="col.label"></button>
+                </template>
             </div>
 
-            {{-- DESKTOP (>=768px): Original 12-Column Editable Spreadsheet Grid --}}
-            <div class="mbi-grid-wrap mbi-desktop-grid ssi-grid-wrap">
+            <p class="ssi-grid-hint">
+                Pilih kolom di atas &middot; ketik atau tempel langsung ke bawah &middot; ketuk # untuk edit detail.
+            </p>
+
+            <div class="mbi-grid-wrap ssi-grid-wrap" :data-mobile-col="mobileFocusCol">
                 <table class="mbi-grid ssi-grid" aria-label="Grid import stok awal Gudang Store">
                     <colgroup>
                         <col class="ssi-col-row">
@@ -372,71 +208,78 @@
                     </colgroup>
                     <thead>
                         <tr>
-                            <th scope="col" class="mbi-col-center">Baris</th>
-                            <th scope="col">Kode barang <span class="mbi-required">*</span></th>
-                            <th scope="col">Nama barang <span class="mbi-required">*</span></th>
-                            <th scope="col">Kategori <span class="mbi-required">*</span></th>
-                            <th scope="col">Satuan <span class="mbi-required">*</span></th>
-                            <th scope="col">Qty <span class="mbi-required">*</span></th>
-                            <th scope="col">Harga per unit</th>
-                            <th scope="col">Min. Stok</th>
-                            <th scope="col">Lokasi / Rak</th>
-                            <th scope="col">Catatan</th>
-                            <th scope="col">Status</th>
-                            <th scope="col" class="mbi-col-center">Aksi</th>
+                            <th scope="col" class="mbi-col-center ssi-sticky-col" data-col="row">#</th>
+                            <th scope="col" data-col="kode_barang">Kode barang <span class="mbi-required">*</span></th>
+                            <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span></th>
+                            <th scope="col" data-col="kategori">Kategori <span class="mbi-required">*</span></th>
+                            <th scope="col" data-col="satuan">Satuan <span class="mbi-required">*</span></th>
+                            <th scope="col" data-col="qty">Qty <span class="mbi-required">*</span></th>
+                            <th scope="col" data-col="harga_satuan">Harga per unit</th>
+                            <th scope="col" data-col="minimum_stok">Min. Stok</th>
+                            <th scope="col" data-col="lokasi">Lokasi / Rak</th>
+                            <th scope="col" data-col="catatan">Catatan</th>
+                            <th scope="col" data-col="status">Status</th>
+                            <th scope="col" class="mbi-col-center" data-col="aksi">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         <template x-for="item in visibleRows()" :key="item.index">
-                            <tr>
-                                <td x-text="item.index + 1"></td>
-                                <td>
+                            <tr :class="rowBorderClass(item.row)">
+                                <td class="ssi-sticky-col" data-col="row">
+                                    <button type="button" class="ssi-row-num-btn"
+                                        :aria-label="`Edit detail baris ${item.index + 1}`"
+                                        @click="openRowEditor(item.index)"
+                                        x-text="item.index + 1"></button>
+                                </td>
+                                <td data-col="kode_barang">
                                     <input type="text" x-model="item.row.kode_barang"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 0)"
-                                        aria-label="Kode barang" maxlength="100">
+                                        aria-label="Kode barang" maxlength="100" placeholder="Ketik / tempel kode">
                                 </td>
-                                <td>
+                                <td data-col="nama_barang">
                                     <input type="text" x-model="item.row.nama_barang"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 1)"
-                                        aria-label="Nama barang" maxlength="255">
+                                        aria-label="Nama barang" maxlength="255" placeholder="Ketik / tempel nama barang">
                                 </td>
-                                <td>
+                                <td data-col="kategori">
                                     <input type="text" list="ssi-category-suggestions" x-model="item.row.kategori"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 2)"
-                                        aria-label="Kategori" maxlength="255">
+                                        aria-label="Kategori" maxlength="255" placeholder="Kategori">
                                 </td>
-                                <td>
+                                <td data-col="satuan">
                                     <input type="text" list="ssi-unit-suggestions" x-model="item.row.satuan"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 3)"
-                                        aria-label="Satuan" maxlength="50">
+                                        aria-label="Satuan" maxlength="50" placeholder="Satuan">
                                 </td>
-                                <td>
-                                    <input type="number" min="0" step="1" class="ssi-num-input"
-                                        x-model="item.row.qty" @input="markRowDirty(item.index)"
-                                        @paste="handlePaste($event, item.index, 4)" aria-label="Qty">
+                                <td data-col="qty">
+                                    <input type="number" inputmode="numeric" min="0" step="1"
+                                        class="ssi-num-input" x-model="item.row.qty"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 4)"
+                                        aria-label="Qty" placeholder="0">
                                 </td>
-                                <td>
-                                    <input type="number" min="0" step="0.01" class="ssi-num-input"
-                                        x-model="item.row.harga_satuan" @input="markRowDirty(item.index)"
-                                        @paste="handlePaste($event, item.index, 5)" aria-label="Harga per unit"
-                                        placeholder="0">
+                                <td data-col="harga_satuan">
+                                    <input type="number" inputmode="decimal" min="0" step="0.01"
+                                        class="ssi-num-input" x-model="item.row.harga_satuan"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 5)"
+                                        aria-label="Harga per unit" placeholder="0">
                                 </td>
-                                <td>
-                                    <input type="number" min="0" step="1" class="ssi-num-input"
-                                        x-model="item.row.minimum_stok" @input="markRowDirty(item.index)"
-                                        @paste="handlePaste($event, item.index, 6)" aria-label="Minimum stok">
+                                <td data-col="minimum_stok">
+                                    <input type="number" inputmode="numeric" min="0" step="1"
+                                        class="ssi-num-input" x-model="item.row.minimum_stok"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 6)"
+                                        aria-label="Minimum stok" placeholder="0">
                                 </td>
-                                <td>
+                                <td data-col="lokasi">
                                     <input type="text" list="ssi-lokasi-suggestions" x-model="item.row.lokasi"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 7)"
-                                        aria-label="Lokasi / Rak" maxlength="150">
+                                        aria-label="Lokasi / Rak" maxlength="150" placeholder="Lokasi / Rak">
                                 </td>
-                                <td>
+                                <td data-col="catatan">
                                     <input type="text" x-model="item.row.catatan"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 8)"
-                                        aria-label="Catatan" maxlength="1000">
+                                        aria-label="Catatan" maxlength="1000" placeholder="Opsional">
                                 </td>
-                                <td class="mbi-result-cell">
+                                <td class="mbi-result-cell" data-col="status">
                                     <div class="mbi-status-wrap">
                                         <span class="mbi-status" :class="statusBadgeClass(item.row)"
                                             x-text="item.row.status_label"></span>
@@ -457,7 +300,7 @@
                                         </button>
                                     </div>
                                 </td>
-                                <td>
+                                <td data-col="aksi">
                                     <button type="button" class="btn btn-outline btn-sm"
                                         @click="removeRow(item.index)">Hapus</button>
                                 </td>
@@ -472,16 +315,13 @@
                 </table>
             </div>
 
-            {{-- Table / List Actions --}}
-            <div class="mbi-actions ssi-actions-bar">
+            <div class="mbi-actions">
                 <button class="btn btn-outline btn-sm" type="button" @click="addRows(1)">+ Tambah baris</button>
-                <button class="btn btn-outline btn-sm ssi-mobile-paste-btn" type="button"
-                    @click="openInlinePaste()">+ Tempel</button>
                 <button class="btn btn-outline btn-sm" type="button" @click="analyze()" :disabled="analyzing"
-                    x-text="analyzing ? 'Memeriksa…' : 'Periksa data'"></button>
+                    x-text="analyzing ? 'Memeriksa data...' : 'Periksa data'"></button>
             </div>
 
-            <div class="mbi-summary ssi-summary" x-show="summary !== null" x-cloak aria-live="polite">
+            <div class="mbi-summary" x-show="summary !== null" x-cloak aria-live="polite">
                 <div class="mbi-stat">
                     <span>Total Baris</span>
                     <strong x-text="summary ? (summary.total ?? 0) : 0"></strong>
@@ -514,7 +354,7 @@
             </nav>
         </section>
 
-        {{-- Bottom Sheet: Edit Row Detail (all 9 fields + prev/next) --}}
+        {{-- Optional Row Detail Bottom Sheet (only opens when tapping #) --}}
         <x-ui.bottom-sheet name="ssi-row-editor" title="Edit Baris Stok Awal">
             <div class="mbi-sheet-body" x-show="activeRow() !== null">
                 <div class="ssi-sheet-nav">
@@ -533,9 +373,7 @@
                 <template x-if="activeRow() && hasRowNotes(activeRow())">
                     <ul class="mbi-sheet-notes ssi-sheet-notes" :class="noteTone(activeRow())">
                         <template x-for="(noteText, nIdx) in rowNotes(activeRow())" :key="'ssi-sn-' + nIdx">
-                            <li
-                                x-text="String(noteText || '').replace(/kode_barang/g, 'Kode barang').replace(/nama_barang/g, 'Nama barang').replace(/minimum_stok/g, 'Min. stok').replace(/harga_satuan/g, 'Harga')">
-                            </li>
+                            <li x-text="noteText"></li>
                         </template>
                     </ul>
                 </template>
@@ -628,11 +466,11 @@
             </div>
         </x-ui.bottom-sheet>
 
-        {{-- Bottom Sheet: Confirm Clear Grid (destructive action confirmation) --}}
+        {{-- Confirm Clear Grid --}}
         <x-ui.bottom-sheet name="ssi-confirm-clear" title="Kosongkan semua data?">
             <div class="ssi-confirm-sheet">
                 <p>
-                    Semua baris yang sudah diisi atau diunggah akan dihapus dari daftar ini.
+                    Semua baris yang sudah diisi atau diunggah akan dihapus dari tabel ini.
                     Data stok yang sudah tersimpan di sistem tidak berubah.
                 </p>
                 <div class="ssi-sheet-actions">
@@ -644,7 +482,7 @@
             </div>
         </x-ui.bottom-sheet>
 
-        {{-- Validation Note Popover / Mobile Bottom Sheet --}}
+        {{-- Note Popover / Mobile Sheet --}}
         <div class="mbi-note-backdrop" x-show="activeNote !== null && activeNote.pinned" x-cloak
             @click="hideNote(true)"></div>
         <div class="mbi-note-popover" x-show="activeNote !== null" x-cloak :class="activeNote ? activeNote.tone : ''"
@@ -667,13 +505,11 @@
             </ul>
         </div>
 
-        {{-- Single Sticky Action Footer (1 primary button, safe-area aware, hides on keyboard) --}}
         <footer class="mbi-action-footer ssi-action-footer" :class="{ 'is-typing': isTyping }"
             aria-label="Aksi impor Stok Awal Store">
-            <button class="btn btn-outline ssi-footer-clear" type="button" :disabled="submitting"
-                @click="requestClearGrid()">Kosongkan</button>
-            <button class="btn btn-primary ssi-footer-save" type="button"
-                :disabled="submitting || uploadingExcel || analyzing"
+            <button class="btn btn-outline" type="button" :disabled="submitting" @click="requestClearGrid()">Kosongkan
+                grid</button>
+            <button class="btn btn-primary" type="button" :disabled="submitting || uploadingExcel || analyzing"
                 @click="submitProcess(false)" x-text="submitting ? 'Menyimpan…' : 'Simpan'"></button>
         </footer>
     </div>
