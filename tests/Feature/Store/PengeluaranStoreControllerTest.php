@@ -319,6 +319,11 @@ final class PengeluaranStoreControllerTest extends TestCase
         $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
         $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
 
+        $this->assertCount(
+            5,
+            app(PengeluaranStoreService::class)->getFormData($store->id)['oldItems'],
+        );
+
         $this->actingAs($user)
             ->get(route('store.pengeluaran.index'))
             ->assertOk()
@@ -340,6 +345,8 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertDontSee('Terima barang atas nama pribadi')
             ->assertDontSee('Kirim ke unit bisnis lain')
             ->assertSeeText('Daftar Barang yang Dikeluarkan')
+            ->assertDontSeeText('Belum diisi')
+            ->assertDontSeeText('Nomor dibuat otomatis oleh sistem saat disimpan.')
             ->assertDontSeeText('Jenis Penerima')
             ->assertDontSeeText('Posting (kurangi stok)')
             ->assertDontSee('name="petugas"', false)

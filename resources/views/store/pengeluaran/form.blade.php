@@ -32,27 +32,26 @@
     @endif
 
     @php
-        $oldItems = $oldItems ?? [];
-        if ($oldItems === []) {
-            $oldItems = [
-                [
-                    'id' => null,
-                    'query' => '',
-                    'code' => '',
-                    'name' => '',
-                    'kategori' => '—',
-                    'satuan' => '—',
-                    'stok_tersedia' => 0,
-                    'harga_satuan' => 0,
-                    'qty' => 1,
-                    'divisi_peminta_id' => '',
-                    'keterangan_detail' => '',
-                    'results' => [],
-                    'selected' => false,
-                    'loading' => false,
-                    'hasSearched' => false,
-                ],
-            ];
+        $blankItem = [
+            'id' => null,
+            'query' => '',
+            'code' => '',
+            'name' => '',
+            'kategori' => '—',
+            'satuan' => '—',
+            'stok_tersedia' => 0,
+            'harga_satuan' => 0,
+            'qty' => 1,
+            'divisi_peminta_id' => '',
+            'keterangan_detail' => '',
+            'results' => [],
+            'selected' => false,
+            'loading' => false,
+            'hasSearched' => false,
+        ];
+        $oldItems = array_values(is_array($oldItems ?? null) ? $oldItems : []);
+        while (count($oldItems) < 5) {
+            $oldItems[] = $blankItem;
         }
 
         $oldJenisPenerima = (string) old('jenis_penerima', 'karyawan');
@@ -108,12 +107,12 @@
         },
         get recipientDetailLabel() {
             if (this.jenisPenerima === 'karyawan') {
-                return this.pemohon.trim() || 'Belum diisi';
+                return this.pemohon.trim();
             }
             if (this.jenisPenerima === 'divisi') {
-                return this.divisiOptions[String(this.divisiPemintaId || '')] || 'Pilih divisi / area';
+                return this.divisiOptions[String(this.divisiPemintaId || '')] || '';
             }
-            return this.unitOptions[String(this.unitTujuanId || '')] || 'Pilih unit bisnis';
+            return this.unitOptions[String(this.unitTujuanId || '')] || '';
         },
         get hasRecipient() {
             if (this.jenisPenerima === 'karyawan') {
@@ -224,9 +223,13 @@
                 '<mark>' + this.escapeHtml(part) + '</mark>' :
                 this.escapeHtml(part)).join('');
         },
+        get hasSelectedItem() {
+            return this.items.some(item => item.id);
+        },
         get canSubmit() {
-            return this.hasRecipient && this.items.length > 0 && this.items.every(
-                item => item.id && Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia)
+            const selectedItems = this.items.filter(item => item.id);
+            return this.hasRecipient && selectedItems.length > 0 && selectedItems.every(
+                item => Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia)
             );
         },
         submitForm(event) {
@@ -247,9 +250,9 @@
             }
             if (!this.canSubmit) {
                 event.preventDefault();
-                this.clientError = 'Lengkapi barang dan pastikan qty tidak melebihi stok tersedia sebelum menyimpan.';
+                this.clientError = 'Pilih minimal satu barang dan pastikan qty tidak melebihi stok tersedia sebelum menyimpan.';
                 this.$nextTick(() => {
-                    const focusTarget = this.$root.querySelector('input.is-invalid, select.is-invalid, input[type=number]');
+                    const focusTarget = this.$root.querySelector('input.is-invalid:not([disabled]), select.is-invalid:not([disabled]), input[type=number]:not([disabled])');
                     if (focusTarget) focusTarget.focus();
                 });
                 return;
@@ -286,7 +289,6 @@
                         <label class="form-label" for="nomor-pengeluaran">No. Pengeluaran</label>
                         <input id="nomor-pengeluaran" type="text" class="form-control expense-document-number"
                             value="{{ $nomorKeluar }}" readonly tabindex="-1">
-                        <small class="expense-field-hint">Nomor dibuat otomatis oleh sistem saat disimpan.</small>
                     </div>
 
                     <div class="expense-form-field">
@@ -310,7 +312,8 @@
                                 aria-controls="recipient-accordion-panel">
                                 <span class="recipient-accordion-heading">
                                     <span class="recipient-accordion-title" x-text="recipientKindLabel"></span>
-                                    <span class="recipient-accordion-subtitle" x-text="recipientDetailLabel"></span>
+                                    <span class="recipient-accordion-subtitle" x-show="recipientDetailLabel !== ''"
+                                        x-text="recipientDetailLabel"></span>
                                 </span>
                                 <svg class="recipient-accordion-chevron" viewBox="0 0 20 20" fill="none"
                                     aria-hidden="true">
@@ -425,7 +428,10 @@
                                                     <input type="text" class="form-control"
                                                         placeholder="Cari nama/kode barang" x-model="item.query"
                                                         @input.debounce.200ms="searchBarang(index)" autocomplete="off"
-                                                        :class="{ 'is-invalid': clientError !== '' && !item.id }">
+                                                        :class="{
+                                                            'is-invalid': clientError !== '' && !item.id && !
+                                                                hasSelectedItem
+                                                        }">
                                                     <div x-show="item.hasSearched && !item.selected" x-cloak
                                                         class="item-search-dropdown">
                                                         <div x-show="item.loading" class="item-search-state">Sedang
@@ -471,7 +477,7 @@
                                                 </div>
                                             </template>
                                             <input type="hidden" :name="'items[' + index + '][barang_id]'"
-                                                :value="item.id">
+                                                :value="item.id" :disabled="!item.id">
                                         </td>
 
                                         <td class="col-center tabular">
@@ -486,7 +492,8 @@
                                         <td class="col-center">
                                             <input type="number" :name="'items[' + index + '][qty]'"
                                                 class="form-control tabular qty-input" min="0.0001" step="any"
-                                                :max="Number(item.stok_tersedia) || 0" x-model.number="item.qty" required>
+                                                :max="Number(item.stok_tersedia) || 0" x-model.number="item.qty"
+                                                :disabled="!item.id" :required="!!item.id">
                                         </td>
                                         <td class="col-right tabular text-nowrap">
                                             <span
@@ -497,7 +504,8 @@
                                                 title="Hapus baris" :disabled="items.length <= 1">✕</button>
                                         </td>
                                         <input type="hidden" :name="'items[' + index + '][divisi_peminta_id]'"
-                                            :value="jenisPenerima === 'divisi' ? divisiPemintaId : ''">
+                                            :value="jenisPenerima === 'divisi' ? divisiPemintaId : ''"
+                                            :disabled="!item.id">
                                     </tr>
                                 </template>
                             </tbody>

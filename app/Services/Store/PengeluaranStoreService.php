@@ -78,23 +78,7 @@ final readonly class PengeluaranStoreService
             ->values();
 
         if ($normalized->isEmpty()) {
-            return [[
-                'id' => null,
-                'query' => '',
-                'code' => '',
-                'name' => '',
-                'kategori' => '—',
-                'satuan' => '—',
-                'stok_tersedia' => 0,
-                'harga_satuan' => 0,
-                'qty' => 1,
-                'divisi_peminta_id' => '',
-                'keterangan_detail' => '',
-                'results' => [],
-                'selected' => false,
-                'loading' => false,
-                'hasSearched' => false,
-            ]];
+            return array_fill(0, 5, $this->blankFormItem());
         }
 
         $barangIds = $normalized
@@ -114,7 +98,7 @@ final readonly class PengeluaranStoreService
         $availableStock = $this->availableStock($barangIds, $unitBisnisId);
         $hppByBarang = $this->storeHppByBarangId($barangIds, $unitBisnisId);
 
-        return $normalized->map(static function (array $item) use ($barangs, $availableStock, $hppByBarang): array {
+        $hydrated = $normalized->map(static function (array $item) use ($barangs, $availableStock, $hppByBarang): array {
             $barangId = isset($item['barang_id']) && is_numeric($item['barang_id']) && (int) $item['barang_id'] > 0
                 ? (int) $item['barang_id']
                 : null;
@@ -138,7 +122,34 @@ final readonly class PengeluaranStoreService
                 'loading' => false,
                 'hasSearched' => false,
             ];
-        })->all();
+        })->values()->all();
+
+        while (count($hydrated) < 5) {
+            $hydrated[] = $this->blankFormItem();
+        }
+
+        return $hydrated;
+    }
+
+    private function blankFormItem(): array
+    {
+        return [
+            'id' => null,
+            'query' => '',
+            'code' => '',
+            'name' => '',
+            'kategori' => '—',
+            'satuan' => '—',
+            'stok_tersedia' => 0,
+            'harga_satuan' => 0,
+            'qty' => 1,
+            'divisi_peminta_id' => '',
+            'keterangan_detail' => '',
+            'results' => [],
+            'selected' => false,
+            'loading' => false,
+            'hasSearched' => false,
+        ];
     }
 
     public function getHistoriListing(array $filters, int $perPage = 15, ?int $unitBisnisId = null): LengthAwarePaginator
