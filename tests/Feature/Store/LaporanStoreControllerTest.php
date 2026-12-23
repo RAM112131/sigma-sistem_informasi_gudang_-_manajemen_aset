@@ -7,6 +7,7 @@ namespace Tests\Feature\Store;
 use App\Exports\PenerimaanStoreExport;
 use App\Exports\PengeluaranStoreExport;
 use App\Exports\PersediaanStoreExport;
+use App\Exports\SemuaLaporanStoreExport;
 use App\Exports\Sheets\LaporanTransaksiHarianSheet;
 use App\Exports\Sheets\StokHarianSheet;
 use App\Models\Barang;
@@ -870,5 +871,114 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('HPP Rata-rata')
             ->assertSeeText('Nilai Akhir')
             ->assertSeeText('16000');
+    }
+
+    public function test_store_report_page_defaults_to_inventory_tab_and_current_available_date(): void
+    {
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($this->createUserWithPermissions(['store_laporan.export']))
+            ->get(route('store.laporan.index'))
+            ->assertOk()
+            ->assertViewHas('periode', '2026-12')
+            ->assertViewHas('jenisAktif', 'persediaan')
+            ->assertViewHas('tanggalAktif', 16)
+            ->assertViewHas('canExport', true)
+            ->assertSeeText('Penerimaan')
+            ->assertSeeText('Pengeluaran')
+            ->assertSeeText('Persediaan')
+            ->assertSeeText('Export Excel');
+
+        $this->actingAs($this->createUserWithPermissions(['store_laporan.export']))
+            ->get(route('store.laporan.index', ['periode' => '2026-10', 'jenis' => 'penerimaan']))
+            ->assertOk()
+            ->assertViewHas('periode', '2026-10')
+            ->assertViewHas('jenisAktif', 'penerimaan')
+            ->assertViewHas('tanggalAktif', 1);
+    }
+
+    public function test_store_report_page_hides_export_controls_for_read_only_user(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $reader = $this->createUserWithPermissions(['store_laporan.read'], 'Store Report Reader', $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($reader)
+            ->get(route('store.laporan.index'))
+            ->assertOk()
+            ->assertViewHas('canExport', false)
+            ->assertSeeText('Laporan Penerimaan Store')
+            ->assertSeeText('Laporan Pengeluaran Store')
+            ->assertSeeText('Laporan Persediaan Store')
+            ->assertDontSeeText('Export Excel');
+    }
+
+    public function test_store_report_all_export_groups_unique_sheets_per_type_and_date(): void
+    {
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $sheets = (new SemuaLaporanStoreExport('2026-12', false, 1))->sheets();
+        $titles = array_map(static fn (object $sheet): string => $sheet->title(), $sheets);
+
+        $this->assertCount(48, $sheets);
+        $this->assertSame('Penerimaan 01', $titles[0]);
+        $this->assertSame('Penerimaan 16', $titles[15]);
+        $this->assertSame('Pengeluaran 01', $titles[16]);
+        $this->assertSame('Persediaan 01', $titles[32]);
+        $this->assertSame('Persediaan 16', $titles[47]);
+        $this->assertCount(48, array_unique($titles));
+        $this->assertCount(93, (new SemuaLaporanStoreExport('2026-10', false, 1))->sheets());
+        $this->assertSame([], (new SemuaLaporanStoreExport('2027-01', false, 1))->sheets());
+    }
+
+    public function test_store_report_all_export_downloads_one_excel_workbook(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $exporter = $this->createUserWithPermissions(['store_laporan.export'], 'Store Report Exporter', $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $response = $this->actingAs($exporter)
+            ->get(route('store.laporan.export.semua', ['periode' => '2026-12']));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'laporan-store-2026-12.xlsx',
+            (string) $response->headers->get('content-disposition'),
+        );
+
+        $this->actingAs($exporter)
+            ->from(route('store.laporan.index'))
+            ->get(route('store.laporan.export.semua', ['periode' => '2027-01']))
+            ->assertSessionHasErrors(['periode']);
+    }
+
+    public function test_store_report_read_only_user_cannot_download_all_reports(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $reader = $this->createUserWithPermissions(['store_laporan.read'], 'Store Report All Reader', $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($reader)
+            ->get(route('store.laporan.export.semua', ['periode' => '2026-12']))
+            ->assertRedirectToRoute('store.laporan.index');
+    }
+
+    public function test_store_report_preview_includes_mobile_card_markup(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $user = $this->createUserWithPermissions(['store_laporan.read'], 'Store Report Preview Reader', $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->get(route('store.laporan.export.preview', [
+                'jenis' => 'persediaan',
+                'periode' => '2026-12',
+                'tanggal' => 16,
+            ]), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSee('data-laporan-preview', false)
+            ->assertSee('laporan-desktop-table', false)
+            ->assertSee('laporan-mobile-list', false)
+            ->assertSeeText('Tidak ada data laporan untuk tanggal ini.');
     }
 }

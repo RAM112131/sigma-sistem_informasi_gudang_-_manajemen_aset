@@ -2,18 +2,24 @@
     $activeTab = ($tab ?? request()->query('tab', 'langsung')) === 'histori' ? 'histori' : 'langsung';
 @endphp
 
-<div class="expense-tabs expense-history-tabs" role="tablist" aria-label="Menu pengeluaran Store">
+<nav class="expense-tabs" role="tablist" aria-label="Menu pengeluaran Store">
     @if ($canCreatePengeluaran ?? false)
         <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}"
-            class="btn {{ $activeTab === 'langsung' ? 'btn-primary' : 'btn-outline' }}" role="tab"
+            class="expense-tab {{ $activeTab === 'langsung' ? 'is-active' : '' }}" role="tab"
             aria-selected="{{ $activeTab === 'langsung' ? 'true' : 'false' }}">
-            <span aria-hidden="true">➜</span> Buat Pengeluaran
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Buat Pengeluaran</span>
         </a>
     @endif
 
     <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}"
-        class="btn {{ $activeTab === 'histori' ? 'btn-primary' : 'btn-outline' }}" role="tab"
+        class="expense-tab {{ $activeTab === 'histori' ? 'is-active' : '' }}" role="tab"
         aria-selected="{{ $activeTab === 'histori' ? 'true' : 'false' }}">
-        <span aria-hidden="true">🕒</span> Histori
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
+        </svg>
+        <span>Histori</span>
     </a>
-</div>
+</nav>

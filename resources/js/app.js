@@ -11,6 +11,8 @@ import { createSuperAdminDashboard } from './pages/super-admin/dashboard.js';
 import { createStoreDashboard } from './pages/store/dashboard.js';
 import { createSuperAdminUserForm } from './pages/super-admin/user-form.js';
 import { createSuperAdminRoleForm } from './pages/super-admin/role-form.js';
+import { createStorePengeluaranForm } from './pages/store/pengeluaran-form.js';
+import { createHistoriPengeluaranApp } from './pages/store/pengeluaran-histori.js';
 
   window.Alpine = Alpine;
   window.Chart = Chart;
@@ -25,6 +27,8 @@ Alpine.data('superAdminDashboard', createSuperAdminDashboard);
 Alpine.data('storeDashboard', createStoreDashboard);
 Alpine.data('superAdminUserForm', createSuperAdminUserForm);
 Alpine.data('superAdminRoleForm', createSuperAdminRoleForm);
+Alpine.data('storePengeluaranForm', createStorePengeluaranForm);
+Alpine.data('historiPengeluaranApp', createHistoriPengeluaranApp);
   Alpine.start();
 
   document.addEventListener('turbo:before-cache', () => {

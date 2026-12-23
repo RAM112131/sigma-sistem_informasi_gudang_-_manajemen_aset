@@ -27,11 +27,12 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
         private readonly int $tanggal,
         private readonly bool $hanyaPerluRestock,
         private readonly ?int $unitBisnisId = null,
+        private readonly ?string $judulSheet = null,
     ) {}
 
     public function title(): string
     {
-        return (string) $this->tanggal;
+        return $this->judulSheet ?? (string) $this->tanggal;
     }
 
     public function query(): Builder

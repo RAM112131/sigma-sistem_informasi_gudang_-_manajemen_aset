@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Store;
 use App\Exports\PenerimaanStoreExport;
 use App\Exports\PengeluaranStoreExport;
 use App\Exports\PersediaanStoreExport;
+use App\Exports\SemuaLaporanStoreExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\LaporanExportRequest;
 use App\Http\Requests\Store\LaporanPreviewRequest;
@@ -14,7 +15,6 @@ use App\Models\User;
 use App\Services\Laporan\LaporanPreviewService;
 use App\Services\Laporan\LaporanQueryService;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -68,10 +68,26 @@ final class LaporanExportController extends Controller
             'tanggal' => (int) $data['tanggal'],
             'jumlahHari' => $jumlahHari,
             'hanyaPerluRestock' => $request->boolean('hanya_perlu_restock'),
-            'canExport' => PermissionAccess::allows($user instanceof User ? $user : null, 'store_laporan.export'),
-            'namaFile' => sprintf('laporan-%s-%s.xlsx', $jenis, $data['periode']),
             'gudang' => $storeUnit,
         ]);
+    }
+
+    public function exportSemua(
+        LaporanExportRequest $request,
+        UnitBisnisContextResolver $unitResolver,
+    ): BinaryFileResponse {
+        $data = $request->validated();
+        $periode = $data['periode'];
+        $user = $request->user();
+        $storeUnit = $unitResolver->resolve($user instanceof User ? $user : null, 'store');
+        abort_if($storeUnit === null, 404, 'Unit Store tidak ditemukan.');
+        $export = new SemuaLaporanStoreExport(
+            $periode,
+            $request->boolean('hanya_perlu_restock'),
+            (int) $storeUnit->id,
+        );
+
+        return Excel::download($export, sprintf('laporan-store-%s.xlsx', $periode));
     }
 
     public function export(

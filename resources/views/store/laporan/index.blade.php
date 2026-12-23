@@ -1,67 +1,56 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Gudang Store — SIGMA Armada')
+@section('title', 'Laporan Store — SIGMA Armada')
 
 @push('styles')
     @vite('resources/css/pages/store/laporan/index.css')
 @endpush
 
 @section('content')
-    <div class="page-header laporan-page-header">
-        <div>
-            <h1 class="page-title">Laporan Gudang Store</h1>
-            <p class="page-subtitle">Pilih periode dan laporan untuk meninjau data aktual per tanggal sebelum menyimpan file
-                Excel.</p>
-        </div>
+    <div class="laporan-page-header">
+        <h1 class="laporan-page-title">Laporan Store</h1>
     </div>
 
     @if (\App\Support\Authorization\PermissionAccess::allows(auth()->user(), ['store_laporan.read', 'store_laporan.export']))
-        @php
-            $menuLaporan = [
-                [
-                    'jenis' => 'penerimaan',
-                    'nama' => 'Laporan Penerimaan Store',
-                    'deskripsi' => 'Penerimaan barang dari supplier berdasarkan tanggal dan nomor dokumen.',
-                ],
-                [
-                    'jenis' => 'pengeluaran',
-                    'nama' => 'Laporan Pengeluaran Store',
-                    'deskripsi' => 'Pengeluaran Store ke karyawan, divisi, unit bisnis, dan Gudang Umum.',
-                ],
-                [
-                    'jenis' => 'persediaan',
-                    'nama' => 'Laporan Persediaan Store',
-                    'deskripsi' => 'Saldo persediaan, nilai HPP per unit, dan barang yang perlu direstock.',
-                ],
-            ];
-        @endphp
         <section class="laporan-page" x-data="{
             periode: @js($periode),
-            hariIni: @js(now()->day),
-            hanyaPerluRestock: @js($hanyaPerluRestock),
             laporanAktif: @js($jenisAktif),
-            daftarLaporan: @js($menuLaporan),
-            sedangMemuat: false,
-            nomorPermintaanPreview: 0,
             tanggalAktif: @js($tanggalAktif),
+            hanyaPerluRestock: @js($hanyaPerluRestock),
+            daftarLaporan: @js($menuLaporan),
+            sedangMemuat: true,
             htmlReview: '',
             pesanError: '',
+            nomorPermintaanPreview: 0,
+            exportOpen: false,
+            exportProses: false,
+            exportPesan: '',
+            exportGagal: false,
             urls: {
                 penerimaan: @js(route('store.laporan.export.preview', ['jenis' => 'penerimaan'])),
                 pengeluaran: @js(route('store.laporan.export.preview', ['jenis' => 'pengeluaran'])),
-                persediaan: @js(route('store.laporan.export.preview', ['jenis' => 'persediaan']))
+                persediaan: @js(route('store.laporan.export.preview', ['jenis' => 'persediaan'])),
+                exportJenis: @js(route('store.laporan.export.generate', ['jenis' => '__JENIS__', 'periode' => '__PERIODE__'])),
+                exportSemua: @js(route('store.laporan.export.semua', ['periode' => '__PERIODE__']))
+            },
+            tanggalDefault() {
+                return this.periode === @js(now()->format('Y-m')) ? @js(now()->day) : 1;
+            },
+            namaLaporan(jenis) {
+                const laporan = this.daftarLaporan.find((item) => item.jenis === jenis);
+                return laporan ? `Laporan ${laporan.nama} Store` : 'Laporan Store';
             },
             async toggleLaporan(jenis) {
                 if (this.laporanAktif === jenis) {
                     return;
                 }
-        
+
                 this.laporanAktif = jenis;
                 this.tanggalAktif = null;
-                await this.muatReview(jenis);
-            },
-            namaLaporanAktif() {
-                return this.daftarLaporan.find((laporan) => laporan.jenis === this.laporanAktif)?.nama ?? '';
+                if (jenis !== 'persediaan') {
+                    this.hanyaPerluRestock = false;
+                }
+                this.muatReview(jenis);
             },
             async muatReview(jenis, tanggal = null) {
                 const nomorPermintaan = ++this.nomorPermintaanPreview;
@@ -70,33 +59,35 @@
                 this.pesanError = '';
                 const url = new URL(this.urls[jenis], window.location.origin);
                 url.searchParams.set('periode', this.periode);
-                const tanggalReview = Number(tanggal ?? this.tanggalAktif ?? (jenis === 'persediaan' && this.periode === @js(now()->format('Y-m')) ? this.hariIni : 1));
+                const tanggalReview = Number(tanggal ?? this.tanggalAktif ?? this.tanggalDefault());
                 url.searchParams.set('tanggal', tanggalReview);
                 if (jenis === 'persediaan' && this.hanyaPerluRestock) {
                     url.searchParams.set('hanya_perlu_restock', '1');
                 }
-        
+
                 try {
                     const response = await fetch(url, {
                         headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                         credentials: 'same-origin'
                     });
                     if (!response.ok) {
-                        throw new Error(`Review laporan gagal dimuat (HTTP ${response.status}).`);
+                        throw new Error(`Pratinjau laporan gagal dimuat (HTTP ${response.status}).`);
                     }
-        
+
                     const html = await response.text();
                     if (nomorPermintaan !== this.nomorPermintaanPreview || this.laporanAktif !== jenis) {
                         return;
                     }
                     if (!html.includes('data-laporan-preview')) {
-                        throw new Error('Respons review tidak sesuai. Muat ulang halaman dan coba lagi.');
+                        throw new Error('Respons pratinjau tidak sesuai. Muat ulang halaman dan coba lagi.');
                     }
                     this.htmlReview = html;
                     this.tanggalAktif = tanggalReview;
+                    this.sinkronQueryString();
+                    this.$nextTick(() => this.gulirTabTanggalAktif());
                 } catch (error) {
                     if (nomorPermintaan === this.nomorPermintaanPreview && this.laporanAktif === jenis) {
-                        this.pesanError = error.message || 'Review laporan gagal dimuat. Silakan coba lagi.';
+                        this.pesanError = error.message || 'Pratinjau laporan gagal dimuat. Silakan coba lagi.';
                     }
                 } finally {
                     if (nomorPermintaan === this.nomorPermintaanPreview) {
@@ -104,193 +95,196 @@
                     }
                 }
             },
-            ubahPeriode() {
-                if (this.laporanAktif) {
-                    this.tanggalAktif = null;
-                    this.muatReview(this.laporanAktif);
+            gulirTabTanggalAktif() {
+                const active = this.$refs.previewContent?.querySelector('.laporan-sheet-tab.is-active');
+                const nav = active?.closest('.laporan-sheet-tabs');
+                if (active && nav) {
+                    nav.scrollLeft = Math.max(0, active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2);
                 }
+            },
+            ubahPeriode() {
+                this.tanggalAktif = null;
+                this.muatReview(this.laporanAktif);
             },
             ubahFilterRestock() {
                 if (this.laporanAktif === 'persediaan') {
                     this.muatReview(this.laporanAktif, this.tanggalAktif);
                 }
             },
+            sinkronQueryString() {
+                const params = new URLSearchParams(window.location.search);
+                params.set('periode', this.periode);
+                params.set('jenis', this.laporanAktif);
+                if (this.tanggalAktif) {
+                    params.set('tanggal', String(this.tanggalAktif));
+                } else {
+                    params.delete('tanggal');
+                }
+                if (this.hanyaPerluRestock && this.laporanAktif === 'persediaan') {
+                    params.set('hanya_perlu_restock', '1');
+                } else {
+                    params.delete('hanya_perlu_restock');
+                }
+                window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+            },
             navigasiReview(event) {
                 const tab = event.target.closest('[data-review-tanggal]');
-                if (tab) {
-                    event.preventDefault();
-                    this.muatReview(this.laporanAktif, tab.dataset.reviewTanggal);
+                if (!tab) {
                     return;
                 }
-        
-                const tombolExport = event.target.closest('[data-export-url]');
-                if (tombolExport) {
-                    event.preventDefault();
-                    this.simpanLaporan(tombolExport);
-                }
-            },
-            gantiPeriodeReview(event) {
                 event.preventDefault();
-                const form = event.target;
-                const data = new FormData(form);
-                this.periode = data.get('periode');
-                this.tanggalAktif = null;
-                this.muatReview(this.laporanAktif, 1);
+                this.muatReview(this.laporanAktif, Number(tab.dataset.reviewTanggal));
             },
-            async simpanLaporan(button) {
-                const url = button.dataset.exportUrl;
-                const filename = button.dataset.filename;
-                const status = button.parentElement.querySelector('[data-export-status]');
-                button.disabled = true;
-                button.textContent = 'Menyiapkan file...';
-                status.textContent = '';
-        
+            async exportLaporan(jenis) {
+                if (this.exportProses) {
+                    return;
+                }
+
+                const jenisTarget = jenis === 'semua' ? 'semua' : (jenis || this.laporanAktif);
+                let url;
+                let filename;
+                if (jenisTarget === 'semua') {
+                    url = new URL(this.urls.exportSemua.replace('__PERIODE__', encodeURIComponent(this.periode)), window.location.origin);
+                    url.searchParams.set('periode', this.periode);
+                    if (this.hanyaPerluRestock) {
+                        url.searchParams.set('hanya_perlu_restock', '1');
+                    }
+                    filename = `laporan-store-${this.periode}.xlsx`;
+                } else {
+                    url = new URL(
+                        this.urls.exportJenis
+                        .replace('__JENIS__', encodeURIComponent(jenisTarget))
+                        .replace('__PERIODE__', encodeURIComponent(this.periode)),
+                        window.location.origin
+                    );
+                    url.searchParams.set('periode', this.periode);
+                    if (jenisTarget === 'persediaan' && this.hanyaPerluRestock) {
+                        url.searchParams.set('hanya_perlu_restock', '1');
+                    }
+                    filename = `laporan-${jenisTarget}-${this.periode}.xlsx`;
+                }
+
+                this.exportOpen = false;
+                this.exportProses = true;
+                this.exportPesan = '';
+                this.exportGagal = false;
+
                 try {
                     if (!window.showSaveFilePicker) {
                         const link = document.createElement('a');
-                        link.href = url;
+                        link.href = url.toString();
                         link.download = filename;
                         document.body.append(link);
                         link.click();
                         link.remove();
-                        status.textContent = 'Unduhan laporan dimulai.';
+                        this.exportPesan = 'Unduhan laporan dimulai.';
                         return;
                     }
-        
+
                     const handle = await window.showSaveFilePicker({
                         suggestedName: filename,
-                        types: [{ description: 'Excel Workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }]
+                        types: [{
+                            description: 'Excel Workbook',
+                            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+                        }]
                     });
-                    const response = await fetch(url, { credentials: 'same-origin' });
+                    const response = await fetch(url.toString(), { credentials: 'same-origin' });
                     if (!response.ok || !response.headers.get('content-type')?.includes('spreadsheetml')) {
                         throw new Error(`File Excel gagal disiapkan (HTTP ${response.status}). Silakan coba lagi.`);
                     }
-        
+
                     const writable = await handle.createWritable();
                     await writable.write(await response.blob());
                     await writable.close();
-                    status.textContent = 'File laporan berhasil disimpan.';
+                    this.exportPesan = 'File laporan berhasil disimpan.';
                 } catch (error) {
                     if (error.name !== 'AbortError') {
-                        status.textContent = error.message || 'File laporan gagal disimpan. Silakan coba lagi.';
+                        this.exportGagal = true;
+                        this.exportPesan = error.message || 'File laporan gagal disimpan. Silakan coba lagi.';
                     }
                 } finally {
-                    button.disabled = false;
-                    button.textContent = 'Export Excel';
+                    this.exportProses = false;
                 }
             }
-        }" x-init="if (laporanAktif) muatReview(laporanAktif, tanggalAktif)" @click="navigasiReview($event)"
-            @submit="gantiPeriodeReview($event)">
-            <section class="card laporan-filter-panel" aria-labelledby="laporan-filter-title">
-                <div>
-                    <span class="laporan-eyebrow">LAPORAN OPERASIONAL</span>
-                    <h2 id="laporan-filter-title" class="laporan-section-title">Tentukan periode laporan</h2>
-                    <p class="laporan-section-description">Pilih bulan yang ingin ditinjau. Periode ini akan digunakan untuk
-                        laporan yang Anda pilih.</p>
-                </div>
-                <div class="laporan-menu-filters">
-                    <div class="form-group laporan-periode">
-                        <label class="form-label" for="laporan-periode">Periode laporan</label>
-                        <input id="laporan-periode" type="month" class="form-control" x-model="periode"
-                            @change="$nextTick(() => ubahPeriode())" max="{{ now()->format('Y-m') }}">
+        }" x-init="muatReview(laporanAktif, tanggalAktif)" @click="navigasiReview($event)">
+            <div class="laporan-toolbar">
+                <div class="laporan-toolbar-top">
+                    <div class="laporan-period-field">
+                        <label class="sr-only" for="laporan-periode">Periode laporan</label>
+                        <input id="laporan-periode" type="month" class="form-control laporan-period-input"
+                            x-model="periode" @change="ubahPeriode()" max="{{ now()->format('Y-m') }}">
                     </div>
-                    <label class="laporan-restock-filter" :class="{ 'is-disabled': laporanAktif !== 'persediaan' }">
-                        <input type="checkbox" x-model="hanyaPerluRestock" :disabled="laporanAktif !== 'persediaan'"
-                            @change="$nextTick(() => ubahFilterRestock())">
-                        <span>Hanya stok yang perlu restock <small>(khusus laporan persediaan)</small></span>
+
+                    <div class="laporan-tabs" role="tablist" aria-label="Jenis laporan">
+                        @foreach ($menuLaporan as $laporan)
+                            <button type="button" class="laporan-tab" role="tab"
+                                :class="{ 'is-active': laporanAktif === @js($laporan['jenis']) }"
+                                :aria-selected="laporanAktif === @js($laporan['jenis']) ? 'true' : 'false'"
+                                @click="toggleLaporan(@js($laporan['jenis']))">
+                                <span aria-hidden="true">{{ $laporan['nama'] }}</span>
+                                <span class="sr-only">Laporan {{ $laporan['nama'] }} Store</span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="laporan-toolbar-actions">
+                    <label class="laporan-restock-filter" x-show="laporanAktif === 'persediaan'" x-cloak>
+                        <input type="checkbox" x-model="hanyaPerluRestock" @change="ubahFilterRestock()">
+                        <span>Hanya perlu restock</span>
                     </label>
-                </div>
-            </section>
 
-            <section class="laporan-selector" aria-labelledby="laporan-selector-title">
-                <div class="laporan-section-heading">
-                    <div>
-                        <span class="laporan-eyebrow">LANGKAH 1</span>
-                        <h2 id="laporan-selector-title" class="laporan-section-title">Pilih jenis laporan</h2>
-                        <p class="laporan-section-description">Pilih salah satu laporan untuk melihat pratinjau dan
-                            mengekspor data.</p>
-                    </div>
-                    <span class="laporan-period-summary"
-                        x-text="new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(`${periode}-01T00:00:00`))"></span>
-                </div>
-
-                <div class="laporan-report-grid" role="group" aria-label="Jenis laporan">
-                    @foreach ($menuLaporan as $index => $laporan)
-                        <button type="button" class="laporan-report-card"
-                            :class="{ 'is-selected': laporanAktif === @js($laporan['jenis']) }"
-                            :aria-pressed="laporanAktif === @js($laporan['jenis'])"
-                            @click="toggleLaporan(@js($laporan['jenis']))">
-                            <span class="laporan-report-icon" aria-hidden="true">
-                                @if ($laporan['jenis'] === 'persediaan')
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                        <ellipse cx="12" cy="5" rx="9" ry="3" />
-                                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
-                                        <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+                    @if ($canExport)
+                        <div class="laporan-export-area" @keydown.escape.window="exportOpen = false">
+                            <div class="laporan-export-menu" @click.outside="exportOpen = false">
+                                <button type="button" class="btn btn-primary laporan-export-toggle"
+                                    :disabled="exportProses" :aria-expanded="exportOpen ? 'true' : 'false'"
+                                    aria-haspopup="menu" @click="exportOpen = !exportOpen">
+                                    <span x-text="exportProses ? 'Menyiapkan file...' : 'Export Excel'">Export Excel</span>
+                                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <path d="m6 9 6 6 6-6" />
                                     </svg>
-                                @elseif($laporan['jenis'] === 'penerimaan')
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                        <path d="M12 16V4m0 0L7 9m5-5 5 5" />
-                                        <path d="M4 16v4h16v-4" />
-                                    </svg>
-                                @else
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                        <path d="M12 4v12m0 0 5-5m-5 5-5-5" />
-                                        <path d="M4 16v4h16v-4" />
-                                    </svg>
-                                @endif
-                            </span>
-                            <span class="laporan-report-copy">
-                                <strong>{{ $laporan['nama'] }}</strong>
-                                <span>{{ $laporan['deskripsi'] }}</span>
-                            </span>
-                            <span class="laporan-report-action"
-                                x-text="laporanAktif === @js($laporan['jenis']) ? 'Dipilih' : 'Pilih laporan'"></span>
-                        </button>
-                    @endforeach
+                                </button>
+                                <div class="laporan-export-dropdown" x-show="exportOpen" x-cloak role="menu">
+                                    <button type="button" class="laporan-export-option" role="menuitem"
+                                        :disabled="exportProses" @click="exportLaporan(laporanAktif)">
+                                        <strong>Export laporan ini</strong>
+                                        <span x-text="namaLaporan(laporanAktif)"></span>
+                                    </button>
+                                    <button type="button" class="laporan-export-option" role="menuitem"
+                                        :disabled="exportProses" @click="exportLaporan('semua')">
+                                        <strong>Export semua laporan</strong>
+                                        <span>Penerimaan, Pengeluaran, Persediaan</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <span class="laporan-export-message" data-export-status role="status" aria-live="polite"
+                                :data-error="exportGagal ? 'true' : null" x-text="exportPesan"></span>
+                        </div>
+                    @endif
                 </div>
-            </section>
+            </div>
 
-            <section class="card laporan-preview-panel" aria-labelledby="laporan-preview-title">
-                <header class="laporan-preview-header">
-                    <div>
-                        <span class="laporan-eyebrow">LANGKAH 2</span>
-                        <h2 id="laporan-preview-title" class="laporan-section-title">Pratinjau laporan</h2>
-                        <p class="laporan-section-description" x-show="laporanAktif"
-                            x-text="`${namaLaporanAktif()} · Pilih tanggal sheet untuk meninjau data sebelum export.`"></p>
-                        <p class="laporan-section-description" x-show="!laporanAktif">Pilih jenis laporan di atas untuk
-                            menampilkan data pada periode terpilih.</p>
-                    </div>
-                    <span class="laporan-preview-period" x-show="laporanAktif" x-text="periode"></span>
-                </header>
-
-                <div class="laporan-preview-state" x-show="!laporanAktif">
-                    <span class="laporan-preview-state-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                            <path d="M4 4h16v16H4z" />
-                            <path d="M8 8h8M8 12h8M8 16h4" />
-                        </svg>
-                    </span>
-                    <strong>Belum ada laporan dipilih</strong>
-                    <span>Pratinjau dan tombol export akan muncul setelah Anda memilih salah satu laporan.</span>
-                </div>
-
-                <div class="laporan-preview-loading" x-show="laporanAktif && sedangMemuat" role="status"
-                    aria-live="polite">
+            <section class="card laporan-preview-panel" aria-label="Pratinjau laporan">
+                <div class="laporan-preview-loading" x-show="sedangMemuat" role="status" aria-live="polite">
                     <span class="laporan-loading-indicator" aria-hidden="true"></span>
-                    <span>Menyiapkan pratinjau laporan...</span>
+                    <span>Memuat pratinjau laporan...</span>
                 </div>
 
-                <div class="laporan-preview-error" x-show="laporanAktif && pesanError" role="alert">
+                <div class="laporan-preview-error" x-show="!sedangMemuat && pesanError" role="alert">
                     <span x-text="pesanError"></span>
                     <button type="button" class="btn btn-outline btn-sm"
                         @click="muatReview(laporanAktif, tanggalAktif)">Coba lagi</button>
                 </div>
 
-                <div class="laporan-preview-content" x-show="htmlReview" x-html="htmlReview"></div>
+                <div class="laporan-preview-content" x-show="!sedangMemuat && !pesanError && htmlReview"
+                    x-ref="previewContent" x-html="htmlReview"></div>
             </section>
         </section>
     @else
-        <div class="card" style="margin-top:16px;">
+        <div class="card">
             <div class="card-body">
                 <p style="margin:0;">Anda tidak memiliki izin untuk melihat laporan Store.</p>
             </div>

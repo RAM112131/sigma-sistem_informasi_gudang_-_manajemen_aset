@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Services\Laporan\LaporanQueryService;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,19 +27,34 @@ final class LaporanStoreController extends Controller
         $jenisAktif = is_string($jenisDiminta)
             && in_array($jenisDiminta, self::JENIS_LAPORAN, true)
                 ? $jenisDiminta
-                : null;
+                : 'persediaan';
+        $jumlahHari = $queryService->jumlahHariTersediaDalamPeriode($periode);
+        $tanggalDefault = $periode === $periodeDefault ? min(now()->day, $jumlahHari) : 1;
         $tanggalDiminta = $request->query('tanggal');
-        $tanggalAktif = null;
+        $tanggalAktif = $tanggalDefault;
         if (
             is_scalar($tanggalDiminta)
             && filter_var($tanggalDiminta, FILTER_VALIDATE_INT) !== false
             && (int) $tanggalDiminta >= 1
-            && (int) $tanggalDiminta <= $queryService->jumlahHariTersediaDalamPeriode($periode)
+            && (int) $tanggalDiminta <= $jumlahHari
         ) {
             $tanggalAktif = (int) $tanggalDiminta;
         }
-        $hanyaPerluRestock = $request->boolean('hanya_perlu_restock');
+        $hanyaPerluRestock = $jenisAktif === 'persediaan' && $request->boolean('hanya_perlu_restock');
+        $canExport = PermissionAccess::allows($request->user(), 'store_laporan.export');
+        $menuLaporan = [
+            ['jenis' => 'penerimaan', 'nama' => 'Penerimaan'],
+            ['jenis' => 'pengeluaran', 'nama' => 'Pengeluaran'],
+            ['jenis' => 'persediaan', 'nama' => 'Persediaan'],
+        ];
 
-        return view('store.laporan.index', compact('periode', 'jenisAktif', 'tanggalAktif', 'hanyaPerluRestock'));
+        return view('store.laporan.index', compact(
+            'periode',
+            'jenisAktif',
+            'tanggalAktif',
+            'hanyaPerluRestock',
+            'canExport',
+            'menuLaporan',
+        ));
     }
 }

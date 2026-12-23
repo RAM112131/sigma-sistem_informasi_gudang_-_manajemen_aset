@@ -182,6 +182,8 @@ Route::middleware('auth')->group(function () {
                 ->name('laporan.export.preview');
         });
         Route::middleware('permission:store_laporan.export')->group(function () {
+            Route::get('/laporan/export-semua', [LaporanExportController::class, 'exportSemua'])
+                ->name('laporan.export.semua');
             Route::get('/laporan/{jenis}/export', [LaporanExportController::class, 'export'])
                 ->whereIn('jenis', ['persediaan', 'penerimaan', 'pengeluaran'])
                 ->name('laporan.export.generate');
