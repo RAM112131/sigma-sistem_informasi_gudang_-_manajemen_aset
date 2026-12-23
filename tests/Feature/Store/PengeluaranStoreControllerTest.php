@@ -14,6 +14,8 @@ use App\Models\Stok;
 use App\Models\User;
 use App\Services\Store\PengeluaranStoreService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\CreatesMenuUsers;
 use Tests\TestCase;
 
@@ -431,6 +433,293 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->where('barang_id', $barang->id)
             ->where('jenis_mutasi', MutasiStok::JENIS_KELUAR)
             ->count());
+    }
+
+    public function test_store_expense_persists_all_fields_and_uses_posting_date_for_ledger_and_numbering(): void
+    {
+        Storage::fake('public');
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-STORE-FULL-001',
+            'nama' => 'Bracket',
+            'harga_satuan' => 9000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'nilai_persediaan' => 12000,
+            'hpp_terakhir' => 1200,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_pengeluaran.create', 'store_pengeluaran.read'],
+            'Admin Store Penguji',
+            $store,
+        );
+        $this->travelTo('2026-12-20 09:15:00');
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.store'), [
+                'nomor_pengeluaran' => 'CLIENT-NUMBER-001',
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Budi Pemohon',
+                'petugas' => 'Sari Petugas',
+                'unit_peminta_teks' => 'Produksi Line 2',
+                'sumber_pencatatan' => 'bukti_kertas',
+                'nomor_bukti_asal' => 'BK-123',
+                'tanggal_bukti_asal' => '2026-12-15',
+                'foto_dokumen' => UploadedFile::fake()->image('bukti.jpg'),
+                'catatan' => 'Catatan pengeluaran lengkap',
+                'items' => [[
+                    'barang_id' => $barang->id,
+                    'qty' => 2,
+                    'kategori_penggunaan' => 'produksi',
+                    'keterangan_detail' => 'Untuk mesin produksi',
+                ]],
+            ])
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $issue = Pengeluaran::query()->firstOrFail();
+        $this->assertStringStartsWith('OUT-STR-20122026-', $issue->nomor_pengeluaran);
+        $this->assertSame('2026-12-16', $issue->tanggal_pengeluaran?->toDateString());
+        $this->assertSame('2026-12-20 09:15:00', $issue->posted_at?->format('Y-m-d H:i:s'));
+        $this->assertSame('Budi Pemohon', $issue->pemohon);
+        $this->assertSame('Sari Petugas', $issue->petugas);
+        $this->assertSame('Produksi Line 2', $issue->unit_peminta_teks);
+        $this->assertSame('bukti_kertas', $issue->sumber_pencatatan);
+        $this->assertSame('BK-123', $issue->nomor_bukti_asal);
+        $this->assertSame('2026-12-15', $issue->tanggal_bukti_asal?->toDateString());
+        $this->assertSame('Catatan pengeluaran lengkap', $issue->catatan);
+        $this->assertNotNull($issue->file_bukti_path);
+        Storage::disk('public')->assertExists((string) $issue->file_bukti_path);
+
+        $this->assertDatabaseHas('detail_pengeluarans', [
+            'pengeluaran_id' => $issue->id,
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'kategori_penggunaan' => 'produksi',
+            'keterangan_detail' => 'Untuk mesin produksi',
+            'hpp_unit_snapshot' => 1200,
+            'hpp_unit_saat_transaksi' => 1200,
+            'nilai_pengeluaran' => 2400,
+        ]);
+        $this->assertDatabaseHas('mutasi_stoks', [
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'jenis_mutasi' => MutasiStok::JENIS_KELUAR,
+            'qty_perubahan' => -2,
+            'status' => 'posted',
+        ]);
+        $mutation = MutasiStok::query()
+            ->where('unit_bisnis_id', $store->id)
+            ->where('barang_id', $barang->id)
+            ->where('jenis_mutasi', MutasiStok::JENIS_KELUAR)
+            ->firstOrFail();
+        $this->assertSame('2026-12-20', $mutation->tanggal?->toDateString());
+
+        $this->actingAs($user)
+            ->get(route('store.pengeluaran.index', ['tab' => 'histori']))
+            ->assertOk()
+            ->assertSeeText('Budi Pemohon')
+            ->assertSeeText('Sari Petugas')
+            ->assertSeeText('Produksi Line 2')
+            ->assertSeeText('BK-123')
+            ->assertSeeText('Catatan pengeluaran lengkap')
+            ->assertSeeText(basename((string) $issue->file_bukti_path));
+
+        $printDoc = app(PengeluaranStoreService::class)
+            ->getPrintDocument($issue->nomor_pengeluaran, $store->id);
+        $this->assertNotNull($printDoc);
+        $this->assertSame('Budi Pemohon', $printDoc['pemohon']);
+        $this->assertSame('Sari Petugas', $printDoc['petugas']);
+        $this->assertSame('BK-123', $printDoc['nomorBuktiAsal']);
+    }
+
+    public function test_store_expense_rejects_future_document_and_evidence_dates(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-STORE-DATE-001',
+            'nama' => 'Rantai',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
+        $this->travelTo('2026-12-20 09:15:00');
+
+        $this->actingAs($user)
+            ->from(route('store.pengeluaran.index'))
+            ->post(route('store.pengeluaran.store'), [
+                'tanggal_pengeluaran' => '2026-12-21',
+                'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'items' => [['barang_id' => $barang->id, 'qty' => 1]],
+            ])
+            ->assertSessionHasErrors(['tanggal_pengeluaran']);
+
+        $this->actingAs($user)
+            ->from(route('store.pengeluaran.index'))
+            ->post(route('store.pengeluaran.store'), [
+                'tanggal_pengeluaran' => '2026-12-20',
+                'tanggal_bukti_asal' => '2026-12-21',
+                'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'items' => [['barang_id' => $barang->id, 'qty' => 1]],
+            ])
+            ->assertSessionHasErrors(['tanggal_bukti_asal']);
+
+        $this->assertDatabaseCount('pengeluarans', 0);
+        $this->assertDatabaseHas('stoks', [
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $barang->id,
+            'qty' => 5,
+        ]);
+    }
+
+    public function test_store_expense_uses_each_details_own_store_hpp_snapshot(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $firstBarang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-HPP-001',
+            'nama' => 'Baut',
+            'harga_satuan' => 99999,
+            'is_aktif' => true,
+        ]);
+        $secondBarang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-HPP-002',
+            'nama' => 'Mur',
+            'harga_satuan' => 88888,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $firstBarang->id,
+            'qty' => 10,
+            'hpp_terakhir' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $secondBarang->id,
+            'qty' => 10,
+            'hpp_terakhir' => 2500,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(['store_pengeluaran.create'], unitBisnis: $store);
+        $this->travelTo('2026-12-16 10:00:00');
+
+        $this->actingAs($user)
+            ->post(route('store.pengeluaran.store'), [
+                'tanggal_pengeluaran' => '2026-12-16',
+                'jenis_penerima' => 'karyawan',
+                'pemohon' => 'Teknisi',
+                'items' => [
+                    ['barang_id' => $firstBarang->id, 'qty' => 2],
+                    ['barang_id' => $secondBarang->id, 'qty' => 3],
+                ],
+            ])
+            ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
+
+        $issue = Pengeluaran::query()->firstOrFail();
+        $this->assertEquals(1000, (float) $issue->hpp_unit_snapshot);
+        $this->assertDatabaseHas('detail_pengeluarans', [
+            'pengeluaran_id' => $issue->id,
+            'barang_id' => $firstBarang->id,
+            'qty' => 2,
+            'hpp_unit_snapshot' => 1000,
+            'nilai_pengeluaran' => 2000,
+        ]);
+        $this->assertDatabaseHas('detail_pengeluarans', [
+            'pengeluaran_id' => $issue->id,
+            'barang_id' => $secondBarang->id,
+            'qty' => 3,
+            'hpp_unit_snapshot' => 2500,
+            'nilai_pengeluaran' => 7500,
+        ]);
+    }
+
+    public function test_barang_search_only_lists_active_store_stock_for_the_current_unit(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE', 'Tamanhati Store', 'store');
+        $otherStore = $this->createUnitBisnis('TEST-STORE-OTHER', 'Mitra Store Lain', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $activeBarang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-SCOPE-001',
+            'nama' => 'Filter Aktif',
+            'is_aktif' => true,
+        ]);
+        $otherUnitBarang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-SCOPE-002',
+            'nama' => 'Filter Unit Lain',
+            'is_aktif' => true,
+        ]);
+        $inactiveStockBarang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'ISSUE-SCOPE-003',
+            'nama' => 'Filter Stok Nonaktif',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $activeBarang->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $otherStore->id,
+            'barang_id' => $otherUnitBarang->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $inactiveStockBarang->id,
+            'qty' => 5,
+            'hpp_terakhir' => 1000,
+            'is_aktif' => false,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['store_pengeluaran.create', 'store_stok.read'],
+            unitBisnis: $store,
+        );
+
+        $response = $this->actingAs($user)
+            ->getJson(route('store.pengeluaran.barang-search', ['q' => 'Filter']))
+            ->assertOk();
+
+        $returnedIds = collect($response->json('data'))->pluck('id')->all();
+        $this->assertSame([$activeBarang->id], $returnedIds);
     }
 
     public function test_user_without_store_issue_permission_cannot_create_an_internal_issue(): void

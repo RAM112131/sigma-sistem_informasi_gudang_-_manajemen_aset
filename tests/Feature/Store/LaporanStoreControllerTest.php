@@ -184,14 +184,24 @@ final class LaporanStoreControllerTest extends TestCase
             'total_netto' => 7500,
         ]);
 
+        $staff = User::factory()->create(['name' => 'Staf Store Penguji']);
         $expense = Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-001',
             'unit_bisnis_id' => $store->id,
             'jenis_penerima' => 'unit_bisnis',
             'unit_tujuan_id' => $gu->id,
             'tanggal_pengeluaran' => '2026-12-16',
-            'sumber_pencatatan' => 'dokumen_internal',
+            'pemohon' => 'Budi Pemohon',
+            'petugas' => 'Sari Petugas',
+            'unit_peminta_teks' => 'Line Produksi 2',
+            'sumber_pencatatan' => 'bukti_kertas',
             'nomor_bukti_asal' => 'BA-001',
+            'tanggal_bukti_asal' => '2026-12-15',
+            'file_bukti_path' => 'pengeluaran_store/bukti-001.jpg',
+            'pelaksana_fisik_id' => $staff->id,
+            'dicatat_oleh' => $staff->id,
+            'posted_by' => $staff->id,
+            'posted_at' => '2026-12-16 10:05:00',
             'catatan' => 'Kirim ke Gudang Umum',
             'status' => 'posted',
         ]);
@@ -270,7 +280,17 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('LAPORAN PENGELUARAN STORE')
             ->assertSeeText('OUT-001')
             ->assertSeeText('Gudang Umum')
+            ->assertSeeText('Budi Pemohon')
+            ->assertSeeText('Sari Petugas')
+            ->assertSeeText('Staf Store Penguji')
+            ->assertSeeText('Line Produksi 2')
+            ->assertSeeText('Bukti Kertas')
+            ->assertSeeText('BA-001')
+            ->assertSeeText('15/12/2026')
+            ->assertSeeText('bukti-001.jpg')
             ->assertSeeText('Kabel untuk GU')
+            ->assertSeeText('Kirim ke Gudang Umum')
+            ->assertSeeText('Operasional')
             ->assertSeeText('2500')
             ->assertSeeText('10000')
             ->assertDontSeeText('OUT-DRAFT')
@@ -280,9 +300,47 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertContains('Harga per unit', $receiptHeadings);
         $this->assertContains('Total harga', $receiptHeadings);
 
-        $expenseHeadings = (new LaporanTransaksiHarianSheet('2026-12', 16, 'pengeluaran', $store->id))->headings()[2];
+        $expenseSheet = new LaporanTransaksiHarianSheet('2026-12', 16, 'pengeluaran', $store->id);
+        $expenseHeadings = $expenseSheet->headings()[2];
         $this->assertContains('Harga per unit', $expenseHeadings);
         $this->assertContains('Total harga', $expenseHeadings);
+        foreach ([
+            'Pemohon',
+            'Petugas',
+            'Pelaksana Fisik',
+            'Dicatat Oleh',
+            'Diposting Oleh',
+            'Tanggal Diposting',
+            'Unit Peminta',
+            'Divisi / Area',
+            'Sumber Pencatatan',
+            'No. Bukti Asal',
+            'Tanggal Bukti Asal',
+            'Lampiran Bukti',
+            'Kategori Penggunaan',
+            'Keterangan',
+            'Catatan',
+        ] as $heading) {
+            $this->assertContains($heading, $expenseHeadings);
+        }
+        $mappedExpense = array_combine(
+            $expenseHeadings,
+            $expenseSheet->map($expenseSheet->query()->firstOrFail()),
+        );
+        $this->assertSame('Budi Pemohon', $mappedExpense['Pemohon']);
+        $this->assertSame('Sari Petugas', $mappedExpense['Petugas']);
+        $this->assertSame('Staf Store Penguji', $mappedExpense['Pelaksana Fisik']);
+        $this->assertSame('Staf Store Penguji', $mappedExpense['Dicatat Oleh']);
+        $this->assertSame('Staf Store Penguji', $mappedExpense['Diposting Oleh']);
+        $this->assertSame('16/12/2026 10:05', $mappedExpense['Tanggal Diposting']);
+        $this->assertSame('Line Produksi 2', $mappedExpense['Unit Peminta']);
+        $this->assertSame('Bukti Kertas', $mappedExpense['Sumber Pencatatan']);
+        $this->assertSame('BA-001', $mappedExpense['No. Bukti Asal']);
+        $this->assertSame('15/12/2026', $mappedExpense['Tanggal Bukti Asal']);
+        $this->assertSame('bukti-001.jpg', $mappedExpense['Lampiran Bukti']);
+        $this->assertSame('Operasional', $mappedExpense['Kategori Penggunaan']);
+        $this->assertSame('Kabel untuk GU', $mappedExpense['Keterangan']);
+        $this->assertSame('Kirim ke Gudang Umum', $mappedExpense['Catatan']);
 
         foreach (['penerimaan', 'pengeluaran'] as $jenis) {
             $response = $this->actingAs($user)
