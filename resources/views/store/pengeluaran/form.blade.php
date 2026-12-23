@@ -55,86 +55,41 @@
             ];
         }
 
-        $recipientOptions = [];
-        foreach ($tujuanUnits as $unit) {
-            $recipientOptions[] = [
-                'kind' => 'unit_bisnis',
-                'id' => (string) $unit->id,
-                'label' => (string) $unit->nama,
-                'meta' => 'Unit Bisnis',
-            ];
-        }
-        foreach ($divisis as $divisi) {
-            $recipientOptions[] = [
-                'kind' => 'divisi',
-                'id' => (string) $divisi->id_divisi_peminta,
-                'label' => (string) $divisi->nama,
-                'meta' => 'Divisi / Area',
-            ];
-        }
-
         $oldJenisPenerima = (string) old('jenis_penerima', 'karyawan');
         if (!in_array($oldJenisPenerima, ['karyawan', 'divisi', 'unit_bisnis'], true)) {
             $oldJenisPenerima = 'karyawan';
         }
         $oldPemohon = trim((string) old('pemohon', old('nama_penerima', '')));
-        $oldRecipientId = '';
-        if ($oldJenisPenerima === 'unit_bisnis') {
-            $oldRecipientId = (string) old('unit_tujuan_id', '');
-        } elseif ($oldJenisPenerima === 'divisi') {
-            foreach ((array) old('items', []) as $oldItem) {
-                if (!empty($oldItem['divisi_peminta_id'])) {
-                    $oldRecipientId = (string) $oldItem['divisi_peminta_id'];
-                    break;
-                }
-            }
-        }
-
-        $oldRecipientLabel = $oldPemohon;
-        if ($oldJenisPenerima !== 'karyawan' && $oldRecipientId !== '') {
-            foreach ($recipientOptions as $option) {
-                if ($option['kind'] === $oldJenisPenerima && $option['id'] === $oldRecipientId) {
-                    $oldRecipientLabel = $option['label'];
-                    break;
-                }
+        $oldUnitTujuanId = (string) old('unit_tujuan_id', '');
+        $oldDivisiPemintaId = '';
+        foreach ((array) old('items', []) as $oldItem) {
+            if (!empty($oldItem['divisi_peminta_id'])) {
+                $oldDivisiPemintaId = (string) $oldItem['divisi_peminta_id'];
+                break;
             }
         }
     @endphp
 
     <div x-data="{
-        recipientOptions: @js($recipientOptions),
-        recipientQuery: @js($oldRecipientLabel),
-        recipientKind: @js($oldJenisPenerima),
-        recipientId: @js($oldRecipientId),
-        recipientOpen: false,
+        jenisPenerima: @js($oldJenisPenerima),
+        pemohon: @js($oldPemohon),
+        unitTujuanId: @js($oldUnitTujuanId),
+        divisiPemintaId: @js($oldDivisiPemintaId),
         items: @js($oldItems),
         isSubmitting: false,
         clientError: '',
-        get filteredRecipients() {
-            const term = this.recipientQuery.trim().toLowerCase();
-            return this.recipientOptions.filter(option => {
-                const matchLabel = option.label.toLowerCase().includes(term);
-                const matchMeta = option.meta.toLowerCase().includes(term);
-                const isSelected = this.recipientKind === option.kind && String(this.recipientId) === String(option.id) &&
-                    option.label.toLowerCase() === term;
-                return !isSelected && (term === '' || matchLabel || matchMeta);
-            }).slice(0, 12);
+        selectJenisPenerima(kind) {
+            this.jenisPenerima = kind;
+            this.clientError = '';
         },
         get hasRecipient() {
-            return this.recipientKind === 'karyawan' ? this.recipientQuery.trim().length > 0 : String(this.recipientId || '').length > 0;
-        },
-        onRecipientInput() {
-            this.recipientOpen = true;
-            this.recipientKind = 'karyawan';
-            this.recipientId = '';
-            this.clientError = '';
-        },
-        selectRecipient(option) {
-            this.recipientKind = option.kind;
-            this.recipientId = String(option.id);
-            this.recipientQuery = option.label;
-            this.recipientOpen = false;
-            this.clientError = '';
+            if (this.jenisPenerima === 'karyawan') {
+                return this.pemohon.trim().length > 0;
+            }
+            if (this.jenisPenerima === 'divisi') {
+                return String(this.divisiPemintaId || '').length > 0;
+            }
+            return String(this.unitTujuanId || '').length > 0;
         },
         addItem() {
             this.items.push({
@@ -243,9 +198,9 @@
             this.clientError = '';
             if (!this.hasRecipient) {
                 event.preventDefault();
-                this.clientError = 'Penerima / tujuan wajib diisi. Pilih dari daftar atau ketik nama penerima.';
+                this.clientError = 'Lengkapi penerima / tujuan sesuai pilihan yang terbuka.';
                 this.$nextTick(() => {
-                    const input = this.$root.querySelector('#penerima-tujuan');
+                    const input = this.$root.querySelector('.recipient-accordion-item.is-open input, .recipient-accordion-item.is-open select');
                     if (input) input.focus();
                 });
                 return;
@@ -306,42 +261,85 @@
                         @enderror
                     </div>
 
-                    <div class="expense-form-field" @click.outside="recipientOpen = false">
-                        <label class="form-label" for="penerima-tujuan">Penerima / Tujuan <span
-                                class="required-mark">*</span></label>
-                        <div class="item-search-wrap">
-                            <input id="penerima-tujuan" type="text"
-                                class="form-control @error('pemohon') is-invalid @enderror @error('unit_tujuan_id') is-invalid @enderror @error('jenis_penerima') is-invalid @enderror"
-                                placeholder="Ketik nama penerima, atau pilih divisi/unit tujuan..." x-model="recipientQuery"
-                                @input="onRecipientInput()" @focus="recipientOpen = true" autocomplete="off">
-                            <div x-show="recipientOpen && filteredRecipients.length > 0" x-cloak
-                                class="item-search-dropdown">
-                                <template x-for="option in filteredRecipients" :key="option.kind + '-' + option.id">
-                                    <button type="button" class="item-search-option" @click="selectRecipient(option)">
-                                        <div class="item-search-name" x-text="option.label"></div>
-                                        <div class="item-search-meta" x-text="option.meta"></div>
-                                    </button>
-                                </template>
+                    <div class="expense-form-field expense-form-field-wide">
+                        <label class="form-label">Penerima / Tujuan <span class="required-mark">*</span></label>
+
+                        <div class="recipient-accordion" role="radiogroup" aria-label="Penerima / Tujuan">
+                            <div class="recipient-accordion-item" :class="{ 'is-open': jenisPenerima === 'karyawan' }">
+                                <button type="button" class="recipient-accordion-trigger"
+                                    @click="selectJenisPenerima('karyawan')"
+                                    :aria-expanded="(jenisPenerima === 'karyawan').toString()">
+                                    <span class="recipient-accordion-title">Perorangan / Karyawan</span>
+                                    <span class="recipient-accordion-subtitle">Terima barang atas nama pribadi</span>
+                                </button>
+                                <div class="recipient-accordion-panel" x-show="jenisPenerima === 'karyawan'" x-cloak>
+                                    <label class="form-label" for="pemohon">Nama Penerima</label>
+                                    <input id="pemohon" type="text" name="pemohon"
+                                        class="form-control @error('pemohon') is-invalid @enderror"
+                                        placeholder="Tulis nama penerima..." x-model="pemohon"
+                                        :disabled="jenisPenerima !== 'karyawan'" :required="jenisPenerima === 'karyawan'"
+                                        autocomplete="off">
+                                </div>
+                            </div>
+
+                            <div class="recipient-accordion-item" :class="{ 'is-open': jenisPenerima === 'divisi' }">
+                                <button type="button" class="recipient-accordion-trigger"
+                                    @click="selectJenisPenerima('divisi')"
+                                    :aria-expanded="(jenisPenerima === 'divisi').toString()">
+                                    <span class="recipient-accordion-title">Divisi / Area Store</span>
+                                    <span class="recipient-accordion-subtitle">Barang dipakai divisi atau area di Store
+                                        ini</span>
+                                </button>
+                                <div class="recipient-accordion-panel" x-show="jenisPenerima === 'divisi'" x-cloak>
+                                    <label class="form-label" for="divisi-peminta-id">Divisi / Area</label>
+                                    <select id="divisi-peminta-id" name="divisi_peminta_id" class="form-control"
+                                        x-model="divisiPemintaId" :disabled="jenisPenerima !== 'divisi'"
+                                        :required="jenisPenerima === 'divisi'">
+                                        <option value="">Pilih divisi / area Store</option>
+                                        @foreach ($divisis as $divisi)
+                                            <option value="{{ $divisi->id_divisi_peminta }}" @selected((string) $oldDivisiPemintaId === (string) $divisi->id_divisi_peminta)>
+                                                {{ $divisi->nama }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if ($divisis->isEmpty())
+                                        <small class="expense-field-hint">Belum ada divisi / area aktif di Store
+                                            ini.</small>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="recipient-accordion-item" :class="{ 'is-open': jenisPenerima === 'unit_bisnis' }">
+                                <button type="button" class="recipient-accordion-trigger"
+                                    @click="selectJenisPenerima('unit_bisnis')"
+                                    :aria-expanded="(jenisPenerima === 'unit_bisnis').toString()">
+                                    <span class="recipient-accordion-title">Unit Bisnis</span>
+                                    <span class="recipient-accordion-subtitle">Kirim ke unit bisnis lain, termasuk Gudang
+                                        Umum</span>
+                                </button>
+                                <div class="recipient-accordion-panel" x-show="jenisPenerima === 'unit_bisnis'" x-cloak>
+                                    <label class="form-label" for="unit-tujuan-id">Unit Bisnis Tujuan</label>
+                                    <select id="unit-tujuan-id" name="unit_tujuan_id"
+                                        class="form-control @error('unit_tujuan_id') is-invalid @enderror"
+                                        x-model="unitTujuanId" :disabled="jenisPenerima !== 'unit_bisnis'"
+                                        :required="jenisPenerima === 'unit_bisnis'">
+                                        <option value="">Pilih unit bisnis tujuan</option>
+                                        @foreach ($tujuanUnits as $unit)
+                                            <option value="{{ $unit->id }}" @selected((string) $oldUnitTujuanId === (string) $unit->id)>
+                                                {{ $unit->nama }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
                         </div>
-                        <small class="expense-field-hint">Ketik nama karyawan, atau pilih divisi/unit tujuan dari
-                            daftar.</small>
-                        <p class="expense-field-hint" x-show="hasRecipient" x-cloak>
-                            Tercatat sebagai:
-                            <strong x-show="recipientKind === 'unit_bisnis'">Pengiriman ke Unit Bisnis</strong>
-                            <strong x-show="recipientKind === 'divisi'">Pengeluaran untuk Divisi / Area Store</strong>
-                            <strong x-show="recipientKind === 'karyawan'">Penerima Perorangan / Karyawan</strong>
-                        </p>
+
+                        <input type="hidden" name="jenis_penerima" :value="jenisPenerima">
                         @if ($errors->hasAny(['jenis_penerima', 'pemohon', 'unit_tujuan_id']))
                             <small class="expense-field-error" role="alert">
                                 {{ $errors->first('jenis_penerima') ?: ($errors->first('pemohon') ?: $errors->first('unit_tujuan_id')) }}
                             </small>
                         @endif
-                        <input type="hidden" name="jenis_penerima" :value="recipientKind">
-                        <input type="hidden" name="pemohon"
-                            :value="recipientKind === 'karyawan' ? recipientQuery.trim() : ''">
-                        <input type="hidden" name="unit_tujuan_id"
-                            :value="recipientKind === 'unit_bisnis' ? recipientId : ''">
                     </div>
                 </div>
 
@@ -380,7 +378,8 @@
                                                         <template
                                                             x-if="!item.loading && item.results && item.results.length > 0">
                                                             <div>
-                                                                <template x-for="b in item.results" :key="b.id">
+                                                                <template x-for="b in item.results"
+                                                                    :key="b.id">
                                                                     <button type="button" class="item-search-option"
                                                                         @click="selectBarang(index, b)">
                                                                         <div class="item-search-name"
@@ -421,7 +420,8 @@
                                         </td>
 
                                         <td class="col-center tabular">
-                                            <strong :class="Number(item.stok_tersedia) < 1 ? 'text-danger' : 'text-success'"
+                                            <strong
+                                                :class="Number(item.stok_tersedia) < 1 ? 'text-danger' : 'text-success'"
                                                 x-text="Number(item.stok_tersedia || 0)"></strong>
                                         </td>
                                         <td class="col-right tabular text-nowrap">
@@ -442,7 +442,7 @@
                                                 title="Hapus baris" :disabled="items.length <= 1">✕</button>
                                         </td>
                                         <input type="hidden" :name="'items[' + index + '][divisi_peminta_id]'"
-                                            :value="recipientKind === 'divisi' ? recipientId : ''">
+                                            :value="jenisPenerima === 'divisi' ? divisiPemintaId : ''">
                                     </tr>
                                 </template>
                             </tbody>
