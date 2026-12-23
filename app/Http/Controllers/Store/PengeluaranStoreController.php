@@ -83,6 +83,7 @@ final class PengeluaranStoreController extends Controller
             'canCreatePengeluaran' => $canCreatePengeluaran,
             'tujuanUnits' => $formData['tujuanUnits'],
             'divisis' => $formData['divisis'],
+            'pelaksanaFisiks' => $formData['pelaksanaFisiks'],
             'nomorKeluar' => $formData['nomorKeluar'],
             'oldItems' => $formData['oldItems'],
             'printDoc' => $printDoc,

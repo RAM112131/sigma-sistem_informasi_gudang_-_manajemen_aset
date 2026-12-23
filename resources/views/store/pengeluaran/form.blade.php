@@ -101,10 +101,9 @@
             }
         },
         onJenisChange() {
-            if (this.jenisPenerima !== 'divisi') {
+            if (this.jenisPenerima === 'unit_bisnis') {
                 this.items.forEach(item => { item.divisi_peminta_id = ''; });
-            }
-            if (this.jenisPenerima !== 'unit_bisnis') {
+            } else {
                 this.unitTujuanId = '';
             }
             this.clientError = '';
@@ -181,7 +180,8 @@
         },
         get canSubmit() {
             return this.items.length > 0 && this.items.every(
-                item => item.id && Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia)
+                item => item.id && Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia) &&
+                (this.jenisPenerima === 'unit_bisnis' || String(item.divisi_peminta_id || '') !== '')
             );
         },
         submitForm(event) {
@@ -192,7 +192,7 @@
             this.clientError = '';
             if (!this.canSubmit) {
                 event.preventDefault();
-                this.clientError = 'Lengkapi barang dan pastikan qty tidak melebihi stok tersedia sebelum menyimpan.';
+                this.clientError = 'Lengkapi barang, penerima/bagian, dan pastikan qty tidak melebihi stok tersedia sebelum menyimpan.';
                 this.$nextTick(() => {
                     const focusTarget = this.$root.querySelector('input.is-invalid, select.is-invalid, input[type=number]');
                     if (focusTarget) focusTarget.focus();
@@ -283,34 +283,18 @@
                         @enderror
                     </div>
 
-                    <div class="expense-form-field" x-show="jenisPenerima === 'karyawan'" x-cloak>
-                        <label class="form-label" for="pemohon">Nama Penerima / Pemohon <span
-                                class="required-mark">*</span></label>
-                        <input id="pemohon" type="text" name="pemohon"
-                            class="form-control @error('pemohon') is-invalid @enderror"
-                            value="{{ old('pemohon', old('nama_penerima')) }}" :required="jenisPenerima === 'karyawan'"
-                            placeholder="Nama karyawan penerima...">
-                        @error('pemohon')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
                     <div class="expense-form-field">
-                        <label class="form-label" for="petugas">Petugas / Pelaksana Fisik</label>
-                        <input id="petugas" type="text" name="petugas"
-                            class="form-control @error('petugas') is-invalid @enderror" value="{{ old('petugas') }}"
-                            placeholder="Nama petugas yang menyerahkan barang...">
-                        @error('petugas')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="expense-form-field">
-                        <label class="form-label" for="unit-peminta-teks">Unit / Bagian Peminta</label>
-                        <input id="unit-peminta-teks" type="text" name="unit_peminta_teks"
-                            class="form-control @error('unit_peminta_teks') is-invalid @enderror"
-                            value="{{ old('unit_peminta_teks') }}" placeholder="Misal: Produksi Line 1">
-                        @error('unit_peminta_teks')
+                        <label class="form-label" for="pelaksana-fisik-id">Pelaksana Fisik</label>
+                        <select id="pelaksana-fisik-id" name="pelaksana_fisik_id"
+                            class="form-control @error('pelaksana_fisik_id') is-invalid @enderror">
+                            <option value="">Admin Store (saya)</option>
+                            @foreach ($pelaksanaFisiks as $pelaksana)
+                                <option value="{{ $pelaksana->id }}" @selected((string) old('pelaksana_fisik_id') === (string) $pelaksana->id)>
+                                    {{ $pelaksana->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('pelaksana_fisik_id')
                             <small class="expense-field-error" role="alert">{{ $message }}</small>
                         @enderror
                     </div>
@@ -368,15 +352,6 @@
                             <small class="expense-field-error" role="alert">{{ $message }}</small>
                         @enderror
                     </div>
-
-                    <div class="expense-form-field expense-form-field-wide">
-                        <label class="form-label" for="catatan">Catatan</label>
-                        <textarea id="catatan" name="catatan" class="form-control @error('catatan') is-invalid @enderror" rows="2"
-                            placeholder="Catatan pengeluaran (opsional)...">{{ old('catatan') }}</textarea>
-                        @error('catatan')
-                            <small class="expense-field-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
                 </div>
 
                 <div class="expense-items-section">
@@ -396,7 +371,7 @@
                                     <th class="col-right">Harga per unit</th>
                                     <th class="col-center">Qty Dikeluarkan</th>
                                     <th class="col-right">Total harga</th>
-                                    <th x-show="jenisPenerima === 'divisi'" x-cloak>Divisi / Area</th>
+                                    <th x-show="jenisPenerima !== 'unit_bisnis'" x-cloak>Penerima / Bagian</th>
                                     <th>Kategori Penggunaan</th>
                                     <th>Keterangan</th>
                                     <th class="col-action"></th>
@@ -481,11 +456,11 @@
                                             <span
                                                 x-text="item.selected && Number(item.qty || 0) > 0 ? 'Rp ' + Math.round(Number(item.qty || 0) * Number(item.harga_satuan || 0)).toLocaleString('id-ID') : '—'"></span>
                                         </td>
-                                        <td x-show="jenisPenerima === 'divisi'">
+                                        <td x-show="jenisPenerima !== 'unit_bisnis'">
                                             <select :name="'items[' + index + '][divisi_peminta_id]'" class="form-control"
                                                 x-model="item.divisi_peminta_id"
-                                                :required="jenisPenerima === 'divisi'">
-                                                <option value="">Pilih divisi</option>
+                                                :required="jenisPenerima !== 'unit_bisnis'">
+                                                <option value="">Pilih penerima / bagian</option>
                                                 @foreach ($divisis as $divisi)
                                                     <option value="{{ $divisi->id_divisi_peminta }}">{{ $divisi->nama }}
                                                     </option>

@@ -23,13 +23,11 @@
             'waktu' => $dWaktu ? \Carbon\Carbon::parse($dWaktu)->translatedFormat('d F Y') : '—',
             'isLangsung' => true,
             'showKepada' => true,
-            'petugas' => $doc->petugasLabel(),
+            'pelaksana' => $doc->pelaksanaLabel(),
             'tujuan' => $dPenerima,
-            'pemohon' => trim((string) ($doc->pemohon ?? '')) !== '' ? (string) $doc->pemohon : $dPenerima,
             'sumberPencatatan' => $doc->sumber_pencatatan,
             'nomorBuktiAsal' => $doc->nomor_bukti_asal,
             'tanggalBuktiAsal' => $doc->tanggal_bukti_asal?->format('d/m/Y'),
-            'catatan' => (string) ($doc->catatan ?? ''),
             'totalJenis' => $dItems->count(),
             'totalQty' => (float) $dItems->sum('qty'),
             'items' => $dItems
@@ -113,7 +111,7 @@
         @include('store.pengeluaran.partials.tabs')
 
         <x-search.filter-bar :action="route('store.pengeluaran.index')" target="#store-pengeluaran-results" :search-value="$search"
-            placeholder="Cari no. dokumen, barang, kode, penerima, petugas, bukti, catatan..."
+            placeholder="Cari no. dokumen, barang, kode, penerima, pelaksana, bukti, keterangan..."
             aria-label="Cari histori pengeluaran" :reset-url="route('store.pengeluaran.index', ['tab' => 'histori'])" :hidden="['tab' => 'histori']">
             <label for="histori-status-filter" class="sr-only">Filter status pengeluaran</label>
             <select id="histori-status-filter" name="status" data-filter-label="Status"
@@ -146,8 +144,7 @@
                         $items = $doc->details ?? collect();
                         $nomorKeluar = $doc->nomor_pengeluaran;
                         $penerima = $doc->penerimaLabel();
-                        $pemohon = trim((string) ($doc->pemohon ?? ''));
-                        $petugas = $doc->petugasLabel();
+                        $pelaksana = $doc->pelaksanaLabel();
                         $waktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
                         $statusLower = strtolower((string) $doc->status);
                         $receivingStatus = $doc->getAttribute('receiving_status');
@@ -165,10 +162,7 @@
                                     <span class="expense-history-document-number">{{ $nomorKeluar }}</span>
                                     <span class="expense-history-header-meta">
                                         <span>Penerima: <strong>{{ $penerima }}</strong></span>
-                                        @if ($pemohon !== '' && $pemohon !== $penerima)
-                                            <span>Pemohon: <strong>{{ $pemohon }}</strong></span>
-                                        @endif
-                                        <span>Petugas: <strong>{{ $petugas }}</strong></span>
+                                        <span>Pelaksana: <strong>{{ $pelaksana }}</strong></span>
                                     </span>
                                 </h2>
                                 <div class="expense-history-card-meta">
@@ -177,14 +171,6 @@
                                     <span>{{ ucfirst(str_replace('_', ' ', (string) ($doc->jenis_penerima ?? 'karyawan'))) }}</span>
                                     <span aria-hidden="true">·</span>
                                     <span>{{ $items->count() }} item</span>
-                                    @if ($doc->unit_peminta_teks)
-                                        <span aria-hidden="true">·</span>
-                                        <span>Unit: {{ $doc->unit_peminta_teks }}</span>
-                                    @endif
-                                    @if ($doc->catatan)
-                                        <span aria-hidden="true">·</span>
-                                        <span>{{ $doc->catatan }}</span>
-                                    @endif
                                 </div>
                                 <div class="expense-history-card-meta">
                                     <span>Sumber: {{ $sumberLabel }}</span>
@@ -268,6 +254,7 @@
                                             <th style="text-align:center;">Qty</th>
                                             <th style="text-align:right;">Harga per unit</th>
                                             <th style="text-align:right;">Total harga</th>
+                                            <th>Penerima / Bagian</th>
                                             <th>Kategori Penggunaan</th>
                                             <th>Keterangan</th>
                                         </tr>
@@ -304,6 +291,7 @@
                                                     style="text-align:right;font-weight:700;white-space:nowrap;">
                                                     {{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}
                                                 </td>
+                                                <td>{{ optional($item->divisiPeminta)->nama ?? '—' }}</td>
                                                 <td>{{ $kategoriPenggunaanLabel }}</td>
                                                 <td>{{ $item->keterangan_detail ?: '—' }}</td>
                                             </tr>

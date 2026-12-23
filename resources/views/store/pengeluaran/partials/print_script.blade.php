@@ -169,16 +169,9 @@
 
             const kepadaTd = doc.showKepada ?
                 '<td style="vertical-align:top;width:50%;font-size:8.5pt;">' +
-                '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Kepada</span>: <strong>' +
+                '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Kepada / Penerima</span>: <strong>' +
                 esc(doc.tujuan || '—') + '</strong></div>' +
-                '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Pemohon / Penerima</span>: <strong>' +
-                esc(doc.pemohon || '—') + '</strong></div>' +
                 '</td>' :
-                '';
-
-            const pemohonRow = !doc.showKepada ?
-                '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Pemohon</span>: <strong>' +
-                esc(doc.pemohon || '—') + '</strong></div>' :
                 '';
 
             const reqType = doc.nomorPr ?
@@ -202,10 +195,6 @@
                 (doc.tanggalBuktiAsal ?
                     '<div style="margin-bottom:2pt;"><span style="color:#64748B;">Tanggal Bukti Asal</span>: ' +
                     esc(doc.tanggalBuktiAsal) + '</div>' : '');
-
-            const catatanHtml = doc.catatan ?
-                '<strong>Catatan:</strong><br>' + multiline(doc.catatan) :
-                '<span style="color:#94A3B8;font-style:italic;">Tidak ada catatan tambahan.</span>';
 
             const totalQty = doc.totalQty || (doc.items ? doc.items.reduce(function(a, it) {
                 return a + (Number(it.qty) || 0);
@@ -241,9 +230,8 @@
                 '<td style="vertical-align:top;font-size:8.5pt;width:' + (doc.showKepada ? '50%' : '100%') +
                 ';">' +
                 '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Dari</span>: <strong>Gudang Store</strong></div>' +
-                '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Petugas</span>: <strong>' +
-                esc(doc.petugas || 'Admin Store') + '</strong></div>' +
-                pemohonRow +
+                '<div style="margin-bottom:3pt;"><span style="color:#64748B;display:inline-block;width:95pt;">Pelaksana</span>: <strong>' +
+                esc(doc.pelaksana || 'Admin Store') + '</strong></div>' +
                 '</td>' +
                 kepadaTd +
                 '</tr>' +
@@ -272,8 +260,7 @@
                 '<table style="margin-bottom:20pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
                 '<td style="vertical-align:top;width:55%;font-size:8pt;">' +
-                '<div style="margin-bottom:8pt;color:#475569;">' + buktiRows + '</div>' +
-                catatanHtml + '</td>' +
+                '<div style="margin-bottom:8pt;color:#475569;">' + buktiRows + '</div></td>' +
                 '<td style="vertical-align:top;text-align:right;width:45%;font-size:8pt;">' +
                 'Total Jenis Barang: <b>' + totalJenis + ' Jenis</b><br>' +
                 'Total Kuantitas: <b>' + totalQty.toLocaleString('id-ID') + '</b><br>' +
@@ -287,14 +274,14 @@
                 '<table style="margin-top:14pt;width:100%;border-collapse:collapse;">' +
                 '<tr>' +
                 '<td style="width:50%;vertical-align:top;font-size:8.5pt;text-align:center;padding:0 15pt;">' +
-                '<div style="font-weight:600;margin-bottom:45pt;">Pengirim (Petugas Store),</div>' +
+                '<div style="font-weight:600;margin-bottom:45pt;">Pengirim (Pelaksana Store),</div>' +
                 '<span style="border-top:1pt solid #94A3B8;padding-top:4pt;font-size:8pt;display:inline-block;width:160pt;">' +
-                esc(doc.petugas || 'Admin Store') + '</span>' +
+                esc(doc.pelaksana || 'Admin Store') + '</span>' +
                 '</td>' +
                 '<td style="width:50%;vertical-align:top;font-size:8.5pt;text-align:center;padding:0 15pt;">' +
-                '<div style="font-weight:600;margin-bottom:45pt;">Penerima / Pemohon,</div>' +
+                '<div style="font-weight:600;margin-bottom:45pt;">Penerima / Bagian,</div>' +
                 '<span style="border-top:1pt solid #94A3B8;padding-top:4pt;font-size:8pt;display:inline-block;width:160pt;">' +
-                esc(doc.pemohon || '—') + '</span>' +
+                esc(doc.tujuan || '—') + '</span>' +
                 '</td>' +
                 '</tr>' +
                 '</table>';
