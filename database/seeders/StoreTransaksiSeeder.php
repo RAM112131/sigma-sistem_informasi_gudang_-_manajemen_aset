@@ -6,9 +6,11 @@ namespace Database\Seeders;
 
 use App\Models\Barang;
 use App\Models\DetailPenerimaan;
+use App\Models\DetailPengeluaran;
 use App\Models\LokasiPenyimpanan;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
+use App\Models\Pengeluaran;
 use App\Models\Stok;
 use App\Models\Supplier;
 use App\Models\UnitBisnis;
@@ -105,7 +107,7 @@ class StoreTransaksiSeeder extends Seeder
             }
         }
 
-        $receiptDate = now();
+        $transactionDate = now();
         $suppliers = [
             'PT Surya Cipta Packaging' => Supplier::query()->firstOrCreate(
                 ['nama' => 'PT Surya Cipta Packaging'],
@@ -162,11 +164,11 @@ class StoreTransaksiSeeder extends Seeder
                     'pemesan' => $receiptSpec['pemesan'],
                     'pengambil_barang' => $receiptSpec['pengambil_barang'],
                     'metode_pembayaran' => $receiptSpec['metode_pembayaran'],
-                    'tanggal_penerimaan' => $receiptDate->toDateString(),
+                    'tanggal_penerimaan' => $transactionDate->toDateString(),
                     'status' => 'posted',
                     'dicatat_oleh' => $adminStore->id,
                     'posted_by' => $adminStore->id,
-                    'posted_at' => $receiptDate,
+                    'posted_at' => $transactionDate,
                     'catatan' => $receiptSpec['catatan'],
                 ],
             );
@@ -195,6 +197,81 @@ class StoreTransaksiSeeder extends Seeder
                         'total_netto' => ($qtyReal - $qtyReturn) * $itemSpec['cost'],
                         'pemakai' => 'Store',
                         'urutan_sumber' => $urutan + 1,
+                    ],
+                );
+            }
+        }
+
+        $expenseSpecs = [
+            [
+                'nomor' => 'OUT-STR-SEED-001',
+                'pemohon' => 'Operasional Store',
+                'petugas' => 'Budi Store',
+                'nomor_bukti_asal' => 'SJ-STR-SEED-001',
+                'catatan' => 'Data demo pengeluaran Store pertama.',
+                'items' => [
+                    ['kode' => 'STR-004', 'qty' => 3, 'hpp' => 68000, 'keterangan' => 'Distribusi operasional'],
+                    ['kode' => 'STR-005', 'qty' => 6, 'hpp' => 17500, 'keterangan' => 'Kebutuhan dapur Store'],
+                    ['kode' => 'STR-006', 'qty' => 4, 'hpp' => 32000, 'keterangan' => 'Kebutuhan produksi'],
+                    ['kode' => 'STR-008', 'qty' => 12, 'hpp' => 3500, 'keterangan' => 'Konsumsi harian'],
+                    ['kode' => 'PL-012', 'qty' => 5, 'hpp' => 45000, 'keterangan' => 'Kemasan produk'],
+                ],
+            ],
+            [
+                'nomor' => 'OUT-STR-SEED-002',
+                'pemohon' => 'Gudang Umum',
+                'petugas' => 'Sari Logistik',
+                'nomor_bukti_asal' => 'SJ-STR-SEED-002',
+                'catatan' => 'Data demo pengeluaran Store kedua.',
+                'items' => [
+                    ['kode' => 'STR-002', 'qty' => 8, 'hpp' => 24000, 'keterangan' => 'Pengiriman ke unit tujuan'],
+                    ['kode' => 'STR-003', 'qty' => 7, 'hpp' => 29000, 'keterangan' => 'Pengiriman ke unit tujuan'],
+                    ['kode' => 'STR-007', 'qty' => 6, 'hpp' => 21000, 'keterangan' => 'Kebutuhan sanitasi'],
+                    ['kode' => 'STR-009', 'qty' => 4, 'hpp' => 15000, 'keterangan' => 'Kebutuhan etiket'],
+                    ['kode' => 'BM-001', 'qty' => 3, 'hpp' => 68000, 'keterangan' => 'Kebutuhan produksi'],
+                ],
+            ],
+        ];
+
+        foreach ($expenseSpecs as $expenseSpec) {
+            $pengeluaran = Pengeluaran::query()->updateOrCreate(
+                ['nomor_pengeluaran' => $expenseSpec['nomor']],
+                [
+                    'unit_bisnis_id' => $storeUnit->id,
+                    'jenis_penerima' => 'karyawan',
+                    'tanggal_pengeluaran' => $transactionDate->toDateString(),
+                    'sumber_pencatatan' => 'dokumen_internal',
+                    'nomor_bukti_asal' => $expenseSpec['nomor_bukti_asal'],
+                    'tanggal_bukti_asal' => $transactionDate->toDateString(),
+                    'pemohon' => $expenseSpec['pemohon'],
+                    'petugas' => $expenseSpec['petugas'],
+                    'catatan' => $expenseSpec['catatan'],
+                    'status' => 'posted',
+                    'dicatat_oleh' => $adminStore->id,
+                    'posted_by' => $adminStore->id,
+                    'posted_at' => $transactionDate,
+                ],
+            );
+
+            foreach ($expenseSpec['items'] as $itemSpec) {
+                $barang = Barang::query()->where('kode', $itemSpec['kode'])->first();
+                if (! $barang instanceof Barang) {
+                    continue;
+                }
+
+                DetailPengeluaran::query()->updateOrCreate(
+                    [
+                        'pengeluaran_id' => $pengeluaran->id,
+                        'barang_id' => $barang->id,
+                    ],
+                    [
+                        'qty' => $itemSpec['qty'],
+                        'satuan_id' => $barang->satuan_id,
+                        'keterangan_detail' => $itemSpec['keterangan'],
+                        'kategori_penggunaan' => 'operasional',
+                        'hpp_unit_snapshot' => $itemSpec['hpp'],
+                        'hpp_unit_saat_transaksi' => $itemSpec['hpp'],
+                        'nilai_pengeluaran' => $itemSpec['qty'] * $itemSpec['hpp'],
                     ],
                 );
             }

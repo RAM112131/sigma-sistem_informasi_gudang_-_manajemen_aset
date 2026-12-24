@@ -158,7 +158,9 @@
                         </dl>
 
                         <section class="laporan-detail-items" x-show="selectedRow?.items?.length" x-cloak>
-                            <h3 class="laporan-detail-items-title">Barang dalam penerimaan</h3>
+                            <h3 class="laporan-detail-items-title" x-text="selectedRow?.itemsTitle || 'Detail Barang'">
+                                Detail Barang
+                            </h3>
                             <div class="laporan-detail-items-list">
                                 <template x-for="(item, itemIdx) in (selectedRow?.items || [])" :key="itemIdx">
                                     <article class="laporan-detail-item">

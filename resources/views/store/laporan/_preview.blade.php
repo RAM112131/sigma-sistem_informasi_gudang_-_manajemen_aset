@@ -70,15 +70,24 @@
 
     @php
         $isReceiptReport = $jenis === 'penerimaan';
+        $isExpenseReport = $jenis === 'pengeluaran';
         $formatMobileNumber = static function (mixed $value): string {
             $number = (float) $value;
 
             return rtrim(rtrim(number_format($number, 4, ',', '.'), '0'), ',');
         };
-        $nomorPenerimaanIndex = $kolomIndex['Nomor Penerimaan'] ?? 0;
-        $mobileGroups = $isReceiptReport
+        $formatMobileCurrency = static fn(mixed $value): string => 'Rp '.$formatMobileNumber($value);
+        $nomorDokumenHeading = match (true) {
+            $isReceiptReport => 'Nomor Penerimaan',
+            $isExpenseReport => 'Nomor Pengeluaran',
+            default => null,
+        };
+        $nomorDokumenIndex = $nomorDokumenHeading === null
+            ? 0
+            : ($kolomIndex[$nomorDokumenHeading] ?? 0);
+        $mobileGroups = $isReceiptReport || $isExpenseReport
             ? collect($baris)
-                ->groupBy(fn(array $row): string => (string) ($row[$nomorPenerimaanIndex] ?? '-'))
+                ->groupBy(fn(array $row): string => (string) ($row[$nomorDokumenIndex] ?? '-'))
                 ->map(fn($rows): array => $rows->values()->all())
                 ->values()
                 ->all()
@@ -147,7 +156,7 @@
             <span class="laporan-mobile-pagination-label">
                 Preview <strong x-text="previewPageStart()"></strong>–<strong x-text="previewPageEnd()"></strong>
                 dari <strong x-text="previewCardCount()"></strong>
-                {{ $isReceiptReport ? 'penerimaan' : 'baris' }}
+                {{ $isReceiptReport ? 'penerimaan' : ($isExpenseReport ? 'pengeluaran' : 'baris') }}
             </span>
             <span class="laporan-mobile-pagination-actions">
                 <button type="button" class="laporan-page-button" @click="changePreviewPage(-1)"
@@ -169,10 +178,9 @@
                 $mobileMetrics = [];
 
                 if ($isReceiptReport) {
-                    $tanggalTerima = (string) ($barisLaporan[$kolomIndex['Tanggal Terima'] ?? -1] ?? '-');
                     $supplier = (string) ($barisLaporan[$kolomIndex['Supplier / Sumber'] ?? -1] ?? '-');
-                    $titleValue = (string) ($barisLaporan[$nomorPenerimaanIndex] ?? '-');
-                    $subtitleValue = implode(' · ', array_filter([$tanggalTerima, $supplier]));
+                    $titleValue = (string) ($barisLaporan[$nomorDokumenIndex] ?? '-');
+                    $subtitleValue = $supplier;
                     $qtyDiterima = collect($mobileItemRows)->sum(
                         fn(array $row): float => (float) ($row[$kolomIndex['Qty Diterima'] ?? -1] ?? 0),
                     );
@@ -186,7 +194,6 @@
                     ];
                     $detailFields = [
                         ['label' => 'Nomor Penerimaan', 'value' => $titleValue],
-                        ['label' => 'Tanggal Terima', 'value' => $tanggalTerima],
                         ['label' => 'Supplier / Sumber', 'value' => $supplier],
                         [
                             'label' => 'Jenis Pembayaran',
@@ -244,6 +251,82 @@
                             ],
                         ];
                     }
+                } elseif ($isExpenseReport) {
+                    $penerima = (string) ($barisLaporan[$kolomIndex['Penerima / Bagian'] ?? -1] ?? '-');
+                    $titleValue = (string) ($barisLaporan[$nomorDokumenIndex] ?? '-');
+                    $subtitleValue = $penerima;
+                    $qtyKeluar = collect($mobileItemRows)->sum(
+                        fn(array $row): float => (float) ($row[$kolomIndex['Qty Keluar'] ?? -1] ?? 0),
+                    );
+                    $totalHarga = collect($mobileItemRows)->sum(
+                        fn(array $row): float => (float) ($row[$kolomIndex['Total harga'] ?? -1] ?? 0),
+                    );
+                    $mobileMetrics = [
+                        ['label' => 'Barang', 'value' => (string) count($mobileItemRows)],
+                        ['label' => 'Qty Keluar', 'value' => $formatMobileNumber($qtyKeluar)],
+                        ['label' => 'Total Harga', 'value' => $formatMobileCurrency($totalHarga)],
+                    ];
+                    $detailFields = [
+                        ['label' => 'Nomor Pengeluaran', 'value' => $titleValue],
+                        ['label' => 'Penerima / Bagian', 'value' => $penerima],
+                        [
+                            'label' => 'Jenis Barang',
+                            'value' => (string) ($barisLaporan[$kolomIndex['Jenis Barang'] ?? -1] ?? '-'),
+                        ],
+                        [
+                            'label' => 'Sumber Pencatatan',
+                            'value' => (string) ($barisLaporan[$kolomIndex['Sumber Pencatatan'] ?? -1] ?? '-'),
+                        ],
+                        [
+                            'label' => 'No. Bukti Asal',
+                            'value' => (string) ($barisLaporan[$kolomIndex['No. Bukti Asal'] ?? -1] ?? '-'),
+                        ],
+                        ['label' => 'Jumlah Barang', 'value' => (string) count($mobileItemRows)],
+                        ['label' => 'Total Qty Keluar', 'value' => $formatMobileNumber($qtyKeluar)],
+                        ['label' => 'Total Harga', 'value' => $formatMobileCurrency($totalHarga)],
+                    ];
+
+                    foreach ($mobileItemRows as $itemRow) {
+                        $kodeBarang = (string) ($itemRow[$kolomIndex['Kode Barang'] ?? -1] ?? '-');
+                        $namaBarang = (string) ($itemRow[$kolomIndex['Nama Barang'] ?? -1] ?? '-');
+                        $jenisBarang = (string) ($itemRow[$kolomIndex['Jenis Barang'] ?? -1] ?? '-');
+                        $satuan = (string) ($itemRow[$kolomIndex['Satuan'] ?? -1] ?? '-');
+                        $detailItems[] = [
+                            'title' => $namaBarang,
+                            'subtitle' => implode(' · ', array_filter([$kodeBarang, $jenisBarang, $satuan])),
+                            'fields' => [
+                                [
+                                    'label' => 'Qty Keluar',
+                                    'value' => (string) ($itemRow[$kolomIndex['Qty Keluar'] ?? -1] ?? '-'),
+                                ],
+                                ['label' => 'Satuan', 'value' => $satuan],
+                                [
+                                    'label' => 'Harga per unit',
+                                    'value' => $formatMobileCurrency(
+                                        $itemRow[$kolomIndex['Harga per unit'] ?? -1] ?? 0,
+                                    ),
+                                ],
+                                [
+                                    'label' => 'Total harga',
+                                    'value' => $formatMobileCurrency(
+                                        $itemRow[$kolomIndex['Total harga'] ?? -1] ?? 0,
+                                    ),
+                                ],
+                                [
+                                    'label' => 'Sumber Pencatatan',
+                                    'value' => (string) ($itemRow[$kolomIndex['Sumber Pencatatan'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'No. Bukti Asal',
+                                    'value' => (string) ($itemRow[$kolomIndex['No. Bukti Asal'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'Keterangan',
+                                    'value' => (string) ($itemRow[$kolomIndex['Keterangan'] ?? -1] ?? '-'),
+                                ],
+                            ],
+                        ];
+                    }
                 } else {
                     $titleValue = (string) ($barisLaporan[$kolomIndex['Nama Barang'] ?? 0] ?? '-');
                     $subtitleParts = [];
@@ -285,6 +368,9 @@
                     'isRestock' => $isRestock,
                     'fields' => $detailFields,
                     'items' => $detailItems,
+                    'itemsTitle' => $isReceiptReport
+                        ? 'Barang dalam penerimaan'
+                        : ($isExpenseReport ? 'Barang dalam pengeluaran' : null),
                 ];
                 $searchText = mb_strtolower(implode(' ', array_filter($searchParts)));
             @endphp
@@ -332,7 +418,9 @@
 
         @if (count($baris) > 0)
             <div class="laporan-mobile-empty" x-show="previewSearch.trim() !== '' && visibleCardCount() === 0" x-cloak>
-                <strong>{{ $isReceiptReport ? 'Tidak ada penerimaan yang cocok' : 'Tidak ada barang yang cocok' }}</strong>
+                <strong>
+                    {{ $isReceiptReport ? 'Tidak ada penerimaan yang cocok' : ($isExpenseReport ? 'Tidak ada pengeluaran yang cocok' : 'Tidak ada barang yang cocok') }}
+                </strong>
                 <p>Tidak ditemukan hasil untuk "<span x-text="previewSearch"></span>" di pratinjau tanggal ini.</p>
                 <button type="button" class="btn btn-outline laporan-empty-btn" @click="resetPreviewSearch()">
                     Reset pencarian
@@ -345,6 +433,8 @@
         <span>
             @if ($isReceiptReport)
                 {{ number_format(count($mobileGroups), 0, ',', '.') }} penerimaan
+            @elseif ($isExpenseReport)
+                {{ number_format(count($mobileGroups), 0, ',', '.') }} pengeluaran
             @else
                 {{ number_format($jumlah_data, 0, ',', '.') }} baris data
             @endif

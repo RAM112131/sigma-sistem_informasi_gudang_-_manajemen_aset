@@ -299,7 +299,6 @@ final class LaporanStoreControllerTest extends TestCase
         $receiptHeadings = (new LaporanTransaksiHarianSheet('2026-12', 16, 'penerimaan', $store->id))->headings()[2];
         $this->assertSame([
             'No',
-            'Tanggal Terima',
             'Nomor Penerimaan',
             'Supplier / Sumber',
             'Jenis Pembayaran',
@@ -321,7 +320,6 @@ final class LaporanStoreControllerTest extends TestCase
         $expenseHeadings = $expenseSheet->headings()[2];
         $this->assertSame([
             'No',
-            'Tanggal Pengeluaran',
             'Nomor Pengeluaran',
             'Kode Barang',
             'Nama Barang',
@@ -339,7 +337,6 @@ final class LaporanStoreControllerTest extends TestCase
             $expenseHeadings,
             $expenseSheet->map($expenseSheet->query()->firstOrFail()),
         );
-        $this->assertSame('16/12/2026', $mappedExpense['Tanggal Pengeluaran']);
         $this->assertSame('OUT-001', $mappedExpense['Nomor Pengeluaran']);
         $this->assertSame('RPT-TRX-001', $mappedExpense['Kode Barang']);
         $this->assertSame('Kunci Pas', $mappedExpense['Nama Barang']);

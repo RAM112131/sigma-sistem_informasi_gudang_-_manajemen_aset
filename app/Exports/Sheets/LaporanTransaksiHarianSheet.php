@@ -53,7 +53,6 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
             match ($this->jenis) {
                 'penerimaan' => [
                     'No',
-                    'Tanggal Terima',
                     'Nomor Penerimaan',
                     'Supplier / Sumber',
                     'Jenis Pembayaran',
@@ -72,7 +71,6 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
                 ],
                 'pengeluaran' => [
                     'No',
-                    'Tanggal Pengeluaran',
                     'Nomor Pengeluaran',
                     'Kode Barang',
                     'Nama Barang',
@@ -105,7 +103,6 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         return match ($this->jenis) {
             'penerimaan' => [
                 $nomor,
-                $this->formatDate($row->tanggal_diterima),
                 $row->nomor_dokumen,
                 $row->sumber,
                 $row->metode_pembayaran ?: '-',
@@ -124,7 +121,6 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
             ],
             'pengeluaran' => [
                 $nomor,
-                $this->formatDate($row->tanggal),
                 $row->nomor_dokumen,
                 $row->kode_barang,
                 $row->nama_barang,
@@ -139,15 +135,6 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
                 $row->keterangan_detail ?: ($row->catatan ?: '-'),
             ],
         };
-    }
-
-    private function formatDate(mixed $value): string
-    {
-        if ($value === null || $value === '') {
-            return '-';
-        }
-
-        return Carbon::parse((string) $value)->format('d/m/Y');
     }
 
     private function penerimaLabel(mixed $row): string
@@ -173,21 +160,21 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
     {
         return match ($this->jenis) {
             'penerimaan' => [
-                'A' => 6, 'B' => 16, 'C' => 24, 'D' => 28, 'E' => 18, 'F' => 22,
-                'G' => 22, 'H' => 16, 'I' => 30, 'J' => 12, 'K' => 14, 'L' => 14,
-                'M' => 14, 'N' => 14, 'O' => 18, 'P' => 18, 'Q' => 24,
+                'A' => 6, 'B' => 24, 'C' => 28, 'D' => 18, 'E' => 22, 'F' => 22,
+                'G' => 16, 'H' => 30, 'I' => 12, 'J' => 14, 'K' => 14, 'L' => 14,
+                'M' => 14, 'N' => 18, 'O' => 18, 'P' => 24,
             ],
             'pengeluaran' => [
-                'A' => 6, 'B' => 18, 'C' => 24, 'D' => 16, 'E' => 30, 'F' => 22,
-                'G' => 30, 'H' => 14, 'I' => 12, 'J' => 18, 'K' => 18, 'L' => 20,
-                'M' => 18, 'N' => 32,
+                'A' => 6, 'B' => 24, 'C' => 16, 'D' => 30, 'E' => 22, 'F' => 30,
+                'G' => 14, 'H' => 12, 'I' => 18, 'J' => 18, 'K' => 20, 'L' => 18,
+                'M' => 32,
             ],
         };
     }
 
     public function styles(Worksheet $sheet): array
     {
-        $lastColumn = $this->jenis === 'penerimaan' ? 'Q' : 'N';
+        $lastColumn = $this->jenis === 'penerimaan' ? 'P' : 'M';
         $lastRow = $sheet->getHighestRow();
 
         $sheet->mergeCells("A1:{$lastColumn}1");
@@ -213,15 +200,13 @@ final class LaporanTransaksiHarianSheet implements FromQuery, WithColumnWidths, 
         $sheet->freezePane('A4');
 
         if ($this->jenis === 'penerimaan') {
-            $sheet->getStyle("B4:B{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-            $sheet->getStyle("K4:N{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
-            $sheet->getStyle("O4:P{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+            $sheet->getStyle("J4:M{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+            $sheet->getStyle("N4:O{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         if ($this->jenis === 'pengeluaran') {
-            $sheet->getStyle("B4:B{$lastRow}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
-            $sheet->getStyle("H4:H{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
-            $sheet->getStyle("J4:K{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+            $sheet->getStyle("G4:G{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+            $sheet->getStyle("I4:J{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
         }
 
         return [];
