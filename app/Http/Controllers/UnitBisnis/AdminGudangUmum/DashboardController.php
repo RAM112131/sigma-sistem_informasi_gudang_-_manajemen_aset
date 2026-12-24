@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 
 use App\Http\Controllers\Controller;
-use App\Models\UnitBisnis;
 use App\Models\User;
-use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\UnitBisnis\AdminGudangUmumService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,17 +16,13 @@ final class DashboardController extends Controller
 {
     public function __construct(
         private readonly AdminGudangUmumService $adminService,
-        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
+    
     public function __invoke(Request $request): View|JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        abort_unless($unit instanceof UnitBisnis, 403);
-        $canViewWorksheet = $user->can('admin_gu.lembar_kerja.read')
-            || $user->can('admin_gu.lembar_kerja.create');
 
         $validator = Validator::make($request->query(), [
             'period' => ['nullable', 'in:week,custom'],
@@ -76,11 +70,9 @@ final class DashboardController extends Controller
             'errors' => $chartFilterErrors,
         ];
         $dashboardData = $this->adminService->getDashboardData(
-            $unit,
             $chartStartDate,
             $chartEndDate,
             $chartPeriod,
-            $canViewWorksheet,
         );
 
         if ($request->expectsJson()) {
@@ -92,8 +84,6 @@ final class DashboardController extends Controller
 
         return view('unit-bisnis.admin-gudang-umum.dashboard', [
             'user' => $user,
-            'unit' => $unit,
-            'canViewWorksheet' => $canViewWorksheet,
             'chartRange' => $chartRange,
             ...$dashboardData,
         ]);

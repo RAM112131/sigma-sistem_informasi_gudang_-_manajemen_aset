@@ -18,9 +18,9 @@ class OpnameDiscrepancyReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    public function report(string $period, array $filters, int $unitId, bool $paginate = false): array
+    public function report(string $period, array $filters, bool $paginate = false): array
     {
-        return $this->cache->remember($period, 'selisih', $unitId, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $unitId, $paginate): array {
+        return $this->cache->remember($period, 'selisih', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
 
@@ -28,7 +28,6 @@ class OpnameDiscrepancyReportService
                 ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
                 ->join('barangs as b', 'b.id', '=', 'd.barang_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
-                ->where('h.unit_bisnis_id', $unitId)
                 ->whereIn('h.status', ['disetujui', 'selesai'])
                 ->whereBetween('h.tanggal_opname', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->whereNotNull('d.qty_fisik')
@@ -74,7 +73,6 @@ class OpnameDiscrepancyReportService
                 ->join('pengembalians as p', 'p.id', '=', 'dp.pengembalian_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'dp.barang_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
-                ->where('p.unit_bisnis_id', $unitId)
                 ->whereBetween('p.tanggal_pengembalian', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->where('dp.qty_rusak', '>', 0);
             $this->applyItemFilters($damagedQuery, $filters, 'b');

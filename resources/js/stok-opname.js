@@ -33,29 +33,29 @@ export function createStocktakeRow(initialQuantity, systemQuantity, unitPrice, u
     },
     get statusBadgeClass() {
       return {
-        kurang: 'is-short',
-        lebih: 'is-over',
-        sesuai: 'is-match',
-        belum: 'is-pending',
+        kurang: 'bg-red-100 text-red-800',
+        lebih: 'bg-blue-100 text-blue-800',
+        sesuai: 'bg-emerald-100 text-emerald-800',
+        belum: 'bg-[#EEF0EE] text-[#5B6B79]',
       }[this.status];
     },
     get statusTextClass() {
       return {
-        kurang: 'is-negative',
-        lebih: 'is-positive',
-        sesuai: 'is-match',
-        belum: 'is-muted',
+        kurang: 'text-[#B42318]',
+        lebih: 'text-[#1D5B52]',
+        sesuai: 'text-[#145C54]',
+        belum: 'text-[#71807B]',
       }[this.status];
     },
     get differenceClass() {
       if (this.difference < 0) {
-        return 'is-negative';
+        return 'font-semibold text-[#B42318]';
       }
       if (this.difference > 0) {
-        return 'is-positive';
+        return 'font-semibold text-[#145C54]';
       }
 
-      return 'is-match';
+      return 'text-[#52615D]';
     },
     formatQuantity(value) {
       return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(value);

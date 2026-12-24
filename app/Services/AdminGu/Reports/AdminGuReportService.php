@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\AdminGu\Reports;
 
 use App\Models\KategoriBarang;
-use App\Models\UnitBisnis;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -18,25 +17,22 @@ class AdminGuReportService
         private readonly OpnameDiscrepancyReportService $opnameDiscrepancyReportService,
     ) {}
 
-    public function pageData(array $filters, UnitBisnis $unit): array
+    public function pageData(array $filters): array
     {
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
-        $unitId = (int) $unit->getKey();
-        $report = $this->report($normalized, $unitId, paginate: true);
+        $report = $this->report($normalized, paginate: true);
         $categories = KategoriBarang::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id_kategori', 'nama']);
 
         $startDate = $period->copy()->toDateString();
-        $endDateExclusive = $period->copy()->addMonthNoOverflow()->toDateString();
+        $endDate = $period->copy()->endOfMonth()->toDateString();
 
         $usageBreakdown = DB::table('detail_pengeluarans as d')
             ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
-            ->where('h.tanggal_pengeluaran', '>=', $startDate)
-            ->where('h.tanggal_pengeluaran', '<', $endDateExclusive)
-            ->where('h.unit_bisnis_id', $unitId)
+            ->whereBetween('h.tanggal_pengeluaran', [$startDate, $endDate])
             ->where('h.status', 'posted')
             ->groupBy('d.kategori_penggunaan')
             ->selectRaw("COALESCE(NULLIF(d.kategori_penggunaan, ''), 'belum_diklasifikasikan') as kategori")
@@ -45,14 +41,11 @@ class AdminGuReportService
             ->get();
 
         $dailyHppTotal = DB::table('hpp_histories')
-            ->where('unit_bisnis_id', $unitId)
-            ->where('tanggal_efektif', '>=', $startDate)
-            ->where('tanggal_efektif', '<', $endDateExclusive)
+            ->whereBetween('tanggal_efektif', [$startDate, $endDate])
             ->selectRaw('COUNT(DISTINCT barang_id) as sku_count, COALESCE(SUM(nilai_keluar), 0) as total_nilai_keluar')
             ->first();
 
         return [
-            'unit' => $unit,
             'categories' => $categories,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
@@ -63,27 +56,26 @@ class AdminGuReportService
         ];
     }
 
-    public function exportData(array $filters, UnitBisnis $unit): array
+    public function exportData(array $filters): array
     {
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
 
         return [
-            'unit' => $unit,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
             'reportStatus' => 'Laporan Berjalan (Belum Tutup Buku)',
-            'report' => $this->report($normalized, (int) $unit->getKey(), paginate: false),
+            'report' => $this->report($normalized, paginate: false),
         ];
     }
 
-    private function report(array $filters, int $unitId, bool $paginate): array
+    private function report(array $filters, bool $paginate): array
     {
         return match ($filters['tab']) {
-            'matriks' => $this->divisionMatrixReportService->report($filters['period'], $filters, $unitId, $paginate),
-            'pemasukan' => $this->inboundSourceReportService->report($filters['period'], $filters, $unitId, $paginate),
-            'selisih' => $this->opnameDiscrepancyReportService->report($filters['period'], $filters, $unitId, $paginate),
-            default => $this->stockMutationReportService->report($filters['period'], $filters, $unitId, $paginate),
+            'matriks' => $this->divisionMatrixReportService->report($filters['period'], $filters, $paginate),
+            'pemasukan' => $this->inboundSourceReportService->report($filters['period'], $filters, $paginate),
+            'selisih' => $this->opnameDiscrepancyReportService->report($filters['period'], $filters, $paginate),
+            default => $this->stockMutationReportService->report($filters['period'], $filters, $paginate),
         };
     }
 

@@ -39,46 +39,6 @@ final class StokOpnameControllerTest extends TestCase
             ->assertViewHas('drafts', fn ($drafts): bool => $drafts->getCollection()->modelKeys() === [$visibleDraft->id]);
     }
 
-    public function test_index_renders_the_stocktake_workflow_for_the_assigned_unit(): void
-    {
-        $unit = $this->createUnitBisnis('TEST-OPNAME-INDEX', 'Gudang Umum Opname Index');
-        $category = KategoriBarang::query()->create(['nama' => 'Perlengkapan Opname Index']);
-        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pieces']);
-        $barang = Barang::query()->create([
-            'kategori_id' => $category->getKey(),
-            'satuan_id' => $satuan->getKey(),
-            'kode' => 'OPNAME-INDEX-001',
-            'nama' => 'Barang untuk Opname',
-            'harga_satuan' => 100,
-            'is_aktif' => true,
-        ]);
-        Stok::query()->create([
-            'unit_bisnis_id' => $unit->id,
-            'barang_id' => $barang->getKey(),
-            'qty' => 3,
-            'nilai_persediaan' => 300,
-            'hpp_terakhir' => 100,
-            'minimum_stok' => 1,
-            'is_aktif' => true,
-        ]);
-        $user = $this->createUserWithPermissions(
-            ['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create'],
-            roleName: 'Admin Gudang Umum',
-            unitBisnis: $unit,
-        );
-
-        $this->travelTo('2026-12-25 10:00:00');
-
-        $this->actingAs($user)
-            ->get(route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => '2026-12']))
-            ->assertOk()
-            ->assertSee('Hitung Stok Fisik')
-            ->assertSee($unit->nama)
-            ->assertSee('OPNAME-INDEX-001')
-            ->assertSee('name="items[0][qty_fisik]"', false)
-            ->assertSee('Simpan draf');
-    }
-
     public function test_create_request_saves_an_opname_draft_without_changing_stock(): void
     {
         $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');

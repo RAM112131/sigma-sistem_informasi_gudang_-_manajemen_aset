@@ -26,12 +26,12 @@ class StockMutationReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    public function report(string $period, array $filters, int $unitId, bool $paginate = true): array
+    public function report(string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'mutasi', $unitId, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $unitId, $paginate): array {
+        return $this->cache->remember($period, 'mutasi', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
-            $aggregate = $this->movementAggregate($unitId, $start, $end);
+            $aggregate = $this->movementAggregate($start, $end);
             $query = DB::table('barangs as b')
                 ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
@@ -117,14 +117,12 @@ class StockMutationReportService
         });
     }
 
-    private function movementAggregate(int $unitId, string $start, string $end): Builder
+    private function movementAggregate(string $start, string $end): Builder
     {
-        $endExclusive = Carbon::parse($end)->addDay()->toDateString();
         $zero = 'CAST(0 AS NUMERIC)';
         $sources = [];
 
         $sources[] = DB::table('mutasi_stoks')
-            ->where('unit_bisnis_id', $unitId)
             ->where('jenis_mutasi', 'stok_awal')
             ->where('tanggal', '<', $start)
             ->select('barang_id')
@@ -133,10 +131,9 @@ class StockMutationReportService
 
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
-            ->where('h.unit_bisnis_id', $unitId)
             ->where('h.status', 'posted')
             ->where('h.sumber_penerimaan', '!=', 'store')
-            ->where('h.tanggal_penerimaan', '<', $endExclusive)
+            ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
@@ -149,10 +146,9 @@ class StockMutationReportService
 
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
-            ->where('h.unit_bisnis_id', $unitId)
             ->where('h.status', 'posted')
             ->where('h.sumber_penerimaan', 'store')
-            ->where('h.tanggal_penerimaan', '<', $endExclusive)
+            ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
@@ -164,9 +160,8 @@ class StockMutationReportService
 
         $sources[] = DB::table('detail_pengeluarans as d')
             ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
-            ->where('h.unit_bisnis_id', $unitId)
             ->where('h.status', 'posted')
-            ->where('h.tanggal_pengeluaran', '<', $endExclusive)
+            ->where('h.tanggal_pengeluaran', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_pengeluaran < ? THEN -(d.qty) ELSE 0 END) AS opening_qty, '.
@@ -179,7 +174,6 @@ class StockMutationReportService
         $opnameDelta = 'COALESCE(d.qty_fisik, d.qty_sistem) - d.qty_sistem';
         $sources[] = DB::table('detail_stok_opname as d')
             ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
-            ->where('h.unit_bisnis_id', $unitId)
             ->whereIn('h.status', ['disetujui', 'selesai'])
             ->whereRaw('h.tanggal_opname::date <= ?', [$end])
             ->select('d.barang_id')
