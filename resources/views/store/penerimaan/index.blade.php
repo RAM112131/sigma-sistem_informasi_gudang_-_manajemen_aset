@@ -1737,7 +1737,6 @@
                                     <thead>
                                         <tr>
                                             <th>No. Penerimaan</th>
-                                            <th>Tanggal</th>
                                             <th>Supplier</th>
                                             <th>Barang</th>
                                             <th>Qty diterima</th>
@@ -1813,14 +1812,7 @@
                                             @endphp
                                             <tr id="receipt-{{ $p->id }}">
                                                 <td>
-                                                    <span class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</span><br>
-                                                    <span
-                                                        style="color:var(--text-muted);font-size:.65rem;">{!! $highlight($p->pencatat?->name ?? 'Admin Store') !!}</span>
-                                                </td>
-                                                <td>
-                                                    {{ $p->tanggal_penerimaan?->format('d M Y') }}<br>
-                                                    <span
-                                                        style="color:var(--text-muted);font-size:.66rem;">{{ $p->created_at?->format('H:i') }}</span>
+                                                    <span class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</span>
                                                 </td>
                                                 <td>{!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}</td>
                                                 <td>
