@@ -123,6 +123,7 @@
                 @csrf
 
                 {{-- Single source of truth for submitted recipient & item fields --}}
+                <input type="hidden" name="status" value="posted">
                 <input type="hidden" name="jenis_penerima" :value="jenisPenerima">
                 <input type="hidden" name="pemohon" :value="pemohon" :disabled="jenisPenerima !== 'karyawan'">
                 <input type="hidden" name="divisi_peminta_id" :value="divisiPemintaId"
@@ -458,11 +459,12 @@
                         Harga per unit dan total harga mengikuti HPP stok Store.
                         <strong x-show="totalJenis > 0" x-cloak
                             x-text="'(' + totalJenis + ' jenis · ' + formatRupiah(totalNilai) + ')'"></strong>
+                        <span class="expense-form-print-note">Setelah tersimpan, Surat Jalan akan terbuka otomatis untuk dicetak.</span>
                     </span>
                     <div class="expense-form-actions">
                         <button type="submit" class="btn btn-primary expense-submit-btn" :disabled="isSubmitting">
-                            <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan Pengeluaran'">Simpan
-                                Pengeluaran</span>
+                            <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan & Cetak Surat Jalan'">Simpan &amp;
+                                Cetak Surat Jalan</span>
                         </button>
                     </div>
                 </div>
@@ -488,7 +490,7 @@
                                 x-text="totalNilai > 0 ? formatRupiah(totalNilai) : formatNumber(totalQty) + ' qty'"></strong>
                         </div>
                         <button type="submit" class="btn btn-primary expense-sticky-btn" :disabled="isSubmitting">
-                            <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan'">Simpan</span>
+                            <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan & Cetak'">Simpan &amp; Cetak</span>
                         </button>
                     </div>
                 </div>

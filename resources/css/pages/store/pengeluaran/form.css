@@ -909,6 +909,13 @@
         font-size: 0.82rem;
     }
 
+    .expense-form-print-note {
+        display: block;
+        margin-top: 4px;
+        color: var(--brand-primary);
+        font-weight: 650;
+    }
+
     .expense-submit-btn {
         font-weight: 700;
     }
