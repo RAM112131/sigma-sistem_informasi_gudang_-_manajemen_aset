@@ -119,7 +119,8 @@
         @include('store.pengeluaran.partials.tabs')
 
         <div class="card expense-form-card">
-            <form action="{{ route('store.pengeluaran.store') }}" method="POST" @submit="submitForm($event)">
+            <form action="{{ route('store.pengeluaran.store') }}" method="POST" data-turbo="false"
+                @submit="submitForm($event)">
                 @csrf
 
                 {{-- Single source of truth for submitted recipient & item fields --}}

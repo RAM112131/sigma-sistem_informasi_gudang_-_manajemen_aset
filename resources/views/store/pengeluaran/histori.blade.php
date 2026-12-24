@@ -122,7 +122,7 @@
         docsMap: @js($docsJsonMap),
         detailMap: @js($detailJsonMap),
         autoPrintNomor: @js(session('print_sj')),
-    })" x-init="init()"
+    })"
         @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) $dispatch('close-sheet', 'store-pengeluaran-detail')">
 
         <header class="page-header expense-history-header">
