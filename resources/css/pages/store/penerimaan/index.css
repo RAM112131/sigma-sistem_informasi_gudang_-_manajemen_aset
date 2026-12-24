@@ -991,6 +991,15 @@
                         font-size: .8rem;
                     }
 
+                    .receipt-form-panel .field-error {
+                        display: block;
+                        margin-top: 4px;
+                        color: var(--status-critical);
+                        font-size: .72rem;
+                        font-weight: 600;
+                        line-height: 1.35;
+                    }
+
                     .receipt-items-wrap {
                         width: 100%;
                         max-width: 100%;

@@ -526,14 +526,14 @@
                             const prefix = `source_groups.${index}`;
                             const groupFields = [
                                 ['sumber_supplier',
-                                    'Nama supplier wajib diisi pada setiap kelompok sumber.'
+                                    'Nama supplier wajib diisi.'
                                 ],
-                                ['pemesan', 'Nama pemesan / order wajib diisi pada kelompok sumber.'],
+                                ['pemesan', 'Pemesan wajib diisi.'],
                                 ['pengambil_barang',
-                                    'Nama pengambil barang / ekspedisi wajib diisi pada kelompok sumber.'
+                                    'Pengambil / kurir wajib diisi.'
                                 ],
                                 ['metode_pembayaran',
-                                    'Metode pembayaran wajib dipilih pada kelompok sumber.'
+                                    'Metode pembayaran wajib dipilih.'
                                 ],
                             ];
 
