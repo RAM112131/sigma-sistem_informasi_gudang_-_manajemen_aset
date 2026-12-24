@@ -21,6 +21,8 @@ export function createStoreLaporanPage({
         pesanError: '',
         nomorPermintaanPreview: 0,
         previewSearch: '',
+        previewPage: 1,
+        previewPageSize: 8,
         selectedRow: null,
         exportOpen: false,
         exportProses: false,
@@ -61,6 +63,7 @@ export function createStoreLaporanPage({
             this.htmlReview = '';
             this.pesanError = '';
             this.previewSearch = '';
+            this.previewPage = 1;
 
             const url = new URL(this.urls[jenis], window.location.origin);
             url.searchParams.set('periode', this.periode);
@@ -216,6 +219,37 @@ export function createStoreLaporanPage({
             return String(searchText || '').toLocaleLowerCase().includes(q);
         },
 
+        previewCardCount() {
+            return this.$refs.previewContent?.querySelectorAll('[data-preview-search-text]').length || 0;
+        },
+
+        previewPageCount() {
+            return Math.max(1, Math.ceil(this.previewCardCount() / this.previewPageSize));
+        },
+
+        previewCardVisible(searchText = '', index = 0) {
+            if (!this.cardMatches(searchText)) {
+                return false;
+            }
+
+            if (String(this.previewSearch || '').trim() !== '') {
+                return true;
+            }
+
+            const first = (this.previewPage - 1) * this.previewPageSize;
+
+            return index >= first && index < first + this.previewPageSize;
+        },
+
+        changePreviewPage(delta) {
+            const next = this.previewPage + delta;
+            this.previewPage = Math.max(1, Math.min(this.previewPageCount(), next));
+            this.$nextTick(() => this.$refs.previewContent?.querySelector('.laporan-mobile-list')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            }));
+        },
+
         visibleCardCount() {
             const cards = this.$refs.previewContent?.querySelectorAll('[data-preview-search-text]');
             if (!cards || cards.length === 0) {
@@ -232,6 +266,7 @@ export function createStoreLaporanPage({
 
         resetPreviewSearch() {
             this.previewSearch = '';
+            this.previewPage = 1;
         },
 
         openRowDetail(payload) {

@@ -43,12 +43,8 @@
                 'subtitle' => ['Kode Barang', 'Nomor Penerimaan'],
                 'metrics' => [
                     'Supplier / Sumber' => 'Supplier',
-                    'Jenis Pembayaran' => 'Pembayaran',
-                    'Pemesan' => 'Pemesan',
-                    'Pengambil / Kurir' => 'Pengambil / Kurir',
                     'Qty Bersih' => 'Qty Bersih',
                     'Total harga' => 'Total Harga',
-                    'User / Pemakai' => 'User / Pemakai',
                 ],
                 'badge' => null,
             ],
@@ -157,7 +153,8 @@
                 $searchText = mb_strtolower($titleValue . ' ' . $subtitleValue);
             @endphp
             <button type="button" class="laporan-mobile-card" data-preview-search-text="{{ $searchText }}"
-                data-laporan-detail="{{ json_encode($rowPayload) }}" x-show="cardMatches(@js($searchText))"
+                data-laporan-detail="{{ json_encode($rowPayload) }}"
+                x-show="previewCardVisible(@js($searchText), {{ $loop->index }})"
                 aria-label="Lihat detail {{ $titleValue }}">
                 <div class="laporan-mobile-card-head">
                     <div class="laporan-mobile-card-copy">
@@ -198,6 +195,16 @@
         @endforelse
 
         @if (count($baris) > 0)
+            <div class="laporan-mobile-pagination" x-show="previewSearch.trim() === '' && previewPageCount() > 1"
+                x-cloak>
+                <button type="button" class="laporan-page-button" @click="changePreviewPage(-1)"
+                    :disabled="previewPage <= 1" aria-label="Halaman sebelumnya">&larr;</button>
+                <span>Halaman <strong x-text="previewPage"></strong> dari <strong
+                        x-text="previewPageCount()"></strong></span>
+                <button type="button" class="laporan-page-button" @click="changePreviewPage(1)"
+                    :disabled="previewPage >= previewPageCount()" aria-label="Halaman berikutnya">&rarr;</button>
+            </div>
+
             <div class="laporan-mobile-empty" x-show="previewSearch.trim() !== '' && visibleCardCount() === 0" x-cloak>
                 <strong>Tidak ada barang yang cocok</strong>
                 <p>Tidak ditemukan hasil untuk "<span x-text="previewSearch"></span>" di pratinjau tanggal ini.</p>

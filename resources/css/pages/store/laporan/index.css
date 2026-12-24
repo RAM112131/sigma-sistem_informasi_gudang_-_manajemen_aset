@@ -196,6 +196,8 @@
 /* Preview panel */
 .laporan-preview-panel {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -203,7 +205,9 @@
 
 .laporan-preview {
     display: grid;
+    width: 100%;
     min-width: 0;
+    max-width: 100%;
 }
 
 .laporan-preview-content {
@@ -460,8 +464,8 @@
     display: grid;
     width: 100%;
     min-width: 0;
-    gap: 10px;
-    padding: 14px;
+    gap: 8px;
+    padding: 11px 12px;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
     background: var(--surface-card);
@@ -486,6 +490,41 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
+}
+
+.laporan-mobile-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px 12px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.laporan-page-button {
+    display: inline-grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-card);
+    color: var(--brand-primary);
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.laporan-page-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.laporan-page-button:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
 }
 
 .laporan-mobile-card-copy {
@@ -980,6 +1019,13 @@
         background: var(--surface-card);
         -webkit-overflow-scrolling: touch;
         scrollbar-gutter: stable both-edges;
+        cursor: grab;
+        overscroll-behavior-x: contain;
+        touch-action: pan-x pan-y;
+    }
+
+    .laporan-table-scroll:active {
+        cursor: grabbing;
     }
 
     .laporan-table-scroll::-webkit-scrollbar {
