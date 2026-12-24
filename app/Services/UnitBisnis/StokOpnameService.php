@@ -7,6 +7,7 @@ namespace App\Services\UnitBisnis;
 use App\Models\Barang;
 use App\Models\DetailStokOpname;
 use App\Models\MutasiStok;
+use App\Models\Stok;
 use App\Models\StokOpname;
 use App\Models\UnitBisnis;
 use App\Models\User;
@@ -65,7 +66,10 @@ final class StokOpnameService
         $query = Barang::query()
             ->with('satuan:id_satuan,nama')
             ->select('barangs.*')
-            ->where('barangs.is_aktif', true);
+            ->where('barangs.is_aktif', true)
+            ->whereHas('stoks', static fn (Builder $stockQuery): Builder => $stockQuery
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true));
 
         if ($opname !== null) {
             $query->leftJoin('detail_stok_opname as opname_detail', function (JoinClause $join) use ($opname): void {
@@ -156,9 +160,10 @@ final class StokOpnameService
         });
 
         return [
+            'unit' => $unit,
             'opname' => $opname,
             'items' => $items,
-            'metrics' => $this->metrics($opname),
+            'metrics' => $this->metrics($opname, $unit->id),
             'period' => $periode,
             'periodLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
             'periodOptions' => $this->periodOptionLabels(),
@@ -186,7 +191,7 @@ final class StokOpnameService
             ->orderByDesc('updated_at')
             ->paginate(15);
 
-        return ['drafts' => $drafts];
+        return ['unit' => $unit, 'drafts' => $drafts];
     }
 
     public function saveDraft(
@@ -356,6 +361,9 @@ final class StokOpnameService
         $barangs = Barang::query()
             ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
+            ->whereHas('stoks', static fn (Builder $stockQuery): Builder => $stockQuery
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true))
             ->orderBy('id')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
         $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis', unitBisnisId: $unit->id);
@@ -477,13 +485,15 @@ final class StokOpnameService
         ), 3);
     }
 
-    private function metrics(?StokOpname $opname): array
+    private function metrics(?StokOpname $opname, int $unitId): array
     {
         if ($opname === null) {
             return [
                 ...$this->emptyMetrics(),
-                'total' => Barang::query()
+                'total' => Stok::query()
+                    ->where('unit_bisnis_id', $unitId)
                     ->where('is_aktif', true)
+                    ->whereHas('barang', static fn (Builder $query): Builder => $query->where('is_aktif', true))
                     ->count(),
             ];
         }

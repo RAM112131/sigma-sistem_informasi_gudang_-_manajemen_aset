@@ -12,7 +12,8 @@
             <div>
                 <span class="stocktake-drafts-eyebrow">Stok Opname Bulanan</span>
                 <h1>Draf Stok Opname</h1>
-                <p>Draf tersimpan belum mengubah saldo stok. Lanjutkan hitungan dari periode dan gudang yang sama.</p>
+                <p>{{ $unit->nama }} · Draf tersimpan belum mengubah saldo stok. Lanjutkan hitungan dari periode yang
+                    sama.</p>
             </div>
         </header>
 
@@ -58,7 +59,7 @@
                                 @endphp
                                 <tr>
                                     <td class="stocktake-draft-period">{{ $periodLabel }}</td>
-                                    <td>Unit Bisnis</td>
+                                    <td>{{ $unit->nama }}</td>
                                     <td>
                                         <div class="stocktake-draft-progress">
                                             <div class="stocktake-draft-progress-label">

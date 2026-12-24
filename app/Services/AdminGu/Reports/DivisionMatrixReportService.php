@@ -18,12 +18,14 @@ class DivisionMatrixReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    public function report(string $period, array $filters, bool $paginate = true): array
+    public function report(string $period, array $filters, int $unitId, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'matriks', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'matriks', $unitId, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $unitId, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
+            $endExclusive = Carbon::parse($end)->addDay()->toDateString();
             $divisions = DB::table('divisi_pemintas')
+                ->where('unit_bisnis_id', $unitId)
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id_divisi_peminta', 'nama'])
@@ -38,8 +40,10 @@ class DivisionMatrixReportService
             $aggregates = DB::table('detail_pengeluarans as d')
                 ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
+                ->where('h.unit_bisnis_id', $unitId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_pengeluaran', [$start, $end])
+                ->where('h.tanggal_pengeluaran', '>=', $start)
+                ->where('h.tanggal_pengeluaran', '<', $endExclusive)
                 ->whereNotNull('d.barang_id')
                 ->select('d.barang_id');
 

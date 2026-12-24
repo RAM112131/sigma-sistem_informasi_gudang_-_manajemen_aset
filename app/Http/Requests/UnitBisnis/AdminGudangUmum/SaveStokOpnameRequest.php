@@ -8,7 +8,6 @@ use App\Http\Requests\Concerns\HasActiveMasterRules;
 use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
 use App\Support\Authorization\PermissionAccess;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,12 +26,13 @@ final class SaveStokOpnameRequest extends FormRequest
             ]);
     }
 
-    
     public function rules(StokOpnameService $service): array
     {
         return [
             'periode' => ['required', 'date_format:Y-m', Rule::in($service->availablePeriods())],
             'snapshot_barang_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', Rule::in(['semua', 'kurang', 'sesuai', 'lebih', 'belum'])],
+            'q' => ['nullable', 'string', 'max:255'],
             'per_page' => ['nullable', 'integer', Rule::in(StokOpnameService::PAGE_SIZES)],
             'page' => ['nullable', 'integer', 'min:1'],
             'items' => ['required', 'array', 'min:1'],
@@ -42,7 +42,6 @@ final class SaveStokOpnameRequest extends FormRequest
         ];
     }
 
-    
     public function messages(): array
     {
         return [

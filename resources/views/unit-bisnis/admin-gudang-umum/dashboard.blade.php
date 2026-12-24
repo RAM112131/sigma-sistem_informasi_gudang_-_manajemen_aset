@@ -6,7 +6,7 @@
     <div class="gu-dashboard" data-admin-gu-dashboard>
         <header class="gu-page-heading">
             <h1>Dashboard</h1>
-            <p>Pantau ringkasan stok, transaksi, dan aktivitas gudang umum.</p>
+            <p>Pantau ringkasan stok, transaksi, dan aktivitas <strong>{{ $unit->nama }}</strong>.</p>
         </header>
         <script type="application/json" data-admin-gu-chart-data>@json($chartData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT)</script>
 
@@ -27,7 +27,7 @@
                             {{ number_format($stats['active_sku_count']) }}
                         @endif
                     </strong>
-                    <span class="gu-kpi-foot">Katalog pada gudang aktif</span>
+                    <span class="gu-kpi-foot">SKU aktif di unit ini</span>
                 </div>
             </article>
 
@@ -40,9 +40,37 @@
                     </svg>
                 </span>
                 <div>
-                    <span class="gu-kpi-label">Kiriman menunggu penerimaan</span>
+                    <span class="gu-kpi-label">Kiriman Store terbuka</span>
                     <strong class="gu-kpi-value">{{ number_format($stats['pending_receipt_count']) }}</strong>
-                    <span class="gu-kpi-foot">Siap diposting di Lembar Kerja Harian</span>
+                    <span class="gu-kpi-foot">Belum seluruhnya diterima GU</span>
+                </div>
+            </article>
+
+            <article class="gu-kpi-card gu-kpi-success">
+                <span class="gu-kpi-icon gu-kpi-icon-primary" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 4v16m0-16 6 6m-6-6-6 6" />
+                        <path d="M4 20h16" />
+                    </svg>
+                </span>
+                <div>
+                    <span class="gu-kpi-label">Penerimaan hari ini</span>
+                    <strong class="gu-kpi-value">{{ number_format($stats['incoming_today_count']) }}</strong>
+                    <span class="gu-kpi-foot">Tanggal penerimaan hari ini · posted</span>
+                </div>
+            </article>
+
+            <article class="gu-kpi-card gu-kpi-critical">
+                <span class="gu-kpi-icon gu-kpi-icon-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 20V4m0 16-6-6m6 6 6-6" />
+                        <path d="M4 4h16" />
+                    </svg>
+                </span>
+                <div>
+                    <span class="gu-kpi-label">Pengeluaran hari ini</span>
+                    <strong class="gu-kpi-value">{{ number_format($stats['outgoing_today_count']) }}</strong>
+                    <span class="gu-kpi-foot">Tanggal pengeluaran hari ini · posted</span>
                 </div>
             </article>
 
@@ -54,13 +82,13 @@
                     </svg>
                 </span>
                 <div>
-                    <span class="gu-kpi-label">Stok menipis</span>
+                    <span class="gu-kpi-label">Sinyal kebutuhan pengadaan</span>
                     <strong class="gu-kpi-value">{{ number_format($stats['low_stock_count']) }}</strong>
                     <span class="gu-kpi-foot">
                         @if ($stats['minimum_configured_sku_count'] === 0)
-                            Batas minimum belum dikonfigurasi
+                            Batas minimum unit belum dikonfigurasi
                         @else
-                            Dari {{ number_format($stats['minimum_configured_sku_count']) }} barang dengan batas minimum
+                            SKU dengan saldo di bawah atau sama dengan minimum
                         @endif
                     </span>
                 </div>
@@ -90,7 +118,7 @@
                             Harga belum tersedia untuk {{ number_format($stats['unpriced_sku_count']) }} SKU yang memiliki
                             stok
                         @else
-                            Estimasi dari saldo stok × harga master barang
+                            Nilai dari saldo dan HPP unit ini
                         @endif
                     </span>
                 </div>
@@ -100,7 +128,7 @@
         <section class="gu-analytics-grid" aria-label="Grafik transaksi dan divisi">
             <article class="gu-card gu-chart-card gu-movement-chart-card">
                 <div class="gu-card-heading">
-                    <h2>Transaksi Mingguan</h2>
+                    <h2>Pergerakan Transaksi</h2>
                     <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
                         aria-label="Filter rentang grafik transaksi" data-admin-gu-chart-form>
                         <input type="hidden" name="period" value="custom" data-chart-period>
@@ -198,65 +226,67 @@
             </article>
         </section>
 
-        <section class="gu-work-grid" aria-label="Antrean kerja harian dan kontrol stok">
+        <section class="gu-work-grid {{ $canViewWorksheet ? '' : 'gu-work-grid-single' }}"
+            aria-label="Sinyal kebutuhan pengadaan dan kontrol stok">
+            @if ($canViewWorksheet)
+                <article class="gu-card">
+                    <div class="gu-card-heading">
+                        <div>
+                            <span class="gu-eyebrow">Perlu ditindaklanjuti</span>
+                            <h2>Penerimaan Menunggu Posting</h2>
+                        </div>
+                        @if ($stats['draft_receipt_count'] > 0)
+                            <span class="gu-count-badge">{{ number_format($stats['draft_receipt_count']) }} draft</span>
+                        @endif
+                    </div>
+                    <p class="gu-card-description">
+                        Draft belum mengubah saldo stok atau HPP. Tinjau dan posting melalui Lembar Kerja Harian.
+                    </p>
+
+                    <div class="gu-queue-table-wrap" role="region" aria-label="Daftar draft penerimaan" tabindex="0">
+                        <table class="gu-queue-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">No. Dokumen</th>
+                                    <th scope="col">Sumber</th>
+                                    <th scope="col">Tindak lanjut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($draftReceipts as $receipt)
+                                    <tr>
+                                        <td><strong>{{ $receipt['document'] }}</strong></td>
+                                        <td>{{ $receipt['source'] }}</td>
+                                        <td><span class="gu-task-badge">{{ $receipt['task'] }}</span></td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td class="gu-table-empty" colspan="3">
+                                            Tidak ada draft penerimaan yang menunggu posting.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <a class="gu-text-link"
+                        href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']) }}">
+                        Buka Lembar Kerja Harian
+                    </a>
+                </article>
+            @endif
+
             <article class="gu-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Perlu ditindaklanjuti</span>
-                        <h2>Antrean Verifikasi Penerimaan</h2>
+                        <span class="gu-eyebrow">Bahan tinjauan kebutuhan</span>
+                        <h2>Sinyal Kebutuhan Pengadaan</h2>
                     </div>
-                    @if ($verificationQueue !== [])
-                        <span class="gu-count-badge">{{ number_format(count($verificationQueue)) }} transaksi</span>
-                    @endif
                 </div>
-                <p class="gu-card-description">Catatan fisik dari Recording GU yang menunggu persetujuan &amp; input harga.
+                <p class="gu-card-description">
+                    SKU dengan saldo tidak melebihi minimum unit. Ini indikator untuk ditinjau Admin GU, bukan PR/PO
+                    otomatis.
                 </p>
-
-                <div class="gu-queue-table-wrap" role="region" aria-label="Daftar transaksi menunggu verifikasi"
-                    tabindex="0">
-                    <table class="gu-queue-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">No. Dokumen</th>
-                                <th scope="col">Jenis &amp; Sumber</th>
-                                <th scope="col">Tugas Admin</th>
-                                <th scope="col">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($verificationQueue as $transaction)
-                                <tr>
-                                    <td><strong>{{ $transaction['document'] }}</strong></td>
-                                    <td>{{ $transaction['type'] }} - {{ $transaction['source'] }}</td>
-                                    <td><span class="gu-task-badge">{{ $transaction['task'] }}</span></td>
-                                    <td>
-                                        <button class="gu-review-button" type="button" disabled
-                                            data-verification-unavailable title="Menu verifikasi belum tersedia">
-                                            Periksa &amp; Setujui
-                                        </button>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td class="gu-table-empty" colspan="4">
-                                        Belum ada transaksi yang menunggu verifikasi.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <p class="gu-queue-note">Aksi persetujuan akan tersedia setelah menu verifikasi dibuat.</p>
-            </article>
-
-            <article class="gu-card">
-                <div class="gu-card-heading">
-                    <div>
-                        <span class="gu-eyebrow">Kontrol persediaan</span>
-                        <h2>Kontrol Stok di Bawah Minimum</h2>
-                    </div>
-                </div>
-                <p class="gu-card-description">Daftar barang dengan stok di bawah batas minimum unit ini.</p>
 
                 <div class="gu-list gu-stock-list" role="region"
                     aria-label="Daftar stok di bawah minimum, gulir untuk melihat seluruh item" tabindex="0"
@@ -294,11 +324,11 @@
                     @empty
                         <div class="gu-empty-inline">
                             @if ($stats['active_sku_count'] === 0)
-                                Belum ada data master barang untuk gudang ini.
+                                Belum ada barang aktif pada unit ini.
                             @elseif($stats['minimum_configured_sku_count'] === 0)
-                                Batas stok minimum belum dikonfigurasi pada katalog barang.
+                                Batas stok minimum unit belum dikonfigurasi.
                             @else
-                                Tidak ada SKU yang berada di bawah batas minimum.
+                                Tidak ada SKU yang mencapai atau berada di bawah minimum.
                             @endif
                         </div>
                     @endforelse
@@ -306,47 +336,48 @@
             </article>
         </section>
 
-        <section class="gu-card gu-activity-card" aria-labelledby="gu-verification-history-title">
-            <div class="gu-card-heading">
-                <div>
-                    <span class="gu-eyebrow">Log persetujuan</span>
-                    <h2 id="gu-verification-history-title">Riwayat Verifikasi Selesai Hari Ini</h2>
+        @if ($canViewWorksheet)
+            <section class="gu-card gu-activity-card" aria-labelledby="gu-activity-title">
+                <div class="gu-card-heading">
+                    <div>
+                        <span class="gu-eyebrow">Aktivitas stok</span>
+                        <h2 id="gu-activity-title">Penerimaan &amp; Pengeluaran Hari Ini</h2>
+                    </div>
+                    <span class="gu-period-badge">Transaksi posted</span>
                 </div>
-                <span class="gu-period-badge">Pengeluaran &amp; pengembalian</span>
-            </div>
-            <div class="gu-table-wrap" role="region" aria-label="Riwayat verifikasi selesai hari ini" tabindex="0">
-                <table class="gu-history-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Waktu</th>
-                            <th scope="col">No. Dokumen</th>
-                            <th scope="col">Jenis Transaksi</th>
-                            <th scope="col">Dampak Stok/HPP</th>
-                            <th scope="col">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($verificationHistory as $history)
+                <div class="gu-table-wrap" role="region" aria-label="Aktivitas transaksi posted hari ini"
+                    tabindex="0">
+                    <table class="gu-history-table">
+                        <thead>
                             <tr>
-                                <td>{{ $history['occurred_at'] }}</td>
-                                <td><strong>{{ $history['reference'] }}</strong></td>
-                                <td><span class="gu-activity-type">{{ $history['type'] }}</span></td>
-                                <td class="gu-history-impact">{{ $history['impact'] }}</td>
-                                <td><span class="gu-verified-badge">{{ $history['status'] }}</span></td>
+                                <th scope="col">Waktu Posting</th>
+                                <th scope="col">No. Dokumen</th>
+                                <th scope="col">Jenis</th>
+                                <th scope="col">Rincian Dampak</th>
+                                <th scope="col">Status Stok</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td class="gu-table-empty" colspan="5">
-                                    Belum ada verifikasi pengeluaran atau pengembalian yang selesai hari ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <p class="gu-table-note">Pengembalian ditampilkan jika dicatat hari ini dan terhubung dengan BPB yang disetujui
-                Admin GU hari ini.</p>
-        </section>
+                        </thead>
+                        <tbody>
+                            @forelse($activity as $transaction)
+                                <tr>
+                                    <td>{{ $transaction['occurred_at'] }}</td>
+                                    <td><strong>{{ $transaction['reference'] }}</strong></td>
+                                    <td><span class="gu-activity-type">{{ $transaction['type'] }}</span></td>
+                                    <td class="gu-history-impact">{{ $transaction['impact'] }}</td>
+                                    <td><span class="gu-verified-badge">{{ $transaction['status'] }}</span></td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td class="gu-table-empty" colspan="5">
+                                        Belum ada penerimaan atau pengeluaran yang diposting hari ini.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
     </div>
 
     @push('styles')
