@@ -195,6 +195,13 @@
                                         );
                                     });
                                     $receivingStatus = $doc->getAttribute('receiving_status');
+                                    [$unifiedStatusLabel, $unifiedStatusClass] = match (true) {
+                                        $statusLower === 'draft' => ['Draft', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_lengkap' => ['Diterima lengkap', 'expense-history-badge-received'],
+                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_sebagian' => ['Diterima sebagian', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' => ['Menunggu diterima', 'expense-history-badge-dispatched'],
+                                        default => ['Diserahkan', 'expense-history-badge-received'],
+                                    };
                                 @endphp
 
                                 <button type="button" class="expense-mobile-history-row"
@@ -203,9 +210,8 @@
                                     <span class="expense-mobile-history-main">
                                         <span class="expense-mobile-history-top">
                                             <strong class="expense-history-document-number">{{ $nomorKeluar }}</strong>
-                                            <span
-                                                class="expense-history-badge {{ $statusLower === 'draft' ? 'expense-history-badge-partial' : 'expense-history-badge-received' }}">
-                                                {{ $statusLower === 'draft' ? 'Draft' : 'Posted' }}
+                                            <span class="expense-history-badge {{ $unifiedStatusClass }}">
+                                                {{ $unifiedStatusLabel }}
                                             </span>
                                         </span>
                                         <strong class="expense-mobile-history-recipient">{{ $penerima }}</strong>
@@ -213,12 +219,6 @@
                                             {{ $jenisLabel }} · {{ $items->count() }} item ·
                                             {{ number_format($docTotalQty, 0, ',', '.') }} qty
                                         </span>
-                                        @if ($doc->jenis_penerima === 'unit_bisnis' && $statusLower === 'posted')
-                                            <span
-                                                class="expense-mobile-history-receiving {{ $receivingStatus === 'diterima_lengkap' ? 'is-complete' : ($receivingStatus === 'diterima_sebagian' ? 'is-partial' : '') }}">
-                                                {{ $receivingStatus === 'diterima_lengkap' ? 'Diterima lengkap' : ($receivingStatus === 'diterima_sebagian' ? 'Diterima sebagian' : 'Belum diterima') }}
-                                            </span>
-                                        @endif
                                     </span>
                                     <span class="expense-mobile-history-side">
                                         <strong class="tabular">
@@ -243,7 +243,6 @@
                                 <th>Penerima</th>
                                 <th>Jenis</th>
                                 <th>Status</th>
-                                <th>Status terima</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -259,6 +258,13 @@
                                         str_replace('_', ' ', (string) ($doc->jenis_penerima ?? 'karyawan')),
                                     );
                                     $receivingStatus = $doc->getAttribute('receiving_status');
+                                    [$unifiedStatusLabel, $unifiedStatusClass] = match (true) {
+                                        $statusLower === 'draft' => ['Draft', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_lengkap' => ['Diterima lengkap', 'expense-history-badge-received'],
+                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_sebagian' => ['Diterima sebagian', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' => ['Menunggu diterima', 'expense-history-badge-dispatched'],
+                                        default => ['Diserahkan', 'expense-history-badge-received'],
+                                    };
                                 @endphp
                                 <tr>
                                     <td class="tabular"
@@ -272,20 +278,9 @@
                                     <td>{{ $penerima }}</td>
                                     <td>{{ $jenisLabel }}</td>
                                     <td>
-                                        <span
-                                            class="expense-history-badge {{ $statusLower === 'draft' ? 'expense-history-badge-partial' : 'expense-history-badge-received' }}">
-                                            {{ $statusLower === 'draft' ? 'Draft' : 'Posted' }}
+                                        <span class="expense-history-badge {{ $unifiedStatusClass }}">
+                                            {{ $unifiedStatusLabel }}
                                         </span>
-                                    </td>
-                                    <td>
-                                        @if ($doc->jenis_penerima === 'unit_bisnis' && $statusLower === 'posted')
-                                            <span
-                                                class="expense-history-badge {{ $receivingStatus === 'diterima_lengkap' ? 'expense-history-badge-received' : ($receivingStatus === 'diterima_sebagian' ? 'expense-history-badge-partial' : 'expense-history-badge-dispatched') }}">
-                                                {{ $receivingStatus === 'diterima_lengkap' ? 'Lengkap' : ($receivingStatus === 'diterima_sebagian' ? 'Sebagian' : 'Belum diterima') }}
-                                            </span>
-                                        @else
-                                            <span class="expense-history-table-muted">—</span>
-                                        @endif
                                     </td>
                                     <td>
                                         <div class="expense-history-table-actions">

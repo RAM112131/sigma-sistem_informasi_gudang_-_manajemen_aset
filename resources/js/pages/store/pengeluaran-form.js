@@ -56,22 +56,12 @@ export function createStorePengeluaranForm({
         init() {
             this._dropdownScrollHandler = () => this.refreshDropdownPosition();
             document.addEventListener('scroll', this._dropdownScrollHandler, true);
-            this._pageshowHandler = () => {
-                this.isSubmitting = false;
-            };
-            window.addEventListener('pageshow', this._pageshowHandler);
-            document.addEventListener('turbo:before-cache', this._pageshowHandler);
         },
 
         destroy() {
             if (this._dropdownScrollHandler) {
                 document.removeEventListener('scroll', this._dropdownScrollHandler, true);
                 this._dropdownScrollHandler = null;
-            }
-            if (this._pageshowHandler) {
-                window.removeEventListener('pageshow', this._pageshowHandler);
-                document.removeEventListener('turbo:before-cache', this._pageshowHandler);
-                this._pageshowHandler = null;
             }
         },
 
@@ -80,13 +70,9 @@ export function createStorePengeluaranForm({
             return this.items[this.dropdownRowIndex] || null;
         },
 
-        openBarangDropdown(index, elOrEvent) {
+        openBarangDropdown(index, event) {
             this.dropdownRowIndex = index;
-            if (elOrEvent instanceof HTMLElement) {
-                this.dropdownAnchor = elOrEvent;
-            } else if (elOrEvent?.currentTarget instanceof HTMLElement) {
-                this.dropdownAnchor = elOrEvent.currentTarget;
-            }
+            this.dropdownAnchor = event?.currentTarget || this.dropdownAnchor;
             this.dropdownOpen = true;
             this.$nextTick(() => this.refreshDropdownPosition());
         },
@@ -343,12 +329,12 @@ export function createStorePengeluaranForm({
             return Number.isNaN(qty) || qty <= 0 || qty > Number(item.stok_tersedia || 0);
         },
 
-        async searchBarang(index, elOrEvent) {
+        async searchBarang(index, event) {
             const item = this.items[index];
             if (!item) return;
             const q = String(item.query || '').trim();
-            if (elOrEvent) {
-                this.openBarangDropdown(index, elOrEvent);
+            if (event) {
+                this.openBarangDropdown(index, event);
             }
             if (q.length < 1) {
                 item.results = [];
@@ -377,14 +363,6 @@ export function createStorePengeluaranForm({
         selectBarang(index, barang) {
             const item = this.items[index];
             if (!item) return;
-            const duplicateIndex = this.items.findIndex(
-                (candidate, idx) => idx !== index && candidate?.id && String(candidate.id) === String(barang.id),
-            );
-            if (duplicateIndex !== -1) {
-                this.clientError = `Barang ${barang.nama} sudah dipilih pada baris ${duplicateIndex + 1}.`;
-                this.closeBarangDropdown();
-                return;
-            }
             item.id = barang.id;
             item.code = barang.kode;
             item.name = barang.nama;
@@ -468,16 +446,7 @@ export function createStorePengeluaranForm({
                 return;
             }
 
-            const form = event.currentTarget || event.target;
-            event.preventDefault();
             this.isSubmitting = true;
-            this.$nextTick(() => {
-                if (form && typeof form.submit === 'function') {
-                    form.submit();
-                } else {
-                    this.isSubmitting = false;
-                }
-            });
         },
     };
 }
