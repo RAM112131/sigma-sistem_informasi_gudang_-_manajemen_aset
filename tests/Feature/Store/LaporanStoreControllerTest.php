@@ -526,8 +526,10 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('12500')
             ->assertDontSeeText('HPP')
             ->assertDontSeeText('Harga per unit')
-            ->assertDontSeeText('Total Harga Awal')
-            ->assertDontSeeText('Total Harga Masuk')
+            ->assertDontSeeText('Qty Awal')
+            ->assertDontSeeText('Qty Masuk')
+            ->assertDontSeeText('Qty Tersedia')
+            ->assertDontSeeText('Qty Keluar')
             ->assertDontSeeText('Saldo')
             ->assertDontSeeText('Qty Fisik')
             ->assertDontSeeText('Selisih');
@@ -890,21 +892,21 @@ final class LaporanStoreControllerTest extends TestCase
         $headings = $sheet->headings()[2];
         $this->assertSame([
             'Tanggal', 'Kode Barang', 'Nama Barang', 'Kategori', 'Satuan',
-            'Qty Awal', 'Qty Masuk', 'Qty Tersedia', 'Qty Keluar', 'Qty Akhir',
+            'Qty Akhir',
             'Harga Satuan', 'Total Harga', 'Ambang Minimum', 'Status',
         ], $headings);
         $this->assertNotContains('Saldo', $headings);
         $this->assertNotContains('HPP', $headings);
         $this->assertNotContains('Harga per unit', $headings);
+        $this->assertNotContains('Qty Awal', $headings);
+        $this->assertNotContains('Qty Masuk', $headings);
+        $this->assertNotContains('Qty Tersedia', $headings);
+        $this->assertNotContains('Qty Keluar', $headings);
         $this->assertNotContains('Qty Fisik', $headings);
         $this->assertNotContains('Selisih', $headings);
 
         $mapped = array_combine($headings, $sheet->map($sheet->query()->firstOrFail()));
         $this->assertSame('16/12/2026', $mapped['Tanggal']);
-        $this->assertEquals(10, (float) $mapped['Qty Awal']);
-        $this->assertEquals(5, (float) $mapped['Qty Masuk']);
-        $this->assertEquals(15, (float) $mapped['Qty Tersedia']);
-        $this->assertEquals(3, (float) $mapped['Qty Keluar']);
         $this->assertEquals(12, (float) $mapped['Qty Akhir']);
         $this->assertEqualsWithDelta(1333.333333, (float) $mapped['Harga Satuan'], 0.000001);
         $this->assertEquals(16000, (float) $mapped['Total Harga']);
@@ -920,6 +922,11 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertOk()
             ->assertSeeText('Harga Satuan')
             ->assertSeeText('Total Harga')
+            ->assertSeeText('Qty Akhir')
+            ->assertDontSeeText('Qty Awal')
+            ->assertDontSeeText('Qty Masuk')
+            ->assertDontSeeText('Qty Tersedia')
+            ->assertDontSeeText('Qty Keluar')
             ->assertDontSeeText('Harga per unit')
             ->assertSeeText('16000');
     }

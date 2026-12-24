@@ -56,10 +56,6 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
                 'Nama Barang',
                 'Kategori',
                 'Satuan',
-                'Qty Awal',
-                'Qty Masuk',
-                'Qty Tersedia',
-                'Qty Keluar',
                 'Qty Akhir',
                 'Harga Satuan',
                 'Total Harga',
@@ -80,10 +76,6 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
             $barang->nama,
             $barang->kategori?->nama ?? 'Umum',
             $barang->satuan?->nama ?? 'unit',
-            $stok->qty_awal,
-            $stok->qty_masuk,
-            $stok->qty_tersedia,
-            $stok->qty_keluar,
             $stok->qty_akhir,
             $stok->harga_per_unit,
             $stok->total_harga,
@@ -96,39 +88,38 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
     {
         return [
             'A' => 14, 'B' => 18, 'C' => 32, 'D' => 20, 'E' => 12,
-            'F' => 12, 'G' => 12, 'H' => 14, 'I' => 12, 'J' => 12,
-            'K' => 18, 'L' => 18, 'M' => 16, 'N' => 16,
+            'F' => 12, 'G' => 18, 'H' => 18, 'I' => 16, 'J' => 16,
         ];
     }
 
     public function styles(Worksheet $sheet): array
     {
         $lastRow = $sheet->getHighestRow();
-        $sheet->mergeCells('A1:N1');
-        $sheet->mergeCells('A2:N2');
-        $sheet->getStyle('A1:N1')->applyFromArray([
+        $sheet->mergeCells('A1:J1');
+        $sheet->mergeCells('A2:J2');
+        $sheet->getStyle('A1:J1')->applyFromArray([
             'font' => ['bold' => true, 'size' => 15, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '145C54']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
         ]);
-        $sheet->getStyle('A2:N2')->applyFromArray([
+        $sheet->getStyle('A2:J2')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => '145C54']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
         ]);
-        $sheet->getStyle('A3:N3')->applyFromArray([
+        $sheet->getStyle('A3:J3')->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '145C54']],
             'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
         ]);
         $sheet->getRowDimension(1)->setRowHeight(28);
-        $sheet->getStyle("A3:N{$lastRow}")->getBorders()->getAllBorders()
+        $sheet->getStyle("A3:J{$lastRow}")->getBorders()->getAllBorders()
             ->setBorderStyle(Border::BORDER_THIN)
             ->getColor()->setRGB('145C54');
         $sheet->freezePane('A4');
 
-        $sheet->getStyle("F4:J{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
-        $sheet->getStyle("K4:L{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
-        $sheet->getStyle("M4:M{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+        $sheet->getStyle("F4:F{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
+        $sheet->getStyle("G4:H{$lastRow}")->getNumberFormat()->setFormatCode('"Rp" #,##0');
+        $sheet->getStyle("I4:I{$lastRow}")->getNumberFormat()->setFormatCode('#,##0.####');
 
         return [];
     }
@@ -140,8 +131,8 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
                 $sheet = $event->sheet->getDelegate();
 
                 for ($row = 4; $row <= $sheet->getHighestRow(); $row++) {
-                    if ($sheet->getCell("N{$row}")->getValue() === 'Perlu Restock') {
-                        $sheet->getStyle("A{$row}:N{$row}")->applyFromArray([
+                    if ($sheet->getCell("J{$row}")->getValue() === 'Perlu Restock') {
+                        $sheet->getStyle("A{$row}:J{$row}")->applyFromArray([
                             'font' => ['color' => ['rgb' => 'FFFFFF']],
                             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'B8791A']],
                         ]);
