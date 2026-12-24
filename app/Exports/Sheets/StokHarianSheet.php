@@ -59,7 +59,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
                 'Qty Akhir',
                 'Harga Satuan',
                 'Total Harga',
-                'Ambang Minimum',
+                'Min Stok',
                 'Status',
             ],
         ];
@@ -88,7 +88,7 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
     {
         return [
             'A' => 13, 'B' => 16, 'C' => 30, 'D' => 16, 'E' => 10,
-            'F' => 12, 'G' => 16, 'H' => 18, 'I' => 15, 'J' => 15,
+            'F' => 12, 'G' => 16, 'H' => 18, 'I' => 12, 'J' => 15,
         ];
     }
 

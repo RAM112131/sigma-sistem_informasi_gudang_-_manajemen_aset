@@ -893,7 +893,7 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertSame([
             'Tanggal', 'Kode Barang', 'Nama Barang', 'Kategori', 'Satuan',
             'Qty Akhir',
-            'Harga Satuan', 'Total Harga', 'Ambang Minimum', 'Status',
+            'Harga Satuan', 'Total Harga', 'Min Stok', 'Status',
         ], $headings);
         $this->assertNotContains('Saldo', $headings);
         $this->assertNotContains('HPP', $headings);
@@ -910,7 +910,7 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertEquals(12, (float) $mapped['Qty Akhir']);
         $this->assertEqualsWithDelta(1333.333333, (float) $mapped['Harga Satuan'], 0.000001);
         $this->assertEquals(16000, (float) $mapped['Total Harga']);
-        $this->assertEquals(2, (float) $mapped['Ambang Minimum']);
+        $this->assertEquals(2, (float) $mapped['Min Stok']);
         $this->assertSame('Aman', $mapped['Status']);
 
         $this->actingAs($this->createUserWithPermissions(['store_laporan.read'], unitBisnis: $store))
