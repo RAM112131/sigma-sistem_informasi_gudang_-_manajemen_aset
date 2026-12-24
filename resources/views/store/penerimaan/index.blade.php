@@ -1492,6 +1492,7 @@
                 <template x-for="brg in filteredBarangs(dropdownRow?.barang_search, activeGroupIndex, dropdownRow)"
                     :key="brg.id">
                     <button type="button"
+                        class="receipt-picker-option"
                         style="display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-bottom:1px solid var(--surface-border);background:var(--surface-card);cursor:pointer;"
                         @mousedown.prevent @click="selectBarang(dropdownRow, brg)">
                         <strong style="font-size:.82rem;"><span

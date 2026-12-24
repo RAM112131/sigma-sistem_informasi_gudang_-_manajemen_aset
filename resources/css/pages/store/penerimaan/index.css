@@ -91,6 +91,25 @@
                         overflow: visible;
                     }
 
+                    .receipt-picker-option {
+                        color: var(--text-primary);
+                        font-family: var(--font-body);
+                        font-size: .85rem;
+                        line-height: 1.4;
+                    }
+
+                    .receipt-picker-option:focus-visible {
+                        position: relative;
+                        z-index: 1;
+                        outline: 2px solid var(--brand-primary);
+                        outline-offset: -2px;
+                    }
+
+                    .receipt-picker-option strong,
+                    .receipt-picker-option small {
+                        font-family: inherit;
+                    }
+
                     .receipt-source-head {
                         display: flex;
                         align-items: center;
