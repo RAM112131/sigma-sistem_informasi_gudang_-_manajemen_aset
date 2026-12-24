@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Buat Pengeluaran — SIGMA Store')
-@section('mobile_title', 'Buat Pengeluaran')
+@section('title', 'Pengeluaran Barang — SIGMA Store')
+@section('mobile_title', 'Pengeluaran Barang')
 
 @push('styles')
     @vite('resources/css/pages/store/pengeluaran/form.css')
@@ -98,8 +98,8 @@
     })">
         <header class="page-header expense-page-header">
             <div>
-                <h1 class="page-title">Buat Pengeluaran Store</h1>
-                <p class="page-subtitle">Catat barang keluar dari Gudang Store.</p>
+                <h1 class="page-title">Pengeluaran Barang Store</h1>
+                <p class="page-subtitle">Catat barang keluar dari Gudang Store dan pantau riwayatnya.</p>
             </div>
         </header>
 

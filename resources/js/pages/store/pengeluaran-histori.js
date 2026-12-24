@@ -1,6 +1,5 @@
 export function createHistoriPengeluaranApp({ docsMap = {}, detailMap = {}, autoPrintNomor = null } = {}) {
     return {
-        expandedDoc: null,
         selectedDoc: null,
         docsMap,
         detailMap,
@@ -25,9 +24,6 @@ export function createHistoriPengeluaranApp({ docsMap = {}, detailMap = {}, auto
         },
 
         openDetail(nomorKeluar) {
-            if (!window.matchMedia('(max-width: 1023px)').matches) {
-                return;
-            }
             this.noticeError = '';
             const detail = this.detailMap[nomorKeluar] || null;
             if (!detail) {
@@ -36,14 +32,6 @@ export function createHistoriPengeluaranApp({ docsMap = {}, detailMap = {}, auto
             }
             this.selectedDoc = detail;
             this.$dispatch('open-sheet', 'store-pengeluaran-detail');
-        },
-
-        toggleDesktopDetail(nomorKeluar) {
-            if (window.matchMedia('(max-width: 1023px)').matches) {
-                this.openDetail(nomorKeluar);
-                return;
-            }
-            this.expandedDoc = this.expandedDoc === nomorKeluar ? null : nomorKeluar;
         },
 
         printSuratJalan(nomorKeluar) {

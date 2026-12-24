@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Riwayat Pengeluaran — SIGMA Store')
-@section('mobile_title', 'Pengeluaran Store')
+@section('title', 'Pengeluaran Barang — SIGMA Store')
+@section('mobile_title', 'Pengeluaran Barang')
 
 @push('styles')
     @vite('resources/css/pages/store/pengeluaran/histori.css')
@@ -122,14 +122,12 @@
         docsMap: @js($docsJsonMap),
         detailMap: @js($detailJsonMap),
         autoPrintNomor: @js(session('print_sj')),
-    })"
-        @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) $dispatch('close-sheet', 'store-pengeluaran-detail')">
+    })">
 
         <header class="page-header expense-history-header">
             <div>
-                <h1 class="page-title">Riwayat Pengeluaran</h1>
-                <p class="page-subtitle">Riwayat pengeluaran barang dari Gudang Store ke karyawan, divisi, dan unit
-                    bisnis lain.</p>
+                <h1 class="page-title">Pengeluaran Barang Store</h1>
+                <p class="page-subtitle">Catat barang keluar dari Gudang Store dan pantau riwayatnya.</p>
             </div>
         </header>
 
@@ -171,172 +169,209 @@
         </nav>
 
         <div id="store-pengeluaran-results">
-            <div class="expense-history-summary" role="status">
-                Menampilkan
-                <strong>{{ $pengeluaranList->firstItem() ?? 0 }}–{{ $pengeluaranList->lastItem() ?? 0 }}</strong>
-                dari <strong>{{ $pengeluaranList->total() }}</strong> dokumen pengeluaran
+            <div class="expense-history-section-title">
+                <h2>Dokumen Pengeluaran</h2>
+                <span>{{ number_format($pengeluaranList->total(), 0, ',', '.') }} dokumen</span>
             </div>
 
-            <div class="expense-history-list">
-                @forelse($pengeluaranList as $doc)
-                    @php
-                        $groupKey = $doc->nomor_pengeluaran;
-                        $items = $doc->details ?? collect();
-                        $nomorKeluar = $doc->nomor_pengeluaran;
-                        $penerima = $doc->penerimaLabel();
-                        $waktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
-                        $statusLower = strtolower((string) $doc->status);
-                        $receivingStatus = $doc->getAttribute('receiving_status');
-                        $docTotalNilai = (float) $items->sum(static function ($it): float {
-                            $h = (float) ($it->hpp_unit_snapshot ?? ($it->hpp_unit_saat_transaksi ?? 0));
+            @php
+                $expenseHistoryGroups = $pengeluaranList->getCollection()->groupBy(function ($doc) {
+                    $waktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
 
-                            return (float) ($it->nilai_pengeluaran ?? round((float) $it->qty * $h, 4));
-                        });
-                    @endphp
+                    return $waktu ? \Carbon\Carbon::parse($waktu)->toDateString() : 'tanpa-tanggal';
+                });
+            @endphp
 
-                    <article class="card expense-history-card">
-                        <div class="expense-history-card-header">
-                            <div class="expense-history-card-info">
-                                <div class="expense-history-title-row">
-                                    <h2 class="expense-history-document-number">{{ $nomorKeluar }}</h2>
-                                    @if ($statusLower === 'draft')
-                                        <span class="badge expense-history-badge expense-history-badge-partial">Draft</span>
-                                    @else
-                                        <span
-                                            class="badge expense-history-badge expense-history-badge-received">Posted</span>
-                                    @endif
-                                </div>
+            @if ($pengeluaranList->isNotEmpty())
+                <div class="expense-mobile-history-list">
+                    @foreach ($expenseHistoryGroups as $dateKey => $dayDocs)
+                        @php
+                            $dateLabel =
+                                $dateKey !== 'tanpa-tanggal'
+                                    ? \Carbon\Carbon::parse($dateKey)->translatedFormat('d M Y')
+                                    : 'Tanpa tanggal';
+                        @endphp
+                        <section class="expense-mobile-history-group">
+                            <div class="expense-mobile-history-date">
+                                <span>{{ $dateLabel }}</span>
+                                <span>{{ $dayDocs->count() }} dok</span>
+                            </div>
 
-                                <p class="expense-history-recipient">Penerima: <strong>{{ $penerima }}</strong></p>
+                            @foreach ($dayDocs as $doc)
+                                @php
+                                    $nomorKeluar = (string) $doc->nomor_pengeluaran;
+                                    $items = $doc->details ?? collect();
+                                    $penerima = $doc->penerimaLabel();
+                                    $waktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
+                                    $statusLower = strtolower((string) $doc->status);
+                                    $jenisLabel = ucfirst(
+                                        str_replace('_', ' ', (string) ($doc->jenis_penerima ?? 'karyawan')),
+                                    );
+                                    $docTotalQty = (float) $items->sum('qty');
+                                    $docTotalNilai = (float) $items->sum(static function ($item): float {
+                                        $hargaSatuan = (float) (
+                                            $item->hpp_unit_snapshot ?? ($item->hpp_unit_saat_transaksi ?? 0)
+                                        );
 
-                                <div class="expense-history-card-meta">
-                                    <span>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y') : '—' }}</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span>{{ ucfirst(str_replace('_', ' ', (string) ($doc->jenis_penerima ?? 'karyawan'))) }}</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span>{{ $items->count() }} item</span>
-                                    @if ($docTotalNilai > 0)
-                                        <span aria-hidden="true">·</span>
-                                        <strong class="tabular">Rp
-                                            {{ number_format($docTotalNilai, 0, ',', '.') }}</strong>
-                                    @endif
-                                </div>
+                                        return (float) (
+                                            $item->nilai_pengeluaran ?? round((float) $item->qty * $hargaSatuan, 4)
+                                        );
+                                    });
+                                    $receivingStatus = $doc->getAttribute('receiving_status');
+                                @endphp
 
-                                @if ($statusLower === 'posted' && $doc->jenis_penerima === 'unit_bisnis')
-                                    <div class="expense-history-receiving">
-                                        @if ($receivingStatus === 'diterima_lengkap')
-                                            <span class="expense-history-badge expense-history-badge-received">
-                                                Diterima lengkap
-                                                {{ number_format((float) $doc->getAttribute('total_diterima'), 0, ',', '.') }}/{{ number_format((float) $doc->getAttribute('total_qty'), 0, ',', '.') }}
+                                <button type="button" class="expense-mobile-history-row"
+                                    @click="openDetail(@js($nomorKeluar))"
+                                    aria-label="Lihat detail pengeluaran {{ $nomorKeluar }}">
+                                    <span class="expense-mobile-history-main">
+                                        <span class="expense-mobile-history-top">
+                                            <strong class="expense-history-document-number">{{ $nomorKeluar }}</strong>
+                                            <span
+                                                class="expense-history-badge {{ $statusLower === 'draft' ? 'expense-history-badge-partial' : 'expense-history-badge-received' }}">
+                                                {{ $statusLower === 'draft' ? 'Draft' : 'Posted' }}
                                             </span>
-                                        @elseif ($receivingStatus === 'diterima_sebagian')
-                                            <span class="expense-history-badge expense-history-badge-partial">
-                                                Diterima sebagian
-                                                {{ number_format((float) $doc->getAttribute('total_diterima'), 0, ',', '.') }}/{{ number_format((float) $doc->getAttribute('total_qty'), 0, ',', '.') }}
-                                            </span>
-                                        @else
-                                            <span class="expense-history-badge expense-history-badge-dispatched">
-                                                Belum diterima
+                                        </span>
+                                        <strong class="expense-mobile-history-recipient">{{ $penerima }}</strong>
+                                        <span class="expense-mobile-history-meta">
+                                            {{ $jenisLabel }} · {{ $items->count() }} item ·
+                                            {{ number_format($docTotalQty, 0, ',', '.') }} qty
+                                        </span>
+                                        @if ($doc->jenis_penerima === 'unit_bisnis' && $statusLower === 'posted')
+                                            <span
+                                                class="expense-mobile-history-receiving {{ $receivingStatus === 'diterima_lengkap' ? 'is-complete' : ($receivingStatus === 'diterima_sebagian' ? 'is-partial' : '') }}">
+                                                {{ $receivingStatus === 'diterima_lengkap' ? 'Diterima lengkap' : ($receivingStatus === 'diterima_sebagian' ? 'Diterima sebagian' : 'Belum diterima') }}
                                             </span>
                                         @endif
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="expense-history-card-actions">
-                                @if ($statusLower === 'draft' && ($canPostPengeluaran ?? false))
-                                    <form method="POST" action="{{ route('store.pengeluaran.post', $doc) }}"
-                                        class="expense-post-form">
-                                        @csrf
-                                        <button type="submit" class="btn btn-primary expense-action-btn">
-                                            Posting ke Stok
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @if ($statusLower === 'posted')
-                                    <button type="button"
-                                        class="btn btn-outline expense-history-print expense-desktop-only-btn"
-                                        @click="printSuratJalan(@js($nomorKeluar))">
-                                        Cetak Surat Jalan
-                                    </button>
-                                @endif
-
-                                <button type="button" class="btn btn-outline expense-action-btn"
-                                    aria-controls="expense-history-details-{{ $loop->index }}"
-                                    :aria-expanded="(expandedDoc === @js($groupKey)).toString()"
-                                    @click="toggleDesktopDetail(@js($groupKey))">
-                                    <span
-                                        x-text="expandedDoc === @js($groupKey) ? 'Tutup Detail' : 'Detail Barang'">Detail
-                                        Barang</span>
+                                    </span>
+                                    <span class="expense-mobile-history-side">
+                                        <strong class="tabular">
+                                            {{ $docTotalNilai > 0 ? 'Rp ' . number_format($docTotalNilai, 0, ',', '.') : '—' }}
+                                        </strong>
+                                        <span>{{ $waktu ? \Carbon\Carbon::parse($waktu)->format('H:i') : '' }}</span>
+                                    </span>
+                                    <span class="expense-mobile-history-chevron" aria-hidden="true">›</span>
                                 </button>
-                            </div>
-                        </div>
+                            @endforeach
+                        </section>
+                    @endforeach
+                </div>
 
-                        <div id="expense-history-details-{{ $loop->index }}" class="expense-history-details"
-                            x-show="expandedDoc === @js($groupKey)" x-cloak>
-                            <div class="table-responsive expense-history-detail-table">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Nama Barang</th>
-                                            <th>Kode</th>
-                                            <th>Satuan</th>
-                                            <th class="col-center">Qty</th>
-                                            <th class="col-right">Harga per unit</th>
-                                            <th class="col-right">Total harga</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach ($items as $item)
-                                            @php
-                                                $hargaSatuan =
-                                                    (float) ($item->hpp_unit_snapshot ??
-                                                        ($item->hpp_unit_saat_transaksi ?? 0));
-                                                $totalHarga =
-                                                    (float) ($item->nilai_pengeluaran ??
-                                                        round((float) $item->qty * $hargaSatuan, 4));
-                                            @endphp
-                                            <tr>
-                                                <td><strong>{{ optional($item->barang)->nama ?? '—' }}</strong></td>
-                                                <td class="tabular">{{ optional($item->barang)->kode ?? '—' }}</td>
-                                                <td>{{ optional($item->satuan)->nama ?? (optional(optional($item->barang)->satuan)->nama ?? '—') }}
-                                                </td>
-                                                <td class="tabular col-center col-bold">
-                                                    {{ number_format((float) $item->qty, 0, ',', '.') }}</td>
-                                                <td class="tabular col-right text-nowrap">
-                                                    {{ $hargaSatuan > 0 ? 'Rp ' . number_format($hargaSatuan, 0, ',', '.') : '—' }}
-                                                </td>
-                                                <td class="tabular col-right col-bold text-nowrap">
-                                                    {{ $totalHarga > 0 ? 'Rp ' . number_format($totalHarga, 0, ',', '.') : '—' }}
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </article>
-                @empty
-                    <div class="card expense-history-empty">
-                        <strong>Belum ada riwayat pengeluaran</strong>
-                        <p>
-                            @if ($hasActiveFilter)
-                                Tidak ada dokumen yang sesuai dengan filter saat ini. Coba ubah kata kunci atau reset
-                                filter.
-                            @else
-                                Transaksi pengeluaran yang dicatat Store akan tampil di sini.
-                            @endif
-                        </p>
+                <div class="expense-history-table-wrap">
+                    <table class="expense-history-table">
+                        <thead>
+                            <tr>
+                                <th>No. Pengeluaran</th>
+                                <th>Tanggal</th>
+                                <th>Penerima</th>
+                                <th>Jenis</th>
+                                <th>Barang / Qty</th>
+                                <th class="text-right">Total harga</th>
+                                <th>Status</th>
+                                <th>Status terima</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($pengeluaranList as $doc)
+                                @php
+                                    $nomorKeluar = (string) $doc->nomor_pengeluaran;
+                                    $items = $doc->details ?? collect();
+                                    $penerima = $doc->penerimaLabel();
+                                    $waktu = $doc->tanggal_pengeluaran ?? $doc->created_at;
+                                    $statusLower = strtolower((string) $doc->status);
+                                    $jenisLabel = ucfirst(
+                                        str_replace('_', ' ', (string) ($doc->jenis_penerima ?? 'karyawan')),
+                                    );
+                                    $docTotalQty = (float) $items->sum('qty');
+                                    $docTotalNilai = (float) $items->sum(static function ($item): float {
+                                        $hargaSatuan = (float) (
+                                            $item->hpp_unit_snapshot ?? ($item->hpp_unit_saat_transaksi ?? 0)
+                                        );
+
+                                        return (float) (
+                                            $item->nilai_pengeluaran ?? round((float) $item->qty * $hargaSatuan, 4)
+                                        );
+                                    });
+                                    $receivingStatus = $doc->getAttribute('receiving_status');
+                                @endphp
+                                <tr>
+                                    <td>
+                                        <strong class="expense-history-document-number">{{ $nomorKeluar }}</strong>
+                                        <small>{{ $doc->petugasLabel() }}</small>
+                                    </td>
+                                    <td>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y') : '—' }}</td>
+                                    <td>{{ $penerima }}</td>
+                                    <td>{{ $jenisLabel }}</td>
+                                    <td>
+                                        <strong>{{ $items->count() }} item</strong>
+                                        <small>{{ number_format($docTotalQty, 0, ',', '.') }} qty</small>
+                                    </td>
+                                    <td class="tabular text-right">
+                                        {{ $docTotalNilai > 0 ? 'Rp ' . number_format($docTotalNilai, 0, ',', '.') : '—' }}
+                                    </td>
+                                    <td>
+                                        <span
+                                            class="expense-history-badge {{ $statusLower === 'draft' ? 'expense-history-badge-partial' : 'expense-history-badge-received' }}">
+                                            {{ $statusLower === 'draft' ? 'Draft' : 'Posted' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if ($doc->jenis_penerima === 'unit_bisnis' && $statusLower === 'posted')
+                                            <span
+                                                class="expense-history-badge {{ $receivingStatus === 'diterima_lengkap' ? 'expense-history-badge-received' : ($receivingStatus === 'diterima_sebagian' ? 'expense-history-badge-partial' : 'expense-history-badge-dispatched') }}">
+                                                {{ $receivingStatus === 'diterima_lengkap' ? 'Lengkap' : ($receivingStatus === 'diterima_sebagian' ? 'Sebagian' : 'Belum diterima') }}
+                                            </span>
+                                        @else
+                                            <span class="expense-history-table-muted">—</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <div class="expense-history-table-actions">
+                                            <button type="button" class="btn btn-outline"
+                                                @click="openDetail(@js($nomorKeluar))">Detail</button>
+                                            @if ($statusLower === 'posted')
+                                                <button type="button" class="btn btn-outline"
+                                                    @click="printSuratJalan(@js($nomorKeluar))">
+                                                    Cetak SJ
+                                                </button>
+                                            @elseif ($statusLower === 'draft' && ($canPostPengeluaran ?? false))
+                                                <form method="POST"
+                                                    action="{{ route('store.pengeluaran.post', $doc) }}">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-primary">Posting</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="card expense-history-empty">
+                    <strong>Belum ada riwayat pengeluaran</strong>
+                    <p>
                         @if ($hasActiveFilter)
-                            <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}"
-                                class="btn btn-outline expense-reset-btn">
-                                Reset filter
-                            </a>
+                            Tidak ada dokumen yang sesuai dengan filter saat ini. Coba ubah kata kunci atau reset
+                            filter.
+                        @else
+                            Transaksi pengeluaran yang dicatat Store akan tampil di sini.
                         @endif
-                    </div>
-                @endforelse
-            </div>
+                    </p>
+                    @if ($hasActiveFilter)
+                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'histori']) }}"
+                            class="btn btn-outline expense-reset-btn">
+                            Reset filter
+                        </a>
+                    @elseif ($canCreatePengeluaran ?? false)
+                        <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}"
+                            class="btn btn-primary expense-reset-btn">
+                            Buat pengeluaran
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             @if ($pengeluaranList->hasPages())
                 <div class="expense-history-pagination">
@@ -345,9 +380,9 @@
             @endif
         </div>
 
-        {{-- Bottom Sheet Detail Dokumen (Khusus Mobile < 1024px) --}}
+        {{-- Detail dokumen: bottom sheet di mobile, dialog terpusat di desktop --}}
         <div class="expense-detail-sheet-wrap">
-            <x-ui.bottom-sheet name="store-pengeluaran-detail" title="Detail Pengeluaran" maxWidth="560px">
+            <x-ui.bottom-sheet name="store-pengeluaran-detail" title="Detail Pengeluaran" maxWidth="760px">
                 <div class="expense-detail-sheet" x-show="selectedDoc">
                     <div class="expense-detail-sheet-head">
                         <div>
@@ -376,8 +411,14 @@
                             </dd>
                         </div>
                         <div>
-                            <dt>Total Nilai</dt>
+                            <dt>Total Harga</dt>
                             <dd x-text="selectedDoc?.totalNilai > 0 ? formatRupiah(selectedDoc?.totalNilai) : '—'"></dd>
+                        </div>
+                        <div x-show="selectedDoc?.jenisRaw === 'unit_bisnis' && selectedDoc?.status === 'posted'">
+                            <dt>Status Terima</dt>
+                            <dd
+                                x-text="selectedDoc?.receivingStatus === 'diterima_lengkap' ? 'Diterima lengkap' : (selectedDoc?.receivingStatus === 'diterima_sebagian' ? 'Diterima sebagian' : 'Belum diterima')">
+                            </dd>
                         </div>
                     </dl>
 
