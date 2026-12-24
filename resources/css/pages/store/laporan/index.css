@@ -497,9 +497,31 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 0 12px 12px;
+    margin: 0 12px 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-base);
     color: var(--text-muted);
     font-size: 0.75rem;
+}
+
+.laporan-mobile-pagination-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.laporan-mobile-pagination-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+}
+
+.laporan-mobile-pagination-number {
+    min-width: 34px;
+    color: var(--text-primary);
+    text-align: center;
 }
 
 .laporan-page-button {

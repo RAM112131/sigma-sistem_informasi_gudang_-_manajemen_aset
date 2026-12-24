@@ -123,6 +123,24 @@
         </div>
     @endif
 
+    @if (count($baris) > 0)
+        <div class="laporan-mobile-pagination" x-show="previewSearch.trim() === '' && previewPageCount() > 1"
+            x-cloak>
+            <span class="laporan-mobile-pagination-label">
+                Preview <strong x-text="previewPageStart()"></strong>–<strong x-text="previewPageEnd()"></strong>
+                dari <strong x-text="previewCardCount()"></strong> baris
+            </span>
+            <span class="laporan-mobile-pagination-actions">
+                <button type="button" class="laporan-page-button" @click="changePreviewPage(-1)"
+                    :disabled="previewPage <= 1" aria-label="Halaman sebelumnya">&larr;</button>
+                <span class="laporan-mobile-pagination-number"><strong x-text="previewPage"></strong>/<strong
+                        x-text="previewPageCount()"></strong></span>
+                <button type="button" class="laporan-page-button" @click="changePreviewPage(1)"
+                    :disabled="previewPage >= previewPageCount()" aria-label="Halaman berikutnya">&rarr;</button>
+            </span>
+        </div>
+    @endif
+
     <div class="laporan-mobile-list">
         @forelse($baris as $barisLaporan)
             @php
@@ -195,16 +213,6 @@
         @endforelse
 
         @if (count($baris) > 0)
-            <div class="laporan-mobile-pagination" x-show="previewSearch.trim() === '' && previewPageCount() > 1"
-                x-cloak>
-                <button type="button" class="laporan-page-button" @click="changePreviewPage(-1)"
-                    :disabled="previewPage <= 1" aria-label="Halaman sebelumnya">&larr;</button>
-                <span>Halaman <strong x-text="previewPage"></strong> dari <strong
-                        x-text="previewPageCount()"></strong></span>
-                <button type="button" class="laporan-page-button" @click="changePreviewPage(1)"
-                    :disabled="previewPage >= previewPageCount()" aria-label="Halaman berikutnya">&rarr;</button>
-            </div>
-
             <div class="laporan-mobile-empty" x-show="previewSearch.trim() !== '' && visibleCardCount() === 0" x-cloak>
                 <strong>Tidak ada barang yang cocok</strong>
                 <p>Tidak ditemukan hasil untuk "<span x-text="previewSearch"></span>" di pratinjau tanggal ini.</p>

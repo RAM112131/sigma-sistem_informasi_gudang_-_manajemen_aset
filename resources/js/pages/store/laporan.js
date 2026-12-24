@@ -227,6 +227,14 @@ export function createStoreLaporanPage({
             return Math.max(1, Math.ceil(this.previewCardCount() / this.previewPageSize));
         },
 
+        previewPageStart() {
+            return Math.min((this.previewPage - 1) * this.previewPageSize + 1, this.previewCardCount());
+        },
+
+        previewPageEnd() {
+            return Math.min(this.previewPage * this.previewPageSize, this.previewCardCount());
+        },
+
         previewCardVisible(searchText = '', index = 0) {
             if (!this.cardMatches(searchText)) {
                 return false;
