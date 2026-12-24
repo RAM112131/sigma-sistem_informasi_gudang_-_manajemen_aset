@@ -379,8 +379,9 @@
                                                         <input type="text" class="form-control"
                                                             placeholder="Cari nama/kode barang" x-model="item.query"
                                                             data-expense-autocomplete
-                                                            @focus="if (!item.selected) { openBarangDropdown(index, $event); }"
-                                                            @input.debounce.200ms="if (item.selected) { item.id = null; item.selected = false; item.code = ''; item.name = ''; item.satuan = '—'; item.stok_tersedia = 0; item.harga_satuan = 0; } searchBarang(index, $event)"
+                                                            @focus="if (!item.selected) { openBarangDropdown(index, $el); }"
+                                                            @input="openBarangDropdown(index, $el)"
+                                                            @input.debounce.200ms="if (item.selected) { item.id = null; item.selected = false; item.code = ''; item.name = ''; item.satuan = '—'; item.stok_tersedia = 0; item.harga_satuan = 0; } searchBarang(index, $el)"
                                                             autocomplete="off"
                                                             :class="{
                                                                 'is-invalid': clientError !== '' && !item.id &&
