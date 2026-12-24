@@ -67,7 +67,7 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
         $issue = Pengeluaran::query()->firstOrFail();
-        $this->assertStringStartsWith('OUT-STR-16122026-', $issue->nomor_pengeluaran);
+        $this->assertMatchesRegularExpression('/^OUT-STR-16122026\d{3}-\d{4}$/', $issue->nomor_pengeluaran);
         $this->assertNotSame('ISSUE-STORE-0001', $issue->nomor_pengeluaran);
         $this->assertDatabaseHas('pengeluarans', [
             'id' => $issue->id,
@@ -510,7 +510,7 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
         $draft = Pengeluaran::query()->firstOrFail();
-        $this->assertStringStartsWith('OUT-STR-16122026-', $draft->nomor_pengeluaran);
+        $this->assertMatchesRegularExpression('/^OUT-STR-16122026\d{3}-\d{4}$/', $draft->nomor_pengeluaran);
         $this->assertSame('draft', $draft->status);
         $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $store->id, 'barang_id' => $barang->id, 'qty' => 5]);
         $this->assertDatabaseMissing('mutasi_stoks', [
@@ -607,7 +607,7 @@ final class PengeluaranStoreControllerTest extends TestCase
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
         $issue = Pengeluaran::query()->firstOrFail();
-        $this->assertStringStartsWith('OUT-STR-20122026-', $issue->nomor_pengeluaran);
+        $this->assertMatchesRegularExpression('/^OUT-STR-20122026\d{3}-\d{4}$/', $issue->nomor_pengeluaran);
         $this->assertSame('2026-12-16', $issue->tanggal_pengeluaran?->toDateString());
         $this->assertSame('2026-12-20 09:15:00', $issue->posted_at?->format('Y-m-d H:i:s'));
         $this->assertSame('Budi Pemohon', $issue->pemohon);

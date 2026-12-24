@@ -706,21 +706,11 @@ final readonly class PengeluaranStoreService
 
     public function generateNomorKeluar(?int $unitBisnisId = null): string
     {
-        $prefix = $this->nomorKeluarPrefix(now());
-        $maxSequence = 0;
+        $datePrefix = $this->nomorKeluarDatePrefix(now());
+        $nextSequence = $this->nextNomorKeluarSequence($datePrefix);
+        $token = $this->randomNomorKeluarToken();
 
-        $numbers = Pengeluaran::query()
-            ->where('nomor_pengeluaran', 'like', $prefix.'%')
-            ->pluck('nomor_pengeluaran');
-
-        $pattern = '/^'.preg_quote($prefix, '/').'(\d+)$/';
-        foreach ($numbers as $number) {
-            if (preg_match($pattern, (string) $number, $matches) === 1) {
-                $maxSequence = max($maxSequence, (int) $matches[1]);
-            }
-        }
-
-        return $prefix.str_pad((string) ($maxSequence + 1), 4, '0', STR_PAD_LEFT);
+        return $datePrefix.$token.'-'.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
     }
 
     private function reserveNomorKeluar(int $unitBisnisId, Carbon $postingDate): string
@@ -731,26 +721,43 @@ final readonly class PengeluaranStoreService
             ]);
         }
 
-        $prefix = $this->nomorKeluarPrefix($postingDate);
-        $numbers = Pengeluaran::query()
-            ->where('nomor_pengeluaran', 'like', $prefix.'%')
-            ->lockForUpdate()
-            ->pluck('nomor_pengeluaran');
+        $datePrefix = $this->nomorKeluarDatePrefix($postingDate);
+        $nextSequence = $this->nextNomorKeluarSequence($datePrefix, lock: true);
+        $token = $this->randomNomorKeluarToken();
 
+        return $datePrefix.$token.'-'.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function nextNomorKeluarSequence(string $datePrefix, bool $lock = false): int
+    {
+        $query = Pengeluaran::query()
+            ->where('nomor_pengeluaran', 'like', $datePrefix.'%');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $numbers = $query->pluck('nomor_pengeluaran');
         $maxSequence = 0;
-        $pattern = '/^'.preg_quote($prefix, '/').'(\d+)$/';
+        $pattern = '/^'.preg_quote($datePrefix, '/').'(?:\d{3})?-(\d+)$/';
+
         foreach ($numbers as $number) {
             if (preg_match($pattern, (string) $number, $matches) === 1) {
                 $maxSequence = max($maxSequence, (int) $matches[1]);
             }
         }
 
-        return $prefix.str_pad((string) ($maxSequence + 1), 4, '0', STR_PAD_LEFT);
+        return $maxSequence + 1;
     }
 
-    private function nomorKeluarPrefix(Carbon $date): string
+    private function randomNomorKeluarToken(): string
     {
-        return 'OUT-STR-'.$date->format('dmY').'-';
+        return str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function nomorKeluarDatePrefix(Carbon $date): string
+    {
+        return 'OUT-STR-'.$date->format('dmY');
     }
 
     private function findStoreUnit(?int $unitBisnisId): ?UnitBisnis

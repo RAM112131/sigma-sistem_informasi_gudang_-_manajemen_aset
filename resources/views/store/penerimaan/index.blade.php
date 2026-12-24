@@ -1663,8 +1663,7 @@
                                                 $mExcess = (float) $mDetails->sum(
                                                     fn($d) => (float) ($d->qty_lebih ?? 0),
                                                 );
-                                                $mRet = (float) $mDetails->sum('qty_return');
-                                                $mHasIssue = $mDmg > 0 || $mShort > 0 || $mExcess > 0 || $mRet > 0;
+                                                $mHasIssue = $mDmg > 0 || $mShort > 0 || $mExcess > 0;
                                                 $mVisible = $mDetails->take(2);
                                                 $mPayload = $p->load(
                                                     'details.barang.kategori',
@@ -1712,10 +1711,6 @@
                                                                 <span class="badge badge-success">Lebih
                                                                     {{ $mExcess }}</span>
                                                             @endif
-                                                            @if ($mRet > 0)
-                                                                <span class="badge badge-neutral">Retur
-                                                                    {{ $mRet }}</span>
-                                                            @endif
                                                         </div>
                                                     @endif
                                                 </div>
@@ -1755,10 +1750,9 @@
                                                 $shortQuantity = $details->sum(
                                                     fn($detail) => (float) ($detail->qty_kurang ?? 0),
                                                 );
-                                                $excessQuantity = $details->sum(
+                                                $excessQuantity = (float) $details->sum(
                                                     fn($detail) => (float) ($detail->qty_lebih ?? 0),
                                                 );
-                                                $returnedQuantity = $details->sum('qty_return');
                                                 $highlight = function ($value) use ($search) {
                                                     $value = (string) $value;
                                                     $term = trim((string) $search);
@@ -1811,11 +1805,7 @@
                                                         <span class="badge badge-success">Lebih
                                                             {{ $excessQuantity }}</span>
                                                     @endif
-                                                    @if ($returnedQuantity > 0)
-                                                        <span class="badge badge-neutral">Retur
-                                                            {{ $returnedQuantity }}</span>
-                                                    @endif
-                                                    @if ($damagedQuantity === 0 && $shortQuantity === 0 && $excessQuantity === 0 && $returnedQuantity === 0)
+                                                    @if ($damagedQuantity <= 0 && $shortQuantity <= 0 && $excessQuantity <= 0)
                                                         <span class="badge badge-success">Baik semua</span>
                                                     @endif
                                                 </td>
@@ -1912,8 +1902,6 @@
                                         <th>Rusak</th>
                                         <th>Kurang</th>
                                         <th>Lebih</th>
-                                        <th>Retur</th>
-                                        <th>Layak Pakai</th>
                                         <th>User / Pemakai</th>
                                         <th>Harga per unit</th>
                                         <th>Total harga</th>
@@ -1940,12 +1928,6 @@
                                                 x-text="Number(dt.qty_kurang || 0) || '—'"></td>
                                             <td data-label="Lebih" class="tabular"
                                                 x-text="Number(dt.qty_lebih || 0) || '—'"></td>
-                                            <td data-label="Retur"><span class="badge"
-                                                    :class="Number(dt.qty_return || 0) > 0 ? 'badge-critical' : 'badge-neutral'"
-                                                    x-text="Number(dt.qty_return || 0) || '—'"></span></td>
-                                            <td data-label="Layak Pakai" class="tabular"
-                                                x-text="Math.max(0, Number(dt.qty_real || 0) - Number(dt.qty_return || 0))">
-                                            </td>
                                             <td data-label="User / Pemakai" x-text="dt.pemakai || '—'"></td>
                                             <td data-label="Harga per unit" x-text="receiptMoney(dt.cost)"></td>
                                             <td data-label="Total harga" x-text="receiptMoney(receiptLineValue(dt))"></td>
@@ -1960,25 +1942,11 @@
                         </div>
                     </section>
 
-                    <div class="receipt-detail-value-breakdown">
-                        <div class="receipt-detail-value-row">
-                            <span>Total harga diterima (fisik × harga per unit)</span>
-                            <strong x-text="receiptMoney(receiptValue(selectedDetailPenerimaan))"></strong>
-                        </div>
-                        <div class="receipt-detail-value-row is-damaged"
-                            x-show="receiptQty(selectedDetailPenerimaan, 'qty_return') > 0">
-                            <span
-                                x-text="'− Barang retur/rusak (' + receiptQty(selectedDetailPenerimaan, 'qty_return') + ' unit)'"></span>
-                            <strong
-                                x-text="receiptMoney(receiptIssueValue(selectedDetailPenerimaan, 'qty_return'))"></strong>
-                        </div>
-                    </div>
-
                     <div class="receipt-detail-summary">
                         <span
-                            x-text="'1 supplier · ' + receiptDetails(selectedDetailPenerimaan).length + ' barang · ' + receiptQty(selectedDetailPenerimaan, 'qty_real') + ' diterima (' + Math.max(0, receiptQty(selectedDetailPenerimaan, 'qty_real') - receiptQty(selectedDetailPenerimaan, 'qty_return')) + ' layak pakai, ' + receiptQty(selectedDetailPenerimaan, 'qty_return') + ' retur)'"></span>
-                        <strong><small>Total harga layak pakai</small><span
-                                x-text="receiptMoney(receiptUsableValue(selectedDetailPenerimaan))"></span></strong>
+                            x-text="'1 supplier · ' + receiptDetails(selectedDetailPenerimaan).length + ' barang · ' + receiptQty(selectedDetailPenerimaan, 'qty_real') + ' diterima'"></span>
+                        <strong><small>Total harga</small><span
+                                x-text="receiptMoney(receiptValue(selectedDetailPenerimaan))"></span></strong>
                     </div>
                 </div>
                 <div class="modal-footer">

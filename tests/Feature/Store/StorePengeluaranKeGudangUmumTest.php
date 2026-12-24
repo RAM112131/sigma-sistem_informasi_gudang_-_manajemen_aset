@@ -78,7 +78,7 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
             ->assertRedirect(route('store.pengeluaran.index', ['tab' => 'histori']));
 
         $pengeluaran = Pengeluaran::query()->firstOrFail();
-        $this->assertStringStartsWith('OUT-STR-16122026-', $pengeluaran->nomor_pengeluaran);
+        $this->assertMatchesRegularExpression('/^OUT-STR-16122026\d{3}-\d{4}$/', $pengeluaran->nomor_pengeluaran);
         $this->assertSame('unit_bisnis', $pengeluaran->jenis_penerima);
         $this->assertSame($gu->id, (int) $pengeluaran->unit_tujuan_id);
         $this->assertSame('posted', $pengeluaran->status);
