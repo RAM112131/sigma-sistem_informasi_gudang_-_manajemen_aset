@@ -28,6 +28,7 @@ export function createStoreLaporanPage({
         exportProses: false,
         exportPesan: '',
         exportGagal: false,
+        permintaanController: null,
         urls,
 
         init() {
@@ -59,8 +60,9 @@ export function createStoreLaporanPage({
 
         async muatReview(jenis, tanggal = null) {
             const nomorPermintaan = ++this.nomorPermintaanPreview;
+            this.permintaanController?.abort();
+            this.permintaanController = new AbortController();
             this.sedangMemuat = true;
-            this.htmlReview = '';
             this.pesanError = '';
             this.previewSearch = '';
             this.previewPage = 1;
@@ -77,6 +79,7 @@ export function createStoreLaporanPage({
                 const response = await fetch(url, {
                     headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
+                    signal: this.permintaanController.signal,
                 });
                 if (!response.ok) {
                     throw new Error(`Pratinjau laporan gagal dimuat (HTTP ${response.status}).`);
@@ -102,12 +105,16 @@ export function createStoreLaporanPage({
                     this.gulirTabTanggalAktif();
                 });
             } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
                 if (nomorPermintaan === this.nomorPermintaanPreview && this.laporanAktif === jenis) {
                     this.pesanError = error.message || 'Pratinjau laporan gagal dimuat. Silakan coba lagi.';
                 }
             } finally {
                 if (nomorPermintaan === this.nomorPermintaanPreview) {
                     this.sedangMemuat = false;
+                    this.permintaanController = null;
                 }
             }
         },
@@ -158,9 +165,11 @@ export function createStoreLaporanPage({
         },
 
         navigasiReview(event) {
-            const tableScrollButton = event.target.closest('[data-table-scroll]');
+            const target = event.target instanceof Element ? event.target : null;
+            const tableScrollButton = target?.closest('[data-table-scroll]');
             if (tableScrollButton) {
                 event.preventDefault();
+                event.stopPropagation();
                 const scrollContainer = tableScrollButton
                     .closest('.laporan-desktop-table')
                     ?.querySelector('.laporan-table-scroll');
@@ -172,23 +181,26 @@ export function createStoreLaporanPage({
                 return;
             }
 
-            const prevBtn = event.target.closest('[data-review-prev]');
+            const prevBtn = target?.closest('[data-review-prev]');
             if (prevBtn) {
                 event.preventDefault();
+                event.stopPropagation();
                 this.geserTanggal(-1);
                 return;
             }
 
-            const nextBtn = event.target.closest('[data-review-next]');
+            const nextBtn = target?.closest('[data-review-next]');
             if (nextBtn) {
                 event.preventDefault();
+                event.stopPropagation();
                 this.geserTanggal(1);
                 return;
             }
 
-            const detailBtn = event.target.closest('[data-laporan-detail]');
+            const detailBtn = target?.closest('[data-laporan-detail]');
             if (detailBtn) {
                 event.preventDefault();
+                event.stopPropagation();
                 if (!window.matchMedia('(max-width: 1023px)').matches) {
                     return;
                 }
@@ -203,11 +215,12 @@ export function createStoreLaporanPage({
                 return;
             }
 
-            const tab = event.target.closest('[data-review-tanggal]');
+            const tab = target?.closest('[data-review-tanggal]');
             if (!tab) {
                 return;
             }
             event.preventDefault();
+            event.stopPropagation();
             this.muatReview(this.laporanAktif, Number(tab.dataset.reviewTanggal));
         },
 

@@ -203,6 +203,12 @@
     overflow: hidden;
 }
 
+.laporan-preview-panel.is-loading .laporan-preview-content {
+    opacity: 0.58;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
 .laporan-preview {
     display: grid;
     width: 100%;

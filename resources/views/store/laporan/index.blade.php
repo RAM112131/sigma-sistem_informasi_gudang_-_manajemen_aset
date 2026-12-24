@@ -28,7 +28,7 @@
                 exportJenis: @js(route('store.laporan.export.generate', ['jenis' => '__JENIS__', 'periode' => '__PERIODE__'])),
                 exportSemua: @js(route('store.laporan.export.semua', ['periode' => '__PERIODE__'])),
             },
-        })" @click="navigasiReview($event)"
+        })" @click.capture="navigasiReview($event)"
             @resize.window="if (window.matchMedia('(min-width: 1024px)').matches) { $dispatch('close-sheet', 'laporan-row-detail'); $dispatch('close-sheet', 'laporan-export-sheet'); }">
             <div class="laporan-toolbar">
                 <div class="laporan-toolbar-top">
@@ -92,8 +92,10 @@
                 </div>
             </div>
 
-            <section class="card laporan-preview-panel" aria-label="Pratinjau laporan">
-                <div class="laporan-preview-loading" x-show="sedangMemuat" role="status" aria-live="polite">
+            <section class="card laporan-preview-panel" aria-label="Pratinjau laporan"
+                :class="{ 'is-loading': sedangMemuat && htmlReview }" :aria-busy="sedangMemuat ? 'true' : 'false'">
+                <div class="laporan-preview-loading" x-show="sedangMemuat && !htmlReview" role="status"
+                    aria-live="polite">
                     <div class="laporan-skeleton-list" aria-hidden="true">
                         <div class="laporan-skeleton-card"></div>
                         <div class="laporan-skeleton-card"></div>
@@ -111,7 +113,7 @@
                         @click="muatReview(laporanAktif, tanggalAktif)">Coba lagi</button>
                 </div>
 
-                <div class="laporan-preview-content" x-show="!sedangMemuat && !pesanError && htmlReview"
+                <div class="laporan-preview-content" x-show="!pesanError && htmlReview"
                     x-ref="previewContent" x-html="htmlReview"></div>
             </section>
 

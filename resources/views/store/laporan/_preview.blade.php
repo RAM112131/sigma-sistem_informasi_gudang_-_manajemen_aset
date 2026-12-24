@@ -23,7 +23,6 @@
             @for ($hari = 1; $hari <= $jumlahHari; $hari++)
                 <button type="button" data-review-tanggal="{{ $hari }}"
                     class="laporan-sheet-tab{{ $hari === $tanggal ? ' is-active' : '' }}"
-                    @click.stop="muatReview(laporanAktif, {{ $hari }})"
                     @if ($hari === $tanggal) aria-current="page" @endif>{{ sprintf('%02d', $hari) }}</button>
             @endfor
         </nav>
