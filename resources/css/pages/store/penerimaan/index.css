@@ -696,7 +696,7 @@
 
                     .receipt-history-table {
                         width: 100%;
-                        min-width: 970px;
+                        min-width: 640px;
                         border-collapse: collapse;
                     }
 

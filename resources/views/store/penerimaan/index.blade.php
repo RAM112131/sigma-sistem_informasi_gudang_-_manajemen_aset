@@ -1736,11 +1736,9 @@
                                 <table class="receipt-history-table">
                                     <thead>
                                         <tr>
+                                            <th style="width:44px;text-align:center;">No</th>
                                             <th>No. Penerimaan</th>
                                             <th>Supplier</th>
-                                            <th>Barang</th>
-                                            <th>Qty diterima</th>
-                                            <th>Total harga</th>
                                             <th>Kondisi</th>
                                             <th>Surat jalan</th>
                                             <th></th>
@@ -1750,11 +1748,6 @@
                                         @foreach ($penerimaans as $p)
                                             @php
                                                 $details = $p->details;
-                                                $receivedQuantity = $details->sum('qty_real');
-                                                $receiptValue = $details->sum(
-                                                    fn($detail) => (float) ($detail->total_netto ??
-                                                        (float) $detail->qty_real * (float) ($detail->cost ?? 0)),
-                                                );
                                                 $damagedQuantity = $details->sum(
                                                     fn($detail) => (float) ($detail->qty_rusak ?? 0),
                                                 );
@@ -1794,43 +1787,15 @@
                                                         ),
                                                     );
                                                 };
-                                                $visibleDetails = $details;
-                                                if (mb_strlen(trim((string) $search)) >= 3) {
-                                                    $literalMatches = $details->filter(
-                                                        fn($detail) => str_contains(
-                                                            mb_strtolower((string) ($detail->barang?->nama ?? '')),
-                                                            mb_strtolower(trim($search)),
-                                                        ),
-                                                    );
-                                                    if ($literalMatches->isNotEmpty()) {
-                                                        $visibleDetails = $literalMatches->concat(
-                                                            $details->diff($literalMatches),
-                                                        );
-                                                    }
-                                                }
-                                                $visibleDetails = $visibleDetails->take(2);
                                             @endphp
                                             <tr id="receipt-{{ $p->id }}">
+                                                <td class="tabular" style="text-align:center;color:var(--text-muted);font-weight:700;">
+                                                    {{ ($penerimaans->firstItem() ?? 1) + $loop->index }}
+                                                </td>
                                                 <td>
                                                     <span class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</span>
                                                 </td>
                                                 <td>{!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}</td>
-                                                <td>
-                                                    @foreach ($visibleDetails as $visibleDetail)
-                                                        {!! $highlight($visibleDetail->barang?->nama ?? 'Barang Master') !!}@if (!$loop->last)
-                                                            ,
-                                                        @endif
-                                                    @endforeach
-                                                    @if ($details->count() > 2)
-                                                        <br><span
-                                                            style="color:var(--text-muted);font-size:.66rem;">+{{ $details->count() - 2 }}
-                                                            lainnya</span>
-                                                    @endif
-                                                </td>
-                                                <td class="tabular">{{ number_format($receivedQuantity, 0, ',', '.') }}
-                                                </td>
-                                                <td class="tabular">Rp {{ number_format($receiptValue, 0, ',', '.') }}
-                                                </td>
                                                 <td>
                                                     @if ($damagedQuantity > 0)
                                                         <span class="badge badge-critical">Rusak
