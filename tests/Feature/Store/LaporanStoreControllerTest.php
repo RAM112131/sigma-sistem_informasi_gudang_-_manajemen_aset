@@ -821,6 +821,32 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertCount(30, (new PengeluaranStoreExport('2026-11', 1))->sheets());
     }
 
+    public function test_store_report_uses_today_for_current_month_and_full_calendar_for_previous_month(): void
+    {
+        $this->travelTo('2026-12-24 10:00:00');
+
+        $queryService = app(LaporanQueryService::class);
+
+        $this->assertSame(24, $queryService->jumlahHariTersediaDalamPeriode('2026-12'));
+        $this->assertSame(30, $queryService->jumlahHariTersediaDalamPeriode('2026-11'));
+        $this->assertCount(24, (new PenerimaanStoreExport('2026-12', 1))->sheets());
+        $this->assertCount(30, (new PenerimaanStoreExport('2026-11', 1))->sheets());
+
+        $currentMonthTitles = array_map(
+            static fn (object $sheet): string => $sheet->title(),
+            (new SemuaLaporanStoreExport('2026-12', false, 1))->sheets(),
+        );
+        $previousMonthTitles = array_map(
+            static fn (object $sheet): string => $sheet->title(),
+            (new SemuaLaporanStoreExport('2026-11', false, 1))->sheets(),
+        );
+
+        $this->assertSame('Penerimaan 24', $currentMonthTitles[23]);
+        $this->assertCount(72, $currentMonthTitles);
+        $this->assertSame('Penerimaan 30', $previousMonthTitles[29]);
+        $this->assertCount(90, $previousMonthTitles);
+    }
+
     public function test_store_inventory_report_includes_daily_hpp_columns_and_calculations(): void
     {
         Cache::flush();
