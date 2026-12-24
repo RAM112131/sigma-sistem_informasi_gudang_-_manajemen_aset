@@ -1,5 +1,5 @@
 <div data-laporan-preview data-jumlah-hari="{{ $jumlahHari }}" data-jumlah-data="{{ $jumlah_data }}"
-    class="laporan-preview">
+    data-laporan-jenis="{{ $jenis }}" class="laporan-preview">
     <div class="laporan-preview-heading">
         <div class="laporan-preview-copy">
             <h2 class="laporan-preview-title">{{ $judul }}</h2>

@@ -87,8 +87,8 @@ final class StokHarianSheet implements FromQuery, WithColumnWidths, WithEvents, 
     public function columnWidths(): array
     {
         return [
-            'A' => 14, 'B' => 18, 'C' => 32, 'D' => 20, 'E' => 12,
-            'F' => 12, 'G' => 18, 'H' => 18, 'I' => 16, 'J' => 16,
+            'A' => 13, 'B' => 16, 'C' => 30, 'D' => 16, 'E' => 10,
+            'F' => 12, 'G' => 16, 'H' => 18, 'I' => 15, 'J' => 15,
         ];
     }
 

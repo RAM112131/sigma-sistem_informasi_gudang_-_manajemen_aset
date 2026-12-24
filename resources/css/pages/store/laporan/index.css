@@ -1189,6 +1189,77 @@
         font-size: 12px;
     }
 
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table {
+        width: 100%;
+        min-width: 1080px;
+        table-layout: fixed;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th,
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(1),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(1) {
+        width: 9%;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(2),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(2) {
+        width: 11%;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(3),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(3) {
+        width: 15%;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(4),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(4) {
+        width: 10%;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(5),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(5) {
+        width: 7%;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(6),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(6) {
+        width: 7%;
+        text-align: right;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(7),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(7) {
+        width: 11%;
+        text-align: right;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(8),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(8) {
+        width: 13%;
+        text-align: right;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(9),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(9) {
+        width: 8%;
+        text-align: right;
+    }
+
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table th:nth-child(10),
+    .laporan-preview[data-laporan-jenis='persediaan'] .laporan-data-table td:nth-child(10) {
+        width: 9%;
+    }
+
     .laporan-data-table th {
         position: sticky;
         top: 0;
