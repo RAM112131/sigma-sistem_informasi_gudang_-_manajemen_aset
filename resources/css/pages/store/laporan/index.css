@@ -301,19 +301,37 @@
 }
 
 .laporan-sheet-tabs {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    display: flex;
     flex: 1;
     min-width: 0;
     gap: 6px;
     padding: 2px 1px;
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-subtle) var(--surface-base);
+}
+
+.laporan-sheet-tabs::-webkit-scrollbar {
+    height: 8px;
+}
+
+.laporan-sheet-tabs::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--surface-base);
+}
+
+.laporan-sheet-tabs::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--text-subtle);
 }
 
 .laporan-sheet-tab {
     display: grid;
-    min-width: 0;
+    min-width: 44px;
     min-height: 44px;
+    flex: 0 0 44px;
     place-items: center;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius);
@@ -958,6 +976,8 @@
     }
 
     .laporan-sheet-tab {
+        min-width: 32px;
+        flex-basis: 32px;
         min-height: 36px;
         font-size: 0.75rem;
     }
