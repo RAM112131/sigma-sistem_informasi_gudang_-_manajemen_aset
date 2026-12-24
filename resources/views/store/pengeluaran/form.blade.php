@@ -136,7 +136,7 @@
         @endif
 
         <form id="store-pengeluaran-form" action="{{ route('store.pengeluaran.store') }}" method="POST" data-turbo="false"
-            @submit="submitForm($event)">
+            novalidate @submit="submitForm($event)">
             @csrf
 
             {{-- Single source of truth for submitted recipient & item fields --}}

@@ -1738,6 +1738,7 @@
                                         <tr>
                                             <th style="width:44px;text-align:center;">No</th>
                                             <th>No. Penerimaan</th>
+                                            <th>Tanggal</th>
                                             <th>Supplier</th>
                                             <th>Kondisi</th>
                                             <th>Surat jalan</th>
@@ -1795,6 +1796,7 @@
                                                 <td>
                                                     <span class="receipt-rcv">{!! $highlight($p->nomor_penerimaan) !!}</span>
                                                 </td>
+                                                <td>{{ $p->tanggal_penerimaan?->translatedFormat('d M Y') ?? '—' }}</td>
                                                 <td>{!! $highlight($p->supplier?->nama ?: 'Tanpa supplier') !!}</td>
                                                 <td>
                                                     @if ($damagedQuantity > 0)

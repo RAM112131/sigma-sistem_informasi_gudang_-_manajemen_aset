@@ -421,6 +421,22 @@ export function createStorePengeluaranForm({
 
             const isMobile = window.matchMedia('(max-width: 1023px)').matches;
 
+            const tanggalInput = document.getElementById('tanggal-pengeluaran');
+            const tanggalValue = String(tanggalInput?.value || '');
+            const maxTanggal = String(tanggalInput?.getAttribute('max') || '');
+            if (!tanggalValue) {
+                event.preventDefault();
+                this.stepError = 'Tanggal pengeluaran wajib diisi.';
+                tanggalInput?.focus();
+                return;
+            }
+            if (maxTanggal && tanggalValue > maxTanggal) {
+                event.preventDefault();
+                this.stepError = 'Tanggal pengeluaran tidak boleh melebihi hari ini.';
+                tanggalInput?.focus();
+                return;
+            }
+
             if (!this.hasRecipient) {
                 event.preventDefault();
                 if (isMobile) {

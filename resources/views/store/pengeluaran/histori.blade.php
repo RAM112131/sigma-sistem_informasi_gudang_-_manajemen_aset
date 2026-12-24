@@ -99,19 +99,6 @@
         'tgl_awal' => $tglAwal ?: null,
         'tgl_akhir' => $tglAkhir ?: null,
     ]);
-    $statusChips = [
-        ['label' => 'Semua', 'value' => '', 'url' => route('store.pengeluaran.index', $baseQuery)],
-        [
-            'label' => 'Draft',
-            'value' => 'draft',
-            'url' => route('store.pengeluaran.index', [...$baseQuery, 'status' => 'draft']),
-        ],
-        [
-            'label' => 'Posted',
-            'value' => 'posted',
-            'url' => route('store.pengeluaran.index', [...$baseQuery, 'status' => 'posted']),
-        ],
-    ];
     $hasActiveFilter = $search !== '' || $currentStatus !== '' || !empty($tglAwal) || !empty($tglAkhir);
 @endphp
 
@@ -157,16 +144,6 @@
             <input id="expense-date-to" type="date" name="tgl_akhir" data-filter-label="Sampai"
                 aria-label="Tanggal akhir" value="{{ $tglAkhir ?? '' }}">
         </x-search.filter-bar>
-
-        <nav class="expense-status-chips" aria-label="Filter cepat status pengeluaran">
-            @foreach ($statusChips as $chip)
-                <a href="{{ $chip['url'] }}"
-                    class="expense-status-chip {{ $currentStatus === $chip['value'] ? 'is-active' : '' }}"
-                    @if ($currentStatus === $chip['value']) aria-current="true" @endif>
-                    {{ $chip['label'] }}
-                </a>
-            @endforeach
-        </nav>
 
         <div id="store-pengeluaran-results">
             <div class="expense-history-section-title">
@@ -260,12 +237,11 @@
                     <table class="expense-history-table">
                         <thead>
                             <tr>
+                                <th style="width:44px;text-align:center;">No</th>
                                 <th>No. Pengeluaran</th>
                                 <th>Tanggal</th>
                                 <th>Penerima</th>
                                 <th>Jenis</th>
-                                <th>Barang / Qty</th>
-                                <th class="text-right">Total harga</th>
                                 <th>Status</th>
                                 <th>Status terima</th>
                                 <th>Aksi</th>
@@ -282,19 +258,13 @@
                                     $jenisLabel = ucfirst(
                                         str_replace('_', ' ', (string) ($doc->jenis_penerima ?? 'karyawan')),
                                     );
-                                    $docTotalQty = (float) $items->sum('qty');
-                                    $docTotalNilai = (float) $items->sum(static function ($item): float {
-                                        $hargaSatuan = (float) (
-                                            $item->hpp_unit_snapshot ?? ($item->hpp_unit_saat_transaksi ?? 0)
-                                        );
-
-                                        return (float) (
-                                            $item->nilai_pengeluaran ?? round((float) $item->qty * $hargaSatuan, 4)
-                                        );
-                                    });
                                     $receivingStatus = $doc->getAttribute('receiving_status');
                                 @endphp
                                 <tr>
+                                    <td class="tabular"
+                                        style="text-align:center;color:var(--text-muted);font-weight:700;">
+                                        {{ ($pengeluaranList->firstItem() ?? 1) + $loop->index }}
+                                    </td>
                                     <td>
                                         <strong class="expense-history-document-number">{{ $nomorKeluar }}</strong>
                                         <small>{{ $doc->petugasLabel() }}</small>
@@ -302,13 +272,6 @@
                                     <td>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y') : '—' }}</td>
                                     <td>{{ $penerima }}</td>
                                     <td>{{ $jenisLabel }}</td>
-                                    <td>
-                                        <strong>{{ $items->count() }} item</strong>
-                                        <small>{{ number_format($docTotalQty, 0, ',', '.') }} qty</small>
-                                    </td>
-                                    <td class="tabular text-right">
-                                        {{ $docTotalNilai > 0 ? 'Rp ' . number_format($docTotalNilai, 0, ',', '.') : '—' }}
-                                    </td>
                                     <td>
                                         <span
                                             class="expense-history-badge {{ $statusLower === 'draft' ? 'expense-history-badge-partial' : 'expense-history-badge-received' }}">

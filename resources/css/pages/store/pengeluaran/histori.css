@@ -570,8 +570,14 @@
         border-color: var(--surface-border);
         border-bottom-left-radius: 0;
         border-bottom-right-radius: 0;
+        background: var(--surface-card);
         font-size: 0.8125rem;
         white-space: nowrap;
+    }
+
+    .expense-tab:not(.is-active):hover {
+        background: var(--surface-base);
+        color: var(--text-primary);
     }
 
     .expense-tab.is-active {
