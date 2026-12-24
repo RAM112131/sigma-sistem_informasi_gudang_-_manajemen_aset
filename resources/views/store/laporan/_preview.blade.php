@@ -60,8 +60,8 @@
                 'subtitle' => ['Kode Barang', 'Kategori'],
                 'metrics' => [
                     'Qty Akhir' => 'Qty Akhir',
-                    'HPP Akhir' => 'HPP Akhir',
-                    'Nilai Akhir' => 'Nilai Akhir',
+                    'Harga Satuan' => 'Harga Satuan',
+                    'Total Harga' => 'Total Harga',
                 ],
                 'badge' => 'Status',
             ],
