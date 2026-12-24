@@ -1563,12 +1563,6 @@
 
         <div x-show="currentTab === 'riwayat_penerimaan'" x-cloak>
             <div class="receipt-dashboard">
-                <div class="receipt-dashboard-heading">
-                    <div>
-                        <h2>Riwayat Penerimaan</h2>
-                        <p>Cari dan buka detail dokumen penerimaan barang.</p>
-                    </div>
-                </div>
 
                 <x-search.filter-bar :action="route('store.penerimaan.index')" target="#receipt-history-results" :search-value="$search"
                     placeholder="Ketik minimal 3 karakter; cari nomor penerimaan, supplier, atau barang..."
