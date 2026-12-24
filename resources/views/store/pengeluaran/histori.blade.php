@@ -267,7 +267,6 @@
                                     </td>
                                     <td>
                                         <strong class="expense-history-document-number">{{ $nomorKeluar }}</strong>
-                                        <small>{{ $doc->petugasLabel() }}</small>
                                     </td>
                                     <td>{{ $waktu ? \Carbon\Carbon::parse($waktu)->translatedFormat('d M Y') : '—' }}</td>
                                     <td>{{ $penerima }}</td>
