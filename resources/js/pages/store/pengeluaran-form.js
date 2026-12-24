@@ -47,6 +47,73 @@ export function createStorePengeluaranForm({
         pickerLoading: false,
         pickerHasSearched: false,
         pickerError: '',
+        dropdownOpen: false,
+        dropdownRowIndex: null,
+        dropdownAnchor: null,
+        dropdownStyle: {},
+        _dropdownScrollHandler: null,
+
+        init() {
+            this._dropdownScrollHandler = () => this.refreshDropdownPosition();
+            document.addEventListener('scroll', this._dropdownScrollHandler, true);
+        },
+
+        destroy() {
+            if (this._dropdownScrollHandler) {
+                document.removeEventListener('scroll', this._dropdownScrollHandler, true);
+                this._dropdownScrollHandler = null;
+            }
+        },
+
+        get dropdownItem() {
+            if (this.dropdownRowIndex === null) return null;
+            return this.items[this.dropdownRowIndex] || null;
+        },
+
+        openBarangDropdown(index, event) {
+            this.dropdownRowIndex = index;
+            this.dropdownAnchor = event?.currentTarget || this.dropdownAnchor;
+            this.dropdownOpen = true;
+            this.$nextTick(() => this.refreshDropdownPosition());
+        },
+
+        refreshDropdownPosition() {
+            if (!this.dropdownOpen || !this.dropdownAnchor?.isConnected) return;
+
+            const rect = this.dropdownAnchor.getBoundingClientRect();
+            const viewportPadding = 8;
+            const width = Math.min(Math.max(rect.width, 320), window.innerWidth - viewportPadding * 2);
+            const left = Math.max(
+                viewportPadding,
+                Math.min(rect.left, window.innerWidth - width - viewportPadding),
+            );
+            const below = window.innerHeight - rect.bottom - viewportPadding;
+            const above = rect.top - viewportPadding;
+            const openAbove = below < 180 && above > below;
+            const maxHeight = Math.max(120, Math.min(260, openAbove ? above : below));
+
+            this.dropdownStyle = {
+                position: 'fixed',
+                left: `${left}px`,
+                width: `${width}px`,
+                top: openAbove ? 'auto' : `${rect.bottom + 2}px`,
+                bottom: openAbove ? `${window.innerHeight - rect.top + 2}px` : 'auto',
+                maxHeight: `${maxHeight}px`,
+                zIndex: 100000,
+            };
+        },
+
+        closeBarangDropdown() {
+            this.dropdownOpen = false;
+            this.dropdownRowIndex = null;
+            this.dropdownAnchor = null;
+        },
+
+        handleWindowClick(event) {
+            if (!event.target.closest('[data-expense-autocomplete]')) {
+                this.closeBarangDropdown();
+            }
+        },
 
         get recipientDetailLabel() {
             if (this.jenisPenerima === 'karyawan') {
@@ -262,9 +329,13 @@ export function createStorePengeluaranForm({
             return Number.isNaN(qty) || qty <= 0 || qty > Number(item.stok_tersedia || 0);
         },
 
-        async searchBarang(index) {
+        async searchBarang(index, event) {
             const item = this.items[index];
+            if (!item) return;
             const q = String(item.query || '').trim();
+            if (event) {
+                this.openBarangDropdown(index, event);
+            }
             if (q.length < 1) {
                 item.results = [];
                 item.hasSearched = false;
@@ -273,6 +344,7 @@ export function createStorePengeluaranForm({
             }
             item.loading = true;
             item.hasSearched = true;
+            this.openBarangDropdown(index);
             try {
                 const res = await fetch(`${this.searchUrl}?q=${encodeURIComponent(q)}`, {
                     headers: { Accept: 'application/json' },
@@ -280,6 +352,7 @@ export function createStorePengeluaranForm({
                 if (!res.ok) throw new Error('Search failed');
                 const payload = await res.json();
                 item.results = payload.data || [];
+                this.$nextTick(() => this.refreshDropdownPosition());
             } catch {
                 item.results = [];
             } finally {
@@ -289,6 +362,7 @@ export function createStorePengeluaranForm({
 
         selectBarang(index, barang) {
             const item = this.items[index];
+            if (!item) return;
             item.id = barang.id;
             item.code = barang.kode;
             item.name = barang.nama;
@@ -297,16 +371,20 @@ export function createStorePengeluaranForm({
             item.stok_tersedia = Number(barang.stok_tersedia || 0);
             item.harga_satuan = Number(barang.harga_satuan || 0);
             item.qty = item.stok_tersedia > 0 ? 1 : 0;
-            item.query = barang.nama;
+            item.query = `${barang.kode} — ${barang.nama}`;
             item.selected = true;
             item.results = [];
             item.hasSearched = false;
             this.clientError = '';
+            this.closeBarangDropdown();
         },
 
         resetBarang(index) {
             this.items[index] = createBlankItem();
             this.clientError = '';
+            if (this.dropdownRowIndex === index) {
+                this.closeBarangDropdown();
+            }
         },
 
         escapeHtml(value) {

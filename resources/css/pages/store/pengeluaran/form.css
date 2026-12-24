@@ -18,7 +18,15 @@
     padding: 0;
 }
 
-/* Store transaction tabs */
+/* ==========================================================================
+   Tabs + Attached Date Strip (Konsep Penerimaan Store)
+   ========================================================================== */
+.expense-tabs-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 .expense-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -28,7 +36,7 @@
     border: 1px solid var(--surface-border);
     border-radius: 10px;
     background: var(--surface-base);
-    margin-bottom: 12px;
+    margin: 0;
 }
 
 .expense-tabs-single {
@@ -40,7 +48,7 @@
     min-height: 44px;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 6px;
     padding: 8px 6px;
     border: 1px solid transparent;
     border-radius: 7px;
@@ -68,7 +76,7 @@
 .expense-tab.is-active {
     border-color: var(--brand-primary);
     background: var(--brand-primary);
-    color: #FFFFFF;
+    color: #ffffff;
 }
 
 .expense-tab:not(.is-active):hover {
@@ -82,39 +90,84 @@
     outline-offset: 2px;
 }
 
-.expense-form-card {
-    margin-bottom: 0;
-    padding: 14px;
+.expense-date-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--surface-border);
+    border-radius: 10px;
+    background: var(--surface-card);
 }
 
-.expense-form-card .form-control {
-    min-height: 46px;
-    font-size: 16px;
+.expense-date-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 
-/* Mobile Stepper */
+.expense-date-label {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.expense-date-input {
+    width: auto;
+    min-height: 42px;
+    padding: 3px 8px;
+    border: 1px solid var(--surface-border);
+    border-radius: 6px;
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.expense-date-input:focus {
+    outline: 2px solid rgba(15, 82, 125, 0.2);
+    border-color: var(--brand-primary);
+}
+
+.expense-date-input.is-invalid {
+    border-color: var(--status-critical);
+}
+
+.expense-date-error {
+    display: block;
+    color: var(--status-critical);
+    font-size: 0.7rem;
+    line-height: 1.3;
+}
+
+/* ==========================================================================
+   Mobile Stepper (< 1024px)
+   ========================================================================== */
 .expense-stepper {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--surface-border);
+    margin-bottom: 12px;
 }
 
 .expense-step-btn {
     display: inline-flex;
-    min-height: 44px;
-    flex: 0 0 auto;
+    min-height: 42px;
+    flex: 1;
     align-items: center;
-    gap: 8px;
-    padding: 0 10px 0 6px;
+    justify-content: center;
+    gap: 7px;
+    padding: 6px 10px;
     border: 1px solid var(--surface-border);
     border-radius: 999px;
     background: var(--surface-card);
     color: var(--text-muted);
     font-family: inherit;
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -122,26 +175,30 @@
 
 .expense-step-num {
     display: grid;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     place-items: center;
     border-radius: 999px;
     background: var(--surface-base);
     color: var(--text-muted);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 800;
 }
 
 .expense-step-btn.is-active {
     border-color: var(--brand-primary);
-    background: rgba(20, 92, 84, 0.08);
-    color: var(--brand-primary);
+    background: var(--brand-primary);
+    color: #ffffff;
 }
 
-.expense-step-btn.is-active .expense-step-num,
+.expense-step-btn.is-active .expense-step-num {
+    background: rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+}
+
 .expense-step-btn.is-done .expense-step-num {
     background: var(--brand-primary);
-    color: #FFFFFF;
+    color: #ffffff;
 }
 
 .expense-step-btn:focus-visible {
@@ -150,8 +207,9 @@
 }
 
 .expense-step-line {
+    width: 14px;
     height: 2px;
-    flex: 1;
+    flex-shrink: 0;
     border-radius: 999px;
     background: var(--surface-border);
 }
@@ -160,9 +218,74 @@
     background: var(--brand-primary);
 }
 
+/* ==========================================================================
+   Source-style Card (Konsep Penerimaan Store)
+   ========================================================================== */
+.expense-source-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-bottom: 12px;
+    border: 1px solid var(--surface-border);
+    border-radius: 9px;
+    background: var(--surface-card);
+    overflow: visible;
+}
+
+.expense-source-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--surface-border);
+}
+
+.expense-source-number {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 22px;
+    color: #ffffff;
+    background: var(--brand-primary);
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.expense-source-title {
+    min-width: 0;
+    flex: 1;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.expense-source-summary {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    white-space: nowrap;
+}
+
+.expense-step2-edit-btn {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.expense-source-content {
+    min-width: 0;
+    padding: 12px;
+}
+
 .expense-step-panel {
     display: none;
-    gap: 14px;
+    gap: 12px;
 }
 
 .expense-step-panel.is-step-active {
@@ -172,14 +295,15 @@
 .expense-step-heading {
     margin: 0;
     color: var(--text-primary);
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 800;
 }
 
-.expense-form-grid {
+/* Meta Grid (mobile first) */
+.expense-meta-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 10px;
 }
 
 .expense-form-field {
@@ -188,16 +312,20 @@
 
 .expense-form-field .form-label {
     display: block;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
+    font-size: 0.76rem;
     font-weight: 650;
 }
 
 .expense-form-field .form-control {
     width: 100%;
+    min-height: 44px;
+    font-size: 16px;
 }
 
 .expense-document-number {
     background: var(--surface-base);
+    color: var(--text-muted);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-weight: 700;
 }
@@ -206,14 +334,14 @@
     display: block;
     margin-top: 4px;
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
 }
 
 .expense-field-error {
     display: block;
     margin: 4px 0 0;
     color: var(--status-critical);
-    font-size: 0.8125rem;
+    font-size: 0.78rem;
     font-weight: 600;
 }
 
@@ -228,85 +356,32 @@
     color: var(--status-critical);
 }
 
-/* Recipient pair: type select + dynamic destination */
-.expense-recipient-group {
-    min-width: 0;
-}
-
-.expense-recipient-pair {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 8px;
-    align-items: start;
-    min-width: 0;
-}
-
-.expense-recipient-pair .expense-form-field,
-.expense-recipient-detail {
-    min-width: 0;
-}
-
-.expense-recipient-pair .form-control {
-    width: 100%;
-    min-width: 0;
-}
-
-.expense-recipient-pair select.form-control {
-    text-overflow: ellipsis;
-}
-
-.expense-recipient-group .expense-field-error {
-    margin-top: 6px;
-}
-
-/* Items Section */
-.expense-items-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.expense-items-title {
-    margin: 0;
-    color: var(--text-primary);
-    font-size: 1rem;
-    font-weight: 800;
-}
-
-.expense-mobile-recipient-pill {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(20, 92, 84, 0.1);
-    color: var(--brand-primary);
-    font-size: 0.75rem;
-    font-weight: 700;
-}
-
 .expense-client-error {
     padding: 10px 12px;
     border: 1px solid rgba(193, 68, 60, 0.3);
-    border-radius: var(--radius);
+    border-radius: 7px;
     background: rgba(193, 68, 60, 0.08);
     color: var(--status-critical);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 600;
 }
 
+/* ==========================================================================
+   Items Section — Mobile Cards (< 1024px)
+   ========================================================================== */
 .expense-desktop-items {
     display: none;
 }
 
 .expense-mobile-items {
     display: grid;
-    gap: 12px;
+    gap: 10px;
 }
 
 .expense-mobile-empty {
     padding: 20px 14px;
     border: 1px dashed var(--surface-border);
-    border-radius: var(--radius-lg);
+    border-radius: 9px;
     background: var(--surface-base);
     text-align: center;
 }
@@ -314,13 +389,13 @@
 .expense-mobile-empty strong {
     display: block;
     color: var(--text-primary);
-    font-size: 0.9375rem;
+    font-size: 0.9rem;
 }
 
 .expense-mobile-empty p {
     margin: 4px 0 0;
     color: var(--text-muted);
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
 }
 
 .expense-item-cards {
@@ -333,7 +408,7 @@
     gap: 10px;
     padding: 12px;
     border: 1px solid var(--surface-border);
-    border-radius: var(--radius-lg);
+    border-radius: 9px;
     background: var(--surface-card);
 }
 
@@ -352,34 +427,30 @@
 
 .expense-item-card-info strong {
     color: var(--text-primary);
-    font-size: 0.9375rem;
+    font-size: 0.92rem;
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
 
 .expense-item-card-info small {
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
 }
 
 .expense-item-remove {
     display: inline-flex;
-    min-width: 44px;
-    min-height: 44px;
-    margin: -8px -8px 0 0;
+    min-width: 38px;
+    min-height: 38px;
+    margin: -4px -4px 0 0;
     align-items: center;
     justify-content: center;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--text-muted);
-    font-size: 1.35rem;
-    cursor: pointer;
-}
-
-.expense-item-remove:hover {
-    background: rgba(193, 68, 60, 0.08);
+    border: 1px solid var(--surface-border);
+    border-radius: 7px;
+    background: var(--surface-card);
     color: var(--status-critical);
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
 }
 
 .expense-item-card-meta {
@@ -396,7 +467,7 @@
     gap: 4px;
     padding: 3px 9px;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 700;
 }
 
@@ -412,7 +483,7 @@
 
 .expense-unit-price {
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
 }
 
@@ -427,7 +498,7 @@
     display: inline-flex;
     align-items: center;
     border: 1px solid var(--surface-border);
-    border-radius: var(--radius);
+    border-radius: 7px;
     background: var(--surface-card);
     overflow: hidden;
 }
@@ -441,7 +512,7 @@
     border: 0;
     background: var(--surface-base);
     color: var(--text-primary);
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     cursor: pointer;
 }
@@ -453,13 +524,14 @@
 
 .expense-qty-input {
     width: 64px;
-    min-height: 44px !important;
+    min-height: 44px;
     padding: 0 6px;
     border: 0;
     border-right: 1px solid var(--surface-border);
     border-left: 1px solid var(--surface-border);
     border-radius: 0;
     text-align: center;
+    font-size: 16px;
     font-weight: 800;
 }
 
@@ -476,44 +548,50 @@
 
 .expense-item-subtotal strong {
     color: var(--brand-primary);
-    font-size: 0.9375rem;
+    font-size: 0.92rem;
     font-variant-numeric: tabular-nums;
 }
 
-.expense-pick-trigger {
+/* Shared Dashed Add Button (Matches .receipt-add-button) */
+.expense-add-button {
     width: 100%;
-    min-height: 48px;
-    border-style: dashed;
-    border-width: 2px;
+    min-height: 44px;
+    margin-top: 6px;
+    border: 1px dashed var(--surface-border);
+    border-radius: 7px;
+    background: transparent;
     color: var(--brand-primary);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.expense-pick-trigger svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-width: 2.2;
+.expense-add-button:hover {
+    border-color: var(--brand-primary);
+    background: rgba(15, 82, 125, 0.04);
 }
 
-/* Desktop Footer (hidden on mobile) */
-.expense-form-footer {
+/* ==========================================================================
+   Desktop Actions (hidden on mobile)
+   ========================================================================== */
+.expense-desktop-actions {
     display: none;
 }
 
-/* Mobile Sticky Bottom Bar */
+/* ==========================================================================
+   Mobile Sticky Bottom Bar (< 1024px)
+   ========================================================================== */
 .expense-sticky-bar {
     position: fixed;
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 35;
+    z-index: 40;
     padding: 10px 16px max(12px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--surface-border);
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: var(--surface-card);
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.08);
 }
 
 .expense-sticky-step1,
@@ -539,7 +617,7 @@
 .expense-sticky-summary strong {
     overflow: hidden;
     color: var(--text-primary);
-    font-size: 0.875rem;
+    font-size: 0.86rem;
     font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -547,17 +625,80 @@
 
 .expense-sticky-back {
     min-height: 46px;
-    padding: 0 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
     flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-weight: 700;
 }
 
 .expense-sticky-btn {
     min-height: 46px;
-    padding: 0 18px;
+    padding: 10px 18px;
+    border-radius: 10px;
     flex: 0 0 auto;
+    font-size: 0.88rem;
+    font-weight: 800;
 }
 
-/* Bottom Sheet Picker */
+/* ==========================================================================
+   Floating Autocomplete Dropdown (Desktop)
+   ========================================================================== */
+.expense-floating-dropdown {
+    overflow-y: auto;
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: 7px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.expense-floating-state,
+.expense-floating-empty {
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.expense-floating-empty {
+    color: var(--status-critical);
+    background: var(--surface-base);
+}
+
+.expense-picker-row {
+    display: block;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--surface-border);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+}
+
+.expense-picker-row:hover,
+.expense-picker-row:focus-visible {
+    background: var(--surface-base);
+    outline: none;
+}
+
+.expense-picker-row strong {
+    display: block;
+    font-size: 0.82rem;
+}
+
+.expense-picker-row small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+/* ==========================================================================
+   Bottom Sheet Picker (Mobile)
+   ========================================================================== */
 .expense-picker-sheet {
     display: grid;
     gap: 12px;
@@ -668,133 +809,145 @@
 }
 
 .expense-form-page mark,
+.expense-floating-dropdown mark,
 .expense-picker-sheet mark {
-    padding: 1px 2px;
-    border-radius: 3px;
-    background: #FEF08A;
-    color: #854D0E;
-    font-weight: 800;
+    padding: 0 2px;
+    border-radius: 2px;
+    background: rgba(245, 190, 66, 0.38);
+    color: inherit;
 }
 
-@media (min-width: 640px) {
-    .expense-form-card {
-        padding: 18px;
-    }
-
-    .expense-recipient-pair {
-        gap: 10px;
-    }
-}
-
+/* ==========================================================================
+   Tablet (>= 768px): Penerimaan-style Tab Bar + Attached Date Strip
+   ========================================================================== */
 @media (min-width: 768px) {
+    .expense-tabs-bar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-bottom: 2px solid var(--surface-border);
+        margin-bottom: 6px;
+    }
+
     .expense-tabs {
         display: flex;
-        width: 100%;
+        width: auto;
         grid-template-columns: none;
         gap: 8px;
         padding: 0;
         border: 0;
-        border-bottom: 2px solid var(--surface-border);
         border-radius: 0;
         background: transparent;
-        margin-bottom: 18px;
     }
 
     .expense-tab {
         min-height: 40px;
         padding: 8px 12px;
         border-color: var(--surface-border);
-        border-bottom-left-radius: 0;
-        border-bottom-right-radius: 0;
+        border-bottom: 0;
+        border-radius: 7px 7px 0 0;
         font-size: 0.8125rem;
         white-space: nowrap;
+        flex: 0 0 auto;
     }
 
     .expense-tab.is-active {
         border-color: var(--brand-primary);
     }
+
+    .expense-date-strip {
+        width: auto;
+        margin-left: auto;
+        padding: 6px 12px;
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+    }
+
+    .expense-date-input {
+        min-height: 32px;
+        font-size: 0.8rem;
+    }
 }
 
+/* ==========================================================================
+   Desktop (>= 1024px): Penerimaan-style Source Card & Compact Spreadsheet
+   ========================================================================== */
 @media (min-width: 1024px) {
     .expense-form-page {
         padding-bottom: 24px;
     }
 
-    .expense-form-card {
-        padding: 22px;
-    }
-
-    .expense-form-card .form-control {
-        min-height: 40px;
-        font-size: 0.875rem;
-    }
-
     .expense-stepper,
     .expense-step-heading,
-    .expense-mobile-recipient-pill,
+    .expense-step2-edit-btn,
     .expense-mobile-items,
     .expense-sticky-bar,
     .expense-picker-sheet-wrap {
-        display: none;
+        display: none !important;
     }
 
     .expense-step-panel {
         display: grid;
     }
 
-    .expense-form-grid {
-        grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.85fr) minmax(280px, 2.05fr);
-        gap: 16px;
-        align-items: start;
-        margin-bottom: 20px;
+    .expense-source-head {
+        flex-wrap: nowrap;
+        padding: 9px 10px;
     }
 
-    .expense-items-section {
-        border-top: 1px solid var(--surface-border);
-        padding-top: 16px;
+    .expense-source-content {
+        padding: 10px;
+    }
+
+    .expense-meta-grid {
+        grid-template-columns: minmax(170px, 1fr) minmax(190px, 1fr) minmax(240px, 2fr);
+        gap: 8px;
+        align-items: start;
+    }
+
+    .expense-form-field .form-label {
+        margin-bottom: 4px;
+        font-size: 0.72rem;
+    }
+
+    .expense-form-field .form-control {
+        min-height: 34px;
+        padding: 6px 8px;
+        font-size: 0.8rem;
     }
 
     .expense-desktop-items {
         display: block;
     }
 
-    .expense-table-wrap {
-        margin-bottom: 12px;
+    .expense-items-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         overflow-x: auto;
-        border: 1px solid var(--surface-border);
-        border-radius: 8px;
+        margin-top: 10px;
+        overscroll-behavior-inline: contain;
     }
 
     .expense-items-table {
         width: 100%;
-        min-width: 720px;
+        min-width: 760px;
+        table-layout: fixed;
         border-collapse: collapse;
     }
 
-    .expense-items-table thead tr {
-        background: #F8FAFC;
-        border-bottom: 1px solid #E2E8F0;
-    }
-
     .expense-items-table th {
-        padding: 10px 12px;
-        color: #475569;
-        font-size: 0.78rem;
-        font-weight: 700;
+        padding: 6px 5px;
+        font-size: 0.68rem;
         white-space: nowrap;
+        text-align: left;
     }
 
     .expense-items-table td {
-        padding: 10px 12px;
+        padding: 4px;
         vertical-align: middle;
-    }
-
-    .expense-items-table tbody tr {
-        border-bottom: 1px solid #F1F5F9;
-    }
-
-    .expense-items-table .col-item {
-        min-width: 240px;
     }
 
     .expense-items-table .col-center {
@@ -806,170 +959,128 @@
     }
 
     .expense-items-table .col-action {
-        width: 45px;
         text-align: center;
     }
 
-    .expense-items-table .qty-input {
-        width: 110px;
-        margin: 0 auto;
-        text-align: center;
-        font-weight: 700;
+    .expense-items-table .form-control {
+        min-height: 32px;
+        padding: 5px 7px;
+        font-size: 0.76rem;
     }
 
-    .expense-items-table .text-nowrap {
-        white-space: nowrap;
-    }
-
-    .expense-items-table .text-danger {
-        color: var(--status-critical);
-    }
-
-    .expense-items-table .text-success {
-        color: var(--status-success);
-    }
-
-    .item-search-wrap {
+    .expense-item-input-wrap {
         position: relative;
-    }
-
-    .item-search-dropdown {
-        position: absolute;
-        z-index: 50;
-        top: 100%;
-        left: 0;
-        right: 0;
-        max-height: 240px;
-        overflow-y: auto;
-        background: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 6px;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-    }
-
-    .item-search-state,
-    .item-search-empty {
-        padding: 12px;
-        font-size: 0.82rem;
-        text-align: center;
-    }
-
-    .item-search-state {
-        color: #64748B;
-    }
-
-    .item-search-empty {
-        color: var(--status-critical);
-    }
-
-    .item-search-option {
-        display: block;
-        width: 100%;
-        padding: 9px 12px;
-        border: 0;
-        border-bottom: 1px solid #F1F5F9;
-        background: transparent;
-        text-align: left;
-        cursor: pointer;
-    }
-
-    .item-search-option:hover {
-        background: #F8FAFC;
-    }
-
-    .item-search-name {
-        color: #0F172A;
-        font-weight: 700;
-    }
-
-    .item-search-meta {
-        color: #64748B;
-        font-size: 0.78rem;
-    }
-
-    .item-selected-box {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 6px 10px;
-        border: 1px solid #E2E8F0;
-        border-radius: 6px;
-        background: #F8FAFC;
     }
 
-    .item-selected-code {
-        color: #64748B;
-        font-size: 0.75rem;
+    .expense-item-input-wrap .form-control {
+        padding-right: 26px;
     }
 
-    .item-change-btn {
-        padding: 4px 10px;
-        font-size: 0.75rem;
-    }
-
-    .add-item-btn {
-        width: 100%;
-        margin-bottom: 18px;
-        padding: 12px;
-        border: 2px dashed #CBD5E1;
-        border-radius: 8px;
-        background: #F8FAFC;
-        color: var(--brand-primary);
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    .remove-item-btn {
-        padding: 4px 8px;
+    .expense-item-clear {
+        position: absolute;
+        right: 4px;
+        display: inline-flex;
+        width: 22px;
+        height: 22px;
+        align-items: center;
+        justify-content: center;
         border: 0;
+        border-radius: 4px;
         background: transparent;
-        color: #94A3B8;
-        font-size: 1.2rem;
+        color: var(--text-muted);
+        font-size: 0.95rem;
         line-height: 1;
         cursor: pointer;
     }
 
-    .remove-item-btn:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
+    .expense-item-clear:hover {
+        background: var(--surface-base);
+        color: var(--status-critical);
     }
 
-    .expense-form-footer {
+    .expense-cell-readonly {
+        display: block;
+        padding: 0 4px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+        color: var(--text-primary);
+    }
+
+    .expense-cell-readonly.is-ok {
+        color: var(--status-success);
+        font-weight: 700;
+    }
+
+    .expense-cell-readonly.is-empty {
+        color: var(--status-critical);
+        font-weight: 700;
+    }
+
+    .expense-cell-readonly.is-total {
+        font-weight: 700;
+    }
+
+    .expense-items-table .qty-input {
+        width: 100%;
+        text-align: center;
+        font-weight: 700;
+    }
+
+    .expense-row-del-btn {
+        min-height: 32px;
+        padding: 3px 7px;
+        color: var(--text-muted);
+        line-height: 1;
+    }
+
+    .expense-row-del-btn:hover {
+        color: var(--status-critical);
+    }
+
+    .expense-add-button {
+        min-height: 36px;
+        padding: 7px 12px;
+        font-size: 0.8rem;
+    }
+
+    .expense-desktop-actions {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding-top: 14px;
-        border-top: 1px solid var(--surface-border);
+        flex-wrap: wrap;
+        margin: 0 0 24px;
     }
 
     .expense-form-note {
         color: var(--text-muted);
-        font-size: 0.82rem;
+        font-size: 0.76rem;
+        line-height: 1.45;
     }
 
-    .expense-form-print-note {
-        display: block;
-        margin-top: 4px;
-        color: var(--brand-primary);
-        font-weight: 650;
+    .expense-form-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .expense-cancel-btn {
+        min-height: 40px;
     }
 
     .expense-submit-btn {
-        font-weight: 700;
-    }
-}
-
-@media (max-width: 379px) {
-    .expense-recipient-pair {
-        grid-template-columns: minmax(0, 1fr);
+        min-height: 40px;
+        padding: 10px 24px;
+        font-weight: 800;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .expense-tab,
-    .expense-step-btn {
+    .expense-step-btn,
+    .expense-add-button {
         transition: none !important;
         transform: none !important;
     }
