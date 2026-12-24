@@ -156,6 +156,29 @@
                                 </div>
                             </template>
                         </dl>
+
+                        <section class="laporan-detail-items" x-show="selectedRow?.items?.length" x-cloak>
+                            <h3 class="laporan-detail-items-title">Barang dalam penerimaan</h3>
+                            <div class="laporan-detail-items-list">
+                                <template x-for="(item, itemIdx) in (selectedRow?.items || [])" :key="itemIdx">
+                                    <article class="laporan-detail-item">
+                                        <header class="laporan-detail-item-head">
+                                            <strong class="laporan-detail-item-title" x-text="item.title"></strong>
+                                            <span class="laporan-detail-item-sub" x-text="item.subtitle"></span>
+                                        </header>
+                                        <dl class="laporan-detail-item-fields">
+                                            <template x-for="(field, fieldIdx) in (item.fields || [])"
+                                                :key="fieldIdx">
+                                                <div class="laporan-detail-item-field">
+                                                    <dt x-text="field.label"></dt>
+                                                    <dd x-text="field.value"></dd>
+                                                </div>
+                                            </template>
+                                        </dl>
+                                    </article>
+                                </template>
+                            </div>
+                        </section>
                     </div>
                 </x-ui.bottom-sheet>
             </div>

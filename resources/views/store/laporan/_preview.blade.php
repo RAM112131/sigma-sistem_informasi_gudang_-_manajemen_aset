@@ -68,6 +68,26 @@
         };
     @endphp
 
+    @php
+        $isReceiptReport = $jenis === 'penerimaan';
+        $formatMobileNumber = static function (mixed $value): string {
+            $number = (float) $value;
+
+            return rtrim(rtrim(number_format($number, 4, ',', '.'), '0'), ',');
+        };
+        $nomorPenerimaanIndex = $kolomIndex['Nomor Penerimaan'] ?? 0;
+        $mobileGroups = $isReceiptReport
+            ? collect($baris)
+                ->groupBy(fn(array $row): string => (string) ($row[$nomorPenerimaanIndex] ?? '-'))
+                ->map(fn($rows): array => $rows->values()->all())
+                ->values()
+                ->all()
+            : collect($baris)
+                ->map(fn(array $row): array => [$row])
+                ->values()
+                ->all();
+    @endphp
+
     <div class="laporan-desktop-table">
         <div class="laporan-table-hint" role="note">
             <span>Semua kolom laporan ditampilkan.</span>
@@ -126,7 +146,8 @@
         <div class="laporan-mobile-pagination" x-show="previewSearch.trim() === '' && previewPageCount() > 1" x-cloak>
             <span class="laporan-mobile-pagination-label">
                 Preview <strong x-text="previewPageStart()"></strong>–<strong x-text="previewPageEnd()"></strong>
-                dari <strong x-text="previewCardCount()"></strong> baris
+                dari <strong x-text="previewCardCount()"></strong>
+                {{ $isReceiptReport ? 'penerimaan' : 'baris' }}
             </span>
             <span class="laporan-mobile-pagination-actions">
                 <button type="button" class="laporan-page-button" @click="changePreviewPage(-1)"
@@ -140,33 +161,132 @@
     @endif
 
     <div class="laporan-mobile-list">
-        @forelse($baris as $barisLaporan)
+        @forelse($mobileGroups as $mobileItemRows)
             @php
-                $titleValue = (string) ($barisLaporan[$kolomIndex['Nama Barang'] ?? 0] ?? '-');
-                $subtitleParts = [];
-                foreach ($mobileConfig['subtitle'] as $heading) {
-                    $subtitleParts[] = (string) ($barisLaporan[$kolomIndex[$heading] ?? -1] ?? '-');
-                }
-                $subtitleValue = implode(' · ', $subtitleParts);
-                $statusValue = $mobileConfig['badge']
-                    ? (string) ($barisLaporan[$kolomIndex[$mobileConfig['badge']] ?? -1] ?? '')
-                    : '';
-                $isRestock = $jenis === 'persediaan' && strtolower($statusValue) === 'perlu restock';
+                $barisLaporan = $mobileItemRows[0];
                 $detailFields = [];
-                foreach ($kolom as $index => $heading) {
-                    $detailFields[] = [
-                        'label' => $heading,
-                        'value' => (string) ($barisLaporan[$index] ?? '-'),
+                $detailItems = [];
+                $mobileMetrics = [];
+
+                if ($isReceiptReport) {
+                    $tanggalTerima = (string) ($barisLaporan[$kolomIndex['Tanggal Terima'] ?? -1] ?? '-');
+                    $supplier = (string) ($barisLaporan[$kolomIndex['Supplier / Sumber'] ?? -1] ?? '-');
+                    $titleValue = (string) ($barisLaporan[$nomorPenerimaanIndex] ?? '-');
+                    $subtitleValue = implode(' · ', array_filter([$tanggalTerima, $supplier]));
+                    $qtyDiterima = collect($mobileItemRows)->sum(
+                        fn(array $row): float => (float) ($row[$kolomIndex['Qty Diterima'] ?? -1] ?? 0),
+                    );
+                    $qtyBersih = collect($mobileItemRows)->sum(
+                        fn(array $row): float => (float) ($row[$kolomIndex['Qty Bersih'] ?? -1] ?? 0),
+                    );
+                    $mobileMetrics = [
+                        ['label' => 'Barang', 'value' => (string) count($mobileItemRows)],
+                        ['label' => 'Qty Diterima', 'value' => $formatMobileNumber($qtyDiterima)],
+                        ['label' => 'Qty Bersih', 'value' => $formatMobileNumber($qtyBersih)],
                     ];
+                    $detailFields = [
+                        ['label' => 'Nomor Penerimaan', 'value' => $titleValue],
+                        ['label' => 'Tanggal Terima', 'value' => $tanggalTerima],
+                        ['label' => 'Supplier / Sumber', 'value' => $supplier],
+                        [
+                            'label' => 'Jenis Pembayaran',
+                            'value' => (string) ($barisLaporan[$kolomIndex['Jenis Pembayaran'] ?? -1] ?? '-'),
+                        ],
+                        [
+                            'label' => 'Pemesan',
+                            'value' => (string) ($barisLaporan[$kolomIndex['Pemesan'] ?? -1] ?? '-'),
+                        ],
+                        [
+                            'label' => 'Pengambil / Kurir',
+                            'value' => (string) ($barisLaporan[$kolomIndex['Pengambil / Kurir'] ?? -1] ?? '-'),
+                        ],
+                        ['label' => 'Jumlah Barang', 'value' => (string) count($mobileItemRows)],
+                        ['label' => 'Total Qty Diterima', 'value' => $formatMobileNumber($qtyDiterima)],
+                        ['label' => 'Total Qty Bersih', 'value' => $formatMobileNumber($qtyBersih)],
+                    ];
+
+                    foreach ($mobileItemRows as $itemRow) {
+                        $kodeBarang = (string) ($itemRow[$kolomIndex['Kode Barang'] ?? -1] ?? '-');
+                        $namaBarang = (string) ($itemRow[$kolomIndex['Nama Barang'] ?? -1] ?? '-');
+                        $satuan = (string) ($itemRow[$kolomIndex['Satuan'] ?? -1] ?? '-');
+                        $detailItems[] = [
+                            'title' => $namaBarang,
+                            'subtitle' => implode(' · ', array_filter([$kodeBarang, $satuan])),
+                            'fields' => [
+                                [
+                                    'label' => 'Qty Diterima',
+                                    'value' => (string) ($itemRow[$kolomIndex['Qty Diterima'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'Qty Real',
+                                    'value' => (string) ($itemRow[$kolomIndex['Qty Real'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'Qty Return',
+                                    'value' => (string) ($itemRow[$kolomIndex['Qty Return'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'Qty Bersih',
+                                    'value' => (string) ($itemRow[$kolomIndex['Qty Bersih'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'Harga per unit',
+                                    'value' => (string) ($itemRow[$kolomIndex['Harga per unit'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'Total harga',
+                                    'value' => (string) ($itemRow[$kolomIndex['Total harga'] ?? -1] ?? '-'),
+                                ],
+                                [
+                                    'label' => 'User / Pemakai',
+                                    'value' => (string) ($itemRow[$kolomIndex['User / Pemakai'] ?? -1] ?? '-'),
+                                ],
+                            ],
+                        ];
+                    }
+                } else {
+                    $titleValue = (string) ($barisLaporan[$kolomIndex['Nama Barang'] ?? 0] ?? '-');
+                    $subtitleParts = [];
+                    foreach ($mobileConfig['subtitle'] as $heading) {
+                        $subtitleParts[] = (string) ($barisLaporan[$kolomIndex[$heading] ?? -1] ?? '-');
+                    }
+                    $subtitleValue = implode(' · ', $subtitleParts);
+                    $statusValue = $mobileConfig['badge']
+                        ? (string) ($barisLaporan[$kolomIndex[$mobileConfig['badge']] ?? -1] ?? '')
+                        : '';
+                    $isRestock = $jenis === 'persediaan' && strtolower($statusValue) === 'perlu restock';
+                    foreach ($kolom as $index => $heading) {
+                        $detailFields[] = [
+                            'label' => $heading,
+                            'value' => (string) ($barisLaporan[$index] ?? '-'),
+                        ];
+                    }
+                    foreach ($mobileConfig['metrics'] as $heading => $label) {
+                        $mobileMetrics[] = [
+                            'label' => $label,
+                            'value' => (string) ($barisLaporan[$kolomIndex[$heading] ?? -1] ?? '-'),
+                        ];
+                    }
+                }
+
+                $statusValue = $isReceiptReport
+                    ? ''
+                    : (string) ($barisLaporan[$kolomIndex[$mobileConfig['badge'] ?? ''] ?? -1] ?? '');
+                $isRestock = $jenis === 'persediaan' && strtolower($statusValue) === 'perlu restock';
+                $searchParts = [$titleValue, $subtitleValue];
+                foreach ($mobileItemRows as $itemRow) {
+                    $searchParts[] = (string) ($itemRow[$kolomIndex['Kode Barang'] ?? -1] ?? '');
+                    $searchParts[] = (string) ($itemRow[$kolomIndex['Nama Barang'] ?? -1] ?? '');
                 }
                 $rowPayload = [
                     'title' => $titleValue,
                     'subtitle' => $subtitleValue,
-                    'badge' => $mobileConfig['badge'] ? $statusValue : null,
+                    'badge' => $isReceiptReport ? null : ($mobileConfig['badge'] ? $statusValue : null),
                     'isRestock' => $isRestock,
                     'fields' => $detailFields,
+                    'items' => $detailItems,
                 ];
-                $searchText = mb_strtolower($titleValue . ' ' . $subtitleValue);
+                $searchText = mb_strtolower(implode(' ', array_filter($searchParts)));
             @endphp
             <button type="button" class="laporan-mobile-card" data-preview-search-text="{{ $searchText }}"
                 data-laporan-detail="{{ json_encode($rowPayload) }}"
@@ -185,10 +305,10 @@
                 </div>
 
                 <dl class="laporan-mobile-metrics">
-                    @foreach ($mobileConfig['metrics'] as $heading => $label)
+                    @foreach ($mobileMetrics as $metric)
                         <div class="laporan-mobile-metric">
-                            <dt>{{ $label }}</dt>
-                            <dd>{{ $barisLaporan[$kolomIndex[$heading] ?? -1] ?? '-' }}</dd>
+                            <dt>{{ $metric['label'] }}</dt>
+                            <dd>{{ $metric['value'] }}</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -212,7 +332,7 @@
 
         @if (count($baris) > 0)
             <div class="laporan-mobile-empty" x-show="previewSearch.trim() !== '' && visibleCardCount() === 0" x-cloak>
-                <strong>Tidak ada barang yang cocok</strong>
+                <strong>{{ $isReceiptReport ? 'Tidak ada penerimaan yang cocok' : 'Tidak ada barang yang cocok' }}</strong>
                 <p>Tidak ditemukan hasil untuk "<span x-text="previewSearch"></span>" di pratinjau tanggal ini.</p>
                 <button type="button" class="btn btn-outline laporan-empty-btn" @click="resetPreviewSearch()">
                     Reset pencarian
@@ -222,8 +342,14 @@
     </div>
 
     <div class="laporan-sheet-status">
-        <span>{{ number_format($jumlah_data, 0, ',', '.') }} baris data · Tanggal
-            {{ sprintf('%02d', $tanggal) }}</span>
+        <span>
+            @if ($isReceiptReport)
+                {{ number_format(count($mobileGroups), 0, ',', '.') }} penerimaan
+            @else
+                {{ number_format($jumlah_data, 0, ',', '.') }} baris data
+            @endif
+            · Tanggal {{ sprintf('%02d', $tanggal) }}
+        </span>
         @if ($jumlah_data > $batas_preview)
             <span>Pratinjau {{ number_format($batas_preview, 0, ',', '.') }} baris pertama · File Excel memuat seluruh
                 data</span>

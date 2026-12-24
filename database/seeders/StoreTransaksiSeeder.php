@@ -105,40 +105,98 @@ class StoreTransaksiSeeder extends Seeder
             }
         }
 
-        $supplier = Supplier::query()->firstOrCreate(
-            ['nama' => 'PT Surya Cipta Packaging'],
-            ['is_aktif' => true]
-        );
+        $receiptDate = now();
+        $suppliers = [
+            'PT Surya Cipta Packaging' => Supplier::query()->firstOrCreate(
+                ['nama' => 'PT Surya Cipta Packaging'],
+                ['is_aktif' => true],
+            ),
+            'CV Pangan Taman Hati' => Supplier::query()->firstOrCreate(
+                ['nama' => 'CV Pangan Taman Hati'],
+                ['is_aktif' => true],
+            ),
+        ];
+        $receiptSpecs = [
+            [
+                'nomor' => 'RCV-STR-SEED-001',
+                'supplier' => 'PT Surya Cipta Packaging',
+                'pemesan' => 'Bagian Store',
+                'pengambil_barang' => 'Budi Kurir',
+                'metode_pembayaran' => 'Transfer',
+                'catatan' => 'Data demo penerimaan Store pertama.',
+                'items' => [
+                    ['kode' => 'PL-012', 'qty' => 50, 'qty_real' => 50, 'qty_return' => 0, 'cost' => 45000],
+                    ['kode' => 'STR-004', 'qty' => 20, 'qty_real' => 20, 'qty_return' => 0, 'cost' => 68000],
+                    ['kode' => 'STR-005', 'qty' => 30, 'qty_real' => 29, 'qty_return' => 1, 'cost' => 17500],
+                    ['kode' => 'STR-006', 'qty' => 25, 'qty_real' => 25, 'qty_return' => 0, 'cost' => 32000],
+                    ['kode' => 'STR-008', 'qty' => 60, 'qty_real' => 60, 'qty_return' => 0, 'cost' => 3500],
+                ],
+            ],
+            [
+                'nomor' => 'RCV-STR-SEED-002',
+                'supplier' => 'CV Pangan Taman Hati',
+                'pemesan' => 'Operasional Store',
+                'pengambil_barang' => 'Sari Logistik',
+                'metode_pembayaran' => 'Tunai',
+                'catatan' => 'Data demo penerimaan Store kedua.',
+                'items' => [
+                    ['kode' => 'STR-002', 'qty' => 40, 'qty_real' => 40, 'qty_return' => 0, 'cost' => 24000],
+                    ['kode' => 'STR-003', 'qty' => 35, 'qty_real' => 35, 'qty_return' => 0, 'cost' => 29000],
+                    ['kode' => 'STR-007', 'qty' => 30, 'qty_real' => 30, 'qty_return' => 0, 'cost' => 21000],
+                    ['kode' => 'STR-009', 'qty' => 15, 'qty_real' => 15, 'qty_return' => 0, 'cost' => 15000],
+                    ['kode' => 'BM-001', 'qty' => 18, 'qty_real' => 17, 'qty_return' => 1, 'cost' => 68000],
+                ],
+            ],
+        ];
 
-        $plastik = Barang::query()->where('kode', 'PL-012')->first();
-        if ($plastik instanceof Barang) {
-            $penerimaan = Penerimaan::query()->firstOrCreate(
-                ['unit_bisnis_id' => $storeUnit->id, 'nomor_penerimaan' => 'RCV-STR-SEED-001'],
+        foreach ($receiptSpecs as $receiptSpec) {
+            $supplier = $suppliers[$receiptSpec['supplier']];
+            $penerimaan = Penerimaan::query()->updateOrCreate(
+                [
+                    'unit_bisnis_id' => $storeUnit->id,
+                    'nomor_penerimaan' => $receiptSpec['nomor'],
+                ],
                 [
                     'sumber_penerimaan' => 'supplier',
-                    'supplier_id' => $supplier->id,
-                    'tanggal_penerimaan' => now()->subDays(2)->toDateString(),
+                    'supplier_id' => $supplier->getKey(),
+                    'pemesan' => $receiptSpec['pemesan'],
+                    'pengambil_barang' => $receiptSpec['pengambil_barang'],
+                    'metode_pembayaran' => $receiptSpec['metode_pembayaran'],
+                    'tanggal_penerimaan' => $receiptDate->toDateString(),
                     'status' => 'posted',
                     'dicatat_oleh' => $adminStore->id,
                     'posted_by' => $adminStore->id,
-                    'posted_at' => now()->subDays(2),
-                    'catatan' => 'Penerimaan awal seeding PRD v0.7',
-                ]
+                    'posted_at' => $receiptDate,
+                    'catatan' => $receiptSpec['catatan'],
+                ],
             );
 
-            if ($penerimaan->wasRecentlyCreated) {
-                DetailPenerimaan::query()->create([
-                    'penerimaan_id' => $penerimaan->id,
-                    'barang_id' => $plastik->id,
-                    'deskripsi_barang' => $plastik->nama,
-                    'qty_receipt' => 50,
-                    'qty_real' => 50,
-                    'qty_return' => 0,
-                    'satuan_id' => $plastik->satuan_id,
-                    'cost' => 45000,
-                    'total_netto' => 2250000,
-                    'urutan_sumber' => 1,
-                ]);
+            foreach ($receiptSpec['items'] as $urutan => $itemSpec) {
+                $barang = Barang::query()->where('kode', $itemSpec['kode'])->first();
+                if (! $barang instanceof Barang) {
+                    continue;
+                }
+
+                $qtyReal = (float) $itemSpec['qty_real'];
+                $qtyReturn = (float) $itemSpec['qty_return'];
+                DetailPenerimaan::query()->updateOrCreate(
+                    [
+                        'penerimaan_id' => $penerimaan->id,
+                        'barang_id' => $barang->id,
+                    ],
+                    [
+                        'deskripsi_barang' => $barang->nama,
+                        'qty_receipt' => $itemSpec['qty'],
+                        'qty_real' => $qtyReal,
+                        'qty_return' => $qtyReturn,
+                        'kondisi' => $qtyReturn > 0 ? 'Sebagian Return' : 'Baik',
+                        'satuan_id' => $barang->satuan_id,
+                        'cost' => $itemSpec['cost'],
+                        'total_netto' => ($qtyReal - $qtyReturn) * $itemSpec['cost'],
+                        'pemakai' => 'Store',
+                        'urutan_sumber' => $urutan + 1,
+                    ],
+                );
             }
         }
     }
