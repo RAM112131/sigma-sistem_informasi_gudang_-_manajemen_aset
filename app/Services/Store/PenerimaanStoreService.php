@@ -414,13 +414,13 @@ final readonly class PenerimaanStoreService
                 }
 
                 $condition = $item['kondisi'] ?? 'Baik';
-                $quantity = max(0, (int) ($item['qty_diterima'] ?? 0));
+                $quantity = max(0.0, (float) ($item['qty_diterima'] ?? 0));
 
                 if (in_array($condition, ['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'], true)) {
                     $rules["source_groups.{$groupIndex}.items.{$itemIndex}.qty_rusak"] = [
                         'required',
-                        'integer',
-                        'min:1',
+                        'numeric',
+                        'gt:0',
                         'max:'.$quantity,
                     ];
                 }
@@ -428,16 +428,16 @@ final readonly class PenerimaanStoreService
                 if (in_array($condition, ['Kurang', 'Rusak dan Kurang'], true)) {
                     $rules["source_groups.{$groupIndex}.items.{$itemIndex}.qty_kurang"] = [
                         'required',
-                        'integer',
-                        'min:1',
+                        'numeric',
+                        'gt:0',
                     ];
                 }
 
                 if (in_array($condition, ['Lebih', 'Rusak dan Lebih'], true)) {
                     $rules["source_groups.{$groupIndex}.items.{$itemIndex}.qty_lebih"] = [
                         'required',
-                        'integer',
-                        'min:1',
+                        'numeric',
+                        'gt:0',
                         'max:'.$quantity,
                     ];
                 }

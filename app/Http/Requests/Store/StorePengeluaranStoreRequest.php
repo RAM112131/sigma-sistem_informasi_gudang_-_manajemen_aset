@@ -21,9 +21,43 @@ final class StorePengeluaranStoreRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $updates = [];
+
         if (! $this->filled('pemohon') && $this->filled('nama_penerima')) {
-            $this->merge(['pemohon' => $this->input('nama_penerima')]);
+            $updates['pemohon'] = $this->input('nama_penerima');
         }
+
+        $items = $this->input('items');
+        if (is_array($items)) {
+            foreach ($items as $idx => $item) {
+                if (is_array($item) && array_key_exists('qty', $item)) {
+                    $items[$idx]['qty'] = $this->normalizeDecimal($item['qty']);
+                }
+            }
+            $updates['items'] = $items;
+        }
+
+        if ($updates !== []) {
+            $this->merge($updates);
+        }
+    }
+
+    private function normalizeDecimal(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $trimmed = str_replace(' ', '', trim($value));
+        if ($trimmed === '') {
+            return $trimmed;
+        }
+
+        if (str_contains($trimmed, ',') && str_contains($trimmed, '.')) {
+            return str_replace(['.', ','], ['', '.'], $trimmed);
+        }
+
+        return str_replace(',', '.', $trimmed);
     }
 
     public function rules(): array

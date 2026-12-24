@@ -42,7 +42,8 @@
                 'subtitle' => ['Kode Barang', 'Nomor Penerimaan'],
                 'metrics' => [
                     'Supplier / Sumber' => 'Supplier',
-                    'Qty Bersih' => 'Qty Bersih',
+                    'Qty Diterima' => 'Qty Diterima',
+                    'Kondisi' => 'Kondisi',
                     'Total harga' => 'Total Harga',
                 ],
                 'badge' => null,
@@ -72,11 +73,31 @@
         $isReceiptReport = $jenis === 'penerimaan';
         $isExpenseReport = $jenis === 'pengeluaran';
         $formatMobileNumber = static function (mixed $value): string {
-            $number = (float) $value;
+            $number = round((float) $value, 2);
 
-            return rtrim(rtrim(number_format($number, 4, ',', '.'), '0'), ',');
+            return rtrim(rtrim(number_format($number, 2, ',', '.'), '0'), ',');
         };
-        $formatMobileCurrency = static fn(mixed $value): string => 'Rp '.$formatMobileNumber($value);
+        $formatMobileCurrency = static function (mixed $value): string {
+            $number = round((float) $value, 2);
+            $hasFraction = abs($number - floor($number)) >= 0.005;
+
+            return 'Rp ' . number_format($number, $hasFraction ? 2 : 0, ',', '.');
+        };
+        $qtyHeadings = ['Qty Diterima', 'Qty Rusak', 'Qty Kurang', 'Qty Lebih', 'Qty Keluar', 'Qty Awal', 'Qty Masuk', 'Qty Akhir'];
+        $priceHeadings = ['Harga per unit', 'Total harga', 'Harga Satuan', 'Total Harga'];
+        $formatDesktopCell = static function (string $heading, mixed $value) use ($formatMobileNumber, $formatMobileCurrency, $qtyHeadings, $priceHeadings): string {
+            if ($value === null || $value === '') {
+                return '';
+            }
+            if (is_numeric($value) && in_array($heading, $priceHeadings, true)) {
+                return $formatMobileCurrency($value);
+            }
+            if (is_numeric($value) && in_array($heading, $qtyHeadings, true)) {
+                return $formatMobileNumber($value);
+            }
+
+            return (string) $value;
+        };
         $nomorDokumenHeading = match (true) {
             $isReceiptReport => 'Nomor Penerimaan',
             $isExpenseReport => 'Nomor Pengeluaran',
@@ -112,7 +133,7 @@
                     @forelse($baris as $barisLaporan)
                         <tr>
                             @foreach ($kolom as $index => $kolomJudul)
-                                <td>{{ $barisLaporan[$index] ?? '' }}</td>
+                                <td>{{ $formatDesktopCell($kolomJudul, $barisLaporan[$index] ?? '') }}</td>
                             @endforeach
                         </tr>
                     @empty

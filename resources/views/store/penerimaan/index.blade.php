@@ -358,14 +358,34 @@
                             this.normalizeSearch(row.pemakai).includes(q);
                     },
 
+                    parseDecimal(value) {
+                        if (typeof value === 'number') {
+                            return Number.isFinite(value) ? value : 0;
+                        }
+                        const raw = String(value ?? '').replace(/\s+/g, '');
+                        if (!raw) return 0;
+                        const normalized = raw.includes(',') && raw.includes('.') ?
+                            raw.replace(/\./g, '').replace(',', '.') :
+                            raw.replace(',', '.');
+                        const parsed = Number(normalized);
+                        return Number.isFinite(parsed) ? parsed : NaN;
+                    },
+
+                    formatDecimalInput(value) {
+                        const num = this.parseDecimal(value);
+                        if (!Number.isFinite(num)) return '';
+                        return String(Math.round(num * 100) / 100).replace('.', ',');
+                    },
+
                     itemCardSubmeta(row) {
                         const parts = [];
-                        if (Number(row.qty_diterima || 0) > 0) {
-                            parts.push(row.qty_diterima + ' ' + (row.satuan_nama && row.satuan_nama !== '-' ? row
+                        const qty = this.parseDecimal(row.qty_diterima);
+                        if (Number.isFinite(qty) && qty > 0) {
+                            parts.push(this.formatDecimalInput(qty) + ' ' + (row.satuan_nama && row.satuan_nama !== '-' ? row
                                 .satuan_nama : 'unit'));
                         }
                         if (row.kondisi && row.kondisi !== 'Baik') parts.push(row.kondisi);
-                        const subtotal = Number(row.qty_diterima || 0) * Number(row.harga_satuan || 0);
+                        const subtotal = (Number.isFinite(qty) ? qty : 0) * Number(row.harga_satuan || 0);
                         if (subtotal > 0) parts.push(this.receiptMoney(subtotal));
                         return parts.join(' · ') || 'Belum diisi — ketuk untuk edit';
                     },
@@ -418,11 +438,16 @@
                     },
 
                     groupQty(group) {
-                        return (group.items || []).reduce((total, row) => total + Number(row.qty_diterima || 0), 0);
+                        return Math.round((group.items || []).reduce((total, row) => {
+                            const qty = this.parseDecimal(row.qty_diterima);
+                            return total + (Number.isFinite(qty) ? qty : 0);
+                        }, 0) * 100) / 100;
                     },
 
                     stepQty(row, delta, groupIndex, itemIndex) {
-                        row.qty_diterima = Math.max(0, Number(row.qty_diterima || 0) + delta);
+                        const current = this.parseDecimal(row.qty_diterima);
+                        const next = Math.max(0, (Number.isFinite(current) ? current : 0) + delta);
+                        row.qty_diterima = this.formatDecimalInput(next);
                         this.clearError(`source_groups.${groupIndex}.items.${itemIndex}.qty_diterima`);
                     },
 
@@ -436,19 +461,21 @@
                     },
 
                     groupTotal(group) {
-                        return (group.items || []).reduce((total, row) => total + (Number(row.qty_diterima || 0) *
-                            Number(row.harga_satuan || 0)), 0);
+                        return (group.items || []).reduce((total, row) => {
+                            const qty = this.parseDecimal(row.qty_diterima);
+                            return total + ((Number.isFinite(qty) ? qty : 0) * Number(row.harga_satuan || 0));
+                        }, 0);
                     },
 
                     isBlankItem(row) {
                         return !row.barang_id &&
                             !String(row.barang_search || '').trim() &&
-                            Number(row.qty_diterima || 0) === 0 &&
+                            this.parseDecimal(row.qty_diterima) === 0 &&
                             !row.satuan_id &&
                             (row.kondisi || 'Baik') === 'Baik' &&
-                            Number(row.qty_rusak || 0) === 0 &&
-                            Number(row.qty_kurang || 0) === 0 &&
-                            Number(row.qty_lebih || 0) === 0 &&
+                            this.parseDecimal(row.qty_rusak) === 0 &&
+                            this.parseDecimal(row.qty_kurang) === 0 &&
+                            this.parseDecimal(row.qty_lebih) === 0 &&
                             !String(row.pemakai || '').trim() &&
                             Number(row.harga_satuan || 0) === 0 &&
                             !String(row.catatan || '').trim();
@@ -543,31 +570,31 @@
                                 } else {
                                     selectedBarangIds.add(String(row.barang_id));
                                 }
-                                if (!Number.isInteger(Number(row.qty_diterima)) || Number(row
-                                        .qty_diterima) < 1) {
+                                const qtyDiterima = this.parseDecimal(row.qty_diterima);
+                                const qtyRusak = this.parseDecimal(row.qty_rusak);
+                                const qtyKurang = this.parseDecimal(row.qty_kurang);
+                                const qtyLebih = this.parseDecimal(row.qty_lebih);
+                                if (!Number.isFinite(qtyDiterima) || qtyDiterima <= 0) {
                                     errors[`${prefix}.qty_diterima`] =
-                                        'Qty diterima wajib diisi minimal 1.';
+                                        'Qty diterima wajib diisi lebih dari 0.';
                                 }
                                 if (!row.satuan_id) {
                                     errors[`${prefix}.satuan_id`] = 'Satuan barang wajib dipilih.';
                                 }
-                                if (['Rusak', 'Rusak dan Kurang'].includes(row.kondisi) && (!Number
-                                        .isInteger(Number(row.qty_rusak)) || Number(row.qty_rusak) <
-                                        1 || Number(row.qty_rusak) > Number(row.qty_diterima))) {
+                                if (['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi) && (!Number
+                                        .isFinite(qtyRusak) || qtyRusak <= 0 || qtyRusak > qtyDiterima)) {
                                     errors[`${prefix}.qty_rusak`] =
-                                        'Qty rusak harus minimal 1 dan tidak melebihi qty diterima.';
+                                        'Qty rusak harus lebih dari 0 dan tidak melebihi qty diterima.';
                                 }
                                 if (['Kurang', 'Rusak dan Kurang'].includes(row.kondisi) && (!Number
-                                        .isInteger(Number(row.qty_kurang)) || Number(row.qty_kurang) < 1
-                                    )) {
+                                        .isFinite(qtyKurang) || qtyKurang <= 0)) {
                                     errors[`${prefix}.qty_kurang`] =
-                                        'Isi jumlah barang yang kurang minimal 1.';
+                                        'Isi jumlah barang yang kurang lebih dari 0.';
                                 }
                                 if (['Lebih', 'Rusak dan Lebih'].includes(row.kondisi) && (!Number
-                                        .isInteger(Number(row.qty_lebih)) || Number(row.qty_lebih) <
-                                        1 || Number(row.qty_lebih) > Number(row.qty_diterima))) {
+                                        .isFinite(qtyLebih) || qtyLebih <= 0 || qtyLebih > qtyDiterima)) {
                                     errors[`${prefix}.qty_lebih`] =
-                                        'Qty lebih harus minimal 1 dan tidak melebihi qty diterima.';
+                                        'Qty lebih harus lebih dari 0 dan tidak melebihi qty diterima.';
                                 }
                             });
                         });
@@ -1336,11 +1363,11 @@
                                                         <button type="button" class="m-qty-btn"
                                                             @click="stepQty(row, -1, groupIndex, itemIndex)"
                                                             aria-label="Kurangi qty">−</button>
-                                                        <input type="number"
+                                                        <input type="text" inputmode="decimal"
                                                             :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                                 '][qty_diterima]'"
-                                                            x-model.number="row.qty_diterima" class="form-control tabular"
-                                                            min="1" inputmode="numeric" placeholder="0" required
+                                                            x-model="row.qty_diterima" class="form-control tabular"
+                                                            placeholder="0" required
                                                             :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                                 '.qty_diterima'"
                                                             @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')">
@@ -1369,12 +1396,12 @@
                                                     </select>
                                                     <input
                                                         x-show="['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi)"
-                                                        x-cloak type="number"
+                                                        x-cloak type="text" inputmode="decimal"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_rusak]'"
-                                                        x-model.number="row.qty_rusak"
+                                                        x-model="row.qty_rusak"
                                                         @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"
-                                                        min="1" :max="row.qty_diterima" placeholder="Qty rusak"
+                                                        placeholder="Qty rusak"
                                                         class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_rusak'">
@@ -1384,12 +1411,12 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"></span>
                                                     <input x-show="['Kurang', 'Rusak dan Kurang'].includes(row.kondisi)"
-                                                        x-cloak type="number"
+                                                        x-cloak type="text" inputmode="decimal"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_kurang]'"
-                                                        x-model.number="row.qty_kurang"
+                                                        x-model="row.qty_kurang"
                                                         @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang')"
-                                                        min="1" placeholder="Qty kurang"
+                                                        placeholder="Qty kurang"
                                                         class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_kurang'">
@@ -1399,12 +1426,11 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang')"></span>
                                                     <input x-show="['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)"
-                                                        x-cloak type="number"
+                                                        x-cloak type="text" inputmode="decimal"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_lebih]'"
-                                                        x-model.number="row.qty_lebih"
+                                                        x-model="row.qty_lebih"
                                                         @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih')"
-                                                        min="1" :max="row.qty_diterima"
                                                         :required="['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)"
                                                         placeholder="Qty lebih" class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
@@ -1431,9 +1457,9 @@
                                                 <td class="m-td-total" data-label="Subtotal"><input type="hidden"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][total_harga]'"
-                                                        :value="Number(row.qty_diterima || 0) * Number(row.harga_satuan || 0)"><span
+                                                        :value="(Number.isFinite(parseDecimal(row.qty_diterima)) ? parseDecimal(row.qty_diterima) : 0) * Number(row.harga_satuan || 0)"><span
                                                         class="tabular" style="font-size:.74rem;"
-                                                        x-text="formatCurrency(Number(row.qty_diterima || 0) * Number(row.harga_satuan || 0))"></span>
+                                                        x-text="formatCurrency((Number.isFinite(parseDecimal(row.qty_diterima)) ? parseDecimal(row.qty_diterima) : 0) * Number(row.harga_satuan || 0))"></span>
                                                 </td>
                                                 <td style="text-align:center;"><button type="button"
                                                         class="btn btn-outline" @click="removeRow(groupIndex, itemIndex)"

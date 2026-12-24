@@ -31,7 +31,43 @@ final class StorePenerimaanStoreRequest extends FormRequest
             $this->input('items', []),
         );
 
+        foreach ($sourceGroups as &$group) {
+            if (! isset($group['items']) || ! is_array($group['items'])) {
+                continue;
+            }
+            foreach ($group['items'] as &$item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                foreach (['qty_diterima', 'qty_rusak', 'qty_kurang', 'qty_lebih'] as $field) {
+                    if (array_key_exists($field, $item)) {
+                        $item[$field] = $this->normalizeDecimal($item[$field]);
+                    }
+                }
+            }
+            unset($item);
+        }
+        unset($group);
+
         $this->merge(['source_groups' => $sourceGroups]);
+    }
+
+    private function normalizeDecimal(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $trimmed = str_replace(' ', '', trim($value));
+        if ($trimmed === '') {
+            return $trimmed;
+        }
+
+        if (str_contains($trimmed, ',') && str_contains($trimmed, '.')) {
+            return str_replace(['.', ','], ['', '.'], $trimmed);
+        }
+
+        return str_replace(',', '.', $trimmed);
     }
 
     public function rules(
@@ -70,10 +106,10 @@ final class StorePenerimaanStoreRequest extends FormRequest
                 'required',
                 $this->activeBarangRule(),
             ],
-            'source_groups.*.items.*.qty_diterima' => ['required', 'integer', 'min:1'],
-            'source_groups.*.items.*.qty_rusak' => ['nullable', 'integer', 'min:0'],
-            'source_groups.*.items.*.qty_kurang' => ['nullable', 'integer', 'min:0'],
-            'source_groups.*.items.*.qty_lebih' => ['nullable', 'integer', 'min:0'],
+            'source_groups.*.items.*.qty_diterima' => ['required', 'numeric', 'gt:0'],
+            'source_groups.*.items.*.qty_rusak' => ['nullable', 'numeric', 'min:0'],
+            'source_groups.*.items.*.qty_kurang' => ['nullable', 'numeric', 'min:0'],
+            'source_groups.*.items.*.qty_lebih' => ['nullable', 'numeric', 'min:0'],
             'source_groups.*.items.*.satuan_id' => ['required', 'exists:satuans,id_satuan'],
             'source_groups.*.items.*.harga_satuan' => ['nullable', 'numeric', 'min:0'],
             'source_groups.*.items.*.total_harga' => ['nullable', 'numeric', 'min:0'],
@@ -101,15 +137,15 @@ final class StorePenerimaanStoreRequest extends FormRequest
             'source_groups.*.items.required' => 'Minimal satu barang harus diisi untuk setiap supplier.',
             'source_groups.*.items.min' => 'Minimal satu barang harus diisi untuk setiap supplier.',
             'source_groups.*.items.*.barang_id.required' => 'Pilih barang yang valid untuk setiap baris penerimaan.',
-            'source_groups.*.items.*.qty_diterima.required' => 'Qty penerimaan wajib diisi minimal 1.',
-            'source_groups.*.items.*.qty_diterima.min' => 'Qty penerimaan wajib diisi minimal 1.',
+            'source_groups.*.items.*.qty_diterima.required' => 'Qty penerimaan wajib diisi lebih dari 0.',
+            'source_groups.*.items.*.qty_diterima.gt' => 'Qty penerimaan wajib diisi lebih dari 0.',
             'source_groups.*.items.*.satuan_id.required' => 'Satuan barang wajib dipilih.',
             'source_groups.*.items.*.qty_rusak.required' => 'Qty rusak wajib diisi jika kondisi barang Rusak.',
-            'source_groups.*.items.*.qty_rusak.min' => 'Qty rusak minimal 1.',
+            'source_groups.*.items.*.qty_rusak.gt' => 'Qty rusak harus lebih dari 0.',
             'source_groups.*.items.*.qty_kurang.required' => 'Qty kurang wajib diisi jika kondisi barang Kurang.',
-            'source_groups.*.items.*.qty_kurang.min' => 'Qty kurang minimal 1.',
+            'source_groups.*.items.*.qty_kurang.gt' => 'Qty kurang harus lebih dari 0.',
             'source_groups.*.items.*.qty_lebih.required' => 'Qty lebih wajib diisi jika kondisi barang Lebih.',
-            'source_groups.*.items.*.qty_lebih.min' => 'Qty lebih minimal 1.',
+            'source_groups.*.items.*.qty_lebih.gt' => 'Qty lebih harus lebih dari 0.',
             'source_groups.*.items.*.qty_lebih.max' => 'Qty lebih tidak boleh melebihi qty yang diterima.',
             'source_groups.*.items.*.qty_rusak.max' => 'Qty rusak tidak boleh melebihi qty fisik yang diterima.',
         ];

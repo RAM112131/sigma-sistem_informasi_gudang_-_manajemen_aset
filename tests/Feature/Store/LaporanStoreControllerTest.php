@@ -267,8 +267,8 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('LAPORAN PENERIMAAN STORE')
             ->assertSeeText('RCV-001')
             ->assertSeeText('CV Sumber Makmur')
-            ->assertSeeText('2500')
-            ->assertSeeText('25000')
+            ->assertSeeText('Rp 2.500')
+            ->assertSeeText('Rp 25.000')
             ->assertDontSeeText('PR-001')
             ->assertDontSeeText('PO-001')
             ->assertDontSeeText('RCV-DRAFT')
@@ -287,8 +287,8 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('Bukti Kertas')
             ->assertSeeText('BA-001')
             ->assertSeeText('Kabel untuk GU')
-            ->assertSeeText('2500')
-            ->assertSeeText('10000')
+            ->assertSeeText('Rp 2.500')
+            ->assertSeeText('Rp 10.000')
             ->assertDontSeeText('Budi Pemohon')
             ->assertDontSeeText('Sari Petugas')
             ->assertDontSeeText('bukti-001.jpg')
@@ -308,9 +308,10 @@ final class LaporanStoreControllerTest extends TestCase
             'Nama Barang',
             'Satuan',
             'Qty Diterima',
-            'Qty Real',
-            'Qty Return',
-            'Qty Bersih',
+            'Kondisi',
+            'Qty Rusak',
+            'Qty Kurang',
+            'Qty Lebih',
             'Harga per unit',
             'Total harga',
             'User / Pemakai',
@@ -438,14 +439,15 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('Bagian Pembelian')
             ->assertSeeText('Kurir Ekspedisi')
             ->assertSeeText('TMS')
-            ->assertSeeText('1500')
-            ->assertSeeText('15000')
+            ->assertSeeText('Rp 1.500')
+            ->assertSeeText('Rp 15.000')
+            ->assertSeeText('Kondisi')
+            ->assertSeeText('Rusak dan Kurang')
             ->assertDontSeeText('No. PR Eksternal')
             ->assertDontSeeText('No. PO Eksternal')
             ->assertDontSeeText('PR-HAPUS')
             ->assertDontSeeText('PO-HAPUS')
             ->assertDontSeeText('Surat Jalan')
-            ->assertDontSeeText('Rusak dan Kurang')
             ->assertDontSeeText('Dus penyok')
             ->assertDontSeeText('Catatan Supplier Uji');
 
@@ -462,10 +464,11 @@ final class LaporanStoreControllerTest extends TestCase
         $this->assertSame('Kurir Ekspedisi', $mapped['Pengambil / Kurir']);
         $this->assertSame('RPT-META-001', $mapped['Kode Barang']);
         $this->assertSame('Tang Kombinasi', $mapped['Nama Barang']);
-        $this->assertEquals(12, (float) $mapped['Qty Diterima']);
-        $this->assertEquals(10, (float) $mapped['Qty Real']);
-        $this->assertEquals(0, (float) $mapped['Qty Return']);
-        $this->assertEquals(10, (float) $mapped['Qty Bersih']);
+        $this->assertEquals(10, (float) $mapped['Qty Diterima']);
+        $this->assertSame('Rusak dan Kurang', $mapped['Kondisi']);
+        $this->assertEquals(2, (float) $mapped['Qty Rusak']);
+        $this->assertEquals(1, (float) $mapped['Qty Kurang']);
+        $this->assertEquals(0, (float) $mapped['Qty Lebih']);
         $this->assertEquals(1500, (float) $mapped['Harga per unit']);
         $this->assertEquals(15000, (float) $mapped['Total harga']);
         $this->assertSame('TMS', $mapped['User / Pemakai']);
@@ -522,8 +525,8 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertOk()
             ->assertSeeText('Harga Satuan')
             ->assertSeeText('Total Harga')
-            ->assertSeeText('2500')
-            ->assertSeeText('12500')
+            ->assertSeeText('Rp 2.500')
+            ->assertSeeText('Rp 12.500')
             ->assertDontSeeText('HPP')
             ->assertDontSeeText('Harga per unit')
             ->assertDontSeeText('Qty Awal')

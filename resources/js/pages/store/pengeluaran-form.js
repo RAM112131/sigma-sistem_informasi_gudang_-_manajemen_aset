@@ -151,24 +151,54 @@ export function createStorePengeluaranForm({
             return this.selectedItems.length;
         },
 
+        parseDecimal(value) {
+            if (typeof value === 'number') {
+                return Number.isFinite(value) ? value : 0;
+            }
+            const raw = String(value ?? '').replace(/\s+/g, '');
+            if (!raw) return 0;
+            const normalized = raw.includes(',') && raw.includes('.')
+                ? raw.replace(/\./g, '').replace(',', '.')
+                : raw.replace(',', '.');
+            const parsed = Number(normalized);
+            return Number.isFinite(parsed) ? parsed : NaN;
+        },
+
+        formatDecimalInput(value) {
+            const num = this.parseDecimal(value);
+            if (!Number.isFinite(num)) return '';
+            const rounded = Math.round(num * 100) / 100;
+            return String(rounded).replace('.', ',');
+        },
+
+        normalizeQtyForSubmit(value) {
+            const num = this.parseDecimal(value);
+            return Number.isFinite(num) && num > 0 ? String(Math.round(num * 10000) / 10000) : '';
+        },
+
         get totalQty() {
-            return this.selectedItems.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+            return this.selectedItems.reduce((sum, item) => {
+                const qty = this.parseDecimal(item.qty);
+                return sum + (Number.isFinite(qty) ? qty : 0);
+            }, 0);
         },
 
         get totalNilai() {
-            return this.selectedItems.reduce(
-                (sum, item) => sum + Math.round((Number(item.qty) || 0) * (Number(item.harga_satuan) || 0)),
-                0,
-            );
+            return this.selectedItems.reduce((sum, item) => {
+                const qty = this.parseDecimal(item.qty);
+                if (!Number.isFinite(qty) || qty <= 0) return sum;
+                return sum + Math.round(qty * (Number(item.harga_satuan) || 0));
+            }, 0);
         },
 
         get canSubmit() {
             return (
                 this.hasRecipient &&
                 this.selectedItems.length > 0 &&
-                this.selectedItems.every(
-                    (item) => Number(item.qty) > 0 && Number(item.qty) <= Number(item.stok_tersedia),
-                )
+                this.selectedItems.every((item) => {
+                    const qty = this.parseDecimal(item.qty);
+                    return Number.isFinite(qty) && qty > 0 && qty <= Number(item.stok_tersedia);
+                })
             );
         },
 
@@ -309,24 +339,26 @@ export function createStorePengeluaranForm({
         incrementQty(index) {
             const item = this.items[index];
             if (!item || !item.id) return;
-            const current = Number(item.qty) || 0;
+            const current = this.parseDecimal(item.qty);
+            const safeCurrent = Number.isFinite(current) ? current : 0;
             const max = Number(item.stok_tersedia) || 0;
-            item.qty = Math.min(max, current + 1);
+            item.qty = this.formatDecimalInput(Math.min(max, safeCurrent + 1));
             this.clientError = '';
         },
 
         decrementQty(index) {
             const item = this.items[index];
             if (!item || !item.id) return;
-            const current = Number(item.qty) || 0;
-            item.qty = Math.max(1, current - 1);
+            const current = this.parseDecimal(item.qty);
+            const safeCurrent = Number.isFinite(current) ? current : 0;
+            item.qty = this.formatDecimalInput(Math.max(0.01, safeCurrent - 1));
             this.clientError = '';
         },
 
         isQtyInvalid(item) {
             if (!item || !item.id) return false;
-            const qty = Number(item.qty);
-            return Number.isNaN(qty) || qty <= 0 || qty > Number(item.stok_tersedia || 0);
+            const qty = this.parseDecimal(item.qty);
+            return !Number.isFinite(qty) || qty <= 0 || qty > Number(item.stok_tersedia || 0);
         },
 
         async searchBarang(index, event) {

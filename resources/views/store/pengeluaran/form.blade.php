@@ -149,7 +149,7 @@
             <template x-for="(item, index) in selectedItems" :key="'payload-' + item.id">
                 <div>
                     <input type="hidden" :name="'items[' + index + '][barang_id]'" :value="item.id">
-                    <input type="hidden" :name="'items[' + index + '][qty]'" :value="item.qty">
+                    <input type="hidden" :name="'items[' + index + '][qty]'" :value="normalizeQtyForSubmit(item.qty)">
                     <input type="hidden" :name="'items[' + index + '][divisi_peminta_id]'"
                         :value="jenisPenerima === 'divisi' ? divisiPemintaId : ''">
                 </div>
@@ -311,31 +311,31 @@
                                         <div class="expense-item-card-controls">
                                             <div class="expense-qty-stepper" aria-label="Jumlah keluar">
                                                 <button type="button" class="expense-qty-btn"
-                                                    @click="decrementQty(index)" :disabled="Number(item.qty) <= 1"
+                                                    @click="decrementQty(index)" :disabled="parseDecimal(item.qty) <= 0.01"
                                                     aria-label="Kurangi qty">&minus;</button>
-                                                <input type="number" class="form-control tabular expense-qty-input"
-                                                    min="0.0001" step="any" :max="Number(item.stok_tersedia) || 0"
-                                                    x-model.number="item.qty" :aria-label="'Qty ' + item.name"
+                                                <input type="text" inputmode="decimal" class="form-control tabular expense-qty-input"
+                                                    x-model="item.qty" :aria-label="'Qty ' + item.name"
+                                                    placeholder="0"
                                                     :class="{ 'is-invalid': isQtyInvalid(item) }">
                                                 <button type="button" class="expense-qty-btn"
                                                     @click="incrementQty(index)"
-                                                    :disabled="Number(item.qty) >= Number(item.stok_tersedia)"
+                                                    :disabled="parseDecimal(item.qty) >= Number(item.stok_tersedia)"
                                                     aria-label="Tambah qty">+</button>
                                             </div>
 
                                             <div class="expense-item-subtotal">
                                                 <small>Total</small>
                                                 <strong
-                                                    x-text="Number(item.qty || 0) > 0 && Number(item.harga_satuan || 0) > 0 ? formatRupiah(Number(item.qty) * Number(item.harga_satuan)) : '—'"></strong>
+                                                    x-text="parseDecimal(item.qty) > 0 && Number(item.harga_satuan || 0) > 0 ? formatRupiah(parseDecimal(item.qty) * Number(item.harga_satuan)) : '—'"></strong>
                                             </div>
                                         </div>
 
                                         <p class="expense-field-error"
-                                            x-show="Number(item.qty) > Number(item.stok_tersedia)" x-cloak>
+                                            x-show="parseDecimal(item.qty) > Number(item.stok_tersedia)" x-cloak>
                                             Qty melebihi stok tersedia (<span
                                                 x-text="formatNumber(item.stok_tersedia)"></span>).
                                         </p>
-                                        <p class="expense-field-error" x-show="Number(item.qty) <= 0" x-cloak>
+                                        <p class="expense-field-error" x-show="parseDecimal(item.qty) <= 0" x-cloak>
                                             Qty harus lebih dari 0.
                                         </p>
                                     </article>
@@ -405,16 +405,15 @@
                                                 </td>
 
                                                 <td class="col-center">
-                                                    <input type="number" class="form-control tabular qty-input"
-                                                        min="0.0001" step="any"
-                                                        :max="Number(item.stok_tersedia) || 0" x-model.number="item.qty"
+                                                    <input type="text" inputmode="decimal" class="form-control tabular qty-input"
+                                                        x-model="item.qty"
                                                         :disabled="!item.id" placeholder="0"
                                                         :class="{ 'is-invalid': isQtyInvalid(item) }">
                                                 </td>
 
                                                 <td class="col-right tabular">
                                                     <span class="expense-cell-readonly is-total"
-                                                        x-text="item.selected && Number(item.qty || 0) > 0 ? formatRupiah(Number(item.qty || 0) * Number(item.harga_satuan || 0)) : '—'"></span>
+                                                        x-text="item.selected && parseDecimal(item.qty) > 0 ? formatRupiah(parseDecimal(item.qty) * Number(item.harga_satuan || 0)) : '—'"></span>
                                                 </td>
 
                                                 <td class="col-action">
