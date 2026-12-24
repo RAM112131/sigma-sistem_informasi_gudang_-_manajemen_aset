@@ -21,10 +21,10 @@
 
         <nav class="laporan-sheet-tabs" aria-label="Pilih tanggal laporan">
             @for ($hari = 1; $hari <= $jumlahHari; $hari++)
-                <a href="{{ route('store.laporan.export.preview', ['jenis' => $jenis, 'periode' => $periode, 'tanggal' => $hari, 'hanya_perlu_restock' => $hanyaPerluRestock ? 1 : null]) }}"
-                    data-review-tanggal="{{ $hari }}"
+                <button type="button" data-review-tanggal="{{ $hari }}"
                     class="laporan-sheet-tab{{ $hari === $tanggal ? ' is-active' : '' }}"
-                    @if ($hari === $tanggal) aria-current="page" @endif>{{ sprintf('%02d', $hari) }}</a>
+                    @click.stop="muatReview(laporanAktif, {{ $hari }})"
+                    @if ($hari === $tanggal) aria-current="page" @endif>{{ sprintf('%02d', $hari) }}</button>
             @endfor
         </nav>
 
@@ -124,8 +124,7 @@
     @endif
 
     @if (count($baris) > 0)
-        <div class="laporan-mobile-pagination" x-show="previewSearch.trim() === '' && previewPageCount() > 1"
-            x-cloak>
+        <div class="laporan-mobile-pagination" x-show="previewSearch.trim() === '' && previewPageCount() > 1" x-cloak>
             <span class="laporan-mobile-pagination-label">
                 Preview <strong x-text="previewPageStart()"></strong>–<strong x-text="previewPageEnd()"></strong>
                 dari <strong x-text="previewCardCount()"></strong> baris

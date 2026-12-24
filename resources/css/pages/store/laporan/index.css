@@ -260,6 +260,8 @@
 /* Navigasi Tanggal dengan tombol Prev/Next 44px */
 .laporan-date-bar {
     display: flex;
+    width: 100%;
+    min-width: 0;
     align-items: center;
     gap: 6px;
     padding: 0 12px 12px;
@@ -304,6 +306,7 @@
     display: flex;
     flex: 1;
     min-width: 0;
+    max-width: 100%;
     gap: 6px;
     padding: 2px 1px;
     overflow-x: auto;
@@ -333,13 +336,16 @@
     min-height: 44px;
     flex: 0 0 44px;
     place-items: center;
+    padding: 0;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius);
     background: var(--surface-card);
     color: var(--text-muted);
+    font-family: inherit;
     font-size: 0.875rem;
     font-weight: 700;
     text-decoration: none;
+    cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
