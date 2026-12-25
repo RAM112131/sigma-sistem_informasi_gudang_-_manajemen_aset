@@ -422,6 +422,14 @@ final class LembarKerjaHarianService
         $status = (string) ($validated['status'] ?? 'posted');
         $shouldPost = $status === 'posted';
 
+        foreach ($validated['items'] as $index => $item) {
+            $this->assertValidPengeluaranDivisi(
+                $unit,
+                $item['divisi_peminta_id'] ?? null,
+                "Barang pada baris ".($index + 1),
+            );
+        }
+
         if ($shouldPost) {
             $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
         }
@@ -579,6 +587,12 @@ final class LembarKerjaHarianService
                 }
 
                 if ($detail->barang instanceof Barang) {
+                    $this->assertValidPengeluaranDivisi(
+                        $unit,
+                        $detail->divisi_peminta_id,
+                        "Barang {$detail->barang->nama}",
+                    );
+
                     $this->stockLedgerService->recordOutgoingStock(
                         unit: $unit,
                         barang: $detail->barang,
@@ -694,6 +708,23 @@ final class LembarKerjaHarianService
 
         if (! $exists) {
             throw new InvalidArgumentException('Pelaksana fisik tidak terdaftar atau tidak aktif pada unit bisnis ini.');
+        }
+    }
+
+    private function assertValidPengeluaranDivisi(UnitBisnis $unit, mixed $divisiId, string $context): void
+    {
+        if (empty($divisiId)) {
+            throw new InvalidArgumentException("{$context} wajib memiliki divisi peminta.");
+        }
+
+        $exists = DivisiPeminta::query()
+            ->where('id_divisi_peminta', (int) $divisiId)
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('is_aktif', true)
+            ->exists();
+
+        if (! $exists) {
+            throw new InvalidArgumentException("Divisi peminta untuk {$context} tidak aktif atau bukan milik unit ini.");
         }
     }
 }

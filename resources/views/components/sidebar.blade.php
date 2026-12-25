@@ -18,11 +18,29 @@
 
     @php
         $menusByGroup = collect($visibleMenus)->groupBy('group');
+        $menuIsActive = static function (array $menu): bool {
+            if (! request()->routeIs($menu['route']) && ! request()->routeIs($menu['route'] . '.*')) {
+                return false;
+            }
+
+            foreach ($menu['active_parameters'] ?? [] as $key => $value) {
+                if ((string) request()->query($key, '') !== (string) $value) {
+                    return false;
+                }
+            }
+            foreach ($menu['inactive_parameters'] ?? [] as $key => $value) {
+                $inactiveValues = is_array($value) ? $value : [$value];
+                if (in_array((string) request()->query($key, ''), array_map('strval', $inactiveValues), true)) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
         $activeGroup =
-            $menusByGroup->keys()->first(function ($group) use ($menusByGroup): bool {
+            $menusByGroup->keys()->first(function ($group) use ($menusByGroup, $menuIsActive): bool {
                 return $menusByGroup[$group]->contains(
-                    static fn(array $menu): bool => request()->routeIs($menu['route']) ||
-                        request()->routeIs($menu['route'] . '.*'),
+                    $menuIsActive,
                 );
             }) ?? $menusByGroup->keys()->first();
     @endphp
@@ -45,10 +63,9 @@
                         @canany($menu['permissions'] ?? [$menu['permission']])
                             @php
                                 $icon = $menu['icon'];
-                                $isActiveMenu =
-                                    request()->routeIs($menu['route']) || request()->routeIs($menu['route'] . '.*');
+                                $isActiveMenu = $menuIsActive($menu);
                             @endphp
-                            <a href="{{ route($menu['route']) }}" @click="sidebarOpen = false"
+                            <a href="{{ route($menu['route'], $menu['parameters'] ?? []) }}" @click="sidebarOpen = false"
                                 class="nav-item {{ $isActiveMenu ? 'active' : '' }}"
                                 @if ($isActiveMenu) aria-current="page" @endif>
                                 <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"

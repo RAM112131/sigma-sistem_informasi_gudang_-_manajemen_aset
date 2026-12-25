@@ -6,9 +6,11 @@ namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\UnitBisnis\AdminGudangUmumService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
@@ -16,13 +18,16 @@ final class DashboardController extends Controller
 {
     public function __construct(
         private readonly AdminGudangUmumService $adminService,
+        private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
-    
     public function __invoke(Request $request): View|JsonResponse
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
+
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if($unit === null, 404, 'Unit Gudang Umum tidak ditemukan.');
 
         $validator = Validator::make($request->query(), [
             'period' => ['nullable', 'in:week,custom'],
@@ -38,6 +43,23 @@ final class DashboardController extends Controller
             'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal awal.',
             'end_date.before_or_equal' => 'Tanggal akhir tidak boleh melewati hari ini.',
         ]);
+        $validator->after(static function ($validator): void {
+            $data = $validator->getData();
+
+            if (
+                ($data['period'] ?? null) !== 'custom'
+                || $validator->errors()->has('start_date')
+                || $validator->errors()->has('end_date')
+                || empty($data['start_date'])
+                || empty($data['end_date'])
+            ) {
+                return;
+            }
+
+            if (Carbon::parse($data['start_date'])->diffInDays(Carbon::parse($data['end_date'])) > 89) {
+                $validator->errors()->add('end_date', 'Rentang grafik paling lama 90 hari.');
+            }
+        });
         $isChartFilterInvalid = $validator->fails();
         $chartFilterErrors = $validator->errors()->all();
 
@@ -69,21 +91,29 @@ final class DashboardController extends Controller
             'end_date' => $chartEndDate,
             'errors' => $chartFilterErrors,
         ];
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'chartRange' => $chartRange,
+                'movements' => $this->adminService->getMovementChartData(
+                    $unit,
+                    $chartStartDate,
+                    $chartEndDate,
+                    $chartPeriod,
+                ),
+            ]);
+        }
+
         $dashboardData = $this->adminService->getDashboardData(
+            $unit,
             $chartStartDate,
             $chartEndDate,
             $chartPeriod,
         );
 
-        if ($request->expectsJson()) {
-            return response()->json([
-                'chartRange' => $chartRange,
-                'movements' => $dashboardData['chartData']['movements'],
-            ]);
-        }
-
         return view('unit-bisnis.admin-gudang-umum.dashboard', [
             'user' => $user,
+            'unit' => $unit,
             'chartRange' => $chartRange,
             ...$dashboardData,
         ]);

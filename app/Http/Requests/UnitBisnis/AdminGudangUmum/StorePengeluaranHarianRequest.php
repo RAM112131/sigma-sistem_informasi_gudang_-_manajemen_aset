@@ -9,7 +9,6 @@ use App\Models\Pengeluaran;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 final class StorePengeluaranHarianRequest extends FormRequest
 {
@@ -35,7 +34,7 @@ final class StorePengeluaranHarianRequest extends FormRequest
             'items.*.barang_id' => ['required', 'integer', $this->activeBarangRule()],
             'items.*.satuan_id' => ['nullable', 'integer', 'exists:satuans,id_satuan'],
             'items.*.qty' => ['required', 'numeric', 'gt:0'],
-            'items.*.divisi_peminta_id' => ['nullable', 'integer', $this->activeReceivingDivisiRule()],
+            'items.*.divisi_peminta_id' => ['required', 'integer', $this->activeReceivingDivisiRule()],
             'items.*.kategori_penggunaan' => [
                 'nullable',
                 'string',
@@ -45,27 +44,4 @@ final class StorePengeluaranHarianRequest extends FormRequest
         ];
     }
 
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                if ($validator->errors()->isNotEmpty()) {
-                    return;
-                }
-
-                $headerNote = trim((string) $this->input('catatan', ''));
-                foreach ((array) $this->input('items', []) as $index => $item) {
-                    $hasDivisi = ! empty($item['divisi_peminta_id']);
-                    $itemNote = trim((string) ($item['catatan'] ?? ''));
-
-                    if (! $hasDivisi && $itemNote === '' && $headerNote === '') {
-                        $validator->errors()->add(
-                            "items.{$index}.divisi_peminta_id",
-                            'Bagian/area penerima wajib dipilih, atau isi keterangan alasan pengecualian.',
-                        );
-                    }
-                }
-            },
-        ];
-    }
 }

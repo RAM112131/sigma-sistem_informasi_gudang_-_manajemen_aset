@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\UnitBisnis;
 
-use App\Models\Barang;
-use App\Models\DetailPengeluaran;
-use App\Models\DivisiPeminta;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\Stok;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
 final class RecordingMonitoringService
 {
@@ -39,11 +33,18 @@ final class RecordingMonitoringService
             ->limit(8)
             ->get();
 
+        $incomingStorePengeluaranCount = Pengeluaran::query()
+            ->where('unit_tujuan_id', $unit->id)
+            ->where('jenis_penerima', 'unit_bisnis')
+            ->where('status', 'posted')
+            ->count();
+
         return [
             'unit' => $unit,
             'totalItems' => $totalItems,
             'lowStockCount' => $lowStockCount,
             'incomingStorePengeluarans' => $incomingStorePengeluarans,
+            'incomingStorePengeluaranCount' => $incomingStorePengeluaranCount,
         ];
     }
 
@@ -61,17 +62,41 @@ final class RecordingMonitoringService
             ->where('unit_bisnis_id', $unit->id)
             ->latest('tanggal_penerimaan')
             ->latest('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
     }
 
-    public function getPengeluaranMonitoring(UnitBisnis $unit, ?User $user = null): LengthAwarePaginator
+    public function getPengeluaranMonitoring(
+        UnitBisnis $unit,
+        ?User $user = null,
+        ?string $kategoriPenggunaan = null,
+    ): LengthAwarePaginator
     {
         $allowedKategoris = $user?->allowedRecordingKategoriPenggunaan() ?? [];
         $allowedDivisiIds = $user?->allowedRecordingDivisiIds() ?? [];
 
         return Pengeluaran::query()
             ->with([
-                'details:id,pengeluaran_id,barang_id,qty,satuan_id,divisi_peminta_id,kategori_penggunaan,keterangan_detail',
+                'details' => static function ($query) use ($allowedKategoris, $allowedDivisiIds): void {
+                    $query->select(
+                        'id',
+                        'pengeluaran_id',
+                        'barang_id',
+                        'qty',
+                        'satuan_id',
+                        'divisi_peminta_id',
+                        'kategori_penggunaan',
+                        'keterangan_detail',
+                    )
+                        ->when(
+                            $allowedKategoris !== [],
+                            static fn ($details) => $details->whereIn('kategori_penggunaan', $allowedKategoris),
+                        )
+                        ->when(
+                            $allowedDivisiIds !== [],
+                            static fn ($details) => $details->whereIn('divisi_peminta_id', $allowedDivisiIds),
+                        );
+                },
                 'details.barang:id,kode,nama',
                 'details.satuan:id_satuan,nama',
                 'details.divisiPeminta:id_divisi_peminta,nama',
@@ -98,108 +123,17 @@ final class RecordingMonitoringService
                     });
                 }
             )
+            ->when(
+                $kategoriPenggunaan !== null,
+                static fn ($query) => $query->whereHas(
+                    'details',
+                    static fn ($details) => $details->where('kategori_penggunaan', $kategoriPenggunaan),
+                ),
+            )
             ->latest('tanggal_pengeluaran')
             ->latest('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
     }
 
-    public function getPengeluaranFormData(UnitBisnis $unit, User $user): array
-    {
-        $allowedDivisiIds = $user->allowedRecordingDivisiIds();
-        $allowedKategoris = $user->allowedRecordingKategoriPenggunaan();
-
-        $allKategoriLabels = [
-            'produksi' => 'Produksi',
-            'teknisi' => 'Teknisi',
-            'operasional' => 'Operasional',
-            'lainnya' => 'Lainnya',
-            'belum_diklasifikasikan' => 'Belum Diklasifikasi',
-        ];
-
-        $kategoriOptions = $allowedKategoris !== []
-            ? array_intersect_key($allKategoriLabels, array_flip($allowedKategoris))
-            : $allKategoriLabels;
-
-        $divisis = DivisiPeminta::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('is_aktif', true)
-            ->when($allowedDivisiIds !== [], static fn ($q) => $q->whereIn('id_divisi_peminta', $allowedDivisiIds))
-            ->orderBy('nama')
-            ->get(['id_divisi_peminta', 'nama']);
-
-        $barangs = Barang::query()
-            ->with('satuan:id_satuan,nama')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'satuan_id']);
-
-        return [
-            'divisis' => $divisis,
-            'barangs' => $barangs,
-            'kategoriOptions' => $kategoriOptions,
-            'hasCustomScope' => $allowedDivisiIds !== [] || $allowedKategoris !== [],
-        ];
-    }
-
-    public function recordPengeluaranByRecording(UnitBisnis $unit, User $recordingUser, array $validated): Pengeluaran
-    {
-        $allowedDivisiIds = $recordingUser->allowedRecordingDivisiIds();
-        $allowedKategoris = $recordingUser->allowedRecordingKategoriPenggunaan();
-        $tanggal = Carbon::parse((string) $validated['tanggal_pengeluaran'])->toDateString();
-
-        return DB::transaction(function () use (
-            $unit,
-            $recordingUser,
-            $validated,
-            $tanggal,
-            $allowedDivisiIds,
-            $allowedKategoris,
-        ): Pengeluaran {
-            $nomor = sprintf('BPB-REC-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
-
-            $header = Pengeluaran::query()->create([
-                'nomor_pengeluaran' => $nomor,
-                'unit_bisnis_id' => $unit->id,
-                'tanggal_pengeluaran' => $tanggal,
-                'sumber_pencatatan' => 'recording_lapangan',
-                'nomor_bukti_asal' => $validated['nomor_bukti_asal'] ?? null,
-                'tanggal_bukti_asal' => $tanggal,
-                'pelaksana_fisik_id' => $recordingUser->id,
-                'catatan' => $validated['catatan'] ?? null,
-                'status' => 'menunggu_rekonsiliasi',
-                'dicatat_oleh' => $recordingUser->id,
-            ]);
-
-            foreach ($validated['items'] as $item) {
-                $divisiId = isset($item['divisi_peminta_id']) && $item['divisi_peminta_id'] !== ''
-                    ? (int) $item['divisi_peminta_id']
-                    : null;
-                $kategori = (string) ($item['kategori_penggunaan'] ?? 'belum_diklasifikasikan');
-
-                if ($allowedDivisiIds !== [] && ($divisiId === null || ! in_array($divisiId, $allowedDivisiIds, true))) {
-                    throw new InvalidArgumentException('Divisi peminta berada di luar cakupan akun Recording Anda.');
-                }
-
-                if ($allowedKategoris !== [] && ! in_array($kategori, $allowedKategoris, true)) {
-                    throw new InvalidArgumentException('Kategori penggunaan berada di luar cakupan akun Recording Anda.');
-                }
-
-                $barang = Barang::query()->whereKey((int) $item['barang_id'])->where('is_aktif', true)->firstOrFail();
-
-                DetailPengeluaran::query()->create([
-                    'pengeluaran_id' => $header->id,
-                    'barang_id' => $barang->id,
-                    'qty' => (float) $item['qty'],
-                    'satuan_id' => $barang->satuan_id,
-                    'divisi_peminta_id' => $divisiId,
-                    'keterangan_detail' => $item['catatan'] ?? null,
-                    'kategori_penggunaan' => $kategori,
-                    'hpp_unit_saat_transaksi' => null,
-                    'nilai_pengeluaran' => null,
-                ]);
-            }
-
-            return $header->fresh(['details.barang', 'details.divisiPeminta']);
-        });
-    }
 }

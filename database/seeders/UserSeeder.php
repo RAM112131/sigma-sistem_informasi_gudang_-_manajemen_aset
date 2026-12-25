@@ -121,9 +121,10 @@ class UserSeeder extends Seeder
             'Recording Gudang Umum' => [
                 'recording_gu.dashboard',
                 'recording_gu.stok.read',
+                'recording_gu.operasional.read', 'recording_gu.operasional.report',
                 'recording_gu.penerimaan.read',
-                'recording_gu.pengeluaran.read', 'recording_gu.pengeluaran.create',
-                'recording_gu.pengembalian.read', 'recording_gu.pengembalian.create',
+                'recording_gu.pengeluaran.read',
+                'recording_gu.pengembalian.read',
                 'area.read', 'supplier.read',
             ],
         ];

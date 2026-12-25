@@ -12,6 +12,7 @@ use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\UnitBisnis\LembarKerjaHarianService;
+use App\Services\UnitBisnis\OperasionalGudangUmumService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,6 +23,7 @@ final class LembarKerjaController extends Controller
 {
     public function __construct(
         private readonly LembarKerjaHarianService $lembarKerjaService,
+        private readonly OperasionalGudangUmumService $operasionalService,
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
@@ -32,7 +34,14 @@ final class LembarKerjaController extends Controller
 
         $tanggal = $request->string('tanggal')->toString() ?: now()->toDateString();
 
-        return view('unit-bisnis.admin-gudang-umum.lembar-kerja.index', $this->lembarKerjaService->getWorkspaceData($unit, $tanggal));
+        $reportFilters = $request->only(['jenis_filter', 'status', 'search']);
+        $reportFilters['jenis'] = $reportFilters['jenis_filter'] ?? null;
+        unset($reportFilters['jenis_filter']);
+
+        return view('unit-bisnis.admin-gudang-umum.lembar-kerja.index', [
+            ...$this->lembarKerjaService->getWorkspaceData($unit, $tanggal),
+            'physicalReports' => $this->operasionalService->getReports($unit, $reportFilters),
+        ]);
     }
 
     public function storePenerimaan(StorePenerimaanHarianRequest $request): RedirectResponse
@@ -158,7 +167,7 @@ final class LembarKerjaController extends Controller
             'catatan' => ['nullable', 'string', 'max:1000'],
             'items' => ['nullable', 'array'],
             'items.*.qty' => ['nullable', 'numeric', 'gt:0'],
-            'items.*.divisi_peminta_id' => ['nullable', 'integer'],
+            'items.*.divisi_peminta_id' => ['required', 'integer'],
             'items.*.kategori_penggunaan' => ['nullable', 'string'],
         ]);
 

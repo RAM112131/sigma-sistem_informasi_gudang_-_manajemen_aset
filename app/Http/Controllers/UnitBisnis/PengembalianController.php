@@ -10,6 +10,7 @@ use App\Models\DetailPengembalian;
 use App\Models\Pengeluaran;
 use App\Models\Pengembalian;
 use App\Services\Shared\UnitBisnisContextResolver;
+use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,20 +32,12 @@ final class PengembalianController extends Controller
         return view('unit-bisnis.admin-gudang-umum.pengembalian.index', $this->sharedPageData($unit->id));
     }
 
-    public function recordingIndex(Request $request): View
-    {
-        $user = $request->user();
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        abort_if($user === null || $unit === null, 404, 'Unit Bisnis tidak ditemukan.');
-
-        return view('unit-bisnis.recording-gudang-umum.pengembalian.index', $this->sharedPageData($unit->id));
-    }
-
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
         $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
         abort_if($user === null || $unit === null, 403);
+        abort_unless(PermissionAccess::allows($user, 'admin_gu.pengembalian.create'), 403);
 
         $validated = $request->validate([
             'pengeluaran_asal_id' => ['nullable', 'integer', Rule::exists('pengeluarans', 'id')],
@@ -60,10 +53,7 @@ final class PengembalianController extends Controller
             'items.*.catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $isRecording = $user->hasRole('Recording Gudang Umum')
-            && ! $user->hasAnyRole(['Admin Gudang Umum', 'Super Admin', 'super_admin']);
-
-        $header = DB::transaction(function () use ($unit, $user, $validated, $isRecording): Pengembalian {
+        $header = DB::transaction(function () use ($unit, $user, $validated): Pengembalian {
             $nomor = sprintf('RET-GU-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
 
             $pengembalian = Pengembalian::query()->create([
@@ -72,9 +62,9 @@ final class PengembalianController extends Controller
                 'pengeluaran_asal_id' => $validated['pengeluaran_asal_id'] ?? null,
                 'tanggal_pengembalian' => $validated['tanggal_pengembalian'],
                 'dikembalikan_oleh_nama' => $validated['dikembalikan_oleh_nama'] ?? null,
-                'diperiksa_oleh' => $isRecording ? $user->id : null,
+                'diperiksa_oleh' => null,
                 'dicatat_oleh' => $user->id,
-                'status' => $isRecording ? 'menunggu_verifikasi' : 'draft',
+                'status' => 'draft',
                 'catatan' => $validated['catatan'] ?? null,
             ]);
 
@@ -98,13 +88,9 @@ final class PengembalianController extends Controller
             return $pengembalian;
         });
 
-        $routeName = $isRecording
-            ? 'unit-bisnis.recording-gu.pengembalian.index'
-            : 'unit-bisnis.admin-gu.pengembalian.index';
-
         return redirect()
-            ->route($routeName)
-            ->with('success', "Pengembalian {$header->nomor_pengembalian} berhasil dicatat sebagai {$header->status} (menunggu release gate posting stok).");
+            ->route('unit-bisnis.admin-gu.pengembalian.index')
+            ->with('success', "Pengembalian {$header->nomor_pengembalian} berhasil dicatat sebagai draft (menunggu release gate posting stok).");
     }
 
     private function sharedPageData(int $unitId): array

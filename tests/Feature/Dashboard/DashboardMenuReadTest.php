@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Dashboard;
 
 use App\Models\Barang;
+use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
 use App\Models\KategoriBarang;
+use App\Models\KwhRecord;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
@@ -329,17 +331,171 @@ final class DashboardMenuReadTest extends TestCase
         $startDate = today()->subDays(2)->toDateString();
         $endDate = today()->toDateString();
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->getJson(route('unit-bisnis.admin-gu.dashboard', [
                 'period' => 'custom',
                 'start_date' => $startDate,
                 'end_date' => $endDate,
-            ]))
+            ]));
+
+        $response
             ->assertOk()
             ->assertJsonPath('chartRange.period', 'custom')
             ->assertJsonPath('chartRange.start_date', $startDate)
             ->assertJsonPath('chartRange.end_date', $endDate)
-            ->assertJsonStructure(['movements']);
+            ->assertJsonPath('movements.has_data', false)
+            ->assertJsonStructure(['movements' => ['labels', 'incoming', 'outgoing']]);
+    }
+
+    public function test_admin_gu_dashboard_uses_only_unit_stock_values_and_minimums(): void
+    {
+        Cache::flush();
+        $unit = $this->createUnitBisnis();
+        $otherUnit = $this->createUnitBisnis('OTHER-GU', 'Gudang Umum Lain');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+
+        $masterMinimumOnly = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-GU-MIN-MASTER',
+            'nama' => 'Barang dengan minimum master',
+            'minimum_stok' => 100,
+            'harga_satuan' => 5000,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $masterMinimumOnly->id,
+            'qty' => 50,
+            'nilai_persediaan' => 5000,
+            'hpp_terakhir' => 100,
+            'minimum_stok' => null,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $otherUnit->id,
+            'barang_id' => $masterMinimumOnly->id,
+            'qty' => 25,
+            'nilai_persediaan' => 225000,
+            'hpp_terakhir' => 9000,
+            'minimum_stok' => 30,
+            'is_aktif' => true,
+        ]);
+
+        $unitMinimum = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-GU-MIN-UNIT',
+            'nama' => 'Barang dengan minimum unit',
+            'minimum_stok' => 0,
+            'harga_satuan' => 500,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $unitMinimum->id,
+            'qty' => 3,
+            'nilai_persediaan' => 6000,
+            'hpp_terakhir' => 2000,
+            'minimum_stok' => 4,
+            'is_aktif' => true,
+        ]);
+
+        $outOfStock = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-GU-EMPTY',
+            'nama' => 'Barang habis',
+            'minimum_stok' => 0,
+            'harga_satuan' => 0,
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $outOfStock->id,
+            'qty' => 0,
+            'nilai_persediaan' => 0,
+            'hpp_terakhir' => 0,
+            'minimum_stok' => 0,
+            'is_aktif' => true,
+        ]);
+
+        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.dashboard'))
+            ->assertOk()
+            ->assertSeeText('Dashboard Gudang Umum')
+            ->assertSeeText('Barang dengan minimum unit')
+            ->assertViewHas('stats', static function (array $stats): bool {
+                return $stats['active_sku_count'] === 3
+                    && $stats['minimum_configured_sku_count'] === 1
+                    && $stats['low_stock_count'] === 1
+                    && $stats['out_of_stock_count'] === 1
+                    && $stats['stock_attention_count'] === 2
+                    && $stats['estimated_inventory_value'] === 11000.0;
+            })
+            ->assertViewHas('lowStockItems', static function (array $items) use ($masterMinimumOnly, $unitMinimum, $outOfStock): bool {
+                $codes = array_column($items, 'kode');
+
+                return in_array($unitMinimum->kode, $codes, true)
+                    && in_array($outOfStock->kode, $codes, true)
+                    && ! in_array($masterMinimumOnly->kode, $codes, true);
+            });
+    }
+
+    public function test_admin_gu_dashboard_chart_counts_only_posted_documents_for_the_active_unit(): void
+    {
+        Cache::flush();
+        $unit = $this->createUnitBisnis();
+        $otherUnit = $this->createUnitBisnis('OTHER-GU', 'Gudang Umum Lain');
+        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+        $startDate = today()->subDays(2)->toDateString();
+        $middleDate = today()->subDay()->toDateString();
+        $endDate = today()->toDateString();
+
+        foreach ([
+            ['RCV-GU-START', $unit, $startDate, 'posted'],
+            ['RCV-GU-END', $unit, $endDate, 'posted'],
+            ['RCV-GU-DRAFT', $unit, $middleDate, 'draft'],
+            ['RCV-GU-OTHER', $otherUnit, $endDate, 'posted'],
+        ] as [$number, $receiptUnit, $date, $status]) {
+            Penerimaan::query()->create([
+                'nomor_penerimaan' => $number,
+                'unit_bisnis_id' => $receiptUnit->id,
+                'sumber_penerimaan' => 'supplier',
+                'tanggal_penerimaan' => $date,
+                'status' => $status,
+            ]);
+        }
+
+        foreach ([
+            ['OUT-GU-MIDDLE', $unit, $middleDate, 'posted'],
+            ['OUT-GU-DRAFT', $unit, $startDate, 'draft'],
+            ['OUT-GU-OTHER', $otherUnit, $endDate, 'posted'],
+        ] as [$number, $issueUnit, $date, $status]) {
+            Pengeluaran::query()->create([
+                'nomor_pengeluaran' => $number,
+                'unit_bisnis_id' => $issueUnit->id,
+                'tanggal_pengeluaran' => $date,
+                'status' => $status,
+            ]);
+        }
+
+        $response = $this->actingAs($user)
+            ->getJson(route('unit-bisnis.admin-gu.dashboard', [
+                'period' => 'custom',
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ]));
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('movements.incoming', [1, 0, 1])
+            ->assertJsonPath('movements.outgoing', [0, 1, 0])
+            ->assertJsonPath('movements.incoming_total', 2)
+            ->assertJsonPath('movements.outgoing_total', 1);
     }
 
     public function test_admin_gu_dashboard_rejects_an_invalid_json_date_range(): void
@@ -354,6 +510,156 @@ final class DashboardMenuReadTest extends TestCase
             ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['end_date']);
+    }
+
+    public function test_admin_gu_dashboard_rejects_custom_chart_ranges_longer_than_90_days(): void
+    {
+        $unit = $this->createUnitBisnis();
+        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+
+        $this->actingAs($user)
+            ->getJson(route('unit-bisnis.admin-gu.dashboard', [
+                'period' => 'custom',
+                'start_date' => today()->subDays(90)->toDateString(),
+                'end_date' => today()->toDateString(),
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['end_date'])
+            ->assertJsonPath('errors.end_date.0', 'Rentang grafik paling lama 90 hari.');
+    }
+
+    public function test_admin_gu_dashboard_accepts_a_custom_chart_range_of_90_days(): void
+    {
+        $unit = $this->createUnitBisnis();
+        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+
+        $response = $this->actingAs($user)
+            ->getJson(route('unit-bisnis.admin-gu.dashboard', [
+                'period' => 'custom',
+                'start_date' => today()->subDays(89)->toDateString(),
+                'end_date' => today()->toDateString(),
+            ]))
+            ->assertOk();
+
+        $this->assertCount(90, $response->json('movements.labels'));
+    }
+
+    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_kwh_and_posted_activity(): void
+    {
+        Cache::flush();
+        $unit = $this->createUnitBisnis();
+        $otherUnit = $this->createUnitBisnis('OTHER-GU', 'Gudang Umum Lain');
+        $storeUnit = $this->createUnitBisnis('TEST-STORE-GU', 'Gudang Store Test', 'store');
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-GU-QUEUE-001',
+            'nama' => 'Tang kombinasi',
+            'minimum_stok' => 0,
+            'harga_satuan' => 0,
+            'is_aktif' => true,
+        ]);
+
+        $storeIssue = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-STORE-WAITING-GU',
+            'unit_bisnis_id' => $storeUnit->id,
+            'jenis_penerima' => 'unit_bisnis',
+            'unit_tujuan_id' => $unit->id,
+            'tanggal_pengeluaran' => today()->toDateString(),
+            'status' => 'posted',
+        ]);
+        DetailPengeluaran::query()->create([
+            'pengeluaran_id' => $storeIssue->id,
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'hpp_unit_saat_transaksi' => 100,
+            'nilai_pengeluaran' => 200,
+        ]);
+
+        $draftReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-GU-DRAFT-QUEUE',
+            'unit_bisnis_id' => $unit->id,
+            'sumber_penerimaan' => 'supplier',
+            'tanggal_penerimaan' => today()->toDateString(),
+            'status' => 'draft',
+        ]);
+        DetailPenerimaan::query()->create([
+            'penerimaan_id' => $draftReceipt->id,
+            'barang_id' => $barang->id,
+            'qty_real' => 2,
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'cost' => 0,
+        ]);
+
+        $postedReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-GU-TODAY',
+            'unit_bisnis_id' => $unit->id,
+            'sumber_penerimaan' => 'supplier',
+            'tanggal_penerimaan' => today()->toDateString(),
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+        Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-GU-OTHER-TODAY',
+            'unit_bisnis_id' => $otherUnit->id,
+            'sumber_penerimaan' => 'supplier',
+            'tanggal_penerimaan' => today()->toDateString(),
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+
+        $postedIssue = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-GU-TODAY',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_pengeluaran' => today()->toDateString(),
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+        Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-GU-OTHER-TODAY',
+            'unit_bisnis_id' => $otherUnit->id,
+            'tanggal_pengeluaran' => today()->toDateString(),
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+        Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-GU-DRAFT-TODAY',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_pengeluaran' => today()->toDateString(),
+            'status' => 'draft',
+            'posted_at' => now(),
+        ]);
+        KwhRecord::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_catat' => today()->toDateString(),
+            'status' => 'draft',
+        ]);
+
+        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.dashboard'))
+            ->assertOk()
+            ->assertSeeText('Kiriman Store belum diterima penuh')
+            ->assertSeeText('Draft penerimaan')
+            ->assertSeeText('Lengkapi harga beli')
+            ->assertSeeText('Perlu diselesaikan')
+            ->assertSeeText('Daftar ini tidak mencakup retur.')
+            ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
+                && $stats['draft_receipt_count'] === 1)
+            ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
+                && $queue[0]['document'] === 'OUT-STORE-WAITING-GU')
+            ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft')
+            ->assertViewHas('todayActivity', static function (array $activity) use ($postedReceipt, $postedIssue): bool {
+                $references = array_column($activity, 'reference');
+
+                return count($activity) === 2
+                    && in_array($postedReceipt->nomor_penerimaan, $references, true)
+                    && in_array($postedIssue->nomor_pengeluaran, $references, true);
+            });
     }
 
     public function test_recording_gu_dashboard_reads_only_the_assigned_unit_summary(): void

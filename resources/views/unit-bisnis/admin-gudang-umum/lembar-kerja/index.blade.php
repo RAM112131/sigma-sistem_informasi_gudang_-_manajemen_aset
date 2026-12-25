@@ -34,6 +34,12 @@
                 </ul>
             </x-ui.alert>
         @endif
+        @if (session('success'))
+            <x-ui.alert type="success" title="Berhasil">{{ session('success') }}</x-ui.alert>
+        @endif
+        @if (session('error'))
+            <x-ui.alert type="danger" title="Tidak dapat menyimpan tindak lanjut">{{ session('error') }}</x-ui.alert>
+        @endif
 
         <div class="sigma-tabs" role="tablist">
             <button type="button" @click="tab = 'hpp'" class="sigma-tab" :class="tab === 'hpp' ? 'is-active' : ''">
@@ -47,6 +53,10 @@
             <button type="button" @click="tab = 'pengeluaran'" class="sigma-tab"
                 :class="tab === 'pengeluaran' ? 'is-active' : ''">
                 Pengeluaran ({{ $pendingPengeluarans->count() }} Rekonsiliasi)
+            </button>
+            <button type="button" @click="tab = 'bukti_fisik'" class="sigma-tab"
+                :class="tab === 'bukti_fisik' ? 'is-active' : ''">
+                Bukti Fisik Recording ({{ $physicalReports->total() }})
             </button>
             <button type="button" @click="tab = 'kwh'" class="sigma-tab" :class="tab === 'kwh' ? 'is-active' : ''">
                 Meter KWH Harian
@@ -336,8 +346,8 @@
 
         <div x-show="tab === 'pengeluaran'" x-cloak class="sigma-stack">
             @if ($pendingPengeluarans->isNotEmpty())
-                <x-ui.card title="Meja Rekonsiliasi Pengeluaran Recording &amp; Draft"
-                    subtitle="Cocokkan catatan lapangan dari tiap Recording dengan kertas BPB fisik. Anda bisa mengoreksi qty/divisi sebelum posting atau menolak jika duplikat."
+                <x-ui.card title="Verifikasi Draft Pengeluaran"
+                    subtitle="Periksa draft atau transaksi lama yang belum diposting. Laporan aktivitas fisik Recording ada pada tab Bukti Fisik."
                     :flush="true">
                     <div class="sigma-stack p-4">
                         @foreach ($pendingPengeluarans as $pendingOut)
@@ -383,8 +393,8 @@
                                                         </td>
                                                         <td>
                                                             <select name="items[{{ $d->id }}][divisi_peminta_id]"
-                                                                class="sigma-select">
-                                                                <option value="">-- Pilih Penerima --</option>
+                                                                required class="sigma-select">
+                                                                <option value="">-- Pilih Divisi --</option>
                                                                 @foreach ($divisis as $div)
                                                                     <option value="{{ $div->id_divisi_peminta }}"
                                                                         @selected((int) $d->divisi_peminta_id === (int) $div->id_divisi_peminta)>{{ $div->nama }}
@@ -484,10 +494,10 @@
                                         x-model="row.qty" required class="sigma-input tabular-nums">
                                 </div>
                                 <div class="sigma-col-span-3">
-                                    <label class="sigma-label">Divisi / Area Penerima</label>
+                                    <label class="sigma-label">Divisi / Area Peminta</label>
                                     <select :name="`items[${index}][divisi_peminta_id]`" x-model="row.divisi_peminta_id"
-                                        class="sigma-select">
-                                        <option value="">-- Pilih Penerima --</option>
+                                        required class="sigma-select">
+                                        <option value="">-- Pilih Divisi --</option>
                                         @foreach ($divisis as $d)
                                             <option value="{{ $d->id_divisi_peminta }}">{{ $d->nama }}</option>
                                         @endforeach
@@ -515,7 +525,7 @@
                     </div>
 
                     <input type="text" name="catatan"
-                        placeholder="Catatan umum pengeluaran (wajib diisi bila divisi penerima dikosongkan)..."
+                        placeholder="Catatan umum pengeluaran (opsional)..."
                         class="sigma-input">
 
                     <div class="flex flex-wrap gap-3">
@@ -529,6 +539,181 @@
                         </button>
                     </div>
                 </form>
+            </x-ui.card>
+        </div>
+
+
+        <div x-show="tab === 'bukti_fisik'" x-cloak class="sigma-stack">
+            <x-ui.card
+                title="Bukti Aktivitas Fisik Recording"
+                subtitle="Tinjau laporan fisik terlebih dahulu. Transaksi resmi tetap dicatat oleh Admin GU satu kali."
+                :flush="true">
+                <x-search.filter-bar
+                    :action="route('unit-bisnis.admin-gu.lembar-kerja.index')"
+                    target="#gu-physical-evidence-results"
+                    :search-value="request('search', '')"
+                    placeholder="Cari bukti, pihak, pelapor, atau nomor WMS"
+                    aria-label="Cari bukti aktivitas fisik"
+                    :hidden="['tab' => 'bukti_fisik']">
+                    <label class="sr-only" for="gu-evidence-type">Jenis aktivitas</label>
+                    <select id="gu-evidence-type" name="jenis_filter" data-filter-label="Jenis aktivitas">
+                        <option value="">Semua aktivitas</option>
+                        <option value="penerimaan" @selected(request('jenis_filter') === 'penerimaan')>Penerimaan fisik</option>
+                        <option value="pengeluaran" @selected(request('jenis_filter') === 'pengeluaran')>Pengeluaran fisik</option>
+                        <option value="pengembalian" @selected(request('jenis_filter') === 'pengembalian')>Pengembalian fisik</option>
+                        <option value="opname" @selected(request('jenis_filter') === 'opname')>Hasil opname operasional</option>
+                    </select>
+                    <label class="sr-only" for="gu-evidence-status">Status laporan</label>
+                    <select id="gu-evidence-status" name="status" data-filter-label="Status">
+                        <option value="">Semua status</option>
+                        <option value="dilaporkan" @selected(request('status') === 'dilaporkan')>Menunggu Admin GU</option>
+                        <option value="ditinjau" @selected(request('status') === 'ditinjau')>Sedang ditinjau</option>
+                        <option value="perlu_koreksi" @selected(request('status') === 'perlu_koreksi')>Perlu koreksi</option>
+                        <option value="ditolak" @selected(request('status') === 'ditolak')>Ditolak</option>
+                        <option value="selesai_dicatat" @selected(request('status') === 'selesai_dicatat')>Sudah dicatat di WMS</option>
+                    </select>
+                </x-search.filter-bar>
+
+                <div id="gu-physical-evidence-results" class="sigma-stack p-4">
+                    @forelse ($physicalReports as $report)
+                        <article class="rounded-xl border border-slate-200 bg-white p-4">
+                            <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p class="font-bold">
+                                        {{ match ($report->jenis) {
+                                            'penerimaan' => 'Penerimaan Fisik',
+                                            'pengeluaran' => 'Pengeluaran Fisik',
+                                            'pengembalian' => 'Pengembalian Fisik',
+                                            'opname' => 'Hasil Opname Operasional',
+                                            default => 'Aktivitas Fisik',
+                                        } }}
+                                        · {{ $report->tanggal?->format('d/m/Y') }}
+                                    </p>
+                                    <p class="sigma-meta-line mt-1">
+                                        Bukti: {{ $report->nomor_bukti_asal ?: 'Tidak ada nomor' }}
+                                        · Dilaporkan oleh {{ $report->pelapor?->name ?? '-' }}
+                                        @if ($report->pihak_terkait)
+                                            · {{ $report->pihak_terkait }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <x-ui.status-badge :status="$report->status_label" />
+                            </div>
+
+                            <div class="sigma-kv-box mb-3">
+                                @foreach ($report->items as $item)
+                                    <span class="truncate">
+                                        {{ $item['kode_barang'] ?? '' }} {{ $item['nama_barang'] ?? 'Barang' }}
+                                        @if (!empty($item['divisi_peminta']))
+                                            · {{ $item['divisi_peminta'] }}
+                                        @endif
+                                        @if (!empty($item['kategori_penggunaan']))
+                                            · {{ str($item['kategori_penggunaan'])->replace('_', ' ')->title() }}
+                                        @endif
+                                        @if (!empty($item['kondisi']))
+                                            · {{ ucfirst($item['kondisi']) }}
+                                            · Layak {{ number_format((float) ($item['qty_layak_pakai'] ?? 0), 2, ',', '.') }}
+                                            · Rusak {{ number_format((float) ($item['qty_rusak'] ?? 0), 2, ',', '.') }}
+                                        @endif
+                                    </span>
+                                    <span class="sigma-text-right font-bold tabular-nums">
+                                        {{ number_format((float) ($item['qty'] ?? 0), 2, ',', '.') }}
+                                        {{ $item['satuan'] ?? '' }}
+                                    </span>
+                                @endforeach
+                            </div>
+
+                            @if ($report->catatan)
+                                <p class="sigma-meta-line mb-2">Catatan Recording: {{ $report->catatan }}</p>
+                            @endif
+                            @if ($report->catatan_admin)
+                                <p class="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                                    Catatan Admin GU: {{ $report->catatan_admin }}
+                                </p>
+                            @endif
+                            @if ($report->nomor_transaksi_wms)
+                                <p class="sigma-meta-line mb-3">
+                                    Transaksi WMS: <strong>{{ $report->nomor_transaksi_wms }}</strong>
+                                </p>
+                            @endif
+
+                            @if (!in_array($report->status, ['ditolak', 'selesai_dicatat'], true))
+                                @can('admin_gu.lembar_kerja.create')
+                                @php
+                                    $officialTab = match ($report->jenis) {
+                                        'penerimaan' => 'penerimaan',
+                                        'pengeluaran' => 'pengeluaran',
+                                        default => null,
+                                    };
+                                @endphp
+                                <div class="mb-3 flex flex-wrap items-center gap-2">
+                                    @if ($officialTab)
+                                        <a href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => $officialTab]) }}"
+                                            class="sigma-btn sigma-btn-secondary sigma-btn-sm">
+                                            Buka pencatatan resmi
+                                        </a>
+                                    @elseif ($report->jenis === 'pengembalian')
+                                        <a href="{{ route('unit-bisnis.admin-gu.pengembalian.index') }}"
+                                            class="sigma-btn sigma-btn-secondary sigma-btn-sm">
+                                            Buka pencatatan pengembalian
+                                        </a>
+                                    @elseif ($report->jenis === 'opname')
+                                        <a href="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}"
+                                            class="sigma-btn sigma-btn-secondary sigma-btn-sm">
+                                            Buka proses stok opname
+                                        </a>
+                                    @endif
+                                </div>
+
+                                <form method="POST"
+                                    action="{{ route('unit-bisnis.operasional-gu.bukti.status', $report->id) }}"
+                                    class="sigma-grid-2 items-end border-t border-slate-100 pt-3">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div>
+                                        <label class="sigma-label" for="evidence-status-{{ $report->id }}">Tindak lanjut</label>
+                                        <select id="evidence-status-{{ $report->id }}" name="status" class="sigma-select">
+                                            <option value="ditinjau">Sedang ditinjau</option>
+                                            <option value="perlu_koreksi">Minta koreksi</option>
+                                            <option value="ditolak">Tolak laporan</option>
+                                            <option value="selesai_dicatat">Sudah dicatat di WMS</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="sigma-label" for="evidence-transaction-{{ $report->id }}">
+                                            Nomor transaksi WMS
+                                        </label>
+                                        <input id="evidence-transaction-{{ $report->id }}" type="text"
+                                            name="nomor_transaksi_wms" maxlength="80"
+                                            placeholder="Wajib jika sudah dicatat" class="sigma-input">
+                                    </div>
+                                    <div class="sigma-col-span-2">
+                                        <label class="sigma-label" for="evidence-note-{{ $report->id }}">
+                                            Catatan / alasan
+                                        </label>
+                                        <input id="evidence-note-{{ $report->id }}" type="text" name="catatan_admin"
+                                            maxlength="1000" placeholder="Wajib untuk koreksi atau penolakan"
+                                            class="sigma-input">
+                                    </div>
+                                    <div class="sigma-col-span-2 flex justify-end">
+                                        <button type="submit" class="sigma-btn sigma-btn-primary">
+                                            Simpan tindak lanjut
+                                        </button>
+                                    </div>
+                                </form>
+                                @endcan
+                            @endif
+                        </article>
+                    @empty
+                        <x-ui.empty-state
+                            title="Belum ada laporan fisik"
+                            description="Laporan penerimaan, pengeluaran, dan pengembalian dari Recording akan masuk ke sini." />
+                    @endforelse
+
+                    @if ($physicalReports->hasPages())
+                        <div>{{ $physicalReports->links() }}</div>
+                    @endif
+                </div>
             </x-ui.card>
         </div>
 

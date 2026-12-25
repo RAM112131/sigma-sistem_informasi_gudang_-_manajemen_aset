@@ -182,6 +182,7 @@ function createMovementChart(canvas, movements) {
 function bindMovementChartFilters(dashboard, form, updateChartData) {
   const periodInput = form.querySelector('[data-chart-period]');
   const weekButton = form.querySelector('[data-chart-week]');
+  const applyButton = form.querySelector('[data-chart-apply]');
   const startDate = form.querySelector('[data-chart-start-date]');
   const endDate = form.querySelector('[data-chart-end-date]');
   const errorMessage = dashboard.querySelector('[data-chart-filter-error]');
@@ -191,7 +192,8 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
 
   const setLoading = (isLoading) => {
     form.setAttribute('aria-busy', String(isLoading));
-    weekButton.disabled = isLoading;
+    weekButton.setAttribute('aria-disabled', String(isLoading));
+    applyButton.disabled = isLoading;
   };
 
   const updateMovementChart = (movements) => {
@@ -211,16 +213,9 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       return;
     }
 
-    const averageValue = dashboard.querySelector('[data-chart-average]');
-    averageValue.textContent = `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(movements.average_outgoing_transactions_per_day)} transaksi`;
-
-    const ratio = dashboard.querySelector('[data-chart-ratio]');
-    ratio.textContent = movements.incoming_ratio === null
-      ? '-'
-      : `${movements.incoming_ratio > 0 ? '+' : ''}${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(movements.incoming_ratio)}%`;
-    ratio.setAttribute('aria-label', movements.incoming_ratio === null ? 'Tidak tersedia' : ratio.textContent);
-    ratio.classList.toggle('is-positive', movements.incoming_ratio !== null && movements.incoming_ratio >= 0);
-    ratio.classList.toggle('is-negative', movements.incoming_ratio !== null && movements.incoming_ratio < 0);
+    const numberFormat = new Intl.NumberFormat('id-ID');
+    dashboard.querySelector('[data-chart-incoming-total]').textContent = numberFormat.format(movements.incoming_total);
+    dashboard.querySelector('[data-chart-outgoing-total]').textContent = numberFormat.format(movements.outgoing_total);
 
     if (movementChart) {
       movementChart.data.labels = movements.labels;
@@ -235,6 +230,10 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
   };
 
   const applyFilter = async () => {
+    activeRequest?.abort();
+    activeRequest = null;
+    setLoading(false);
+
     if (!form.reportValidity()) {
       return;
     }
@@ -249,7 +248,17 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       return;
     }
 
-    activeRequest?.abort();
+    const selectedDays = (Date.parse(endDate.value) - Date.parse(startDate.value)) / 86400000 + 1;
+    if (selectedDays > 90) {
+      errorMessage.textContent = 'Rentang grafik paling lama 90 hari.';
+      errorMessage.hidden = false;
+      statusMessage.hidden = true;
+      statusMessage.textContent = '';
+      endDate.focus();
+
+      return;
+    }
+
     const request = new AbortController();
     activeRequest = request;
 
@@ -290,7 +299,11 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       startDate.value = payload.chartRange.start_date;
       endDate.value = payload.chartRange.end_date;
       periodInput.value = payload.chartRange.period;
-      weekButton.setAttribute('aria-pressed', String(payload.chartRange.period === 'week'));
+      if (payload.chartRange.period === 'week') {
+        weekButton.setAttribute('aria-current', 'page');
+      } else {
+        weekButton.removeAttribute('aria-current');
+      }
       weekButton.classList.toggle('is-active', payload.chartRange.period === 'week');
       updateChartData(payload.movements);
       updateMovementChart(payload.movements);
@@ -319,7 +332,7 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
 
   const markRangeChanged = () => {
     periodInput.value = 'custom';
-    weekButton.setAttribute('aria-pressed', 'false');
+    weekButton.removeAttribute('aria-current');
     weekButton.classList.remove('is-active');
     errorMessage.hidden = true;
     errorMessage.textContent = '';
@@ -342,7 +355,12 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
     markRangeChanged();
   });
 
-  weekButton.addEventListener('click', () => {
+  weekButton.addEventListener('click', (event) => {
+    event.preventDefault();
+    if (weekButton.getAttribute('aria-disabled') === 'true') {
+      return;
+    }
+
     periodInput.value = 'week';
     applyFilter();
   });
