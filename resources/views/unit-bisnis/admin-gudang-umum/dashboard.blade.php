@@ -99,7 +99,6 @@
             <article class="gu-card gu-chart-card gu-movement-chart-card">
                 <div class="gu-card-heading gu-movement-heading">
                     <div>
-                        <span class="gu-eyebrow">Barang masuk dan keluar</span>
                         <h2>Pergerakan dokumen</h2>
                     </div>
                     <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
@@ -144,14 +143,18 @@
                         aria-label="Jumlah dokumen penerimaan dan pengeluaran berstatus posted per hari"></canvas>
                 </div>
                 <div class="gu-chart-summary" data-movement-chart-footer @if (!$chartData['movements']['has_data']) hidden @endif>
-                    <span><i class="gu-legend-dot gu-legend-incoming" aria-hidden="true"></i>
+                    <button class="gu-chart-legend-toggle is-active" type="button" aria-pressed="true"
+                        aria-label="Sembunyikan data barang masuk" data-chart-dataset-toggle="0">
+                        <i class="gu-legend-dot gu-legend-incoming" aria-hidden="true"></i>
                         Masuk <strong
                             data-chart-incoming-total>{{ number_format($chartData['movements']['incoming_total']) }}</strong>
-                    </span>
-                    <span><i class="gu-legend-dot gu-legend-outgoing" aria-hidden="true"></i>
+                    </button>
+                    <button class="gu-chart-legend-toggle is-active" type="button" aria-pressed="true"
+                        aria-label="Sembunyikan data barang keluar" data-chart-dataset-toggle="1">
+                        <i class="gu-legend-dot gu-legend-outgoing" aria-hidden="true"></i>
                         Keluar <strong
                             data-chart-outgoing-total>{{ number_format($chartData['movements']['outgoing_total']) }}</strong>
-                    </span>
+                    </button>
                 </div>
                 <p class="gu-chart-note">Jumlah dokumen berstatus posted, dikelompokkan menurut tanggal dokumen.</p>
 
@@ -169,15 +172,14 @@
             <article class="gu-card gu-chart-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Pemakaian gudang</span>
-                        <h2>Area dengan pengeluaran terbanyak</h2>
+                        <h2>Pengeluaran per divisi</h2>
                     </div>
                 </div>
-                <p class="gu-card-description">Jumlah dokumen pengeluaran sepanjang riwayat unit ini.</p>
+                <p class="gu-card-description">5 divisi dengan dokumen pengeluaran terbanyak sepanjang riwayat unit.</p>
                 @if ($chartData['divisions']['has_data'])
                     <div class="gu-chart-frame gu-division-chart-frame">
                         <canvas data-admin-gu-division-chart role="img"
-                            aria-label="Lima area dengan jumlah dokumen pengeluaran terbanyak"></canvas>
+                            aria-label="Lima divisi dengan jumlah dokumen pengeluaran terbanyak"></canvas>
                     </div>
                 @else
                     <div class="gu-empty-state">
@@ -197,7 +199,6 @@
             <article class="gu-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Tindak lanjut</span>
                         <h2>Antrean penerimaan</h2>
                     </div>
                     <span
@@ -261,7 +262,6 @@
             <article class="gu-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Tindak lanjut</span>
                         <h2>Pengeluaran &amp; laporan fisik</h2>
                     </div>
                 </div>
@@ -318,7 +318,6 @@
             <article class="gu-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Persediaan unit</span>
                         <h2>Stok yang perlu dicek</h2>
                     </div>
                     <span class="gu-count-badge">{{ number_format($stats['stock_attention_count']) }} barang</span>
@@ -393,8 +392,7 @@
             <article class="gu-card gu-kwh-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Catatan hari ini</span>
-                        <h2>Meter listrik (KWH)</h2>
+                        <h2>Status pencatatan KWH</h2>
                     </div>
                     <span class="gu-status-pill is-{{ $kwhStatus['state'] }}">{{ $kwhStatus['label'] }}</span>
                 </div>
@@ -409,12 +407,11 @@
             <article class="gu-card gu-activity-card">
                 <div class="gu-card-heading">
                     <div>
-                        <span class="gu-eyebrow">Aktivitas hari ini</span>
-                        <h2>Barang masuk dan keluar</h2>
+                        <h2>Aktivitas hari ini</h2>
                     </div>
                     <span class="gu-period-badge">{{ today()->format('d/m/Y') }}</span>
                 </div>
-                <p class="gu-card-description">Penerimaan dan pengeluaran yang diposting hari ini.</p>
+                <p class="gu-card-description">Barang masuk dan keluar yang diposting hari ini.</p>
                 <div class="gu-activity-list">
                     @forelse ($todayActivity as $activity)
                         <div class="gu-activity-item">

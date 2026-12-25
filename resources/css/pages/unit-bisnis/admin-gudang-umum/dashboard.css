@@ -24,7 +24,7 @@
 .gu-page-heading h1 {
     margin: 3px 0 0;
     color: var(--gu-ink);
-    font-size: 24px;
+    font-size: clamp(24px, 3vw, 32px);
     font-weight: 850;
     line-height: 1.2;
 }
@@ -98,7 +98,7 @@
 }
 
 .gu-button-compact {
-    min-height: 40px;
+    min-height: 44px;
     padding: 7px 10px;
     border-color: var(--gu-border);
     background: var(--gu-surface);
@@ -223,6 +223,7 @@
     border: 1px solid var(--gu-border);
     border-radius: var(--radius-lg);
     background: var(--gu-surface);
+    box-shadow: 0 2px 8px rgba(20, 40, 52, .035);
 }
 
 .gu-card-heading {
@@ -242,7 +243,7 @@
 }
 
 .gu-card-heading h2 {
-    margin: 3px 0 0;
+    margin: 0;
     color: var(--gu-ink);
     font-size: 18px;
     font-weight: 800;
@@ -321,7 +322,7 @@
     background: var(--gu-surface);
     color: var(--gu-ink);
     font: inherit;
-    font-size: 14px;
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -383,15 +384,38 @@
     border-top: 1px solid var(--gu-border);
 }
 
-.gu-chart-summary > span {
+.gu-chart-legend-toggle {
     display: inline-flex;
+    min-height: 44px;
     align-items: center;
     gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
     color: var(--gu-muted);
+    font: inherit;
     font-size: 12px;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.gu-chart-summary strong {
+.gu-chart-legend-toggle:hover,
+.gu-chart-legend-toggle:focus-visible {
+    border-color: var(--gu-border);
+    background: var(--gu-background);
+}
+
+.gu-chart-legend-toggle:focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+}
+
+.gu-chart-legend-toggle:not(.is-active) {
+    opacity: .58;
+}
+
+.gu-chart-legend-toggle strong {
     color: var(--gu-ink);
     font-variant-numeric: tabular-nums;
 }
@@ -893,7 +917,7 @@
 
     .gu-date-field input {
         padding-inline: 5px;
-        font-size: 12px;
+        font-size: 16px;
     }
 
     .gu-date-separator {
@@ -906,7 +930,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .gu-button {
+    .gu-button,
+    .gu-chart-legend-toggle {
         transition: none;
     }
 }

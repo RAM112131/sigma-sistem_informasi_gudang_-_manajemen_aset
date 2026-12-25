@@ -2,6 +2,7 @@ import Chart from 'chart.js/auto';
 
 const chartInstances = [];
 let movementChart = null;
+let movementVisibility = [true, true];
 
 export function mountAdminGUDashboard() {
   const dashboard = document.querySelector('[data-admin-gu-dashboard]');
@@ -22,6 +23,8 @@ export function mountAdminGUDashboard() {
   if (movementCanvas && chartData.movements?.has_data) {
     movementChart = createMovementChart(movementCanvas, chartData.movements);
   }
+
+  bindMovementChartLegend(dashboard);
 
   const chartForm = dashboard.querySelector('[data-admin-gu-chart-form]');
   if (chartForm) {
@@ -44,7 +47,7 @@ function createDivisionChart(canvas, divisions) {
     data: {
       labels: divisions.labels,
       datasets: [{
-        label: 'Transaksi Pengeluaran',
+        label: 'Dokumen pengeluaran',
         data: divisions.values,
         backgroundColor: '#145C54',
         borderRadius: 4,
@@ -54,12 +57,15 @@ function createDivisionChart(canvas, divisions) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? false
+        : { duration: 260 },
       indexAxis: 'y',
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (context) => `${new Intl.NumberFormat('id-ID').format(context.parsed.x)} transaksi`,
+            label: (context) => `${new Intl.NumberFormat('id-ID').format(context.parsed.x)} dokumen`,
           },
         },
       },
@@ -68,7 +74,7 @@ function createDivisionChart(canvas, divisions) {
           beginAtZero: true,
           title: {
             display: true,
-            text: 'Jumlah transaksi',
+            text: 'Jumlah dokumen',
             color: '#5B6B79',
             font: { size: 9 },
           },
@@ -104,7 +110,7 @@ function createMovementChart(canvas, movements) {
       labels: movements.labels,
       datasets: [
         {
-          label: 'Transaksi Masuk',
+          label: 'Penerimaan',
           data: movements.incoming,
           borderColor: '#145C54',
           backgroundColor: 'rgba(20, 92, 84, 0.08)',
@@ -118,7 +124,7 @@ function createMovementChart(canvas, movements) {
           pointBorderWidth: 1.8,
         },
         {
-          label: 'Transaksi Keluar',
+          label: 'Pengeluaran',
           data: movements.outgoing,
           borderColor: '#C1443C',
           backgroundColor: 'rgba(193, 68, 60, 0.08)',
@@ -136,6 +142,9 @@ function createMovementChart(canvas, movements) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? false
+        : { duration: 260 },
       interaction: {
         intersect: false,
         mode: 'index',
@@ -144,7 +153,7 @@ function createMovementChart(canvas, movements) {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (context) => `${context.dataset.label}: ${new Intl.NumberFormat('id-ID').format(context.parsed.y)} transaksi`,
+            label: (context) => `${context.dataset.label}: ${new Intl.NumberFormat('id-ID').format(context.parsed.y)} dokumen`,
           },
         },
       },
@@ -179,6 +188,39 @@ function createMovementChart(canvas, movements) {
   });
 }
 
+function bindMovementChartLegend(dashboard) {
+  dashboard.querySelectorAll('[data-chart-dataset-toggle]').forEach((button) => {
+    const datasetIndex = Number(button.dataset.chartDatasetToggle);
+
+    button.addEventListener('click', () => {
+      movementVisibility[datasetIndex] = !movementVisibility[datasetIndex];
+      updateMovementLegendButtons(dashboard);
+
+      if (movementChart) {
+        movementChart.setDatasetVisibility(datasetIndex, movementVisibility[datasetIndex]);
+        movementChart.update();
+      }
+    });
+  });
+
+  updateMovementLegendButtons(dashboard);
+}
+
+function updateMovementLegendButtons(dashboard) {
+  dashboard.querySelectorAll('[data-chart-dataset-toggle]').forEach((button) => {
+    const datasetIndex = Number(button.dataset.chartDatasetToggle);
+    const isVisible = movementVisibility[datasetIndex];
+    const direction = datasetIndex === 0 ? 'masuk' : 'keluar';
+
+    button.setAttribute('aria-pressed', String(isVisible));
+    button.setAttribute(
+      'aria-label',
+      `${isVisible ? 'Sembunyikan' : 'Tampilkan'} data barang ${direction}`,
+    );
+    button.classList.toggle('is-active', isVisible);
+  });
+}
+
 function bindMovementChartFilters(dashboard, form, updateChartData) {
   const periodInput = form.querySelector('[data-chart-period]');
   const weekButton = form.querySelector('[data-chart-week]');
@@ -189,11 +231,13 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
   const statusMessage = dashboard.querySelector('[data-chart-filter-status]');
   let activeRequest = null;
   let statusTimeout = null;
+  let appliedRangeKey = `${startDate.value}|${endDate.value}`;
+  const currentRangeKey = () => `${startDate.value}|${endDate.value}`;
 
   const setLoading = (isLoading) => {
     form.setAttribute('aria-busy', String(isLoading));
     weekButton.setAttribute('aria-disabled', String(isLoading));
-    applyButton.disabled = isLoading;
+    applyButton.disabled = isLoading || currentRangeKey() === appliedRangeKey;
   };
 
   const updateMovementChart = (movements) => {
@@ -221,12 +265,19 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       movementChart.data.labels = movements.labels;
       movementChart.data.datasets[0].data = movements.incoming;
       movementChart.data.datasets[1].data = movements.outgoing;
+      movementVisibility.forEach((isVisible, index) => {
+        movementChart.setDatasetVisibility(index, isVisible);
+      });
       movementChart.update();
 
       return;
     }
 
     movementChart = createMovementChart(canvas, movements);
+    movementVisibility.forEach((isVisible, index) => {
+      movementChart.setDatasetVisibility(index, isVisible);
+    });
+    movementChart.update();
   };
 
   const applyFilter = async () => {
@@ -298,6 +349,7 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
 
       startDate.value = payload.chartRange.start_date;
       endDate.value = payload.chartRange.end_date;
+      appliedRangeKey = currentRangeKey();
       periodInput.value = payload.chartRange.period;
       if (payload.chartRange.period === 'week') {
         weekButton.setAttribute('aria-current', 'page');
@@ -307,6 +359,16 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       weekButton.classList.toggle('is-active', payload.chartRange.period === 'week');
       updateChartData(payload.movements);
       updateMovementChart(payload.movements);
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('period', payload.chartRange.period);
+      if (payload.chartRange.period === 'custom') {
+        currentUrl.searchParams.set('start_date', payload.chartRange.start_date);
+        currentUrl.searchParams.set('end_date', payload.chartRange.end_date);
+      } else {
+        currentUrl.searchParams.delete('start_date');
+        currentUrl.searchParams.delete('end_date');
+      }
+      window.history.replaceState({}, '', currentUrl);
       statusMessage.textContent = 'Grafik diperbarui.';
       statusTimeout = window.setTimeout(() => {
         statusMessage.hidden = true;
@@ -331,12 +393,20 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
   };
 
   const markRangeChanged = () => {
+    activeRequest?.abort();
+    activeRequest = null;
+    setLoading(false);
+    if (statusTimeout !== null) {
+      window.clearTimeout(statusTimeout);
+      statusTimeout = null;
+    }
     periodInput.value = 'custom';
     weekButton.removeAttribute('aria-current');
     weekButton.classList.remove('is-active');
     errorMessage.hidden = true;
     errorMessage.textContent = '';
-    applyFilter();
+    statusMessage.hidden = false;
+    statusMessage.textContent = 'Rentang tanggal berubah. Tekan Terapkan untuk memperbarui grafik.';
   };
 
   [startDate, endDate].forEach((dateInput) => {
@@ -370,6 +440,8 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
     periodInput.value = 'custom';
     applyFilter();
   });
+
+  setLoading(false);
 }
 
 function destroyAdminGUDashboardCharts() {
@@ -377,6 +449,7 @@ function destroyAdminGUDashboardCharts() {
   movementChart = null;
   chartInstances.forEach((chart) => chart.destroy());
   chartInstances.length = 0;
+  movementVisibility = [true, true];
 }
 
 document.addEventListener('turbo:before-cache', destroyAdminGUDashboardCharts);
