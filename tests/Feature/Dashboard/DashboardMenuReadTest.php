@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dashboard;
 
-use App\Models\AuditLog;
 use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
@@ -633,66 +632,24 @@ final class DashboardMenuReadTest extends TestCase
             'status' => 'draft',
             'posted_at' => now(),
         ]);
-        Pengeluaran::query()->create([
-            'nomor_pengeluaran' => 'OUT-GU-OTHER-DRAFT',
-            'unit_bisnis_id' => $otherUnit->id,
-            'tanggal_pengeluaran' => today()->toDateString(),
-            'status' => 'draft',
-        ]);
-        AuditLog::query()->create([
-            'unit_bisnis_id' => $unit->id,
-            'action' => 'gu.physical.report',
-            'description' => 'Laporan pengeluaran fisik terbuka',
-            'changes' => ['jenis' => 'pengeluaran'],
-        ]);
-        $closedPhysicalReport = AuditLog::query()->create([
-            'unit_bisnis_id' => $unit->id,
-            'action' => 'gu.physical.report',
-            'description' => 'Laporan fisik selesai',
-            'changes' => ['jenis' => 'penerimaan'],
-        ]);
-        AuditLog::query()->create([
-            'unit_bisnis_id' => $unit->id,
-            'action' => 'gu.physical.review',
-            'subject_type' => 'operasional_report',
-            'subject_id' => $closedPhysicalReport->id,
-            'changes' => ['status' => 'selesai_dicatat'],
-        ]);
-        AuditLog::query()->create([
-            'unit_bisnis_id' => $otherUnit->id,
-            'action' => 'gu.physical.report',
-            'description' => 'Laporan unit lain',
-            'changes' => ['jenis' => 'pengeluaran'],
-        ]);
         KwhRecord::query()->create([
             'unit_bisnis_id' => $unit->id,
             'tanggal_catat' => today()->toDateString(),
             'status' => 'draft',
         ]);
 
-        $user = $this->createUserWithPermissions([
-            'admin_gu.dashboard',
-            'admin_gu.lembar_kerja.read',
-            'admin_gu.lembar_kerja.create',
-        ], unitBisnis: $unit);
+        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.dashboard'))
             ->assertOk()
             ->assertSeeText('Kiriman Store belum diterima penuh')
-            ->assertSeeText('Draf penerimaan')
-            ->assertSeeText('Pengeluaran menunggu rekonsiliasi')
-            ->assertSeeText('Bukti fisik menunggu tindak lanjut')
+            ->assertSeeText('Draft penerimaan')
             ->assertSeeText('Lengkapi harga beli')
-            ->assertSeeText('Buka antrean penerimaan')
-            ->assertSeeText('Buka pengeluaran')
-            ->assertSeeText('Tinjau bukti fisik')
             ->assertSeeText('Perlu diselesaikan')
-            ->assertSeeText('Daftar ini tidak mencakup pengembalian barang.')
+            ->assertSeeText('Daftar ini tidak mencakup retur.')
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
-                && $stats['draft_receipt_count'] === 1
-                && $stats['pending_outgoing_reconciliation_count'] === 1
-                && $stats['open_physical_report_count'] === 1)
+                && $stats['draft_receipt_count'] === 1)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
                 && $queue[0]['document'] === 'OUT-STORE-WAITING-GU')
             ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft')

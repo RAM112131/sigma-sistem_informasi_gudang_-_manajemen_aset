@@ -15,10 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminGudangUmumService
 {
-    public function __construct(
-        private readonly OperasionalGudangUmumService $operasionalService,
-    ) {}
-
     public function getDashboardData(
         UnitBisnis $unit,
         string $chartStartDate,
@@ -38,11 +34,6 @@ final class AdminGudangUmumService
                         ->where('unit_bisnis_id', $unit->id)
                         ->where('status', 'draft')
                         ->count(),
-                    'pending_outgoing_reconciliation_count' => Pengeluaran::query()
-                        ->where('unit_bisnis_id', $unit->id)
-                        ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
-                        ->count(),
-                    'open_physical_report_count' => $this->operasionalService->countOpenReports($unit),
                 ],
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
