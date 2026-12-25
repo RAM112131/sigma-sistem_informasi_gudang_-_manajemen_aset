@@ -15,6 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminGudangUmumService
 {
+    public function __construct(
+        private readonly OperasionalGudangUmumService $operasionalService,
+    ) {}
+
     public function getDashboardData(
         UnitBisnis $unit,
         string $chartStartDate,
@@ -34,9 +38,12 @@ final class AdminGudangUmumService
                         ->where('unit_bisnis_id', $unit->id)
                         ->where('status', 'draft')
                         ->count(),
+                    'pending_issue_count' => $this->getPendingIssueCount($unit),
+                    'open_physical_report_count' => $this->operasionalService->countOpenReports($unit),
                 ],
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
+                'pendingIssueQueue' => $this->getPendingIssueQueue($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
                 'kwhStatus' => $this->getKwhStatus($unit),
                 'chartData' => $this->getDashboardChartData(
@@ -230,6 +237,43 @@ final class AdminGudangUmumService
                 ];
             })
             ->values()
+            ->all();
+    }
+
+    private function getPendingIssueCount(UnitBisnis $unit): int
+    {
+        return Pengeluaran::query()
+            ->forUnitBisnis($unit->id)
+            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
+            ->count();
+    }
+
+    private function getPendingIssueQueue(UnitBisnis $unit): array
+    {
+        return Pengeluaran::query()
+            ->with('pencatat:id,name')
+            ->withCount('details')
+            ->forUnitBisnis($unit->id)
+            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
+            ->orderByDesc('tanggal_pengeluaran')
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get([
+                'id',
+                'nomor_pengeluaran',
+                'dicatat_oleh',
+                'tanggal_pengeluaran',
+                'status',
+            ])
+            ->map(static fn (Pengeluaran $issue): array => [
+                'document' => (string) $issue->nomor_pengeluaran,
+                'source' => (string) ($issue->pencatat?->name ?? 'Admin GU'),
+                'items_count' => (int) $issue->details_count,
+                'date' => $issue->tanggal_pengeluaran?->format('d/m/Y') ?? '-',
+                'task' => $issue->status === 'menunggu_rekonsiliasi'
+                    ? 'Periksa dan rekonsiliasi'
+                    : 'Lanjutkan draft',
+            ])
             ->all();
     }
 

@@ -143,6 +143,10 @@
     --kpi-accent: var(--status-success);
 }
 
+.gu-kpi-process {
+    --kpi-accent: var(--brand-accent);
+}
+
 .gu-kpi-warning {
     --kpi-accent: var(--status-warning);
 }
@@ -848,6 +852,12 @@
 
     .gu-analytics-grid {
         grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr);
+    }
+}
+
+@media (min-width: 1280px) {
+    .gu-work-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
