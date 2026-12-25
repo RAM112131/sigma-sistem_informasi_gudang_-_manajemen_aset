@@ -95,104 +95,6 @@
             </article>
         </section>
 
-        <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
-            <article class="gu-card gu-chart-card gu-movement-chart-card">
-                <div class="gu-card-heading gu-movement-heading">
-                    <div>
-                        <span class="gu-eyebrow">Barang masuk dan keluar</span>
-                        <h2>Pergerakan dokumen</h2>
-                    </div>
-                    <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
-                        aria-label="Pilih periode grafik" data-admin-gu-chart-form>
-                        <input type="hidden" name="period" value="{{ $chartRange['period'] }}" data-chart-period>
-                        <a class="gu-chart-period-button {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
-                            href="{{ route('unit-bisnis.admin-gu.dashboard', ['period' => 'week']) }}" data-chart-week
-                            @if ($chartRange['period'] === 'week') aria-current="page" @endif>
-                            7 hari
-                        </a>
-                        <div class="gu-date-range">
-                            <label class="gu-date-field">
-                                <span class="sr-only">Tanggal mulai</span>
-                                <input type="date" name="start_date" aria-label="Tanggal mulai"
-                                    value="{{ $chartRange['start_date'] }}" max="{{ today()->toDateString() }}" required
-                                    data-chart-start-date>
-                            </label>
-                            <span class="gu-date-separator" aria-hidden="true">sampai</span>
-                            <label class="gu-date-field">
-                                <span class="sr-only">Tanggal akhir</span>
-                                <input type="date" name="end_date" aria-label="Tanggal akhir"
-                                    value="{{ $chartRange['end_date'] }}" max="{{ today()->toDateString() }}" required
-                                    data-chart-end-date>
-                            </label>
-                            <button class="gu-button gu-button-compact" type="submit" data-chart-apply>Terapkan</button>
-                        </div>
-                    </form>
-                </div>
-
-                <div class="gu-chart-filter-error" role="alert" data-chart-filter-error
-                    @if ($chartRange['errors'] === []) hidden @endif>
-                    @if ($chartRange['errors'] !== [])
-                        Rentang tanggal tidak valid. Grafik ditampilkan untuk 7 hari terakhir.
-                        {{ implode(' ', $chartRange['errors']) }}
-                    @endif
-                </div>
-                <p class="gu-chart-filter-status" role="status" aria-live="polite" data-chart-filter-status hidden></p>
-
-                <div class="gu-chart-frame gu-chart-frame-wide" data-movement-chart-panel
-                    @if (!$chartData['movements']['has_data']) hidden @endif>
-                    <canvas data-admin-gu-movement-chart role="img"
-                        aria-label="Jumlah dokumen penerimaan dan pengeluaran berstatus posted per hari"></canvas>
-                </div>
-                <div class="gu-chart-summary" data-movement-chart-footer @if (!$chartData['movements']['has_data']) hidden @endif>
-                    <span><i class="gu-legend-dot gu-legend-incoming" aria-hidden="true"></i>
-                        Masuk <strong
-                            data-chart-incoming-total>{{ number_format($chartData['movements']['incoming_total']) }}</strong>
-                    </span>
-                    <span><i class="gu-legend-dot gu-legend-outgoing" aria-hidden="true"></i>
-                        Keluar <strong
-                            data-chart-outgoing-total>{{ number_format($chartData['movements']['outgoing_total']) }}</strong>
-                    </span>
-                </div>
-                <p class="gu-chart-note">Jumlah dokumen berstatus posted, dikelompokkan menurut tanggal dokumen.</p>
-
-                <div class="gu-empty-state" data-movement-chart-empty @if ($chartData['movements']['has_data']) hidden @endif>
-                    <span class="gu-empty-state-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" />
-                        </svg>
-                    </span>
-                    <strong>Belum ada pergerakan barang</strong>
-                    <span>Dokumen posted pada rentang tanggal ini akan muncul di sini.</span>
-                </div>
-            </article>
-
-            <article class="gu-card gu-chart-card">
-                <div class="gu-card-heading">
-                    <div>
-                        <span class="gu-eyebrow">Pemakaian gudang</span>
-                        <h2>Area dengan pengeluaran terbanyak</h2>
-                    </div>
-                </div>
-                <p class="gu-card-description">Jumlah dokumen pengeluaran sepanjang riwayat unit ini.</p>
-                @if ($chartData['divisions']['has_data'])
-                    <div class="gu-chart-frame gu-division-chart-frame">
-                        <canvas data-admin-gu-division-chart role="img"
-                            aria-label="Lima area dengan jumlah dokumen pengeluaran terbanyak"></canvas>
-                    </div>
-                @else
-                    <div class="gu-empty-state">
-                        <span class="gu-empty-state-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" />
-                            </svg>
-                        </span>
-                        <strong>Belum ada dokumen pengeluaran</strong>
-                        <span>Ringkasan area akan muncul setelah pengeluaran dicatat.</span>
-                    </div>
-                @endif
-            </article>
-        </section>
-
         <section class="gu-work-grid" aria-label="Pekerjaan yang perlu diperhatikan">
             <article class="gu-card">
                 <div class="gu-card-heading">
@@ -200,9 +102,6 @@
                         <span class="gu-eyebrow">Tindak lanjut</span>
                         <h2>Antrean penerimaan</h2>
                     </div>
-                    <span
-                        class="gu-count-badge">{{ number_format($stats['pending_receipt_count'] + $stats['draft_receipt_count']) }}
-                        dokumen</span>
                 </div>
 
                 <section class="gu-queue-section" aria-labelledby="gu-store-receipts-title">
@@ -217,16 +116,19 @@
                                 <span>{{ $receipt['source'] }} · {{ $receipt['items_count'] }} jenis barang ·
                                     {{ $receipt['date'] }}</span>
                             </div>
-                            <span class="gu-task-badge">Periksa penerimaan</span>
+                            <span class="gu-task-badge">Belum diterima penuh</span>
                         </div>
                     @empty
                         <p class="gu-empty-inline">Tidak ada kiriman Store yang menunggu penerimaan.</p>
                     @endforelse
+                    @if ($stats['pending_receipt_count'] > count($pendingStoreReceiptQueue))
+                        <p class="gu-list-note">Menampilkan {{ count($pendingStoreReceiptQueue) }} kiriman terbaru.</p>
+                    @endif
                 </section>
 
                 <section class="gu-queue-section" aria-labelledby="gu-draft-receipts-title">
                     <div class="gu-subsection-heading">
-                        <h3 id="gu-draft-receipts-title">Draft penerimaan</h3>
+                        <h3 id="gu-draft-receipts-title">Draf penerimaan</h3>
                         <span>{{ number_format($stats['draft_receipt_count']) }}</span>
                     </div>
                     @forelse ($draftReceiptQueue as $receipt)
@@ -240,16 +142,51 @@
                             </span>
                         </div>
                     @empty
-                        <p class="gu-empty-inline">Tidak ada draft penerimaan yang perlu diselesaikan.</p>
+                        <p class="gu-empty-inline">Tidak ada draf penerimaan yang perlu diselesaikan.</p>
                     @endforelse
+                    @if ($stats['draft_receipt_count'] > count($draftReceiptQueue))
+                        <p class="gu-list-note">Menampilkan {{ count($draftReceiptQueue) }} draf terbaru.</p>
+                    @endif
                 </section>
 
                 @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
                     <a class="gu-text-link"
                         href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']) }}">
-                        Buka penerimaan di Lembar Kerja <span aria-hidden="true">→</span>
+                        Buka antrean penerimaan <span aria-hidden="true">→</span>
                     </a>
                 @endcanany
+
+                <section class="gu-queue-section" aria-labelledby="gu-outgoing-reconciliation-title">
+                    <div class="gu-subsection-heading">
+                        <h3 id="gu-outgoing-reconciliation-title">Pengeluaran menunggu rekonsiliasi</h3>
+                        <span>{{ number_format($stats['pending_outgoing_reconciliation_count']) }}</span>
+                    </div>
+                    <p class="gu-task-description">
+                        Draf pengeluaran dan catatan yang belum selesai direkonsiliasi.
+                    </p>
+                    @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                        <a class="gu-text-link"
+                            href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran']) }}">
+                            Buka pengeluaran <span aria-hidden="true">→</span>
+                        </a>
+                    @endcanany
+                </section>
+
+                <section class="gu-queue-section" aria-labelledby="gu-physical-reports-title">
+                    <div class="gu-subsection-heading">
+                        <h3 id="gu-physical-reports-title">Bukti fisik menunggu tindak lanjut</h3>
+                        <span>{{ number_format($stats['open_physical_report_count']) }}</span>
+                    </div>
+                    <p class="gu-task-description">
+                        Laporan Recording yang masih perlu ditinjau, dikoreksi, atau dicatat.
+                    </p>
+                    @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                        <a class="gu-text-link"
+                            href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'bukti_fisik']) }}">
+                            Tinjau bukti fisik <span aria-hidden="true">→</span>
+                        </a>
+                    @endcanany
+                </section>
             </article>
 
             <article class="gu-card">
@@ -311,6 +248,9 @@
                         </div>
                     @endforelse
                 </div>
+                @if ($stats['stock_attention_count'] > count($lowStockItems))
+                    <p class="gu-list-note">Menampilkan {{ count($lowStockItems) }} barang dengan prioritas tertinggi.</p>
+                @endif
 
                 @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
                     <a class="gu-text-link" href="{{ route('unit-bisnis.admin-gu.stok-opname.index') }}">
@@ -345,7 +285,7 @@
                     </div>
                     <span class="gu-period-badge">{{ today()->format('d/m/Y') }}</span>
                 </div>
-                <p class="gu-card-description">Penerimaan dan pengeluaran yang diposting hari ini.</p>
+                <p class="gu-card-description">Penerimaan dan pengeluaran yang sudah diposting hari ini.</p>
                 <div class="gu-activity-list">
                     @forelse ($todayActivity as $activity)
                         <div class="gu-activity-item">
@@ -363,7 +303,106 @@
                         <p class="gu-empty-inline">Belum ada penerimaan atau pengeluaran yang diposting hari ini.</p>
                     @endforelse
                 </div>
-                <p class="gu-table-note">Daftar ini tidak mencakup retur.</p>
+                <p class="gu-table-note">Daftar ini tidak mencakup pengembalian barang.</p>
+            </article>
+        </section>
+
+        <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
+            <article class="gu-card gu-chart-card gu-movement-chart-card">
+                <div class="gu-card-heading gu-movement-heading">
+                    <div>
+                        <span class="gu-eyebrow">Barang masuk dan keluar</span>
+                        <h2>Pergerakan dokumen</h2>
+                    </div>
+                    <form class="gu-chart-controls" method="GET"
+                        action="{{ route('unit-bisnis.admin-gu.dashboard') }}" aria-label="Pilih periode grafik"
+                        data-admin-gu-chart-form>
+                        <input type="hidden" name="period" value="{{ $chartRange['period'] }}" data-chart-period>
+                        <a class="gu-chart-period-button {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
+                            href="{{ route('unit-bisnis.admin-gu.dashboard', ['period' => 'week']) }}" data-chart-week
+                            @if ($chartRange['period'] === 'week') aria-current="page" @endif>
+                            7 hari
+                        </a>
+                        <div class="gu-date-range">
+                            <label class="gu-date-field">
+                                <span class="sr-only">Tanggal mulai</span>
+                                <input type="date" name="start_date" aria-label="Tanggal mulai"
+                                    value="{{ $chartRange['start_date'] }}" max="{{ today()->toDateString() }}" required
+                                    data-chart-start-date>
+                            </label>
+                            <span class="gu-date-separator" aria-hidden="true">sampai</span>
+                            <label class="gu-date-field">
+                                <span class="sr-only">Tanggal akhir</span>
+                                <input type="date" name="end_date" aria-label="Tanggal akhir"
+                                    value="{{ $chartRange['end_date'] }}" max="{{ today()->toDateString() }}" required
+                                    data-chart-end-date>
+                            </label>
+                            <button class="gu-button gu-button-compact" type="submit" data-chart-apply>Terapkan</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="gu-chart-filter-error" role="alert" data-chart-filter-error
+                    @if ($chartRange['errors'] === []) hidden @endif>
+                    @if ($chartRange['errors'] !== [])
+                        Rentang tanggal tidak valid. Grafik ditampilkan untuk 7 hari terakhir.
+                        {{ implode(' ', $chartRange['errors']) }}
+                    @endif
+                </div>
+                <p class="gu-chart-filter-status" role="status" aria-live="polite" data-chart-filter-status hidden></p>
+
+                <div class="gu-chart-frame gu-chart-frame-wide" data-movement-chart-panel
+                    @if (!$chartData['movements']['has_data']) hidden @endif>
+                    <canvas data-admin-gu-movement-chart role="img"
+                        aria-label="Jumlah dokumen penerimaan dan pengeluaran yang sudah diposting per hari"></canvas>
+                </div>
+                <div class="gu-chart-summary" data-movement-chart-footer @if (!$chartData['movements']['has_data']) hidden @endif>
+                    <span><i class="gu-legend-dot gu-legend-incoming" aria-hidden="true"></i>
+                        Masuk <strong
+                            data-chart-incoming-total>{{ number_format($chartData['movements']['incoming_total']) }}</strong>
+                    </span>
+                    <span><i class="gu-legend-dot gu-legend-outgoing" aria-hidden="true"></i>
+                        Keluar <strong
+                            data-chart-outgoing-total>{{ number_format($chartData['movements']['outgoing_total']) }}</strong>
+                    </span>
+                </div>
+                <p class="gu-chart-note">Jumlah dokumen yang sudah diposting, dikelompokkan menurut tanggal dokumen.</p>
+
+                <div class="gu-empty-state" data-movement-chart-empty @if ($chartData['movements']['has_data']) hidden @endif>
+                    <span class="gu-empty-state-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" />
+                        </svg>
+                    </span>
+                    <strong>Belum ada pergerakan barang</strong>
+                    <span>Dokumen yang sudah diposting pada rentang ini akan muncul di sini.</span>
+                </div>
+            </article>
+
+            <article class="gu-card gu-chart-card">
+                <div class="gu-card-heading">
+                    <div>
+                        <span class="gu-eyebrow">Pemakaian gudang</span>
+                        <h2>Area dengan pengeluaran terbanyak</h2>
+                    </div>
+                </div>
+                <p class="gu-card-description">Jumlah dokumen pengeluaran sepanjang riwayat unit ini.</p>
+                @if ($chartData['divisions']['has_data'])
+                    <div class="gu-chart-frame gu-division-chart-frame">
+                        <canvas data-admin-gu-division-chart role="img"
+                            aria-label="Lima area dengan jumlah dokumen pengeluaran terbanyak"></canvas>
+                    </div>
+                @else
+                    <div class="gu-empty-state">
+                        <span class="gu-empty-state-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" />
+                            </svg>
+                        </span>
+                        <strong>Belum ada dokumen pengeluaran</strong>
+                        <span>Ringkasan area akan muncul setelah pengeluaran dicatat.</span>
+                    </div>
+                @endif
             </article>
         </section>
     </main>
