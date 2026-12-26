@@ -621,59 +621,6 @@
     line-height: 1.45;
 }
 
-.gu-cleared-state {
-    display: flex;
-    min-width: 0;
-    align-items: flex-start;
-    gap: 9px;
-    padding: 10px 11px;
-    border: 1px solid rgba(63, 122, 82, 0.22);
-    border-radius: var(--radius);
-    background: rgba(63, 122, 82, 0.08);
-}
-
-.gu-cleared-icon {
-    display: grid;
-    width: 24px;
-    height: 24px;
-    flex: 0 0 24px;
-    place-items: center;
-    border-radius: 999px;
-    background: rgba(63, 122, 82, 0.14);
-    color: var(--status-success);
-}
-
-.gu-cleared-icon svg {
-    width: 14px;
-    height: 14px;
-}
-
-.gu-cleared-copy {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 1px;
-}
-
-.gu-cleared-copy strong {
-    color: var(--gu-ink);
-    font-size: 0.8125rem;
-    font-weight: 750;
-    line-height: 1.35;
-}
-
-.gu-cleared-copy span {
-    color: var(--gu-muted);
-    font-size: 0.72rem;
-    line-height: 1.45;
-}
-
-.gu-cleared-state + .gu-subsection {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--gu-border);
-}
-
 .gu-subsection + .gu-subsection {
     margin-top: 14px;
     padding-top: 12px;
@@ -751,12 +698,6 @@
 .gu-task-badge.is-ready {
     background: rgba(63, 122, 82, 0.12);
     color: var(--status-success);
-}
-
-.gu-task-badge--wide {
-    max-width: 150px;
-    text-align: right;
-    white-space: normal;
 }
 
 .gu-text-link {
@@ -1295,6 +1236,10 @@
     .gu-bottom-grid {
         grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
         gap: 16px;
+    }
+
+    .gu-bottom-grid.is-single {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .gu-card-heading h2 {

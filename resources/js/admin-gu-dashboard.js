@@ -166,7 +166,11 @@ function createMovementChart(canvas, movements) {
           titleFont: { size: 12, weight: '600' },
           bodyFont: { size: 12 },
           callbacks: {
-            label: (context) => `${context.dataset.label}: ${new Intl.NumberFormat('id-ID').format(context.parsed.y)} dokumen`,
+            label: (context) => {
+              const quantity = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(context.parsed.y);
+
+              return `${context.dataset.label}: ${quantity} item`;
+            },
           },
         },
       },
@@ -187,12 +191,12 @@ function createMovementChart(canvas, movements) {
           ticks: {
             color: '#7C8B98',
             padding: 6,
-            precision: 0,
             font: { size: 10 },
             callback: (value) => {
               const num = Number(value);
-              return Number.isInteger(num)
-                ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(num)
+
+              return Number.isFinite(num)
+                ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(num)
                 : '';
             },
           },
@@ -272,9 +276,9 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       return;
     }
 
-    const numberFormat = new Intl.NumberFormat('id-ID');
-    dashboard.querySelector('[data-chart-incoming-total]').textContent = numberFormat.format(movements.incoming_total);
-    dashboard.querySelector('[data-chart-outgoing-total]').textContent = numberFormat.format(movements.outgoing_total);
+    const quantityFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
+    dashboard.querySelector('[data-chart-incoming-total]').textContent = quantityFormat.format(movements.incoming_total);
+    dashboard.querySelector('[data-chart-outgoing-total]').textContent = quantityFormat.format(movements.outgoing_total);
 
     if (movementChart) {
       movementChart.data.labels = movements.labels;
