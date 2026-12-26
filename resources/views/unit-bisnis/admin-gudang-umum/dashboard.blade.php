@@ -38,10 +38,10 @@
                             <circle cx="17.5" cy="18.5" r="1.5" />
                         </svg>
                     </span>
-                    <span class="gu-kpi-label">Kiriman Store</span>
+                    <span class="gu-kpi-label">Barang belum diterima</span>
                 </div>
                 <strong class="gu-kpi-value">{{ number_format($stats['pending_receipt_count']) }}</strong>
-                <span class="gu-kpi-foot">Dokumen yang belum diterima penuh</span>
+                <span class="gu-kpi-foot">Dokumen penerimaan</span>
             </article>
 
             <article class="gu-kpi-card gu-kpi-card--critical">
@@ -52,12 +52,12 @@
                             <path d="M12 9v4m0 3h.01" />
                         </svg>
                     </span>
-                    <span class="gu-kpi-label">Stok perlu dicek</span>
+                    <span class="gu-kpi-label">Stok kritis</span>
                 </div>
                 <strong class="gu-kpi-value">{{ number_format($stats['stock_attention_count']) }}</strong>
                 <span class="gu-kpi-foot">
                     {{ number_format($stats['out_of_stock_count']) }} habis ·
-                    {{ number_format($stats['low_stock_count']) }} mendekati batas minimum
+                    {{ number_format($stats['low_stock_count']) }} menipis
                 </span>
             </article>
 
