@@ -15,10 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminGudangUmumService
 {
-    public function __construct(
-        private readonly OperasionalGudangUmumService $operasionalService,
-    ) {}
-
     public function getDashboardData(
         UnitBisnis $unit,
         string $chartStartDate,
@@ -39,11 +35,10 @@ final class AdminGudangUmumService
                         ->where('status', 'draft')
                         ->count(),
                     'pending_issue_count' => $this->getPendingIssueCount($unit),
-                    'open_physical_report_count' => $this->operasionalService->countOpenReports($unit),
                 ],
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
-                'pendingIssueQueue' => $this->getPendingIssueQueue($unit),
+                'recentReceiptQueue' => $this->getRecentReceiptQueue($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
                 'kwhStatus' => $this->getKwhStatus($unit),
                 'chartData' => $this->getDashboardChartData(
@@ -52,7 +47,6 @@ final class AdminGudangUmumService
                     $chartEndDate,
                     $chartPeriod,
                 ),
-                'todayActivity' => $this->getTodayActivity($unit),
             ];
         });
     }
@@ -226,7 +220,7 @@ final class AdminGudangUmumService
                 $task = match (true) {
                     (int) $receipt->details_count === 0 => 'Tambahkan barang',
                     (int) $receipt->items_missing_cost_count > 0 => 'Lengkapi harga beli',
-                    default => 'Siap diposting',
+                    default => 'Siap dicatat',
                 };
 
                 return [
@@ -240,41 +234,49 @@ final class AdminGudangUmumService
             ->all();
     }
 
+    private function getRecentReceiptQueue(UnitBisnis $unit): array
+    {
+        return Penerimaan::query()
+            ->with('supplier:id_supplier,nama')
+            ->withCount('details')
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'posted')
+            ->orderByDesc('tanggal_penerimaan')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get([
+                'id',
+                'nomor_penerimaan',
+                'supplier_id',
+                'sumber_penerimaan',
+                'tanggal_penerimaan',
+            ])
+            ->map(static function (Penerimaan $receipt): array {
+                $source = trim((string) $receipt->supplier?->nama);
+                if ($source === '') {
+                    $source = match ((string) $receipt->sumber_penerimaan) {
+                        'store' => 'Gudang Store',
+                        'supplier' => 'Pembelian langsung',
+                        default => 'Sumber belum diisi',
+                    };
+                }
+
+                return [
+                    'document' => (string) $receipt->nomor_penerimaan,
+                    'source' => $source,
+                    'items_count' => (int) $receipt->details_count,
+                    'date' => $receipt->tanggal_penerimaan?->format('d/m/Y') ?? '-',
+                ];
+            })
+            ->all();
+    }
+
     private function getPendingIssueCount(UnitBisnis $unit): int
     {
         return Pengeluaran::query()
             ->forUnitBisnis($unit->id)
             ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
             ->count();
-    }
-
-    private function getPendingIssueQueue(UnitBisnis $unit): array
-    {
-        return Pengeluaran::query()
-            ->with('pencatat:id,name')
-            ->withCount('details')
-            ->forUnitBisnis($unit->id)
-            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
-            ->orderByDesc('tanggal_pengeluaran')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get([
-                'id',
-                'nomor_pengeluaran',
-                'dicatat_oleh',
-                'tanggal_pengeluaran',
-                'status',
-            ])
-            ->map(static fn (Pengeluaran $issue): array => [
-                'document' => (string) $issue->nomor_pengeluaran,
-                'source' => (string) ($issue->pencatat?->name ?? 'Admin GU'),
-                'items_count' => (int) $issue->details_count,
-                'date' => $issue->tanggal_pengeluaran?->format('d/m/Y') ?? '-',
-                'task' => $issue->status === 'menunggu_rekonsiliasi'
-                    ? 'Periksa dan rekonsiliasi'
-                    : 'Lanjutkan draft',
-            ])
-            ->all();
     }
 
     private function getKwhStatus(UnitBisnis $unit): array
@@ -293,7 +295,7 @@ final class AdminGudangUmumService
             'draft' => [
                 'state' => 'draft',
                 'label' => 'Perlu diselesaikan',
-                'description' => 'Ada draf pembacaan meter yang belum diposting.',
+                'description' => 'Ada draf pembacaan meter yang belum dicatat.',
             ],
             default => [
                 'state' => 'missing',
@@ -403,62 +405,5 @@ final class AdminGudangUmumService
                 ->all(),
             'has_data' => $divisionCounts->isNotEmpty(),
         ];
-    }
-
-    private function getTodayActivity(UnitBisnis $unit): array
-    {
-        $items = collect();
-
-        Penerimaan::query()
-            ->withCount('details')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'posted')
-            ->whereDate('posted_at', today())
-            ->orderByDesc('posted_at')
-            ->orderByDesc('id')
-            ->limit(8)
-            ->get(['id', 'nomor_penerimaan', 'posted_at'])
-            ->each(static function (Penerimaan $receipt) use ($items): void {
-                $items->push([
-                    'occurred_at' => $receipt->posted_at?->format('H:i') ?? 'Waktu tidak tersedia',
-                    'reference' => (string) $receipt->nomor_penerimaan,
-                    'type' => 'Barang masuk',
-                    'summary' => (int) $receipt->details_count.' jenis barang',
-                    'sort_timestamp' => $receipt->posted_at?->getTimestamp() ?? 0,
-                    'sort_id' => (int) $receipt->getKey(),
-                ]);
-            });
-
-        Pengeluaran::query()
-            ->withCount('details')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'posted')
-            ->whereDate('posted_at', today())
-            ->orderByDesc('posted_at')
-            ->orderByDesc('id')
-            ->limit(8)
-            ->get(['id', 'nomor_pengeluaran', 'posted_at'])
-            ->each(static function (Pengeluaran $issue) use ($items): void {
-                $items->push([
-                    'occurred_at' => $issue->posted_at?->format('H:i') ?? 'Waktu tidak tersedia',
-                    'reference' => (string) $issue->nomor_pengeluaran,
-                    'type' => 'Barang keluar',
-                    'summary' => (int) $issue->details_count.' jenis barang',
-                    'sort_timestamp' => $issue->posted_at?->getTimestamp() ?? 0,
-                    'sort_id' => (int) $issue->getKey(),
-                ]);
-            });
-
-        return $items
-            ->sort(static fn (array $first, array $second): int => ($second['sort_timestamp'] <=> $first['sort_timestamp'])
-                ?: ($second['sort_id'] <=> $first['sort_id']))
-            ->take(10)
-            ->map(static function (array $item): array {
-                unset($item['sort_timestamp'], $item['sort_id']);
-
-                return $item;
-            })
-            ->values()
-            ->all();
     }
 }

@@ -568,7 +568,7 @@ final class DashboardMenuReadTest extends TestCase
         $this->assertCount(90, $response->json('movements.labels'));
     }
 
-    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_kwh_and_posted_activity(): void
+    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_kwh_and_recent_receipts(): void
     {
         Cache::flush();
         $unit = $this->createUnitBisnis();
@@ -635,7 +635,7 @@ final class DashboardMenuReadTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        $postedIssue = Pengeluaran::query()->create([
+        Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-GU-TODAY',
             'unit_bisnis_id' => $unit->id,
             'tanggal_pengeluaran' => today()->toDateString(),
@@ -671,19 +671,19 @@ final class DashboardMenuReadTest extends TestCase
             ->assertSeeText('Draft penerimaan')
             ->assertSeeText('Lengkapi harga beli')
             ->assertSeeText('Perlu diselesaikan')
-            ->assertSeeText('Daftar ini tidak mencakup retur.')
+            ->assertDontSeeText('Diposting')
+            ->assertDontSeeText('Aktivitas hari ini')
+            ->assertDontSee('Pengeluaran &amp; laporan fisik', false)
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
                 && $stats['draft_receipt_count'] === 1)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
                 && $queue[0]['document'] === 'OUT-STORE-WAITING-GU')
-            ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft')
-            ->assertViewHas('todayActivity', static function (array $activity) use ($postedReceipt, $postedIssue): bool {
-                $references = array_column($activity, 'reference');
+            ->assertViewHas('recentReceiptQueue', static function (array $queue) use ($postedReceipt): bool {
+                $documents = array_column($queue, 'document');
 
-                return count($activity) === 2
-                    && in_array($postedReceipt->nomor_penerimaan, $references, true)
-                    && in_array($postedIssue->nomor_pengeluaran, $references, true);
-            });
+                return $documents === [$postedReceipt->nomor_penerimaan];
+            })
+            ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft');
     }
 
     public function test_recording_gu_dashboard_reads_only_the_assigned_unit_summary(): void
