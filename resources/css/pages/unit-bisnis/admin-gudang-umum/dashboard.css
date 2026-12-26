@@ -207,29 +207,23 @@
     line-height: 1.45;
 }
 
-.gu-operational-list {
+.gu-operational-grid {
     display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 10px;
 }
 
-.gu-operational-row {
+.gu-operational-card {
     display: flex;
     min-width: 0;
+    flex-direction: column;
+}
+
+.gu-operational-status {
+    display: flex;
+    min-height: 34px;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 0;
-}
-
-.gu-operational-row + .gu-operational-row {
-    border-top: 1px solid var(--gu-border);
-}
-
-.gu-operational-row > strong {
-    min-width: 0;
-    color: var(--gu-ink);
-    font-size: .78rem;
-    font-weight: 700;
-    line-height: 1.4;
 }
 
 .gu-operational-value {

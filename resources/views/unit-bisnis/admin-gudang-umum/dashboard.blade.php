@@ -421,29 +421,35 @@
             </article>
         </section>
 
-        <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-title">
-            <header class="gu-card-heading">
-                <div class="gu-card-heading-copy">
-                    <h2 id="gu-operational-title">Pantauan operasional</h2>
-                </div>
-            </header>
-            <div class="gu-operational-list">
-                <div class="gu-operational-row">
-                    <strong>KWH hari ini</strong>
+        <section class="gu-operational-grid" aria-label="Pantauan operasional">
+            <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-kwh-title">
+                <header class="gu-card-heading">
+                    <div class="gu-card-heading-copy">
+                        <h2 id="gu-operational-kwh-title">KWH hari ini</h2>
+                    </div>
+                </header>
+                <div class="gu-operational-status">
                     <span class="gu-operational-value is-{{ $operationalStatus['kwh']['state'] }}">
                         {{ $operationalStatus['kwh']['label'] }}
                     </span>
                 </div>
-                @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
-                    <div class="gu-operational-row">
-                        <strong>Opname bulan ini</strong>
+            </article>
+
+            @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
+                <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-opname-title">
+                    <header class="gu-card-heading">
+                        <div class="gu-card-heading-copy">
+                            <h2 id="gu-operational-opname-title">Opname bulan ini</h2>
+                        </div>
+                    </header>
+                    <div class="gu-operational-status">
                         <span class="gu-operational-value is-{{ $operationalStatus['opname']['state'] }}">
                             {{ $operationalStatus['opname']['label'] }}
                         </span>
                     </div>
-                @endcanany
-            </div>
-        </article>
+                </article>
+            @endcanany
+        </section>
 
     </main>
 
