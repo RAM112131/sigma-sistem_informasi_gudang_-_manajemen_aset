@@ -18,6 +18,8 @@ final readonly class PenerimaanPolicy
     public function viewAny(User $user): bool
     {
         return PermissionAccess::allows($user, [
+            'admin_gu.koreksi.read',
+            'admin_gu.koreksi.reverse',
             'admin_gu.lembar_kerja.read',
             'recording_gu.penerimaan.read',
             'store_penerimaan.read',

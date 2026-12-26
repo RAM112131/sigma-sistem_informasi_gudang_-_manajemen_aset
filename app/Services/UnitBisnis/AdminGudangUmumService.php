@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\UnitBisnis;
 
-use App\Models\KwhRecord;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\UnitBisnis;
@@ -15,10 +14,6 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminGudangUmumService
 {
-    public function __construct(
-        private readonly OperasionalGudangUmumService $operasionalService,
-    ) {}
-
     public function getDashboardData(
         UnitBisnis $unit,
         string $chartStartDate,
@@ -39,20 +34,16 @@ final class AdminGudangUmumService
                         ->where('status', 'draft')
                         ->count(),
                     'pending_issue_count' => $this->getPendingIssueCount($unit),
-                    'open_physical_report_count' => $this->operasionalService->countOpenReports($unit),
                 ],
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
-                'pendingIssueQueue' => $this->getPendingIssueQueue($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
-                'kwhStatus' => $this->getKwhStatus($unit),
                 'chartData' => $this->getDashboardChartData(
                     $unit,
                     $chartStartDate,
                     $chartEndDate,
                     $chartPeriod,
                 ),
-                'todayActivity' => $this->getTodayActivity($unit),
             ];
         });
     }
@@ -119,7 +110,7 @@ final class AdminGudangUmumService
             ->orderByRaw('CASE WHEN COALESCE(stocks.qty, 0) <= 0 THEN 0 ELSE 1 END')
             ->orderBy('stocks.qty')
             ->orderBy('items.nama')
-            ->limit(8)
+            ->limit(50)
             ->get()
             ->map(static fn (object $item): array => [
                 'kode' => (string) $item->kode,
@@ -226,7 +217,7 @@ final class AdminGudangUmumService
                 $task = match (true) {
                     (int) $receipt->details_count === 0 => 'Tambahkan barang',
                     (int) $receipt->items_missing_cost_count > 0 => 'Lengkapi harga beli',
-                    default => 'Siap diposting',
+                    default => 'Siap dicatat',
                 };
 
                 return [
@@ -246,61 +237,6 @@ final class AdminGudangUmumService
             ->forUnitBisnis($unit->id)
             ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
             ->count();
-    }
-
-    private function getPendingIssueQueue(UnitBisnis $unit): array
-    {
-        return Pengeluaran::query()
-            ->with('pencatat:id,name')
-            ->withCount('details')
-            ->forUnitBisnis($unit->id)
-            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
-            ->orderByDesc('tanggal_pengeluaran')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get([
-                'id',
-                'nomor_pengeluaran',
-                'dicatat_oleh',
-                'tanggal_pengeluaran',
-                'status',
-            ])
-            ->map(static fn (Pengeluaran $issue): array => [
-                'document' => (string) $issue->nomor_pengeluaran,
-                'source' => (string) ($issue->pencatat?->name ?? 'Admin GU'),
-                'items_count' => (int) $issue->details_count,
-                'date' => $issue->tanggal_pengeluaran?->format('d/m/Y') ?? '-',
-                'task' => $issue->status === 'menunggu_rekonsiliasi'
-                    ? 'Periksa dan rekonsiliasi'
-                    : 'Lanjutkan draft',
-            ])
-            ->all();
-    }
-
-    private function getKwhStatus(UnitBisnis $unit): array
-    {
-        $status = KwhRecord::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->whereDate('tanggal_catat', today())
-            ->value('status');
-
-        return match ($status) {
-            'posted' => [
-                'state' => 'complete',
-                'label' => 'Sudah dicatat',
-                'description' => 'Pembacaan meter hari ini sudah tersimpan.',
-            ],
-            'draft' => [
-                'state' => 'draft',
-                'label' => 'Perlu diselesaikan',
-                'description' => 'Ada draf pembacaan meter yang belum diposting.',
-            ],
-            default => [
-                'state' => 'missing',
-                'label' => 'Belum dicatat',
-                'description' => 'Pembacaan meter untuk hari ini belum ada.',
-            ],
-        };
     }
 
     private function getDashboardChartData(
@@ -330,40 +266,42 @@ final class AdminGudangUmumService
             $dateRange->push($date->copy());
         }
 
-        $receiptCountsByDate = DB::table('penerimaans')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'posted')
-            ->where('tanggal_penerimaan', '>=', $periodStart->toDateString())
-            ->where('tanggal_penerimaan', '<', $periodEndExclusive)
-            ->select('tanggal_penerimaan as movement_date')
-            ->selectRaw('COUNT(*) AS total')
-            ->groupBy('tanggal_penerimaan')
+        $receiptQuantitiesByDate = DB::table('penerimaans')
+            ->join('detail_penerimaans as details', 'details.penerimaan_id', '=', 'penerimaans.id')
+            ->where('penerimaans.unit_bisnis_id', $unit->id)
+            ->where('penerimaans.status', 'posted')
+            ->where('penerimaans.tanggal_penerimaan', '>=', $periodStart->toDateString())
+            ->where('penerimaans.tanggal_penerimaan', '<', $periodEndExclusive)
+            ->select('penerimaans.tanggal_penerimaan as movement_date')
+            ->selectRaw('SUM(COALESCE(details.qty_real, 0)) AS total')
+            ->groupBy('penerimaans.tanggal_penerimaan')
             ->get()
             ->mapWithKeys(static fn (object $row): array => [
-                Carbon::parse((string) $row->movement_date)->toDateString() => (int) $row->total,
+                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total, 4),
             ]);
 
-        $outgoingCountsByDate = DB::table('pengeluarans')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'posted')
-            ->where('tanggal_pengeluaran', '>=', $periodStart->toDateString())
-            ->where('tanggal_pengeluaran', '<', $periodEndExclusive)
-            ->select('tanggal_pengeluaran as movement_date')
-            ->selectRaw('COUNT(*) AS total')
-            ->groupBy('tanggal_pengeluaran')
+        $outgoingQuantitiesByDate = DB::table('pengeluarans')
+            ->join('detail_pengeluarans as details', 'details.pengeluaran_id', '=', 'pengeluarans.id')
+            ->where('pengeluarans.unit_bisnis_id', $unit->id)
+            ->where('pengeluarans.status', 'posted')
+            ->where('pengeluarans.tanggal_pengeluaran', '>=', $periodStart->toDateString())
+            ->where('pengeluarans.tanggal_pengeluaran', '<', $periodEndExclusive)
+            ->select('pengeluarans.tanggal_pengeluaran as movement_date')
+            ->selectRaw('SUM(COALESCE(details.qty, 0)) AS total')
+            ->groupBy('pengeluarans.tanggal_pengeluaran')
             ->get()
             ->mapWithKeys(static fn (object $row): array => [
-                Carbon::parse((string) $row->movement_date)->toDateString() => (int) $row->total,
+                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total, 4),
             ]);
 
-        $incomingTransactionCounts = $dateRange
-            ->map(static fn (Carbon $date): int => (int) $receiptCountsByDate->get($date->toDateString(), 0))
+        $incomingQuantities = $dateRange
+            ->map(static fn (Carbon $date): float => (float) $receiptQuantitiesByDate->get($date->toDateString(), 0))
             ->all();
-        $outgoingTransactionCounts = $dateRange
-            ->map(static fn (Carbon $date): int => (int) $outgoingCountsByDate->get($date->toDateString(), 0))
+        $outgoingQuantities = $dateRange
+            ->map(static fn (Carbon $date): float => (float) $outgoingQuantitiesByDate->get($date->toDateString(), 0))
             ->all();
-        $incomingTotal = array_sum($incomingTransactionCounts);
-        $outgoingTotal = array_sum($outgoingTransactionCounts);
+        $incomingTotal = round(array_sum($incomingQuantities), 4);
+        $outgoingTotal = round(array_sum($outgoingQuantities), 4);
 
         return [
             'labels' => $dateRange
@@ -371,8 +309,8 @@ final class AdminGudangUmumService
                     ? ucfirst($date->locale('id')->translatedFormat('l'))
                     : $date->format('d/m'))
                 ->all(),
-            'incoming' => $incomingTransactionCounts,
-            'outgoing' => $outgoingTransactionCounts,
+            'incoming' => $incomingQuantities,
+            'outgoing' => $outgoingQuantities,
             'incoming_total' => $incomingTotal,
             'outgoing_total' => $outgoingTotal,
             'has_data' => $incomingTotal + $outgoingTotal > 0,
@@ -401,62 +339,5 @@ final class AdminGudangUmumService
                 ->all(),
             'has_data' => $divisionCounts->isNotEmpty(),
         ];
-    }
-
-    private function getTodayActivity(UnitBisnis $unit): array
-    {
-        $items = collect();
-
-        Penerimaan::query()
-            ->withCount('details')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'posted')
-            ->whereDate('posted_at', today())
-            ->orderByDesc('posted_at')
-            ->orderByDesc('id')
-            ->limit(8)
-            ->get(['id', 'nomor_penerimaan', 'posted_at'])
-            ->each(static function (Penerimaan $receipt) use ($items): void {
-                $items->push([
-                    'occurred_at' => $receipt->posted_at?->format('H:i') ?? 'Waktu tidak tersedia',
-                    'reference' => (string) $receipt->nomor_penerimaan,
-                    'type' => 'Barang masuk',
-                    'summary' => (int) $receipt->details_count.' jenis barang',
-                    'sort_timestamp' => $receipt->posted_at?->getTimestamp() ?? 0,
-                    'sort_id' => (int) $receipt->getKey(),
-                ]);
-            });
-
-        Pengeluaran::query()
-            ->withCount('details')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'posted')
-            ->whereDate('posted_at', today())
-            ->orderByDesc('posted_at')
-            ->orderByDesc('id')
-            ->limit(8)
-            ->get(['id', 'nomor_pengeluaran', 'posted_at'])
-            ->each(static function (Pengeluaran $issue) use ($items): void {
-                $items->push([
-                    'occurred_at' => $issue->posted_at?->format('H:i') ?? 'Waktu tidak tersedia',
-                    'reference' => (string) $issue->nomor_pengeluaran,
-                    'type' => 'Barang keluar',
-                    'summary' => (int) $issue->details_count.' jenis barang',
-                    'sort_timestamp' => $issue->posted_at?->getTimestamp() ?? 0,
-                    'sort_id' => (int) $issue->getKey(),
-                ]);
-            });
-
-        return $items
-            ->sort(static fn (array $first, array $second): int => ($second['sort_timestamp'] <=> $first['sort_timestamp'])
-                ?: ($second['sort_id'] <=> $first['sort_id']))
-            ->take(10)
-            ->map(static function (array $item): array {
-                unset($item['sort_timestamp'], $item['sort_id']);
-
-                return $item;
-            })
-            ->values()
-            ->all();
     }
 }

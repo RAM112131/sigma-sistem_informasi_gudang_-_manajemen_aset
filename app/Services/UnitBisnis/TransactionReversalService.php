@@ -40,7 +40,7 @@ final class TransactionReversalService
     ): Pengeluaran {
         if (Pengembalian::query()
             ->where('pengeluaran_asal_id', $pengeluaran->getKey())
-            ->whereIn('status', ['diperiksa', 'posted'])
+            ->whereIn('status', ['draft', 'diperiksa', 'posted'])
             ->exists()) {
             throw ValidationException::withMessages([
                 'transaksi' => 'Pengeluaran ini memiliki pengembalian yang sudah diperiksa atau diposting dan tidak dapat direversal.',
@@ -59,6 +59,11 @@ final class TransactionReversalService
     ): Penerimaan|Pengeluaran {
         $dateColumn = $document instanceof Penerimaan ? 'tanggal_penerimaan' : 'tanggal_pengeluaran';
         $today = now()->toDateString();
+        if (trim($reason) === '') {
+            throw ValidationException::withMessages([
+                'alasan' => 'Alasan reversal wajib diisi.',
+            ]);
+        }
 
         return DB::transaction(function () use ($unit, $actor, $document, $reason, $dateColumn, $today): Penerimaan|Pengeluaran {
             /** @var Penerimaan|Pengeluaran $locked */
@@ -79,6 +84,7 @@ final class TransactionReversalService
             $this->dailyHppService->assertPeriodOpen((int) $unit->getKey(), $today);
 
             $mutations = MutasiStok::query()
+                ->with('barang')
                 ->where('unit_bisnis_id', $unit->getKey())
                 ->where('referensi_type', $locked::class)
                 ->where('referensi_id', $locked->getKey())

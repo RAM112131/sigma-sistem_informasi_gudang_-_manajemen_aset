@@ -167,7 +167,7 @@ function createMovementChart(canvas, movements) {
           bodyFont: { size: 12 },
           callbacks: {
             label: (context) => {
-              const quantity = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(context.parsed.y);
+              const quantity = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(context.parsed.y);
 
               return `${context.dataset.label}: ${quantity} item`;
             },
@@ -242,7 +242,6 @@ function updateMovementLegendButtons(dashboard) {
 
 function bindMovementChartFilters(dashboard, form, updateChartData) {
   const periodInput = form.querySelector('[data-chart-period]');
-  const weekButton = form.querySelector('[data-chart-week]');
   const applyButton = form.querySelector('[data-chart-apply]');
   const startDate = form.querySelector('[data-chart-start-date]');
   const endDate = form.querySelector('[data-chart-end-date]');
@@ -255,7 +254,6 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
 
   const setLoading = (isLoading) => {
     form.setAttribute('aria-busy', String(isLoading));
-    weekButton.setAttribute('aria-disabled', String(isLoading));
     applyButton.disabled = isLoading || currentRangeKey() === appliedRangeKey;
   };
 
@@ -276,9 +274,7 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       return;
     }
 
-    dashboard.querySelector('[data-chart-incoming-total]').textContent = numberFormat.format(movements.incoming_total);
-    dashboard.querySelector('[data-chart-outgoing-total]').textContent = numberFormat.format(movements.outgoing_total);
-    const quantityFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
+    const quantityFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 });
     dashboard.querySelector('[data-chart-incoming-total]').textContent = quantityFormat.format(movements.incoming_total);
     dashboard.querySelector('[data-chart-outgoing-total]').textContent = quantityFormat.format(movements.outgoing_total);
 
@@ -372,12 +368,6 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       endDate.value = payload.chartRange.end_date;
       appliedRangeKey = currentRangeKey();
       periodInput.value = payload.chartRange.period;
-      if (payload.chartRange.period === 'week') {
-        weekButton.setAttribute('aria-current', 'page');
-      } else {
-        weekButton.removeAttribute('aria-current');
-      }
-      weekButton.classList.toggle('is-active', payload.chartRange.period === 'week');
       updateChartData(payload.movements);
       updateMovementChart(payload.movements);
       const currentUrl = new URL(window.location.href);
@@ -422,8 +412,6 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       statusTimeout = null;
     }
     periodInput.value = 'custom';
-    weekButton.removeAttribute('aria-current');
-    weekButton.classList.remove('is-active');
     errorMessage.hidden = true;
     errorMessage.textContent = '';
     statusMessage.hidden = false;
@@ -444,16 +432,6 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
 
   endDate.addEventListener('change', () => {
     markRangeChanged();
-  });
-
-  weekButton.addEventListener('click', (event) => {
-    event.preventDefault();
-    if (weekButton.getAttribute('aria-disabled') === 'true') {
-      return;
-    }
-
-    periodInput.value = 'week';
-    applyFilter();
   });
 
   form.addEventListener('submit', (event) => {

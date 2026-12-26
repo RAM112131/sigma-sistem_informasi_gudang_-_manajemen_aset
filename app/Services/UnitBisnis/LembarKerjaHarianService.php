@@ -264,7 +264,6 @@ final class LembarKerjaHarianService
         ?string $catatan = null,
     ): Penerimaan {
         $tanggal = Carbon::parse($tanggalPenerimaan ?? now()->toDateString())->toDateString();
-        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
 
         return DB::transaction(function () use (
             $unit,
@@ -348,17 +347,13 @@ final class LembarKerjaHarianService
                 'pengeluaran_store_id' => $locked->id,
                 'sumber_penerimaan' => 'store',
                 'tanggal_penerimaan' => $tanggal,
-                'status' => 'posted',
+                'status' => 'draft',
                 'catatan' => trim((string) $catatan) !== ''
                     ? trim((string) $catatan)
                     : "Penerimaan dari Pengeluaran Store ({$locked->nomor_pengeluaran})",
                 'pelaksana_fisik_id' => $pelaksanaFisikId,
                 'dicatat_oleh' => $adminGu->id,
-                'posted_by' => $adminGu->id,
-                'posted_at' => now(),
             ]);
-
-            $affectedBarangIds = [];
 
             foreach ($prepared as $row) {
                 /** @var DetailPengeluaran $detail */
@@ -388,28 +383,6 @@ final class LembarKerjaHarianService
                     'urutan_sumber' => ((int) $row['index']) + 1,
                 ]);
 
-                $this->stockLedgerService->recordIncomingReceipt(
-                    unit: $unit,
-                    barang: $barang,
-                    qty: $qtyToReceive,
-                    hargaSatuan: $cost,
-                    tanggal: $tanggal,
-                    referensiType: Penerimaan::class,
-                    referensiId: $header->id,
-                    catatan: "Penerimaan Store ({$locked->nomor_pengeluaran})",
-                    userId: $adminGu->id,
-                    referensiDetailId: $detailPenerimaan->id,
-                    jenisMutasi: MutasiStok::JENIS_MASUK,
-                );
-                $affectedBarangIds[] = $barang->id;
-            }
-
-            if ($affectedBarangIds === []) {
-                throw new InvalidArgumentException('Tidak ada item tersedia untuk diterima pada pengeluaran Store ini.');
-            }
-
-            foreach (array_unique($affectedBarangIds) as $barangId) {
-                $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
             }
 
             return $header->fresh(['details.barang']);

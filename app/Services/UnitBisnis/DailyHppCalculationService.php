@@ -116,10 +116,24 @@ final class DailyHppCalculationService
             ->pluck('pengeluarans.tanggal_pengeluaran')
             ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
 
+        $adjustmentDates = MutasiStok::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->where('status', 'posted')
+            ->whereIn('jenis_mutasi', [
+                MutasiStok::JENIS_OPNAME,
+                MutasiStok::JENIS_RETUR,
+                MutasiStok::JENIS_REVERSAL,
+            ])
+            ->whereDate('tanggal', '>=', $fromDate)
+            ->pluck('tanggal')
+            ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
+
         return collect([$fromDate])
             ->merge($historyDates)
             ->merge($inboundDates)
             ->merge($outboundDates)
+            ->merge($adjustmentDates)
             ->unique()
             ->sort()
             ->values();
@@ -162,8 +176,30 @@ final class DailyHppCalculationService
         $hasMultiCostWarning = $distinctCosts > 1;
         $nilaiBeli = $costVlookup !== null ? round($qtyBeli * $costVlookup, 4) : 0.0;
 
-        $qtyTersedia = round($qtyAwal + $qtyBeli, 4);
-        $nilaiTersedia = round($nilaiAwal + $nilaiBeli, 4);
+        $adjustmentMovements = MutasiStok::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->where('status', 'posted')
+            ->whereIn('jenis_mutasi', [
+                MutasiStok::JENIS_OPNAME,
+                MutasiStok::JENIS_RETUR,
+                MutasiStok::JENIS_REVERSAL,
+            ])
+            ->whereDate('tanggal', $tanggal)
+            ->orderBy('id')
+            ->get(['qty_perubahan', 'nilai_mutasi']);
+        $qtyKoreksi = round((float) $adjustmentMovements->sum('qty_perubahan'), 4);
+        $nilaiKoreksi = round((float) $adjustmentMovements->sum('nilai_mutasi'), 4);
+        $qtyTersedia = round($qtyAwal + $qtyBeli + $qtyKoreksi, 4);
+        $nilaiTersedia = round($nilaiAwal + $nilaiBeli + $nilaiKoreksi, 4);
+
+        if ($qtyTersedia < -0.0001) {
+            throw ValidationException::withMessages([
+                'qty' => "Saldo persediaan sebelum pengeluaran negatif pada tanggal {$tanggal}.",
+            ]);
+        }
+
+        $qtyTersedia = max(0.0, $qtyTersedia);
         $hppHarian = $qtyTersedia > 0 ? round($nilaiTersedia / $qtyTersedia, 6) : $hppAwal;
 
         $outboundDetails = DetailPengeluaran::query()
@@ -218,6 +254,8 @@ final class DailyHppCalculationService
             'cost_vlookup' => $costVlookup,
             'cost_source_detail_id' => $costSourceDetailId,
             'nilai_beli' => $nilaiBeli,
+            'qty_koreksi' => $qtyKoreksi,
+            'nilai_koreksi' => $nilaiKoreksi,
             'qty_tersedia' => $qtyTersedia,
             'nilai_tersedia' => $nilaiTersedia,
             'hpp_harian' => $hppHarian,

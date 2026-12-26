@@ -58,6 +58,7 @@ final class StokOpnameService
         $periodStart = $this->periodStart($periode);
 
         $opname = StokOpname::query()
+            ->with(['approvedBy:id,name', 'keputusanOleh:id,name'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('periode', $periodStart->toDateString())
             ->first();
@@ -189,6 +190,40 @@ final class StokOpnameService
         return ['drafts' => $drafts];
     }
 
+    public function getReviewPageData(User $user): array
+    {
+        $unit = $this->unitFor($user);
+        $opnames = StokOpname::query()
+            ->with([
+                'dibuatOleh:id,name',
+                'details.barang:id,kode,nama',
+            ])
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->where('status', 'diajukan')
+            ->orderByDesc('diajukan_at')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return ['opnames' => $opnames];
+    }
+
+    public function getAdjustmentsPageData(User $user): array
+    {
+        $unit = $this->unitFor($user);
+        $opnames = StokOpname::query()
+            ->with([
+                'keputusanOleh:id,name',
+                'details.barang:id,kode,nama',
+            ])
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->whereIn('status', ['selesai', 'ditolak'])
+            ->orderByDesc('keputusan_at')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return ['opnames' => $opnames];
+    }
+
     public function saveDraft(
         User $user,
         string $periode,
@@ -214,7 +249,7 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    public function apply(User $user, string $periode, array $items): StokOpname
+    public function submit(User $user, string $periode, array $items): StokOpname
     {
         $periodStart = $this->periodStart($periode);
         $unit = $this->unitFor($user);
@@ -226,15 +261,13 @@ final class StokOpnameService
             $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $this->saveItems($opname, $items);
 
-            if ($opname->details()
-                ->whereNull('qty_fisik')
-                ->exists()) {
+            $details = $opname->details()->with('barang')->lockForUpdate()->get();
+            if ($details->isEmpty() || $details->contains(static fn (DetailStokOpname $detail): bool => $detail->qty_fisik === null)) {
                 throw ValidationException::withMessages([
-                    'items' => 'Simpan ulang hitungan setiap barang sebelum menerapkan opname.',
+                    'items' => 'Semua barang harus memiliki hitungan fisik sebelum opname diajukan.',
                 ]);
             }
 
-            $details = $opname->details()->with('barang')->lockForUpdate()->get();
             foreach ($details as $detail) {
                 if ((float) $detail->qty_fisik !== (float) $detail->qty_sistem && trim((string) $detail->alasan_selisih) === '') {
                     throw ValidationException::withMessages([
@@ -243,7 +276,47 @@ final class StokOpnameService
                 }
             }
 
-            $unit = UnitBisnis::query()->findOrFail($opname->unit_bisnis_id);
+            $opname->update([
+                'status' => 'diajukan',
+                'diajukan_at' => now(),
+                'dihitung_oleh' => $user->getKey(),
+            ]);
+
+            return $opname->fresh();
+        }, attempts: 3);
+    }
+
+    public function approve(User $user, StokOpname $submittedOpname, ?string $decisionNote = null): StokOpname
+    {
+        $unit = $this->unitFor($user);
+
+        return DB::transaction(function () use ($user, $unit, $submittedOpname, $decisionNote): StokOpname {
+            $opname = StokOpname::query()
+                ->where('unit_bisnis_id', $unit->getKey())
+                ->lockForUpdate()
+                ->findOrFail($submittedOpname->getKey());
+
+            if ($opname->status !== 'diajukan') {
+                throw ValidationException::withMessages([
+                    'opname' => 'Hanya pengajuan opname yang menunggu keputusan yang dapat disetujui.',
+                ]);
+            }
+
+            $details = $opname->details()->with('barang')->lockForUpdate()->get();
+            if ($details->isEmpty() || $details->contains(static fn (DetailStokOpname $detail): bool => $detail->qty_fisik === null)) {
+                throw ValidationException::withMessages([
+                    'opname' => 'Pengajuan opname belum memiliki hitungan fisik lengkap.',
+                ]);
+            }
+
+            foreach ($details as $detail) {
+                if ((float) $detail->qty_fisik !== (float) $detail->qty_sistem && trim((string) $detail->alasan_selisih) === '') {
+                    throw ValidationException::withMessages([
+                        'opname' => "Catatan selisih wajib diisi untuk barang {$detail->barang?->kode}.",
+                    ]);
+                }
+            }
+
             $tanggalOpname = Carbon::parse($opname->tanggal_opname ?? now())->toDateString();
             $hppService = $this->dailyHppService ?? app(DailyHppCalculationService::class);
             $ledgerService = $this->stockLedgerService ?? app(StockLedgerService::class);
@@ -279,6 +352,9 @@ final class StokOpnameService
 
             $opname->update([
                 'status' => 'selesai',
+                'keputusan_oleh' => $user->getKey(),
+                'keputusan_at' => now(),
+                'catatan_keputusan' => trim((string) $decisionNote) ?: null,
                 'approved_by' => $user->getKey(),
                 'approved_at' => now(),
                 'posted_by' => $user->getKey(),
@@ -286,6 +362,33 @@ final class StokOpnameService
             ]);
 
             StokService::clearWarehouseCache('unit_bisnis', $unit->id);
+
+            return $opname->fresh();
+        }, attempts: 3);
+    }
+
+    public function reject(User $user, StokOpname $submittedOpname, string $reason): StokOpname
+    {
+        $unit = $this->unitFor($user);
+
+        return DB::transaction(function () use ($user, $unit, $submittedOpname, $reason): StokOpname {
+            $opname = StokOpname::query()
+                ->where('unit_bisnis_id', $unit->getKey())
+                ->lockForUpdate()
+                ->findOrFail($submittedOpname->getKey());
+
+            if ($opname->status !== 'diajukan') {
+                throw ValidationException::withMessages([
+                    'opname' => 'Hanya pengajuan opname yang menunggu keputusan yang dapat ditolak.',
+                ]);
+            }
+
+            $opname->update([
+                'status' => 'ditolak',
+                'keputusan_oleh' => $user->getKey(),
+                'keputusan_at' => now(),
+                'catatan_keputusan' => trim($reason),
+            ]);
 
             return $opname->fresh();
         }, attempts: 3);
@@ -348,6 +451,12 @@ final class StokOpnameService
             ->first();
 
         if ($opname !== null) {
+            if ($opname->status === 'ditolak') {
+                $opname->update([
+                    'status' => 'draft',
+                    'diajukan_at' => null,
+                ]);
+            }
             $this->ensureDraft($opname);
 
             return $opname;

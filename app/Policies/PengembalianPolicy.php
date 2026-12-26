@@ -17,7 +17,12 @@ final readonly class PengembalianPolicy
 
     public function view(User $user, Pengembalian $pengembalian): bool
     {
-        return $this->unitResolver->userCanAccessUnit($user, (int) $pengembalian->unit_bisnis_id);
+        return PermissionAccess::allows($user, [
+            'admin_gu.pengembalian.read',
+            'admin_gu.pengembalian.create',
+            'admin_gu.lembar_kerja.read',
+            'admin_gu.lembar_kerja.create',
+        ]) && $this->unitResolver->userCanAccessUnit($user, (int) $pengembalian->unit_bisnis_id);
     }
 
     public function create(User $user): bool
@@ -25,7 +30,10 @@ final readonly class PengembalianPolicy
         $isRecordingGuOnly = $user->hasRole('Recording Gudang Umum')
             && ! $user->hasAnyRole(['Admin Gudang Umum', 'Super Admin', 'super_admin']);
 
-        return ! $isRecordingGuOnly && PermissionAccess::allows($user, 'admin_gu.lembar_kerja.create');
+        return ! $isRecordingGuOnly && PermissionAccess::allows($user, [
+            'admin_gu.pengembalian.create',
+            'admin_gu.lembar_kerja.create',
+        ]);
     }
 
     
