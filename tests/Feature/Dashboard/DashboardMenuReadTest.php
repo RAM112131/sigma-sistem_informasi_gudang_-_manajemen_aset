@@ -445,41 +445,65 @@ final class DashboardMenuReadTest extends TestCase
             });
     }
 
-    public function test_admin_gu_dashboard_chart_counts_only_posted_documents_for_the_active_unit(): void
+    public function test_admin_gu_dashboard_chart_sums_only_posted_item_quantities_for_the_active_unit(): void
     {
         Cache::flush();
         $unit = $this->createUnitBisnis();
         $otherUnit = $this->createUnitBisnis('OTHER-GU', 'Gudang Umum Lain');
         $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+        $category = KategoriBarang::query()->create(['nama' => 'Perkakas']);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'DASH-GU-MOVEMENT-001',
+            'nama' => 'Tang kombinasi',
+            'minimum_stok' => 0,
+            'harga_satuan' => 0,
+            'is_aktif' => true,
+        ]);
         $startDate = today()->subDays(2)->toDateString();
         $middleDate = today()->subDay()->toDateString();
         $endDate = today()->toDateString();
 
         foreach ([
-            ['RCV-GU-START', $unit, $startDate, 'posted'],
-            ['RCV-GU-END', $unit, $endDate, 'posted'],
-            ['RCV-GU-DRAFT', $unit, $middleDate, 'draft'],
-            ['RCV-GU-OTHER', $otherUnit, $endDate, 'posted'],
-        ] as [$number, $receiptUnit, $date, $status]) {
-            Penerimaan::query()->create([
+            ['RCV-GU-START', $unit, $startDate, 'posted', 4],
+            ['RCV-GU-END', $unit, $endDate, 'posted', 6],
+            ['RCV-GU-DRAFT', $unit, $middleDate, 'draft', 99],
+            ['RCV-GU-OTHER', $otherUnit, $endDate, 'posted', 100],
+        ] as [$number, $receiptUnit, $date, $status, $quantity]) {
+            $receipt = Penerimaan::query()->create([
                 'nomor_penerimaan' => $number,
                 'unit_bisnis_id' => $receiptUnit->id,
                 'sumber_penerimaan' => 'supplier',
                 'tanggal_penerimaan' => $date,
                 'status' => $status,
             ]);
+            DetailPenerimaan::query()->create([
+                'penerimaan_id' => $receipt->id,
+                'barang_id' => $barang->id,
+                'qty_real' => $quantity,
+                'satuan_id' => $unitOfMeasure->getKey(),
+                'cost' => 100,
+            ]);
         }
 
         foreach ([
-            ['OUT-GU-MIDDLE', $unit, $middleDate, 'posted'],
-            ['OUT-GU-DRAFT', $unit, $startDate, 'draft'],
-            ['OUT-GU-OTHER', $otherUnit, $endDate, 'posted'],
-        ] as [$number, $issueUnit, $date, $status]) {
-            Pengeluaran::query()->create([
+            ['OUT-GU-MIDDLE', $unit, $middleDate, 'posted', 3],
+            ['OUT-GU-DRAFT', $unit, $startDate, 'draft', 50],
+            ['OUT-GU-OTHER', $otherUnit, $endDate, 'posted', 70],
+        ] as [$number, $issueUnit, $date, $status, $quantity]) {
+            $issue = Pengeluaran::query()->create([
                 'nomor_pengeluaran' => $number,
                 'unit_bisnis_id' => $issueUnit->id,
                 'tanggal_pengeluaran' => $date,
                 'status' => $status,
+            ]);
+            DetailPengeluaran::query()->create([
+                'pengeluaran_id' => $issue->id,
+                'barang_id' => $barang->id,
+                'qty' => $quantity,
+                'satuan_id' => $unitOfMeasure->getKey(),
             ]);
         }
 
@@ -492,10 +516,10 @@ final class DashboardMenuReadTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertJsonPath('movements.incoming', [1, 0, 1])
-            ->assertJsonPath('movements.outgoing', [0, 1, 0])
-            ->assertJsonPath('movements.incoming_total', 2)
-            ->assertJsonPath('movements.outgoing_total', 1);
+            ->assertJsonPath('movements.incoming', [4, 0, 6])
+            ->assertJsonPath('movements.outgoing', [0, 3, 0])
+            ->assertJsonPath('movements.incoming_total', 10)
+            ->assertJsonPath('movements.outgoing_total', 3);
     }
 
     public function test_admin_gu_dashboard_rejects_an_invalid_json_date_range(): void
@@ -544,7 +568,7 @@ final class DashboardMenuReadTest extends TestCase
         $this->assertCount(90, $response->json('movements.labels'));
     }
 
-    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_kwh_and_posted_activity(): void
+    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_kwh_and_recent_receipts(): void
     {
         Cache::flush();
         $unit = $this->createUnitBisnis();
@@ -611,7 +635,7 @@ final class DashboardMenuReadTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        $postedIssue = Pengeluaran::query()->create([
+        Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-GU-TODAY',
             'unit_bisnis_id' => $unit->id,
             'tanggal_pengeluaran' => today()->toDateString(),
@@ -647,19 +671,19 @@ final class DashboardMenuReadTest extends TestCase
             ->assertSeeText('Draft penerimaan')
             ->assertSeeText('Lengkapi harga beli')
             ->assertSeeText('Perlu diselesaikan')
-            ->assertSeeText('Daftar ini tidak mencakup retur.')
+            ->assertDontSeeText('Diposting')
+            ->assertDontSeeText('Aktivitas hari ini')
+            ->assertDontSee('Pengeluaran &amp; laporan fisik', false)
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
                 && $stats['draft_receipt_count'] === 1)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
                 && $queue[0]['document'] === 'OUT-STORE-WAITING-GU')
-            ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft')
-            ->assertViewHas('todayActivity', static function (array $activity) use ($postedReceipt, $postedIssue): bool {
-                $references = array_column($activity, 'reference');
+            ->assertViewHas('recentReceiptQueue', static function (array $queue) use ($postedReceipt): bool {
+                $documents = array_column($queue, 'document');
 
-                return count($activity) === 2
-                    && in_array($postedReceipt->nomor_penerimaan, $references, true)
-                    && in_array($postedIssue->nomor_pengeluaran, $references, true);
-            });
+                return $documents === [$postedReceipt->nomor_penerimaan];
+            })
+            ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft');
     }
 
     public function test_recording_gu_dashboard_reads_only_the_assigned_unit_summary(): void

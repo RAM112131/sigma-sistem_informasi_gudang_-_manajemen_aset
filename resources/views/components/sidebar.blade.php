@@ -59,12 +59,16 @@
                 </button>
 
                 <div class="nav-group-items">
+                    @php $previousParentLabel = null; @endphp
                     @foreach ($menus as $menu)
                         @canany($menu['permissions'] ?? [$menu['permission']])
                             @php
                                 $icon = $menu['icon'];
                                 $isActiveMenu = $menuIsActive($menu);
                             @endphp
+                            @if (!empty($menu['parent_label']) && $menu['parent_label'] !== $previousParentLabel)
+                                <p class="nav-subgroup-title">{{ $menu['parent_label'] }}</p>
+                            @endif
                             <a href="{{ route($menu['route'], $menu['parameters'] ?? []) }}" @click="sidebarOpen = false"
                                 class="nav-item {{ $isActiveMenu ? 'active' : '' }}"
                                 @if ($isActiveMenu) aria-current="page" @endif>
@@ -160,6 +164,7 @@
                                 </svg>
                                 <span>{{ $menu['label'] }}</span>
                             </a>
+                            @php $previousParentLabel = $menu['parent_label'] ?? null; @endphp
                         @endcanany
                     @endforeach
                 </div>

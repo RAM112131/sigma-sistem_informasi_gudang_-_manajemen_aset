@@ -172,7 +172,7 @@ final class LembarKerjaHarianService
             );
         }
 
-        $status = (string) ($validated['status'] ?? 'posted');
+        $status = (string) ($validated['status'] ?? 'draft');
         $shouldPost = $status === 'posted';
 
         if ($shouldPost) {
@@ -262,9 +262,12 @@ final class LembarKerjaHarianService
         ?string $tanggalPenerimaan = null,
         array $receivedByDetailId = [],
         ?string $catatan = null,
+        bool $postImmediately = false,
     ): Penerimaan {
         $tanggal = Carbon::parse($tanggalPenerimaan ?? now()->toDateString())->toDateString();
-        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
+        if ($postImmediately) {
+            $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
+        }
 
         return DB::transaction(function () use (
             $unit,
@@ -274,6 +277,7 @@ final class LembarKerjaHarianService
             $tanggal,
             $receivedByDetailId,
             $catatan,
+            $postImmediately,
         ): Penerimaan {
             $locked = Pengeluaran::query()
                 ->with(['details.barang', 'details.satuan'])
@@ -348,14 +352,14 @@ final class LembarKerjaHarianService
                 'pengeluaran_store_id' => $locked->id,
                 'sumber_penerimaan' => 'store',
                 'tanggal_penerimaan' => $tanggal,
-                'status' => 'posted',
+                'status' => $postImmediately ? 'posted' : 'draft',
                 'catatan' => trim((string) $catatan) !== ''
                     ? trim((string) $catatan)
                     : "Penerimaan dari Pengeluaran Store ({$locked->nomor_pengeluaran})",
                 'pelaksana_fisik_id' => $pelaksanaFisikId,
                 'dicatat_oleh' => $adminGu->id,
-                'posted_by' => $adminGu->id,
-                'posted_at' => now(),
+                'posted_by' => $postImmediately ? $adminGu->id : null,
+                'posted_at' => $postImmediately ? now() : null,
             ]);
 
             $affectedBarangIds = [];
@@ -388,28 +392,32 @@ final class LembarKerjaHarianService
                     'urutan_sumber' => ((int) $row['index']) + 1,
                 ]);
 
-                $this->stockLedgerService->recordIncomingReceipt(
-                    unit: $unit,
-                    barang: $barang,
-                    qty: $qtyToReceive,
-                    hargaSatuan: $cost,
-                    tanggal: $tanggal,
-                    referensiType: Penerimaan::class,
-                    referensiId: $header->id,
-                    catatan: "Penerimaan Store ({$locked->nomor_pengeluaran})",
-                    userId: $adminGu->id,
-                    referensiDetailId: $detailPenerimaan->id,
-                    jenisMutasi: MutasiStok::JENIS_MASUK,
-                );
-                $affectedBarangIds[] = $barang->id;
+                if ($postImmediately) {
+                    $this->stockLedgerService->recordIncomingReceipt(
+                        unit: $unit,
+                        barang: $barang,
+                        qty: $qtyToReceive,
+                        hargaSatuan: $cost,
+                        tanggal: $tanggal,
+                        referensiType: Penerimaan::class,
+                        referensiId: $header->id,
+                        catatan: "Penerimaan Store ({$locked->nomor_pengeluaran})",
+                        userId: $adminGu->id,
+                        referensiDetailId: $detailPenerimaan->id,
+                        jenisMutasi: MutasiStok::JENIS_MASUK,
+                    );
+                    $affectedBarangIds[] = $barang->id;
+                }
             }
 
             if ($affectedBarangIds === []) {
                 throw new InvalidArgumentException('Tidak ada item tersedia untuk diterima pada pengeluaran Store ini.');
             }
 
-            foreach (array_unique($affectedBarangIds) as $barangId) {
-                $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
+            if ($postImmediately) {
+                foreach (array_unique($affectedBarangIds) as $barangId) {
+                    $this->dailyHppService->recalculateDailyBucket($unit, (int) $barangId, $tanggal, $adminGu->id);
+                }
             }
 
             return $header->fresh(['details.barang']);
@@ -419,7 +427,7 @@ final class LembarKerjaHarianService
     public function recordPengeluaranHarian(UnitBisnis $unit, User $adminGu, array $validated): Pengeluaran
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_pengeluaran'])->toDateString();
-        $status = (string) ($validated['status'] ?? 'posted');
+        $status = (string) ($validated['status'] ?? 'draft');
         $shouldPost = $status === 'posted';
 
         foreach ($validated['items'] as $index => $item) {
@@ -623,6 +631,14 @@ final class LembarKerjaHarianService
 
             return $locked->fresh(['details.barang', 'details.divisiPeminta']);
         });
+    }
+
+    public function postDraftPengeluaran(
+        UnitBisnis $unit,
+        User $adminGu,
+        Pengeluaran $pengeluaran,
+    ): Pengeluaran {
+        return $this->reconcileAndPostPengeluaran($unit, $adminGu, $pengeluaran);
     }
 
     public function rejectPengeluaranDraft(UnitBisnis $unit, User $adminGu, Pengeluaran $pengeluaran, string $alasan): Pengeluaran

@@ -267,6 +267,17 @@ svg[width="24"] {
     gap: 3px;
 }
 
+.nav-subgroup-title {
+    margin: 10px 0 0;
+    padding: 5px 12px 2px;
+    color: var(--text-subtle);
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .045em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
 .nav-item {
     display: flex;
     align-items: center;
