@@ -27,8 +27,6 @@ class MutasiStok extends Model
 
     public const string JENIS_RETUR = 'retur';
 
-    public const string JENIS_REVERSAL = 'reversal';
-
     protected $table = 'mutasi_stoks';
 
     protected $fillable = [
@@ -41,7 +39,6 @@ class MutasiStok extends Model
         'referensi_type',
         'referensi_id',
         'referensi_detail_id',
-        'reversal_of_id',
         'qty_perubahan',
         'saldo_sebelum',
         'saldo_sesudah',
@@ -91,11 +88,6 @@ class MutasiStok extends Model
     public function referensi(): MorphTo
     {
         return $this->morphTo();
-    }
-
-    public function reversalOf(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'reversal_of_id');
     }
 
     public function scopeForUnitBisnis(Builder $query, int $unitBisnisId): Builder

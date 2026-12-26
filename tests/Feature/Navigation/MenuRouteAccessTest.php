@@ -38,6 +38,37 @@ final class MenuRouteAccessTest extends TestCase
         }
     }
 
+    public function test_admin_gu_transaction_navigation_uses_the_new_menu_structure(): void
+    {
+        $menuService = new MenuService;
+        $menus = collect($menuService->definitions())->keyBy('key');
+
+        $this->assertEquals([
+            'unit.admin.transaksi.penerimaan',
+            'unit.admin.transaksi.pengeluaran',
+            'unit.admin.pengembalian',
+            'unit.opname',
+        ], $menus
+            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_transaksi')
+            ->keys()
+            ->all());
+
+        $this->assertArrayNotHasKey('unit.admin.lembar_kerja', $menus);
+        $this->assertArrayNotHasKey('unit.admin.pemindahan', $menus);
+        $this->assertSame(
+            ['tab' => 'penerimaan'],
+            $menus['unit.admin.transaksi.penerimaan']['route_parameters'],
+        );
+        $this->assertSame(
+            ['tab' => 'pengeluaran'],
+            $menus['unit.admin.transaksi.pengeluaran']['route_parameters'],
+        );
+        $this->assertSame(
+            'Transaksi Barang GU',
+            $menuService->moduleMetadata()['admin_gu.lembar_kerja']['label'],
+        );
+    }
+
     public function test_guest_is_redirected_to_login_from_every_menu_route(): void
     {
         foreach ((new MenuService)->definitions() as $menu) {
@@ -97,7 +128,15 @@ final class MenuRouteAccessTest extends TestCase
             $visibleKeys = collect(app(MenuService::class)->visibleFor($user))
                 ->pluck('key')
                 ->all();
-            $expectedKeys = $definitions->pluck('key')->all();
+            $groupPermissions = $definitions
+                ->flatMap(static fn (array $menu): array => $menu['permissions'])
+                ->unique();
+            $expectedKeys = collect((new MenuService)->definitions())
+                ->filter(static fn (array $menu): bool => collect($menu['permissions'])
+                    ->intersect($groupPermissions)
+                    ->isNotEmpty())
+                ->pluck('key')
+                ->all();
 
             $this->assertEqualsCanonicalizing($expectedKeys, $visibleKeys);
         }

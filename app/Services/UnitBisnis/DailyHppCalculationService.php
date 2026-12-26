@@ -64,16 +64,11 @@ final class DailyHppCalculationService
             }
 
             if ($latestHistory instanceof HppHistory) {
-                $latestQuantity = (float) $latestHistory->qty_akhir;
-                $latestHpp = $latestQuantity > 0
-                    ? round((float) $latestHistory->nilai_akhir / $latestQuantity, 6)
-                    : (float) $latestHistory->hpp_harian;
-
                 Stok::query()
                     ->where('unit_bisnis_id', $unitId)
                     ->where('barang_id', $barangId)
                     ->update([
-                        'hpp_terakhir' => $latestHpp,
+                        'hpp_terakhir' => $latestHistory->hpp_harian,
                         'nilai_persediaan' => $latestHistory->nilai_akhir,
                     ]);
             }
@@ -107,7 +102,7 @@ final class DailyHppCalculationService
             ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
             ->where('penerimaans.unit_bisnis_id', $unitId)
             ->where('detail_penerimaans.barang_id', $barangId)
-            ->whereRaw('LOWER(penerimaans.status) IN (?, ?)', ['posted', 'reversed'])
+            ->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
             ->whereDate('penerimaans.tanggal_penerimaan', '>=', $fromDate)
             ->pluck('penerimaans.tanggal_penerimaan')
             ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
@@ -116,29 +111,15 @@ final class DailyHppCalculationService
             ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
             ->where('pengeluarans.unit_bisnis_id', $unitId)
             ->where('detail_pengeluarans.barang_id', $barangId)
-            ->whereRaw('LOWER(pengeluarans.status) IN (?, ?)', ['posted', 'reversed'])
+            ->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
             ->whereDate('pengeluarans.tanggal_pengeluaran', '>=', $fromDate)
             ->pluck('pengeluarans.tanggal_pengeluaran')
-            ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
-
-        $adjustmentDates = MutasiStok::query()
-            ->where('unit_bisnis_id', $unitId)
-            ->where('barang_id', $barangId)
-            ->whereIn('jenis_mutasi', [
-                MutasiStok::JENIS_OPNAME,
-                MutasiStok::JENIS_RETUR,
-                MutasiStok::JENIS_REVERSAL,
-            ])
-            ->where('status', 'posted')
-            ->whereDate('tanggal', '>=', $fromDate)
-            ->pluck('tanggal')
             ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
 
         return collect([$fromDate])
             ->merge($historyDates)
             ->merge($inboundDates)
             ->merge($outboundDates)
-            ->merge($adjustmentDates)
             ->unique()
             ->sort()
             ->values();
@@ -157,7 +138,7 @@ final class DailyHppCalculationService
             ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
             ->where('penerimaans.unit_bisnis_id', $unitId)
             ->where('detail_penerimaans.barang_id', $barangId)
-            ->whereRaw('LOWER(penerimaans.status) IN (?, ?)', ['posted', 'reversed'])
+            ->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
             ->whereDate('penerimaans.tanggal_penerimaan', $tanggal)
             ->orderBy('penerimaans.posted_at')
             ->orderBy('penerimaans.id')
@@ -165,8 +146,7 @@ final class DailyHppCalculationService
             ->orderBy('detail_penerimaans.id')
             ->get();
 
-        $qtyPenerimaan = round((float) $inboundDetails->sum(static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real), 4);
-        $qtyBeli = $qtyPenerimaan;
+        $qtyBeli = round((float) $inboundDetails->sum(static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real), 4);
         $firstCostRow = $inboundDetails->first(static fn (DetailPenerimaan $detail): bool => (float) $detail->qty_real > 0)
             ?? $inboundDetails->first();
 
@@ -180,24 +160,10 @@ final class DailyHppCalculationService
             ->count();
 
         $hasMultiCostWarning = $distinctCosts > 1;
-        $nilaiBeli = $costVlookup !== null ? round($qtyPenerimaan * $costVlookup, 4) : 0.0;
+        $nilaiBeli = $costVlookup !== null ? round($qtyBeli * $costVlookup, 4) : 0.0;
 
-        $adjustmentMovements = MutasiStok::query()
-            ->where('unit_bisnis_id', $unitId)
-            ->where('barang_id', $barangId)
-            ->whereIn('jenis_mutasi', [
-                MutasiStok::JENIS_OPNAME,
-                MutasiStok::JENIS_RETUR,
-                MutasiStok::JENIS_REVERSAL,
-            ])
-            ->where('status', 'posted')
-            ->whereDate('tanggal', $tanggal)
-            ->get(['qty_perubahan', 'harga_satuan', 'nilai_mutasi']);
-        $qtyKoreksi = round((float) $adjustmentMovements->sum('qty_perubahan'), 4);
-        $nilaiKoreksi = round((float) $adjustmentMovements->sum('nilai_mutasi'), 4);
-
-        $qtyTersedia = round($qtyAwal + $qtyBeli + $qtyKoreksi, 4);
-        $nilaiTersedia = round($nilaiAwal + $nilaiBeli + $nilaiKoreksi, 4);
+        $qtyTersedia = round($qtyAwal + $qtyBeli, 4);
+        $nilaiTersedia = round($nilaiAwal + $nilaiBeli, 4);
         $hppHarian = $qtyTersedia > 0 ? round($nilaiTersedia / $qtyTersedia, 6) : $hppAwal;
 
         $outboundDetails = DetailPengeluaran::query()
@@ -205,12 +171,11 @@ final class DailyHppCalculationService
             ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
             ->where('pengeluarans.unit_bisnis_id', $unitId)
             ->where('detail_pengeluarans.barang_id', $barangId)
-            ->whereRaw('LOWER(pengeluarans.status) IN (?, ?)', ['posted', 'reversed'])
+            ->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
             ->whereDate('pengeluarans.tanggal_pengeluaran', $tanggal)
             ->get();
 
-        $qtyKeluarNormal = round((float) $outboundDetails->sum(static fn (DetailPengeluaran $detail): float => (float) $detail->qty), 4);
-        $qtyKeluar = $qtyKeluarNormal;
+        $qtyKeluar = round((float) $outboundDetails->sum(static fn (DetailPengeluaran $detail): float => (float) $detail->qty), 4);
         $nilaiKeluar = round($hppHarian * $qtyKeluar, 4);
 
         $rawQtyAkhir = round($qtyTersedia - $qtyKeluar, 4);
@@ -222,7 +187,7 @@ final class DailyHppCalculationService
         }
 
         $qtyAkhir = max(0.0, $rawQtyAkhir);
-        $nilaiAkhir = max(0.0, round($nilaiTersedia - $nilaiKeluar, 4));
+        $nilaiAkhir = round($hppHarian * $qtyAkhir, 4);
 
         foreach ($outboundDetails as $outboundDetail) {
             $detailQty = (float) $outboundDetail->qty;
@@ -253,8 +218,6 @@ final class DailyHppCalculationService
             'cost_vlookup' => $costVlookup,
             'cost_source_detail_id' => $costSourceDetailId,
             'nilai_beli' => $nilaiBeli,
-            'qty_koreksi' => $qtyKoreksi,
-            'nilai_koreksi' => $nilaiKoreksi,
             'qty_tersedia' => $qtyTersedia,
             'nilai_tersedia' => $nilaiTersedia,
             'hpp_harian' => $hppHarian,

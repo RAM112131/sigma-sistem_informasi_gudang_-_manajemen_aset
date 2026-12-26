@@ -172,8 +172,6 @@ final readonly class StockLedgerService
         ?string $catatan = null,
         ?int $userId = null,
         ?int $lokasiId = null,
-        ?float $hargaSatuan = null,
-        ?int $reversalOfId = null,
     ): Stok {
         $stok = DB::transaction(fn (): Stok => $this->applyMovement(
             unit: $unit,
@@ -187,8 +185,6 @@ final readonly class StockLedgerService
             referensiDetailId: $referensiDetailId,
             catatan: $catatan ?? 'Penyesuaian stok',
             userId: $userId,
-            hargaSatuan: $hargaSatuan,
-            reversalOfId: $reversalOfId,
         ));
 
         StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
@@ -315,7 +311,6 @@ final readonly class StockLedgerService
         ?string $catatan = null,
         ?int $userId = null,
         ?int $referensiDetailId = null,
-        ?int $reversalOfId = null,
     ): Stok {
         $this->resolveActiveLokasi($unit, $lokasiId, 'Lokasi rak tidak valid atau tidak aktif pada unit bisnis ini.');
 
@@ -387,7 +382,6 @@ final readonly class StockLedgerService
             'referensi_type' => $referensiType ?? Stok::class,
             'referensi_id' => $referensiId ?? $stok->id,
             'referensi_detail_id' => $referensiDetailId,
-            'reversal_of_id' => $reversalOfId,
             'qty_perubahan' => $deltaQty,
             'saldo_sebelum' => $saldoSebelum,
             'saldo_sesudah' => $saldoSesudah,

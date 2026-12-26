@@ -22,9 +22,8 @@ use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnisController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KoreksiReversalController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LembarKerjaController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
@@ -211,78 +210,29 @@ Route::middleware('auth')->group(function () {
                 ->middleware(['permission:admin_gu.dashboard', LogReadActivity::class])
                 ->name('dashboard');
 
-            Route::prefix('transaksi')->name('transaksi.')->group(function (): void {
-                Route::prefix('penerimaan')->name('penerimaan.')->group(function (): void {
-                    Route::get('/', [AdminGUPenerimaanController::class, 'index'])
-                        ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
-                        ->name('index');
-                    Route::get('/buat', [AdminGUPenerimaanController::class, 'create'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('create');
-                    Route::post('/', [AdminGUPenerimaanController::class, 'store'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('store');
-                    Route::get('/antrean-store', [AdminGUPenerimaanController::class, 'storeQueue'])
-                        ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
-                        ->name('store-queue');
-                    Route::post('/antrean-store/{pengeluaran}/terima', [AdminGUPenerimaanController::class, 'receiveStore'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('store-queue.receive');
-                    Route::post('/{penerimaan}/post', [AdminGUPenerimaanController::class, 'post'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('post');
-                });
-
-                Route::prefix('pengeluaran')->name('pengeluaran.')->group(function (): void {
-                    Route::get('/', [AdminGUPengeluaranController::class, 'index'])
-                        ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
-                        ->name('index');
-                    Route::get('/buat', [AdminGUPengeluaranController::class, 'create'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('create');
-                    Route::post('/', [AdminGUPengeluaranController::class, 'store'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('store');
-                    Route::post('/{pengeluaran}/post', [AdminGUPengeluaranController::class, 'post'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('post');
-                    Route::post('/{pengeluaran}/reject', [AdminGUPengeluaranController::class, 'reject'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('reject');
-                });
-
-                Route::prefix('pengembalian')->name('pengembalian.')->group(function (): void {
-                    Route::get('/', [PengembalianController::class, 'adminIndex'])
-                        ->middleware('permission:admin_gu.pengembalian.read|admin_gu.pengembalian.create')
-                        ->name('index');
-                    Route::get('/buat', [PengembalianController::class, 'create'])
-                        ->middleware('permission:admin_gu.pengembalian.create')
-                        ->name('create');
-                    Route::post('/', [PengembalianController::class, 'store'])
-                        ->middleware('permission:admin_gu.pengembalian.create')
-                        ->name('store');
-                    Route::patch('/{pengembalian}/periksa', [PengembalianController::class, 'inspect'])
-                        ->middleware('permission:admin_gu.pengembalian.create')
-                        ->name('inspect');
-                    Route::post('/{pengembalian}/post', [PengembalianController::class, 'post'])
-                        ->middleware('permission:pengembalian.post')
-                        ->name('post');
-                });
-
-                Route::prefix('koreksi')->name('koreksi.')->group(function (): void {
-                    Route::get('/', [KoreksiReversalController::class, 'index'])
-                        ->middleware('permission:admin_gu.koreksi.read')
-                        ->name('index');
-                    Route::get('/buat', [KoreksiReversalController::class, 'create'])
-                        ->middleware('permission:admin_gu.koreksi.reverse')
-                        ->name('create');
-                    Route::post('/', [KoreksiReversalController::class, 'store'])
-                        ->middleware('permission:admin_gu.koreksi.reverse')
-                        ->name('store');
-                    Route::get('/riwayat', [KoreksiReversalController::class, 'history'])
-                        ->middleware('permission:admin_gu.koreksi.read')
-                        ->name('history');
-                });
+            Route::prefix('lembar-kerja')->name('lembar-kerja.')->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')->group(function (): void {
+                Route::get('/', [LembarKerjaController::class, 'index'])->name('index');
+                Route::post('/penerimaan', [LembarKerjaController::class, 'storePenerimaan'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('penerimaan.store');
+                Route::post('/penerimaan/{penerimaan}/post', [LembarKerjaController::class, 'postPenerimaan'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('penerimaan.post');
+                Route::post('/pengeluaran-store/{pengeluaran}/terima', [LembarKerjaController::class, 'receiveStorePengeluaran'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('pengeluaran-store.receive');
+                Route::post('/pengeluaran', [LembarKerjaController::class, 'storePengeluaran'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('pengeluaran.store');
+                Route::post('/pengeluaran/{pengeluaran}/reconcile', [LembarKerjaController::class, 'reconcilePengeluaran'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('pengeluaran.reconcile');
+                Route::post('/pengeluaran/{pengeluaran}/reject', [LembarKerjaController::class, 'rejectPengeluaran'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('pengeluaran.reject');
+                Route::post('/kwh', [LembarKerjaController::class, 'storeKwh'])
+                    ->middleware('permission:admin_gu.lembar_kerja.create')
+                    ->name('kwh.store');
             });
 
             Route::prefix('laporan')
@@ -306,14 +256,6 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.stok_opname.read|admin_gu.stok_opname.create|admin_gu.stok_opname.update')
                         ->middleware(LogReadActivity::class)
                         ->name('index');
-                    Route::get('/pengajuan', [AdminGUStokOpnameController::class, 'review'])
-                        ->middleware('permission:admin_gu.stok_opname.read')
-                        ->middleware(LogReadActivity::class)
-                        ->name('review');
-                    Route::get('/penyesuaian', [AdminGUStokOpnameController::class, 'adjustments'])
-                        ->middleware('permission:opname.adjust.approve')
-                        ->middleware(LogReadActivity::class)
-                        ->name('adjustments');
                     Route::get('/draf', [AdminGUStokOpnameController::class, 'drafts'])
                         ->middleware('permission:admin_gu.stok_opname.read')
                         ->middleware(LogReadActivity::class)
@@ -321,22 +263,27 @@ Route::middleware('auth')->group(function () {
                     Route::post('/draf', [AdminGUStokOpnameController::class, 'saveDraft'])
                         ->middleware('permission:admin_gu.stok_opname.create')
                         ->name('draft');
-                    Route::post('/ajukan', [AdminGUStokOpnameController::class, 'submit'])
-                        ->middleware('permission:admin_gu.stok_opname.create')
-                        ->name('submit');
                     Route::post('/reset', [AdminGUStokOpnameController::class, 'reset'])
                         ->middleware('permission:admin_gu.stok_opname.update')
                         ->name('reset');
-                    Route::post('/{opname}/setujui', [AdminGUStokOpnameController::class, 'approve'])
+                    Route::post('/terapkan', [AdminGUStokOpnameController::class, 'apply'])
                         ->middleware('permission:opname.adjust.approve')
-                        ->name('approve');
-                    Route::post('/{opname}/tolak', [AdminGUStokOpnameController::class, 'reject'])
-                        ->middleware('permission:opname.adjust.approve')
-                        ->name('reject');
+                        ->name('apply');
                     Route::get('/berita-acara.pdf', [AdminGUStokOpnameController::class, 'pdf'])
                         ->middleware('permission:admin_gu.stok_opname.read')
                         ->name('pdf');
                 });
+
+            Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])
+                ->middleware('permission:admin_gu.pemindahan.read')
+                ->name('pemindahan.index');
+
+            Route::prefix('pengembalian')->name('pengembalian.')->middleware('permission:admin_gu.pengembalian.read|admin_gu.pengembalian.create')->group(function (): void {
+                Route::get('/', [PengembalianController::class, 'adminIndex'])->name('index');
+                Route::post('/', [PengembalianController::class, 'store'])
+                    ->middleware('permission:admin_gu.pengembalian.create')
+                    ->name('store');
+            });
 
             Route::prefix('periode')->name('periode.')->middleware('permission:admin_gu.periode.read|admin_gu.periode.close')->group(function (): void {
                 Route::get('/', [AdminGUPeriodeStokController::class, 'index'])->name('index');
@@ -401,8 +348,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('transaksi')->name('transaksi.')->group(function () {
-        Route::get('/pemindahan-unit', static fn () => redirect()->route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue'))
-            ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
+        Route::get('/pemindahan-unit', [AdminGUPemindahanController::class, 'index'])
+            ->middleware('permission:admin_gu.pemindahan.read')
             ->name('pemindahan-unit.index');
         Route::get('/penerimaan', [RecordingGUPenerimaanController::class, 'index'])
             ->middleware('permission:recording_gu.penerimaan.read')

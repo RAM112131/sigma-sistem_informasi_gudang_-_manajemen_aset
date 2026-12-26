@@ -15,7 +15,7 @@ final class FilterTransaksiAdminGURequest extends FormRequest
             'q' => ['nullable', 'string', 'max:120'],
             'status' => [
                 'nullable',
-                Rule::in(['draft', 'posted', 'reversed', 'dibatalkan', 'menunggu_rekonsiliasi']),
+                Rule::in(['draft', 'diperiksa', 'posted', 'reversed', 'dibatalkan', 'menunggu_rekonsiliasi']),
             ],
             'sumber' => ['nullable', Rule::in(['supplier', 'store', 'lainnya'])],
             'dari' => ['nullable', 'date'],

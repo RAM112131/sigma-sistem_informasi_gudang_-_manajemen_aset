@@ -52,14 +52,7 @@ final class LandingModuleCatalog
                 'deskripsi' => 'Catat barang sisa layak, rusak, atau karantina beserta referensi pengeluaran asal.',
                 'ikon' => 'return',
                 'kategori' => 'transaksi',
-                'route' => 'unit-bisnis.admin-gu.pengembalian.index',
-            ],
-            [
-                'nama' => 'Lembar Kerja Harian',
-                'deskripsi' => 'Kelola pencatatan harian, kalkulasi persediaan dan HPP, serta pemantauan stok fisik.',
-                'ikon' => 'clipboard-check',
-                'kategori' => 'kontrol',
-                'route' => 'unit-bisnis.admin-gu.lembar-kerja.index',
+                'route' => 'unit-bisnis.admin-gu.transaksi.pengembalian.index',
             ],
             [
                 'nama' => 'Stok Opname & Periode',

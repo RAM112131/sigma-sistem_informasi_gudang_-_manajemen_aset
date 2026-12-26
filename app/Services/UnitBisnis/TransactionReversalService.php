@@ -11,6 +11,7 @@ use App\Models\Pengembalian;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,12 +28,6 @@ final class TransactionReversalService
         Penerimaan $penerimaan,
         string $reason,
     ): Penerimaan {
-        if ($penerimaan->sumber_penerimaan === 'store' || $penerimaan->pengeluaran_store_id !== null) {
-            throw ValidationException::withMessages([
-                'transaksi' => 'Penerimaan dari Store tidak dapat dibalik dari Gudang Umum karena mutasi Store pasangannya harus diselesaikan bersama.',
-            ]);
-        }
-
         /** @var Penerimaan */
         return $this->reverseDocument($unit, $actor, $penerimaan, $reason);
     }
@@ -45,7 +40,7 @@ final class TransactionReversalService
     ): Pengeluaran {
         if (Pengembalian::query()
             ->where('pengeluaran_asal_id', $pengeluaran->getKey())
-            ->whereIn('status', ['draft', 'diperiksa', 'posted'])
+            ->whereIn('status', ['diperiksa', 'posted'])
             ->exists()) {
             throw ValidationException::withMessages([
                 'transaksi' => 'Pengeluaran ini memiliki pengembalian yang sudah diperiksa atau diposting dan tidak dapat direversal.',
@@ -62,9 +57,10 @@ final class TransactionReversalService
         Penerimaan|Pengeluaran $document,
         string $reason,
     ): Penerimaan|Pengeluaran {
+        $dateColumn = $document instanceof Penerimaan ? 'tanggal_penerimaan' : 'tanggal_pengeluaran';
         $today = now()->toDateString();
 
-        return DB::transaction(function () use ($unit, $actor, $document, $reason, $today): Penerimaan|Pengeluaran {
+        return DB::transaction(function () use ($unit, $actor, $document, $reason, $dateColumn, $today): Penerimaan|Pengeluaran {
             /** @var Penerimaan|Pengeluaran $locked */
             $locked = $document::query()
                 ->whereKey($document->getKey())
@@ -78,10 +74,11 @@ final class TransactionReversalService
                 ]);
             }
 
+            $effectiveDate = $locked->getAttribute($dateColumn)->toDateString();
+            $this->dailyHppService->assertPeriodOpen((int) $unit->getKey(), $effectiveDate);
             $this->dailyHppService->assertPeriodOpen((int) $unit->getKey(), $today);
 
             $mutations = MutasiStok::query()
-                ->with('barang')
                 ->where('unit_bisnis_id', $unit->getKey())
                 ->where('referensi_type', $locked::class)
                 ->where('referensi_id', $locked->getKey())
@@ -125,7 +122,7 @@ final class TransactionReversalService
                 $this->dailyHppService->recalculateDailyBucket(
                     $unit,
                     (int) $barangId,
-                    $today,
+                    $effectiveDate,
                     (int) $actor->getKey(),
                 );
             }
