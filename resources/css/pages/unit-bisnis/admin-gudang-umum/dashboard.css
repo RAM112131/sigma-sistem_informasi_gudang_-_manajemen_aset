@@ -1062,14 +1062,20 @@
     box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.12);
 }
 
-@container gu-movement (min-width: 460px) {
+@container gu-movement (min-width: 480px) {
+    .gu-movement-heading {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+
     .gu-movement-heading .gu-card-heading-copy {
-        min-width: 100px;
-        flex: 0 1 180px;
+        min-width: 130px;
+        flex: 1 1 140px;
     }
 
     .gu-chart-controls {
-        flex: 1 1 360px;
+        flex: 0 1 auto;
+        min-width: 0;
         flex-wrap: nowrap;
         justify-content: flex-end;
         gap: 4px;
@@ -1082,14 +1088,16 @@
     }
 
     .gu-date-range {
+        min-width: 0;
         flex: 0 1 auto;
         order: 0;
         gap: 3px;
     }
 
     .gu-date-field {
-        flex: 0 1 104px;
-        width: 104px;
+        min-width: 88px;
+        flex: 0 1 92px;
+        width: 92px;
     }
 
     .gu-date-field input {
