@@ -11,33 +11,7 @@
             <div class="gu-page-heading-copy">
                 <h1>Dashboard Admin Gudang Umum</h1>
                 <p>Ringkasan penerimaan, pengeluaran, stok, dan catatan operasional gudang.</p>
-                <div class="gu-page-meta">
-                    <span class="gu-meta-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            aria-hidden="true">
-                            <path d="M4 21V5l8-3 8 3v16" />
-                            <path d="M9 21v-6h6v6M8 9h.01M12 9h.01M16 9h.01M8 12h.01M16 12h.01" />
-                        </svg>
-                        {{ $unit->nama }}
-                    </span>
-                    <span class="gu-meta-item">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            aria-hidden="true">
-                            <path d="M5 5h14v15H5zM8 3v4m8-4v4M5 10h14" />
-                        </svg>
-                        {{ today()->translatedFormat('l, d F Y') }}
-                    </span>
-                </div>
             </div>
-            @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                <div class="gu-page-actions">
-                    <a class="gu-button gu-button-primary"
-                        href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'hpp']) }}">
-                        <span>Buka Lembar Kerja</span>
-                        <span class="gu-button-arrow" aria-hidden="true">→</span>
-                    </a>
-                </div>
-            @endcanany
         </header>
 
         <section class="gu-kpi-grid" aria-label="Ringkasan angka gudang">
@@ -121,39 +95,39 @@
 
         <section class="gu-analytics-grid" aria-label="Analitik gudang">
             <article class="gu-card gu-movement-card">
-                <header class="gu-card-heading">
+                <header class="gu-card-heading gu-movement-heading">
                     <div class="gu-card-heading-copy">
                         <h2>Pergerakan dokumen</h2>
                         <p>Jumlah dokumen posted per tanggal.</p>
                     </div>
-                </header>
 
-                <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
-                    aria-label="Pilih periode grafik" data-admin-gu-chart-form>
-                    <input type="hidden" name="period" value="{{ $chartRange['period'] }}" data-chart-period>
-                    <a class="gu-chart-period-button {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
-                        href="{{ route('unit-bisnis.admin-gu.dashboard', ['period' => 'week']) }}" data-chart-week
-                        @if ($chartRange['period'] === 'week') aria-current="page" @endif>
-                        7 hari
-                    </a>
-                    <div class="gu-date-range">
-                        <label class="gu-date-field">
-                            <span>Tanggal mulai</span>
-                            <input type="date" name="start_date" aria-label="Tanggal mulai"
-                                value="{{ $chartRange['start_date'] }}" max="{{ today()->toDateString() }}" required
-                                data-chart-start-date>
-                        </label>
-                        <span class="gu-date-separator" aria-hidden="true">—</span>
-                        <label class="gu-date-field">
-                            <span>Tanggal akhir</span>
-                            <input type="date" name="end_date" aria-label="Tanggal akhir"
-                                value="{{ $chartRange['end_date'] }}" max="{{ today()->toDateString() }}" required
-                                data-chart-end-date>
-                        </label>
-                    </div>
-                    <button class="gu-button gu-button-primary gu-chart-apply" type="submit"
-                        data-chart-apply>Terapkan</button>
-                </form>
+                    <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
+                        aria-label="Pilih periode grafik" data-admin-gu-chart-form>
+                        <input type="hidden" name="period" value="{{ $chartRange['period'] }}" data-chart-period>
+                        <a class="gu-chart-period-button {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
+                            href="{{ route('unit-bisnis.admin-gu.dashboard', ['period' => 'week']) }}" data-chart-week
+                            @if ($chartRange['period'] === 'week') aria-current="page" @endif>
+                            7 hari
+                        </a>
+                        <div class="gu-date-range">
+                            <label class="gu-date-field">
+                                <span>Tanggal mulai</span>
+                                <input type="date" name="start_date" aria-label="Tanggal mulai"
+                                    value="{{ $chartRange['start_date'] }}" max="{{ today()->toDateString() }}" required
+                                    data-chart-start-date>
+                            </label>
+                            <span class="gu-date-separator" aria-hidden="true">—</span>
+                            <label class="gu-date-field">
+                                <span>Tanggal akhir</span>
+                                <input type="date" name="end_date" aria-label="Tanggal akhir"
+                                    value="{{ $chartRange['end_date'] }}" max="{{ today()->toDateString() }}" required
+                                    data-chart-end-date>
+                            </label>
+                        </div>
+                        <button class="gu-button gu-button-primary gu-chart-apply" type="submit"
+                            data-chart-apply>Terapkan</button>
+                    </form>
+                </header>
 
                 <div class="gu-chart-filter-error" role="alert" data-chart-filter-error
                     @if ($chartRange['errors'] === []) hidden @endif>
@@ -242,57 +216,97 @@
                         dokumen</span>
                 </header>
 
-                <section class="gu-subsection" aria-labelledby="gu-store-receipts-title">
-                    <div class="gu-subsection-head">
-                        <h3 id="gu-store-receipts-title">Kiriman Store belum diterima penuh</h3>
-                        <span class="gu-count-pill">{{ number_format($stats['pending_receipt_count']) }}</span>
-                    </div>
-                    @forelse ($pendingStoreReceiptQueue as $receipt)
-                        <div class="gu-queue-item">
-                            <div class="gu-queue-item-main">
-                                <strong>{{ $receipt['document'] }}</strong>
-                                <span>{{ $receipt['source'] }} · {{ $receipt['items_count'] }} jenis barang ·
-                                    {{ $receipt['date'] }}</span>
-                            </div>
-                            <span class="gu-task-badge">Periksa penerimaan</span>
+                @if ($stats['pending_receipt_count'] + $stats['draft_receipt_count'] > 0)
+                    <section class="gu-subsection" aria-labelledby="gu-store-receipts-title">
+                        <div class="gu-subsection-head">
+                            <h3 id="gu-store-receipts-title">Kiriman Store belum diterima penuh</h3>
+                            <span class="gu-count-pill">{{ number_format($stats['pending_receipt_count']) }}</span>
                         </div>
-                    @empty
-                        <p class="gu-empty-inline">Tidak ada kiriman Store yang menunggu penerimaan.</p>
-                    @endforelse
-                    @if ($stats['pending_receipt_count'] > count($pendingStoreReceiptQueue))
-                        <p class="gu-table-note">Menampilkan 6 kiriman terbaru.</p>
-                    @endif
-                    @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                        <a class="gu-text-link"
-                            href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']) }}">
-                            <span>Buka penerimaan di Lembar Kerja</span>
-                            <span class="gu-link-arrow" aria-hidden="true">→</span>
-                        </a>
-                    @endcanany
-                </section>
+                        @forelse ($pendingStoreReceiptQueue as $receipt)
+                            <div class="gu-queue-item">
+                                <div class="gu-queue-item-main">
+                                    <strong>{{ $receipt['document'] }}</strong>
+                                    <span>{{ $receipt['source'] }} · {{ $receipt['items_count'] }} jenis barang ·
+                                        {{ $receipt['date'] }}</span>
+                                </div>
+                                <span class="gu-task-badge">Periksa penerimaan</span>
+                            </div>
+                        @empty
+                            <p class="gu-empty-inline">Tidak ada kiriman Store yang menunggu penerimaan.</p>
+                        @endforelse
+                        @if ($stats['pending_receipt_count'] > count($pendingStoreReceiptQueue))
+                            <p class="gu-table-note">Menampilkan 6 kiriman terbaru.</p>
+                        @endif
+                        @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                            <a class="gu-text-link"
+                                href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']) }}">
+                                <span>Buka penerimaan di Lembar Kerja</span>
+                                <span class="gu-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        @endcanany
+                    </section>
 
-                <section class="gu-subsection" aria-labelledby="gu-draft-receipts-title">
-                    <div class="gu-subsection-head">
-                        <h3 id="gu-draft-receipts-title">Draft penerimaan</h3>
-                        <span class="gu-count-pill">{{ number_format($stats['draft_receipt_count']) }}</span>
-                    </div>
-                    @forelse ($draftReceiptQueue as $receipt)
-                        <div class="gu-queue-item">
-                            <div class="gu-queue-item-main">
-                                <strong>{{ $receipt['document'] }}</strong>
-                                <span>{{ $receipt['source'] }} · {{ $receipt['date'] }}</span>
-                            </div>
-                            <span class="gu-task-badge {{ $receipt['task'] === 'Siap diposting' ? 'is-ready' : '' }}">
-                                {{ $receipt['task'] }}
-                            </span>
+                    <section class="gu-subsection" aria-labelledby="gu-draft-receipts-title">
+                        <div class="gu-subsection-head">
+                            <h3 id="gu-draft-receipts-title">Draft penerimaan</h3>
+                            <span class="gu-count-pill">{{ number_format($stats['draft_receipt_count']) }}</span>
                         </div>
-                    @empty
-                        <p class="gu-empty-inline">Tidak ada draft penerimaan yang perlu diselesaikan.</p>
-                    @endforelse
-                    @if ($stats['draft_receipt_count'] > count($draftReceiptQueue))
-                        <p class="gu-table-note">Menampilkan 8 draft terbaru.</p>
-                    @endif
-                </section>
+                        @forelse ($draftReceiptQueue as $receipt)
+                            <div class="gu-queue-item">
+                                <div class="gu-queue-item-main">
+                                    <strong>{{ $receipt['document'] }}</strong>
+                                    <span>{{ $receipt['source'] }} · {{ $receipt['date'] }}</span>
+                                </div>
+                                <span class="gu-task-badge {{ $receipt['task'] === 'Siap diposting' ? 'is-ready' : '' }}">
+                                    {{ $receipt['task'] }}
+                                </span>
+                            </div>
+                        @empty
+                            <p class="gu-empty-inline">Tidak ada draft penerimaan yang perlu diselesaikan.</p>
+                        @endforelse
+                        @if ($stats['draft_receipt_count'] > count($draftReceiptQueue))
+                            <p class="gu-table-note">Menampilkan 8 draft terbaru.</p>
+                        @endif
+                    </section>
+                @else
+                    <div class="gu-cleared-state">
+                        <span class="gu-cleared-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m5 12 4.5 4.5L19 7" />
+                            </svg>
+                        </span>
+                        <div class="gu-cleared-copy">
+                            <strong>Antrean penerimaan bersih</strong>
+                            <span>Tidak ada kiriman Store atau draft penerimaan yang menunggu diproses.</span>
+                        </div>
+                    </div>
+
+                    <section class="gu-subsection" aria-labelledby="gu-recent-receipts-title">
+                        <div class="gu-subsection-head">
+                            <h3 id="gu-recent-receipts-title">Penerimaan terakhir diposting</h3>
+                            <span class="gu-count-pill">{{ number_format(count($recentReceiptQueue)) }}</span>
+                        </div>
+                        @forelse ($recentReceiptQueue as $receipt)
+                            <div class="gu-queue-item">
+                                <div class="gu-queue-item-main">
+                                    <strong>{{ $receipt['document'] }}</strong>
+                                    <span>{{ $receipt['source'] }} · {{ $receipt['items_count'] }} jenis barang ·
+                                        {{ $receipt['date'] }}</span>
+                                </div>
+                                <span class="gu-task-badge is-ready">Diposting</span>
+                            </div>
+                        @empty
+                            <p class="gu-empty-inline">Belum ada penerimaan berstatus posted pada unit ini.</p>
+                        @endforelse
+                        @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                            <a class="gu-text-link"
+                                href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']) }}">
+                                <span>Buka penerimaan di Lembar Kerja</span>
+                                <span class="gu-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        @endcanany
+                    </section>
+                @endif
             </article>
 
             <article class="gu-card">
@@ -303,55 +317,123 @@
                     </div>
                 </header>
 
-                <section class="gu-subsection" aria-labelledby="gu-pending-issues-title">
-                    <div class="gu-subsection-head">
-                        <h3 id="gu-pending-issues-title">Pengeluaran draft atau perlu rekonsiliasi</h3>
-                        <span class="gu-count-pill">{{ number_format($stats['pending_issue_count']) }}</span>
-                    </div>
-                    @forelse ($pendingIssueQueue as $issue)
-                        <div class="gu-queue-item">
-                            <div class="gu-queue-item-main">
-                                <strong>{{ $issue['document'] }}</strong>
-                                <span>{{ $issue['source'] }} · {{ $issue['items_count'] }} jenis barang ·
-                                    {{ $issue['date'] }}</span>
-                            </div>
-                            <span class="gu-task-badge">{{ $issue['task'] }}</span>
+                @if ($stats['pending_issue_count'] + $stats['open_physical_report_count'] > 0)
+                    <section class="gu-subsection" aria-labelledby="gu-pending-issues-title">
+                        <div class="gu-subsection-head">
+                            <h3 id="gu-pending-issues-title">Pengeluaran draft atau perlu rekonsiliasi</h3>
+                            <span class="gu-count-pill">{{ number_format($stats['pending_issue_count']) }}</span>
                         </div>
-                    @empty
-                        <p class="gu-empty-inline">Tidak ada pengeluaran yang menunggu pemeriksaan.</p>
-                    @endforelse
-                    @if ($stats['pending_issue_count'] > count($pendingIssueQueue))
-                        <p class="gu-table-note">Menampilkan 6 pengeluaran terbaru.</p>
-                    @endif
-                    @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                        <a class="gu-text-link"
-                            href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran']) }}">
-                            <span>Buka pengeluaran di Lembar Kerja</span>
-                            <span class="gu-link-arrow" aria-hidden="true">→</span>
-                        </a>
-                    @endcanany
-                </section>
+                        @forelse ($pendingIssueQueue as $issue)
+                            <div class="gu-queue-item">
+                                <div class="gu-queue-item-main">
+                                    <strong>{{ $issue['document'] }}</strong>
+                                    <span>{{ $issue['source'] }} · {{ $issue['items_count'] }} jenis barang ·
+                                        {{ $issue['date'] }}</span>
+                                </div>
+                                <span class="gu-task-badge">{{ $issue['task'] }}</span>
+                            </div>
+                        @empty
+                            <p class="gu-empty-inline">Tidak ada pengeluaran yang menunggu pemeriksaan.</p>
+                        @endforelse
+                        @if ($stats['pending_issue_count'] > count($pendingIssueQueue))
+                            <p class="gu-table-note">Menampilkan 6 pengeluaran terbaru.</p>
+                        @endif
+                        @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                            <a class="gu-text-link"
+                                href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran']) }}">
+                                <span>Buka pengeluaran di Lembar Kerja</span>
+                                <span class="gu-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        @endcanany
+                    </section>
 
-                <section class="gu-subsection" aria-labelledby="gu-physical-reports-title">
-                    <div class="gu-subsection-head">
-                        <h3 id="gu-physical-reports-title">Laporan fisik Recording belum ditutup</h3>
-                        <span class="gu-count-pill">{{ number_format($stats['open_physical_report_count']) }}</span>
+                    <section class="gu-subsection" aria-labelledby="gu-physical-reports-title">
+                        <div class="gu-subsection-head">
+                            <h3 id="gu-physical-reports-title">Laporan fisik Recording belum ditutup</h3>
+                            <span class="gu-count-pill">{{ number_format($stats['open_physical_report_count']) }}</span>
+                        </div>
+                        @if ($stats['open_physical_report_count'] > 0)
+                            <p class="gu-empty-inline">
+                                Tinjau laporan Recording dan cocokkan dengan transaksi resmi WMS sebelum menutupnya.
+                            </p>
+                        @else
+                            <p class="gu-empty-inline">Tidak ada laporan fisik yang menunggu tindak lanjut.</p>
+                        @endif
+                        @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                            <a class="gu-text-link"
+                                href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'bukti_fisik']) }}">
+                                <span>Buka bukti fisik Recording</span>
+                                <span class="gu-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        @endcanany
+                    </section>
+                @else
+                    <div class="gu-cleared-state">
+                        <span class="gu-cleared-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="m5 12 4.5 4.5L19 7" />
+                            </svg>
+                        </span>
+                        <div class="gu-cleared-copy">
+                            <strong>Tidak ada tunggakan tindak lanjut</strong>
+                            <span>Semua pengeluaran draft dan laporan fisik Recording sudah ditangani.</span>
+                        </div>
                     </div>
-                    @if ($stats['open_physical_report_count'] > 0)
-                        <p class="gu-empty-inline">
-                            Tinjau laporan Recording dan cocokkan dengan transaksi resmi WMS sebelum menutupnya.
-                        </p>
-                    @else
-                        <p class="gu-empty-inline">Tidak ada laporan fisik yang menunggu tindak lanjut.</p>
+
+                    <section class="gu-subsection" aria-labelledby="gu-recent-issues-title">
+                        <div class="gu-subsection-head">
+                            <h3 id="gu-recent-issues-title">Pengeluaran terakhir diposting</h3>
+                            <span class="gu-count-pill">{{ number_format(count($recentIssueQueue)) }}</span>
+                        </div>
+                        @forelse ($recentIssueQueue as $issue)
+                            <div class="gu-queue-item">
+                                <div class="gu-queue-item-main">
+                                    <strong>{{ $issue['document'] }}</strong>
+                                    <span>{{ $issue['source'] }} · {{ $issue['items_count'] }} jenis barang ·
+                                        {{ $issue['date'] }}</span>
+                                </div>
+                                <span class="gu-task-badge is-ready">Diposting</span>
+                            </div>
+                        @empty
+                            <p class="gu-empty-inline">Belum ada pengeluaran berstatus posted pada unit ini.</p>
+                        @endforelse
+                        @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                            <a class="gu-text-link"
+                                href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran']) }}">
+                                <span>Buka pengeluaran di Lembar Kerja</span>
+                                <span class="gu-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        @endcanany
+                    </section>
+
+                    @if ($recentPhysicalReportQueue !== [])
+                        <section class="gu-subsection" aria-labelledby="gu-recent-physical-reports-title">
+                            <div class="gu-subsection-head">
+                                <h3 id="gu-recent-physical-reports-title">Laporan fisik Recording terakhir</h3>
+                                <span class="gu-count-pill">{{ number_format(count($recentPhysicalReportQueue)) }}</span>
+                            </div>
+                            @foreach ($recentPhysicalReportQueue as $report)
+                                <div class="gu-queue-item">
+                                    <div class="gu-queue-item-main">
+                                        <strong>{{ $report['document'] }}</strong>
+                                        <span>{{ $report['source'] }} · {{ $report['date'] }}</span>
+                                    </div>
+                                    <span
+                                        class="gu-task-badge gu-task-badge--wide {{ in_array($report['status'], ['ditolak', 'selesai_dicatat'], true) ? 'is-ready' : '' }}">
+                                        {{ $report['status_label'] }}
+                                    </span>
+                                </div>
+                            @endforeach
+                            @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                                <a class="gu-text-link"
+                                    href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'bukti_fisik']) }}">
+                                    <span>Buka bukti fisik Recording</span>
+                                    <span class="gu-link-arrow" aria-hidden="true">→</span>
+                                </a>
+                            @endcanany
+                        </section>
                     @endif
-                    @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                        <a class="gu-text-link"
-                            href="{{ route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'bukti_fisik']) }}">
-                            <span>Buka bukti fisik Recording</span>
-                            <span class="gu-link-arrow" aria-hidden="true">→</span>
-                        </a>
-                    @endcanany
-                </section>
+                @endif
             </article>
 
             <article class="gu-card gu-stock-card">
@@ -364,51 +446,66 @@
                     <span class="gu-count-pill">{{ number_format($stats['stock_attention_count']) }} barang</span>
                 </header>
 
-                <div class="gu-stock-list">
-                    @forelse ($lowStockItems as $item)
-                        @php
-                            $stockProgress =
-                                $item['minimum_stok'] > 0
-                                    ? min(100, (int) round(($item['stok_aktual'] / $item['minimum_stok']) * 100))
-                                    : 0;
-                            $stockDisplay = rtrim(rtrim(number_format($item['stok_aktual'], 3, ',', '.'), '0'), ',');
-                            $minimumDisplay = rtrim(rtrim(number_format($item['minimum_stok'], 3, ',', '.'), '0'), ',');
-                        @endphp
-                        <div class="gu-stock-item">
-                            <div class="gu-stock-item-heading">
-                                <div class="gu-stock-identity">
-                                    <strong>{{ $item['nama'] }}</strong>
-                                    <span>{{ $item['kode'] }}</span>
-                                </div>
-                                <span
-                                    class="gu-stock-state {{ $item['stok_aktual'] <= 0 ? 'is-critical' : 'is-warning' }}">
-                                    {{ $item['stok_aktual'] <= 0 ? 'Habis' : 'Menipis' }}
-                                </span>
-                            </div>
-                            <div class="gu-stock-level">
-                                <div class="gu-stock-values">
-                                    <p>
+                <div class="gu-stock-table">
+                    @if ($lowStockItems !== [])
+                        <div class="gu-stock-table-head" aria-hidden="true">
+                            <span>Barang</span>
+                            <span>Stok tersisa</span>
+                            <span>Batas minimum</span>
+                            <span>Status</span>
+                        </div>
+                        <div class="gu-stock-scroll" role="region" aria-label="Daftar barang yang perlu dicek"
+                            tabindex="0">
+                            @foreach ($lowStockItems as $item)
+                                @php
+                                    $stockProgress =
+                                        $item['minimum_stok'] > 0
+                                            ? min(
+                                                100,
+                                                (int) round(($item['stok_aktual'] / $item['minimum_stok']) * 100),
+                                            )
+                                            : 0;
+                                    $stockDisplay = rtrim(
+                                        rtrim(number_format($item['stok_aktual'], 3, ',', '.'), '0'),
+                                        ',',
+                                    );
+                                    $minimumDisplay = rtrim(
+                                        rtrim(number_format($item['minimum_stok'], 3, ',', '.'), '0'),
+                                        ',',
+                                    );
+                                @endphp
+                                <div class="gu-stock-row">
+                                    <div class="gu-stock-identity">
+                                        <strong>{{ $item['nama'] }}</strong>
+                                        <span>{{ $item['kode'] }}</span>
+                                    </div>
+                                    <div class="gu-stock-cell gu-stock-cell--stock">
                                         <strong>{{ $stockDisplay }}</strong>
                                         <span>{{ $item['satuan'] ?? 'unit' }} tersisa</span>
-                                    </p>
-                                    <span class="gu-stock-min">
+                                    </div>
+                                    <div class="gu-stock-cell gu-stock-cell--min">
                                         @if ($item['minimum_stok'] > 0)
-                                            Batas {{ $minimumDisplay }} {{ $item['satuan'] ?? 'unit' }}
+                                            <span>Batas {{ $minimumDisplay }} {{ $item['satuan'] ?? 'unit' }}</span>
                                         @else
-                                            Batas minimum belum diatur
+                                            <span>Batas minimum belum diatur</span>
                                         @endif
+                                    </div>
+                                    <span
+                                        class="gu-stock-state {{ $item['stok_aktual'] <= 0 ? 'is-critical' : 'is-warning' }}">
+                                        {{ $item['stok_aktual'] <= 0 ? 'Habis' : 'Menipis' }}
                                     </span>
+                                    <div class="gu-progress-track" role="progressbar"
+                                        aria-label="Perbandingan stok {{ $item['nama'] }} dengan batas minimum"
+                                        aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $stockProgress }}">
+                                        <span
+                                            class="gu-progress-fill {{ $item['stok_aktual'] <= 0 ? 'is-critical' : '' }}"
+                                            style="width: {{ $stockProgress }}%"></span>
+                                    </div>
                                 </div>
-                                <div class="gu-progress-track" role="progressbar"
-                                    aria-label="Perbandingan stok {{ $item['nama'] }} dengan batas minimum"
-                                    aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $stockProgress }}">
-                                    <span class="gu-progress-fill {{ $item['stok_aktual'] <= 0 ? 'is-critical' : '' }}"
-                                        style="width: {{ $stockProgress }}%"></span>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
-                    @empty
-                        <p class="gu-empty-inline">
+                    @else
+                        <p class="gu-empty-inline gu-stock-empty">
                             @if ($stats['active_sku_count'] === 0)
                                 Belum ada daftar barang aktif pada unit ini.
                             @elseif ($stats['minimum_configured_sku_count'] === 0)
@@ -417,10 +514,16 @@
                                 Tidak ada barang yang stoknya habis atau mencapai batas minimum.
                             @endif
                         </p>
-                    @endforelse
+                    @endif
                 </div>
                 @if ($stats['stock_attention_count'] > count($lowStockItems))
-                    <p class="gu-table-note">Menampilkan 8 barang dengan stok paling mendesak.</p>
+                    <p class="gu-table-note">
+                        Menampilkan {{ number_format(count($lowStockItems)) }} dari
+                        {{ number_format($stats['stock_attention_count']) }} barang dengan stok paling mendesak.
+                    </p>
+                @elseif (count($lowStockItems) > 6)
+                    <p class="gu-table-note">Gulir daftar untuk melihat semua
+                        {{ number_format(count($lowStockItems)) }} barang.</p>
                 @endif
 
                 @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])

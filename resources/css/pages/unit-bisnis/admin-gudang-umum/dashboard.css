@@ -272,11 +272,25 @@
     line-height: 1.3;
 }
 
+.gu-movement-card {
+    container-name: gu-movement;
+    container-type: inline-size;
+}
+
 .gu-card-heading p {
     margin: 3px 0 0;
     color: var(--gu-muted);
     font-size: 0.8125rem;
     line-height: 1.4;
+}
+
+.gu-movement-heading {
+    align-items: center;
+    row-gap: 8px;
+}
+
+.gu-movement-heading .gu-card-heading-copy {
+    flex: 1 1 100%;
 }
 
 .gu-count-pill,
@@ -305,24 +319,26 @@
 .gu-chart-controls {
     display: flex;
     min-width: 0;
+    flex: 1 1 100%;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 8px;
-    margin: 0 0 10px;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
 }
 
 .gu-chart-period-button {
     display: inline-flex;
-    min-height: 38px;
-    flex: 0 0 auto;
+    min-height: 34px;
+    flex: 1 1 0;
     align-items: center;
     justify-content: center;
-    padding: 0 12px;
+    order: 2;
+    padding: 0 10px;
     border: 1px solid var(--gu-border);
     border-radius: var(--radius);
     background: var(--gu-surface);
     color: var(--gu-muted);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 750;
     line-height: 1.2;
     text-decoration: none;
@@ -349,40 +365,53 @@
 .gu-date-range {
     display: flex;
     min-width: 0;
-    flex: 1 1 320px;
-    align-items: flex-end;
+    flex: 1 1 100%;
+    align-items: center;
+    order: 1;
     gap: 6px;
 }
 
 .gu-date-field {
-    display: flex;
+    position: relative;
+    display: block;
     min-width: 0;
-    flex: 1 1 120px;
-    flex-direction: column;
-    gap: 3px;
+    flex: 1 1 0;
 }
 
 .gu-date-field > span {
-    color: var(--gu-muted);
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.2;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .gu-date-field input {
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    min-height: 38px;
-    padding: 6px 8px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 6px;
     border: 1px solid var(--gu-border);
     border-radius: var(--radius);
     background: var(--gu-surface);
     color: var(--gu-ink);
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gu-date-field input::-webkit-calendar-picker-indicator {
+    margin-left: -2px;
+    padding: 0;
+    cursor: pointer;
 }
 
 .gu-date-field input:hover {
@@ -396,19 +425,20 @@
 }
 
 .gu-date-separator {
-    display: inline-flex;
-    height: 38px;
+    display: none;
+    height: 34px;
     flex: 0 0 auto;
     align-items: center;
     color: var(--gu-subtle);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
 }
 
-.gu-button.gu-chart-apply {
-    flex: 0 0 auto;
-    min-height: 38px;
-    padding: 0 14px;
-    font-size: 0.75rem;
+.gu-button.gu-button-primary.gu-chart-apply {
+    min-height: 34px;
+    flex: 1 1 0;
+    order: 3;
+    padding: 0 11px;
+    font-size: 0.72rem;
 }
 
 .gu-chart-filter-error {
@@ -591,6 +621,59 @@
     line-height: 1.45;
 }
 
+.gu-cleared-state {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px 11px;
+    border: 1px solid rgba(63, 122, 82, 0.22);
+    border-radius: var(--radius);
+    background: rgba(63, 122, 82, 0.08);
+}
+
+.gu-cleared-icon {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(63, 122, 82, 0.14);
+    color: var(--status-success);
+}
+
+.gu-cleared-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+.gu-cleared-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.gu-cleared-copy strong {
+    color: var(--gu-ink);
+    font-size: 0.8125rem;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.gu-cleared-copy span {
+    color: var(--gu-muted);
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.gu-cleared-state + .gu-subsection {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--gu-border);
+}
+
 .gu-subsection + .gu-subsection {
     margin-top: 14px;
     padding-top: 12px;
@@ -670,6 +753,12 @@
     color: var(--status-success);
 }
 
+.gu-task-badge--wide {
+    max-width: 150px;
+    text-align: right;
+    white-space: normal;
+}
+
 .gu-text-link {
     display: inline-flex;
     min-height: 44px;
@@ -702,44 +791,65 @@
     line-height: 1.45;
 }
 
+.gu-stock-card {
+    container-name: gu-stock;
+    container-type: inline-size;
+}
+
 .gu-stock-card .gu-text-link {
     margin-top: 8px;
 }
 
-.gu-stock-list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-}
-
-.gu-stock-list > .gu-empty-inline {
-    padding: 12px;
-    border: 1px dashed var(--gu-border);
-    border-radius: var(--radius);
-    background: var(--gu-soft);
-}
-
-.gu-stock-item {
-    display: grid;
-    min-width: 0;
-    gap: 8px;
-    padding: 10px 12px;
+.gu-stock-table {
+    overflow: hidden;
     border: 1px solid var(--gu-border);
     border-radius: var(--radius);
+    background: var(--gu-surface);
+}
+
+.gu-stock-table-head {
+    display: none;
+}
+
+.gu-stock-table > .gu-stock-empty {
+    padding: 12px;
     background: var(--gu-soft);
 }
 
-.gu-stock-item-heading {
-    display: flex;
+.gu-stock-scroll {
+    max-height: 352px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.gu-stock-scroll:focus-visible {
+    outline: 2px solid var(--gu-primary);
+    outline-offset: -2px;
+}
+
+.gu-stock-row {
+    display: grid;
     min-width: 0;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
+    grid-template-areas:
+        "item status"
+        "stock min"
+        "bar bar";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 9px 12px 10px;
+    border-bottom: 1px solid var(--gu-border-soft);
+}
+
+.gu-stock-row:last-child {
+    border-bottom: 0;
 }
 
 .gu-stock-identity {
     display: flex;
     min-width: 0;
+    grid-area: item;
     flex-direction: column;
     gap: 1px;
 }
@@ -760,11 +870,46 @@
     line-height: 1.35;
 }
 
+.gu-stock-cell {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px;
+    font-variant-numeric: tabular-nums;
+}
+
+.gu-stock-cell strong {
+    color: var(--gu-ink);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+}
+
+.gu-stock-cell span {
+    color: var(--gu-muted);
+    font-size: 0.68rem;
+    line-height: 1.35;
+}
+
+.gu-stock-cell--stock {
+    grid-area: stock;
+}
+
+.gu-stock-cell--min {
+    grid-area: min;
+    justify-content: flex-end;
+    text-align: right;
+}
+
 .gu-stock-state {
     display: inline-flex;
     min-height: 20px;
     flex: 0 0 auto;
+    grid-area: status;
     align-items: center;
+    justify-self: end;
     padding: 2px 7px;
     border-radius: 999px;
     background: rgba(184, 121, 26, 0.12);
@@ -780,49 +925,17 @@
     color: var(--status-critical);
 }
 
-.gu-stock-level {
-    display: grid;
-    min-width: 0;
-    gap: 6px;
-}
-
-.gu-stock-values {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 8px;
-}
-
-.gu-stock-values p {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
-    margin: 0;
-}
-
-.gu-stock-values p strong {
-    color: var(--gu-ink);
-    font-size: 0.95rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-}
-
-.gu-stock-values p span,
-.gu-stock-min {
-    color: var(--gu-muted);
-    font-size: 0.7rem;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.35;
-}
-
 .gu-progress-track {
     height: 5px;
     overflow: hidden;
     border-radius: 999px;
     background: rgba(91, 107, 121, 0.16);
+}
+
+.gu-stock-row > .gu-progress-track {
+    height: 4px;
+    grid-area: bar;
+    margin-top: 1px;
 }
 
 .gu-progress-fill {
@@ -834,6 +947,41 @@
 
 .gu-progress-fill.is-critical {
     background: var(--status-critical);
+}
+
+@container gu-stock (min-width: 560px) {
+    .gu-stock-table-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 108px 142px 72px;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--gu-border);
+        background: var(--gu-soft);
+        color: var(--gu-muted);
+        font-size: 0.65rem;
+        font-weight: 750;
+        letter-spacing: 0.04em;
+        line-height: 1.3;
+        text-transform: uppercase;
+    }
+
+    .gu-stock-table-head span:last-child {
+        text-align: right;
+    }
+
+    .gu-stock-row {
+        grid-template-areas:
+            "item stock min status"
+            "bar bar bar bar";
+        grid-template-columns: minmax(0, 1fr) 108px 142px 72px;
+        gap: 5px 10px;
+    }
+
+    .gu-stock-cell--min {
+        justify-content: flex-start;
+        text-align: left;
+    }
 }
 
 .gu-kwh-card {
@@ -993,6 +1141,51 @@
     box-shadow: 0 0 0 3px rgba(20, 92, 84, 0.12);
 }
 
+@container gu-movement (min-width: 460px) {
+    .gu-movement-heading .gu-card-heading-copy {
+        min-width: 100px;
+        flex: 0 1 180px;
+    }
+
+    .gu-chart-controls {
+        flex: 1 1 360px;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 4px;
+    }
+
+    .gu-chart-period-button {
+        flex: 0 0 auto;
+        order: 0;
+        padding: 0 9px;
+    }
+
+    .gu-date-range {
+        flex: 0 1 auto;
+        order: 0;
+        gap: 3px;
+    }
+
+    .gu-date-field {
+        flex: 0 1 104px;
+        width: 104px;
+    }
+
+    .gu-date-field input {
+        padding: 0 4px;
+    }
+
+    .gu-date-separator {
+        display: inline-flex;
+    }
+
+    .gu-button.gu-button-primary.gu-chart-apply {
+        flex: 0 0 auto;
+        order: 0;
+        padding: 0 10px;
+    }
+}
+
 @media (min-width: 560px) {
     .gu-queue-item {
         flex-direction: row;
@@ -1076,14 +1269,6 @@
     .gu-chart-frame--movement {
         height: 240px;
     }
-
-    .gu-date-field input {
-        font-size: 0.8125rem;
-    }
-
-    .gu-stock-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 @media (min-width: 1024px) {
@@ -1122,34 +1307,15 @@
         min-height: 44px;
     }
 
-    .gu-chart-controls {
-        gap: 8px;
-    }
-
-    .gu-chart-period-button {
-        order: 1;
-        flex: 1 1 0;
-        min-height: 44px;
-    }
-
-    .gu-button.gu-chart-apply {
-        order: 2;
-        flex: 1 1 0;
-        min-height: 44px;
-    }
-
-    .gu-date-range {
-        order: 3;
-        flex: 1 1 100%;
+    .gu-chart-period-button,
+    .gu-button.gu-button-primary.gu-chart-apply {
+        min-height: 38px;
     }
 
     .gu-date-field input {
-        min-height: 44px;
-        font-size: 16px;
-    }
-
-    .gu-date-separator {
-        display: none;
+        height: 38px;
+        min-height: 38px;
+        font-size: 0.75rem;
     }
 }
 

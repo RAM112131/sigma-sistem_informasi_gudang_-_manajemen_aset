@@ -129,6 +129,48 @@ final class OperasionalGudangUmumService
             ->count();
     }
 
+    public function getRecentReports(UnitBisnis $unit, int $limit = 4): array
+    {
+        $limit = max(1, min($limit, 10));
+        $reports = AuditLog::query()
+            ->with('causer:id,name')
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('action', self::REPORT_ACTION)
+            ->latest('id')
+            ->limit($limit)
+            ->get(['id', 'causer_type', 'causer_id', 'changes', 'created_at']);
+
+        $reportIds = $reports->modelKeys();
+        $latestReviews = $reportIds === []
+            ? collect()
+            : AuditLog::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('action', self::REVIEW_ACTION)
+                ->where('subject_type', self::REPORT_SUBJECT_TYPE)
+                ->whereIn('subject_id', $reportIds)
+                ->orderBy('id')
+                ->get(['id', 'subject_id', 'changes'])
+                ->keyBy('subject_id');
+
+        return $reports
+            ->map(function (AuditLog $report) use ($latestReviews): array {
+                $data = $report->changes ?? [];
+                $status = (string) ($latestReviews->get($report->id)?->changes['status'] ?? 'dilaporkan');
+
+                return [
+                    'document' => $this->jenisLabel((string) ($data['jenis'] ?? '')),
+                    'source' => (string) ($report->causer?->name ?? 'Recording GU'),
+                    'status' => $status,
+                    'status_label' => $this->statusLabel($status),
+                    'date' => isset($data['tanggal'])
+                        ? Carbon::parse((string) $data['tanggal'])->format('d/m/Y')
+                        : ($report->created_at?->format('d/m/Y') ?? '-'),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     public function reportPhysicalActivity(UnitBisnis $unit, User $reporter, array $validated): AuditLog
     {
         $items = $validated['items'];

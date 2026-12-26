@@ -44,6 +44,9 @@ final class AdminGudangUmumService
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
                 'pendingIssueQueue' => $this->getPendingIssueQueue($unit),
+                'recentReceiptQueue' => $this->getRecentReceiptQueue($unit),
+                'recentIssueQueue' => $this->getRecentIssueQueue($unit),
+                'recentPhysicalReportQueue' => $this->operasionalService->getRecentReports($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
                 'kwhStatus' => $this->getKwhStatus($unit),
                 'chartData' => $this->getDashboardChartData(
@@ -119,7 +122,7 @@ final class AdminGudangUmumService
             ->orderByRaw('CASE WHEN COALESCE(stocks.qty, 0) <= 0 THEN 0 ELSE 1 END')
             ->orderBy('stocks.qty')
             ->orderBy('items.nama')
-            ->limit(8)
+            ->limit(50)
             ->get()
             ->map(static fn (object $item): array => [
                 'kode' => (string) $item->kode,
@@ -237,6 +240,68 @@ final class AdminGudangUmumService
                 ];
             })
             ->values()
+            ->all();
+    }
+
+    private function getRecentReceiptQueue(UnitBisnis $unit): array
+    {
+        return Penerimaan::query()
+            ->with('supplier:id_supplier,nama')
+            ->withCount('details')
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'posted')
+            ->orderByDesc('tanggal_penerimaan')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get([
+                'id',
+                'nomor_penerimaan',
+                'supplier_id',
+                'sumber_penerimaan',
+                'tanggal_penerimaan',
+            ])
+            ->map(static function (Penerimaan $receipt): array {
+                $source = trim((string) $receipt->supplier?->nama);
+                if ($source === '') {
+                    $source = match ((string) $receipt->sumber_penerimaan) {
+                        'store' => 'Gudang Store',
+                        'supplier' => 'Pembelian langsung',
+                        default => 'Sumber belum diisi',
+                    };
+                }
+
+                return [
+                    'document' => (string) $receipt->nomor_penerimaan,
+                    'source' => $source,
+                    'items_count' => (int) $receipt->details_count,
+                    'date' => $receipt->tanggal_penerimaan?->format('d/m/Y') ?? '-',
+                ];
+            })
+            ->all();
+    }
+
+    private function getRecentIssueQueue(UnitBisnis $unit): array
+    {
+        return Pengeluaran::query()
+            ->with('pencatat:id,name')
+            ->withCount('details')
+            ->forUnitBisnis($unit->id)
+            ->where('status', 'posted')
+            ->orderByDesc('tanggal_pengeluaran')
+            ->orderByDesc('id')
+            ->limit(4)
+            ->get([
+                'id',
+                'nomor_pengeluaran',
+                'dicatat_oleh',
+                'tanggal_pengeluaran',
+            ])
+            ->map(static fn (Pengeluaran $issue): array => [
+                'document' => (string) $issue->nomor_pengeluaran,
+                'source' => (string) ($issue->pencatat?->name ?? 'Admin GU'),
+                'items_count' => (int) $issue->details_count,
+                'date' => $issue->tanggal_pengeluaran?->format('d/m/Y') ?? '-',
+            ])
             ->all();
     }
 
