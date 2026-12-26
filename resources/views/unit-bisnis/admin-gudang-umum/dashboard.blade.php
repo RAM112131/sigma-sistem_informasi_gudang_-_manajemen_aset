@@ -15,18 +15,18 @@
         </header>
 
         <section class="gu-kpi-grid" aria-label="Ringkasan angka gudang">
-            <article class="gu-kpi-card gu-kpi-card--process">
+            <article class="gu-kpi-card gu-kpi-card--primary">
                 <div class="gu-kpi-top">
                     <span class="gu-kpi-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path d="M6 3h8l4 4v14H6z" />
-                            <path d="M14 3v5h5M9 13h6m-6 4h6" />
+                            <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+                            <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
                         </svg>
                     </span>
-                    <span class="gu-kpi-label">Pengeluaran perlu diproses</span>
+                    <span class="gu-kpi-label">Jumlah item barang</span>
                 </div>
-                <strong class="gu-kpi-value">{{ number_format($stats['pending_issue_item_count']) }}</strong>
-                <span class="gu-kpi-foot">Item barang dalam draft atau catatan yang perlu diperiksa</span>
+                <strong class="gu-kpi-value">{{ number_format($stats['active_sku_count']) }}</strong>
+                <span class="gu-kpi-foot">Barang aktif yang terdaftar pada unit ini</span>
             </article>
 
             <article class="gu-kpi-card gu-kpi-card--warning">
@@ -92,30 +92,6 @@
                 </span>
             </article>
         </section>
-
-        <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-title">
-            <header class="gu-card-heading">
-                <div class="gu-card-heading-copy">
-                    <h2 id="gu-operational-title">Pantauan operasional</h2>
-                </div>
-            </header>
-            <div class="gu-operational-list">
-                <div class="gu-operational-row">
-                    <strong>KWH hari ini</strong>
-                    <span class="gu-operational-value is-{{ $operationalStatus['kwh']['state'] }}">
-                        {{ $operationalStatus['kwh']['label'] }}
-                    </span>
-                </div>
-                @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
-                    <div class="gu-operational-row">
-                        <strong>Opname bulan ini</strong>
-                        <span class="gu-operational-value is-{{ $operationalStatus['opname']['state'] }}">
-                            {{ $operationalStatus['opname']['label'] }}
-                        </span>
-                    </div>
-                @endcanany
-            </div>
-        </article>
 
         <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
             <span class="gu-section-label">Analitik gudang</span>
@@ -447,6 +423,29 @@
             </article>
         </section>
 
+        <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-title">
+            <header class="gu-card-heading">
+                <div class="gu-card-heading-copy">
+                    <h2 id="gu-operational-title">Pantauan operasional</h2>
+                </div>
+            </header>
+            <div class="gu-operational-list">
+                <div class="gu-operational-row">
+                    <strong>KWH hari ini</strong>
+                    <span class="gu-operational-value is-{{ $operationalStatus['kwh']['state'] }}">
+                        {{ $operationalStatus['kwh']['label'] }}
+                    </span>
+                </div>
+                @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
+                    <div class="gu-operational-row">
+                        <strong>Opname bulan ini</strong>
+                        <span class="gu-operational-value is-{{ $operationalStatus['opname']['state'] }}">
+                            {{ $operationalStatus['opname']['label'] }}
+                        </span>
+                    </div>
+                @endcanany
+            </div>
+        </article>
 
     </main>
 

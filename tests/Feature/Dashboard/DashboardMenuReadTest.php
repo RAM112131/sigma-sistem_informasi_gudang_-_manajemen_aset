@@ -610,6 +610,15 @@ final class DashboardMenuReadTest extends TestCase
             'harga_satuan' => 0,
             'is_aktif' => true,
         ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'qty' => 3,
+            'nilai_persediaan' => 300,
+            'hpp_terakhir' => 100,
+            'minimum_stok' => 0,
+            'is_aktif' => true,
+        ]);
 
         $storeIssue = Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-STORE-WAITING-GU',
@@ -706,6 +715,7 @@ final class DashboardMenuReadTest extends TestCase
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.dashboard'))
             ->assertOk()
+            ->assertSeeText('Jumlah item barang')
             ->assertSeeText('Kiriman Store belum diterima penuh')
             ->assertSeeText('Draft penerimaan')
             ->assertSeeText('Lengkapi harga beli')
@@ -720,9 +730,9 @@ final class DashboardMenuReadTest extends TestCase
             ->assertDontSeeText('Aktivitas hari ini')
             ->assertDontSeeText('Pengeluaran & laporan fisik')
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
+                && $stats['active_sku_count'] === 1
                 && $stats['draft_receipt_count'] === 1
                 && $stats['pending_issue_count'] === 1
-                && $stats['pending_issue_item_count'] === 1
                 && $stats['pending_return_count'] === 1
                 && $stats['pending_follow_up_count'] === 4)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
