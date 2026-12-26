@@ -276,6 +276,8 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       return;
     }
 
+    dashboard.querySelector('[data-chart-incoming-total]').textContent = numberFormat.format(movements.incoming_total);
+    dashboard.querySelector('[data-chart-outgoing-total]').textContent = numberFormat.format(movements.outgoing_total);
     const quantityFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 });
     dashboard.querySelector('[data-chart-incoming-total]').textContent = quantityFormat.format(movements.incoming_total);
     dashboard.querySelector('[data-chart-outgoing-total]').textContent = quantityFormat.format(movements.outgoing_total);
@@ -425,7 +427,7 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
     errorMessage.hidden = true;
     errorMessage.textContent = '';
     statusMessage.hidden = false;
-    statusMessage.textContent = 'Rentang tanggal berubah. Tekan tombol centang untuk memperbarui grafik.';
+    statusMessage.textContent = 'Rentang tanggal berubah. Tekan Terapkan untuk memperbarui grafik.';
   };
 
   [startDate, endDate].forEach((dateInput) => {

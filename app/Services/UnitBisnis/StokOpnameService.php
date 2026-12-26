@@ -279,6 +279,8 @@ final class StokOpnameService
 
             $opname->update([
                 'status' => 'selesai',
+                'approved_by' => $user->getKey(),
+                'approved_at' => now(),
                 'posted_by' => $user->getKey(),
                 'posted_at' => now(),
             ]);

@@ -25,9 +25,7 @@ final class MonitoringController extends Controller
         abort_if($user === null || $unit === null, 404, 'Unit Bisnis tidak ditemukan.');
 
         $canReadPenerimaan = PermissionAccess::allows($user, 'recording_gu.penerimaan.read');
-        $canReadSemuaPengeluaran = PermissionAccess::allows($user, 'recording_gu.pengeluaran.read');
-        $canReadProduksi = PermissionAccess::allows($user, 'recording_gu.produksi.read');
-        $canReadPengeluaran = $canReadSemuaPengeluaran || $canReadProduksi;
+        $canReadPengeluaran = PermissionAccess::allows($user, 'recording_gu.pengeluaran.read');
         $tab = $request->query('tab');
         $allowedTabs = array_values(array_filter([
             $canReadPenerimaan ? 'penerimaan' : null,
@@ -37,15 +35,9 @@ final class MonitoringController extends Controller
         $tab = is_string($tab) && in_array($tab, $allowedTabs, true) ? $tab : $allowedTabs[0];
 
         $kategoriPenggunaan = $request->query('kategori_penggunaan');
-        if ($tab === 'pengeluaran') {
-            if (! $canReadSemuaPengeluaran) {
-                $kategoriPenggunaan = 'produksi';
-            } else {
-                $kategoriPenggunaan = $kategoriPenggunaan === 'produksi' ? 'produksi' : null;
-            }
-        } else {
-            $kategoriPenggunaan = null;
-        }
+        $kategoriPenggunaan = $tab === 'pengeluaran' && $kategoriPenggunaan === 'produksi'
+            ? 'produksi'
+            : null;
 
         return view('unit-bisnis.recording-gudang-umum.monitoring.index', [
             'unit' => $unit,

@@ -700,26 +700,13 @@ final class LembarKerjaHarianService
             return;
         }
 
-        $pelaksana = User::query()
+        $exists = User::query()
             ->whereKey((int) $pelaksanaFisikId)
             ->where('is_aktif', true)
-            ->first();
-
-        if ($pelaksana === null) {
-            throw new InvalidArgumentException('Pelaksana fisik tidak terdaftar atau tidak aktif pada unit bisnis ini.');
-        }
-
-        $assignedUnitIds = collect($pelaksana->unit_bisnis_ids ?? [])
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
-
-        $hasRoleUnitAccess = DB::table('model_has_roles')
-            ->where('model_type', $pelaksana->getMorphClass())
-            ->where('model_id', $pelaksana->getKey())
-            ->where('unit_bisnis_id', $unit->id)
+            ->whereHas('unitBisnis', static fn ($q) => $q->where('unit_bisnis.id', $unit->id))
             ->exists();
 
-        if (! in_array((int) $unit->id, $assignedUnitIds, true) && ! $hasRoleUnitAccess) {
+        if (! $exists) {
             throw new InvalidArgumentException('Pelaksana fisik tidak terdaftar atau tidak aktif pada unit bisnis ini.');
         }
     }
