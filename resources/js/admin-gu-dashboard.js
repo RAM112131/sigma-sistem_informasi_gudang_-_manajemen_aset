@@ -50,8 +50,9 @@ function createDivisionChart(canvas, divisions) {
         label: 'Dokumen pengeluaran',
         data: divisions.values,
         backgroundColor: '#145C54',
-        borderRadius: 4,
-        maxBarThickness: 26,
+        hoverBackgroundColor: '#0F4740',
+        borderRadius: 6,
+        maxBarThickness: 24,
       }],
     },
     options: {
@@ -64,6 +65,11 @@ function createDivisionChart(canvas, divisions) {
       plugins: {
         legend: { display: false },
         tooltip: {
+          backgroundColor: '#1F2523',
+          padding: 12,
+          cornerRadius: 10,
+          titleFont: { size: 12, weight: '600' },
+          bodyFont: { size: 12 },
           callbacks: {
             label: (context) => `${new Intl.NumberFormat('id-ID').format(context.parsed.x)} dokumen`,
           },
@@ -72,16 +78,18 @@ function createDivisionChart(canvas, divisions) {
       scales: {
         x: {
           beginAtZero: true,
+          grid: { color: 'rgba(31, 37, 35, 0.07)', borderDash: [3, 4] },
           title: {
             display: true,
             text: 'Jumlah dokumen',
-            color: '#5B6B79',
-            font: { size: 9 },
+            color: '#7C8B98',
+            font: { size: 10 },
           },
           ticks: {
-            color: '#5B6B79',
+            color: '#7C8B98',
+            padding: 6,
             precision: 0,
-            font: { size: 9 },
+            font: { size: 10 },
             callback: (value) => {
               const num = Number(value);
               return Number.isInteger(num)
@@ -89,13 +97,13 @@ function createDivisionChart(canvas, divisions) {
                 : '';
             },
           },
-          grid: { color: 'rgba(91, 107, 121, 0.16)', borderDash: [2, 4] },
         },
         y: {
           grid: { display: false },
           ticks: {
             color: '#5B6B79',
-            font: { size: 9 },
+            padding: 6,
+            font: { size: 10 },
           },
         },
       },
@@ -113,29 +121,29 @@ function createMovementChart(canvas, movements) {
           label: 'Penerimaan',
           data: movements.incoming,
           borderColor: '#145C54',
-          backgroundColor: 'rgba(20, 92, 84, 0.08)',
+          backgroundColor: 'rgba(20, 92, 84, 0.12)',
           fill: true,
           tension: 0.38,
-          borderWidth: 2,
-          pointRadius: 3,
-          pointHoverRadius: 4.5,
+          borderWidth: 2.4,
+          pointRadius: 3.5,
+          pointHoverRadius: 5,
           pointBackgroundColor: '#ffffff',
           pointBorderColor: '#145C54',
-          pointBorderWidth: 1.8,
+          pointBorderWidth: 2,
         },
         {
           label: 'Pengeluaran',
           data: movements.outgoing,
           borderColor: '#C1443C',
-          backgroundColor: 'rgba(193, 68, 60, 0.08)',
+          backgroundColor: 'rgba(193, 68, 60, 0.06)',
           fill: false,
           tension: 0.38,
-          borderWidth: 2,
-          pointRadius: 3,
-          pointHoverRadius: 4.5,
+          borderWidth: 2.4,
+          pointRadius: 3.5,
+          pointHoverRadius: 5,
           pointBackgroundColor: '#ffffff',
           pointBorderColor: '#C1443C',
-          pointBorderWidth: 1.8,
+          pointBorderWidth: 2,
         },
       ],
     },
@@ -152,6 +160,11 @@ function createMovementChart(canvas, movements) {
       plugins: {
         legend: { display: false },
         tooltip: {
+          backgroundColor: '#1F2523',
+          padding: 12,
+          cornerRadius: 10,
+          titleFont: { size: 12, weight: '600' },
+          bodyFont: { size: 12 },
           callbacks: {
             label: (context) => `${context.dataset.label}: ${new Intl.NumberFormat('id-ID').format(context.parsed.y)} dokumen`,
           },
@@ -161,19 +174,21 @@ function createMovementChart(canvas, movements) {
         x: {
           grid: { display: false },
           ticks: {
-            color: '#5B6B79',
+            color: '#7C8B98',
+            padding: 6,
             maxRotation: 0,
             autoSkip: true,
             maxTicksLimit: 7,
-            font: { size: 9 },
+            font: { size: 10 },
           },
         },
         y: {
           beginAtZero: true,
           ticks: {
-            color: '#5B6B79',
+            color: '#7C8B98',
+            padding: 6,
             precision: 0,
-            font: { size: 9 },
+            font: { size: 10 },
             callback: (value) => {
               const num = Number(value);
               return Number.isInteger(num)
@@ -181,7 +196,7 @@ function createMovementChart(canvas, movements) {
                 : '';
             },
           },
-          grid: { color: 'rgba(91, 107, 121, 0.16)', borderDash: [2, 4] },
+          grid: { color: 'rgba(31, 37, 35, 0.07)', borderDash: [3, 4] },
         },
       },
     },
