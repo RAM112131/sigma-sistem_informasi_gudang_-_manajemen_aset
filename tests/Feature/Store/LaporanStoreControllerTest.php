@@ -483,7 +483,7 @@ final class LaporanStoreControllerTest extends TestCase
         $barang = Barang::query()->create([
             'kategori_id' => $category->getKey(),
             'satuan_id' => $unitOfMeasure->getKey(),
-            'kode' => 'RPT-HPP-001',
+            'kode' => 'RPT-STOK-001',
             'nama' => 'Kunci Pas',
             'minimum_stok' => 10,
             'harga_satuan' => 1000,
@@ -673,7 +673,7 @@ final class LaporanStoreControllerTest extends TestCase
         $barang = Barang::query()->create([
             'kategori_id' => $category->getKey(),
             'satuan_id' => $unitOfMeasure->getKey(),
-            'kode' => 'RPT-HPP-NEG-001',
+            'kode' => 'RPT-STOK-NEG-001',
             'nama' => 'Meteran',
             'minimum_stok' => 10,
             'harga_satuan' => 1000,

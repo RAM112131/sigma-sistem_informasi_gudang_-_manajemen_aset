@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Admin Gudang Umum — ' . config('app.name', 'SIGMA'))
+@section('title', 'Dashboard Gudang Umum — ' . config('app.name', 'SIGMA'))
 @section('mobile_title', 'Dashboard')
 
 @section('content')
@@ -9,7 +9,7 @@
 
         <header class="gu-page-heading">
             <div class="gu-page-heading-copy">
-                <h1>Dashboard Admin Gudang Umum</h1>
+                <h1>Dashboard Gudang Umum</h1>
                 <p>Ringkasan penerimaan, pengeluaran, stok, dan catatan operasional gudang.</p>
             </div>
         </header>
@@ -124,7 +124,13 @@
                             </label>
                         </div>
                         <button class="gu-button gu-button-primary gu-chart-apply" type="submit"
-                            data-chart-apply>Terapkan</button>
+                            aria-label="Terapkan rentang tanggal" title="Terapkan rentang tanggal"
+                            data-chart-apply>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                                aria-hidden="true">
+                                <path d="m5 12 4.5 4.5L19 7" />
+                            </svg>
+                        </button>
                     </form>
                 </header>
 

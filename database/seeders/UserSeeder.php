@@ -124,7 +124,10 @@ class UserSeeder extends Seeder
                 'recording_gu.operasional.read', 'recording_gu.operasional.report',
                 'recording_gu.penerimaan.read',
                 'recording_gu.pengeluaran.read',
+                'recording_gu.pengeluaran.create',
+                'recording_gu.produksi.read',
                 'recording_gu.pengembalian.read',
+                'recording_gu.pengembalian.create',
                 'area.read', 'supplier.read',
             ],
         ];

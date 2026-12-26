@@ -425,7 +425,7 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
     errorMessage.hidden = true;
     errorMessage.textContent = '';
     statusMessage.hidden = false;
-    statusMessage.textContent = 'Rentang tanggal berubah. Tekan Terapkan untuk memperbarui grafik.';
+    statusMessage.textContent = 'Rentang tanggal berubah. Tekan tombol centang untuk memperbarui grafik.';
   };
 
   [startDate, endDate].forEach((dateInput) => {

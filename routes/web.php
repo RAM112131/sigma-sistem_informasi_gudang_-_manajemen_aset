@@ -313,7 +313,7 @@ Route::middleware('auth')->group(function () {
                 ->name('pengeluaran.index');
 
             Route::get('/monitoring', [RecordingGUMonitoringController::class, 'index'])
-                ->middleware('permission:recording_gu.penerimaan.read|recording_gu.pengeluaran.read')
+                ->middleware('permission:recording_gu.penerimaan.read|recording_gu.pengeluaran.read|recording_gu.produksi.read')
                 ->middleware(LogReadActivity::class)
                 ->name('monitoring.index');
 

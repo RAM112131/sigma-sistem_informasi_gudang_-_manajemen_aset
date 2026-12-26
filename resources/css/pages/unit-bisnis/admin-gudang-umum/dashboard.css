@@ -322,23 +322,23 @@
     flex: 1 1 100%;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     margin: 0;
 }
 
 .gu-chart-period-button {
     display: inline-flex;
-    min-height: 34px;
-    flex: 1 1 0;
+    min-height: 30px;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     order: 2;
-    padding: 0 10px;
+    padding: 0 8px;
     border: 1px solid var(--gu-border);
     border-radius: var(--radius);
     background: var(--gu-surface);
     color: var(--gu-muted);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 750;
     line-height: 1.2;
     text-decoration: none;
@@ -368,7 +368,7 @@
     flex: 1 1 100%;
     align-items: center;
     order: 1;
-    gap: 6px;
+    gap: 4px;
 }
 
 .gu-date-field {
@@ -394,15 +394,15 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: 34px;
-    min-height: 34px;
-    padding: 0 6px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 5px;
     border: 1px solid var(--gu-border);
     border-radius: var(--radius);
     background: var(--gu-surface);
     color: var(--gu-ink);
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -426,7 +426,7 @@
 
 .gu-date-separator {
     display: none;
-    height: 34px;
+    height: 30px;
     flex: 0 0 auto;
     align-items: center;
     color: var(--gu-subtle);
@@ -434,11 +434,19 @@
 }
 
 .gu-button.gu-button-primary.gu-chart-apply {
-    min-height: 34px;
-    flex: 1 1 0;
+    width: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    flex: 0 0 30px;
+    margin-left: auto;
     order: 3;
-    padding: 0 11px;
-    font-size: 0.72rem;
+    padding: 0;
+    font-size: 0;
+}
+
+.gu-chart-apply svg {
+    width: 15px;
+    height: 15px;
 }
 
 .gu-chart-filter-error {
@@ -1074,27 +1082,27 @@
         flex: 1 1 0;
         flex-wrap: nowrap;
         justify-content: flex-end;
-        gap: 4px;
+        gap: 3px;
     }
 
     .gu-chart-period-button {
         flex: 0 0 auto;
         order: 0;
-        padding: 0 8px;
+        padding: 0 7px;
     }
 
     .gu-date-range {
         min-width: 0;
         flex: 1 1 auto;
         order: 0;
-        gap: 3px;
+        gap: 2px;
     }
 
     .gu-date-field {
         width: auto;
         min-width: 0;
-        max-width: 104px;
-        flex: 1 1 82px;
+        max-width: 98px;
+        flex: 1 1 76px;
     }
 
     .gu-date-field input {
@@ -1107,9 +1115,10 @@
     }
 
     .gu-button.gu-button-primary.gu-chart-apply {
-        flex: 0 0 auto;
+        flex: 0 0 30px;
+        margin-left: 0;
         order: 0;
-        padding: 0 9px;
+        padding: 0;
     }
 }
 
@@ -1208,13 +1217,13 @@
 
     .gu-chart-period-button,
     .gu-button.gu-button-primary.gu-chart-apply {
-        min-height: 38px;
+        min-height: 30px;
     }
 
     .gu-date-field input {
-        height: 38px;
-        min-height: 38px;
-        font-size: 0.75rem;
+        height: 30px;
+        min-height: 30px;
+        font-size: 0.68rem;
     }
 }
 
