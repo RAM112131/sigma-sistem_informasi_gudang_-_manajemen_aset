@@ -207,6 +207,65 @@
     line-height: 1.45;
 }
 
+.gu-operational-list {
+    display: grid;
+}
+
+.gu-operational-row {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+}
+
+.gu-operational-row + .gu-operational-row {
+    border-top: 1px solid var(--gu-border);
+}
+
+.gu-operational-row > strong {
+    min-width: 0;
+    color: var(--gu-ink);
+    font-size: .78rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.gu-operational-value {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.gu-operational-value::before {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+}
+
+.gu-operational-value.is-complete {
+    color: var(--status-success);
+}
+
+.gu-operational-value.is-draft,
+.gu-operational-value.is-pending {
+    color: var(--status-warning);
+}
+
+.gu-operational-value.is-missing,
+.gu-operational-value.is-rejected {
+    color: var(--status-critical);
+}
+
 .gu-movement-chart-card {
     container-name: gu-movement;
     container-type: inline-size;
@@ -395,42 +454,6 @@
     line-height: 1.45;
 }
 
-.gu-status-strip {
-    display: flex;
-    min-width: 0;
-    max-width: 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    row-gap: 3px;
-}
-
-.gu-status-item {
-    display: inline-flex;
-    min-width: 0;
-    max-width: 100%;
-    align-items: baseline;
-    gap: 4px;
-}
-
-.gu-status-item + .gu-status-item::before {
-    margin: 0 8px;
-    color: var(--gu-muted);
-    content: "·";
-}
-
-.gu-status-item strong {
-    color: var(--gu-ink);
-    font-size: .72rem;
-    font-weight: 750;
-    line-height: 1.35;
-}
-
-.gu-status-value {
-    font-size: .72rem;
-    font-weight: 700;
-    line-height: 1.35;
-}
-
 .gu-empty-state {
     display: grid;
     min-height: 200px;
@@ -491,23 +514,9 @@
     white-space: nowrap;
 }
 
-.gu-status-value.is-complete {
-    color: var(--status-success);
-}
-
 .gu-task-badge.is-ready {
     background: rgba(63, 122, 82, .12);
     color: var(--status-success);
-}
-
-.gu-status-value.is-draft,
-.gu-status-value.is-pending {
-    color: var(--status-warning);
-}
-
-.gu-status-value.is-missing,
-.gu-status-value.is-rejected {
-    color: var(--status-critical);
 }
 
 .gu-queue-section {

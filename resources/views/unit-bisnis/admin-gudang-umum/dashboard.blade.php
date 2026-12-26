@@ -93,22 +93,29 @@
             </article>
         </section>
 
-        <section class="gu-status-strip" aria-label="Status operasional">
-            <div class="gu-status-item">
-                <strong>KWH hari ini:</strong>
-                <span class="gu-status-value is-{{ $operationalStatus['kwh']['state'] }}">
-                    {{ $operationalStatus['kwh']['label'] }}
-                </span>
-            </div>
-            @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
-                <div class="gu-status-item">
-                    <strong>Opname bulan ini:</strong>
-                    <span class="gu-status-value is-{{ $operationalStatus['opname']['state'] }}">
-                        {{ $operationalStatus['opname']['label'] }}
+        <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-title">
+            <header class="gu-card-heading">
+                <div class="gu-card-heading-copy">
+                    <h2 id="gu-operational-title">Pantauan operasional</h2>
+                </div>
+            </header>
+            <div class="gu-operational-list">
+                <div class="gu-operational-row">
+                    <strong>KWH hari ini</strong>
+                    <span class="gu-operational-value is-{{ $operationalStatus['kwh']['state'] }}">
+                        {{ $operationalStatus['kwh']['label'] }}
                     </span>
                 </div>
-            @endcanany
-        </section>
+                @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
+                    <div class="gu-operational-row">
+                        <strong>Opname bulan ini</strong>
+                        <span class="gu-operational-value is-{{ $operationalStatus['opname']['state'] }}">
+                            {{ $operationalStatus['opname']['label'] }}
+                        </span>
+                    </div>
+                @endcanany
+            </div>
+        </article>
 
         <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
             <span class="gu-section-label">Analitik gudang</span>

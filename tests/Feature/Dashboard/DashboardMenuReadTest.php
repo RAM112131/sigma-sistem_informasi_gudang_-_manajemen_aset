@@ -713,6 +713,7 @@ final class DashboardMenuReadTest extends TestCase
             ->assertSeeText($pendingIssue->nomor_pengeluaran)
             ->assertSeeText('Pengembalian perlu diproses')
             ->assertSeeText('RET-GU-DRAFT-TODAY')
+            ->assertSeeText('Pantauan operasional')
             ->assertSeeText('KWH hari ini')
             ->assertSeeText('Opname bulan ini')
             ->assertDontSeeText('Diposting')
