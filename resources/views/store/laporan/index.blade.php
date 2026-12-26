@@ -94,8 +94,7 @@
 
             <section class="card laporan-preview-panel" aria-label="Pratinjau laporan"
                 :class="{ 'is-loading': sedangMemuat && htmlReview }" :aria-busy="sedangMemuat ? 'true' : 'false'">
-                <div class="laporan-preview-loading" x-show="sedangMemuat && !htmlReview" role="status"
-                    aria-live="polite">
+                <div class="laporan-preview-loading" x-show="sedangMemuat && !htmlReview" role="status" aria-live="polite">
                     <div class="laporan-skeleton-list" aria-hidden="true">
                         <div class="laporan-skeleton-card"></div>
                         <div class="laporan-skeleton-card"></div>
@@ -113,8 +112,8 @@
                         @click="muatReview(laporanAktif, tanggalAktif)">Coba lagi</button>
                 </div>
 
-                <div class="laporan-preview-content" x-show="!pesanError && htmlReview"
-                    x-ref="previewContent" x-html="htmlReview"></div>
+                <div class="laporan-preview-content" x-show="!pesanError && htmlReview" x-ref="previewContent"
+                    x-html="htmlReview"></div>
             </section>
 
             {{-- Mobile Bottom Sheets (< 1024px) --}}

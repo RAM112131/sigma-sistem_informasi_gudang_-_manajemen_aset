@@ -46,10 +46,7 @@
             if (this.items.length > 1) this.items.splice(index, 1);
         },
     }">
-        <x-ui.page-header
-            title="Operasional Fisik Gudang Umum"
-            :subtitle="'Laporkan aktivitas fisik untuk ditinjau Admin GU. Laporan ini tidak mengubah stok; pencatatan transaksi resmi tetap dilakukan Admin GU.'"
-            :badge="$unit->nama">
+        <x-ui.page-header title="Operasional Fisik Gudang Umum" :subtitle="'Laporkan aktivitas fisik untuk ditinjau Admin GU. Laporan ini tidak mengubah stok; pencatatan transaksi resmi tetap dilakukan Admin GU.'" :badge="$unit->nama">
             <x-slot:actions>
                 <a href="{{ route('unit-bisnis.stok.index') }}" class="sigma-btn sigma-btn-secondary">
                     Lihat Stok Unit
@@ -74,7 +71,8 @@
         @endif
 
         @if ($canReport)
-            <x-ui.card title="Laporkan Aktivitas Fisik" subtitle="Pilih aktivitas, isi rincian barang, lalu kirim ke Admin GU.">
+            <x-ui.card title="Laporkan Aktivitas Fisik"
+                subtitle="Pilih aktivitas, isi rincian barang, lalu kirim ke Admin GU.">
                 <nav class="sigma-tabs overflow-x-auto" aria-label="Jenis aktivitas fisik">
                     @foreach ($reportableLabels as $key => $label)
                         <a href="{{ route('unit-bisnis.operasional-gu.index', ['jenis' => $key]) }}"
@@ -85,7 +83,8 @@
                     @endforeach
                 </nav>
 
-                <form method="POST" action="{{ route('unit-bisnis.operasional-gu.bukti.store') }}" class="sigma-stack mt-4">
+                <form method="POST" action="{{ route('unit-bisnis.operasional-gu.bukti.store') }}"
+                    class="sigma-stack mt-4">
                     @csrf
                     <input type="hidden" name="jenis" value="{{ $jenis }}">
 
@@ -124,7 +123,8 @@
                                 @if ($jenis === 'pengeluaran')
                                     <p class="sigma-meta-line">Setiap barang keluar wajib menunjuk divisi peminta.</p>
                                 @elseif ($jenis === 'opname')
-                                    <p class="sigma-meta-line">Masukkan jumlah hasil hitung fisik; angka 0 diperbolehkan.</p>
+                                    <p class="sigma-meta-line">Masukkan jumlah hasil hitung fisik; angka 0 diperbolehkan.
+                                    </p>
                                 @endif
                             </div>
                             <button type="button" @click="addItem()" class="sigma-btn sigma-btn-soft sigma-btn-sm">
@@ -156,13 +156,15 @@
 
                                 @if ($jenis === 'pengeluaran')
                                     <div class="sigma-col-span-3">
-                                        <label class="sigma-label" :for="`physical-division-${index}`">Divisi peminta</label>
+                                        <label class="sigma-label" :for="`physical-division-${index}`">Divisi
+                                            peminta</label>
                                         <select :id="`physical-division-${index}`"
-                                            :name="`items[${index}][divisi_peminta_id]`"
-                                            x-model="item.divisi_peminta_id" required class="sigma-select">
+                                            :name="`items[${index}][divisi_peminta_id]`" x-model="item.divisi_peminta_id"
+                                            required class="sigma-select">
                                             <option value="">-- Pilih Divisi --</option>
                                             @foreach ($divisis as $divisi)
-                                                <option value="{{ $divisi->id_divisi_peminta }}">{{ $divisi->nama }}</option>
+                                                <option value="{{ $divisi->id_divisi_peminta }}">{{ $divisi->nama }}
+                                                </option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -179,9 +181,8 @@
                                 @elseif ($jenis === 'pengembalian')
                                     <div class="sigma-col-span-3">
                                         <label class="sigma-label" :for="`physical-condition-${index}`">Kondisi</label>
-                                        <select :id="`physical-condition-${index}`"
-                                            :name="`items[${index}][kondisi]`" x-model="item.kondisi" required
-                                            class="sigma-select">
+                                        <select :id="`physical-condition-${index}`" :name="`items[${index}][kondisi]`"
+                                            x-model="item.kondisi" required class="sigma-select">
                                             <option value="layak">Layak</option>
                                             <option value="rusak">Rusak</option>
                                             <option value="karantina">Karantina</option>
@@ -189,19 +190,20 @@
                                     </div>
                                     <div class="sigma-col-span-2">
                                         <label class="sigma-label" :for="`physical-good-${index}`">Qty layak</label>
-                                        <input :id="`physical-good-${index}`" type="number" min="0" step="0.01"
-                                            :name="`items[${index}][qty_layak_pakai]`" x-model="item.qty_layak_pakai"
-                                            class="sigma-input tabular-nums">
+                                        <input :id="`physical-good-${index}`" type="number" min="0"
+                                            step="0.01" :name="`items[${index}][qty_layak_pakai]`"
+                                            x-model="item.qty_layak_pakai" class="sigma-input tabular-nums">
                                     </div>
                                     <div class="sigma-col-span-2">
                                         <label class="sigma-label" :for="`physical-damaged-${index}`">Qty rusak</label>
-                                        <input :id="`physical-damaged-${index}`" type="number" min="0" step="0.01"
-                                            :name="`items[${index}][qty_rusak]`" x-model="item.qty_rusak"
+                                        <input :id="`physical-damaged-${index}`" type="number" min="0"
+                                            step="0.01" :name="`items[${index}][qty_rusak]`" x-model="item.qty_rusak"
                                             class="sigma-input tabular-nums">
                                     </div>
                                 @endif
 
-                                <div class="sigma-col-span-{{ in_array($jenis, ['penerimaan', 'opname'], true) ? '5' : '3' }}">
+                                <div
+                                    class="sigma-col-span-{{ in_array($jenis, ['penerimaan', 'opname'], true) ? '5' : '3' }}">
                                     <label class="sigma-label" :for="`physical-item-note-${index}`">Catatan item</label>
                                     <input :id="`physical-item-note-${index}`" type="text"
                                         :name="`items[${index}][catatan]`" x-model="item.catatan" maxlength="500"
@@ -234,12 +236,8 @@
         @endif
 
         <x-ui.card title="Riwayat Bukti Operasional" subtitle="Pantau tindak lanjut Admin GU.">
-            <x-search.filter-bar
-                :action="route('unit-bisnis.operasional-gu.index')"
-                target="#physical-evidence-results"
-                :search-value="request('search', '')"
-                placeholder="Cari nomor bukti, pihak, atau transaksi WMS"
-                aria-label="Cari bukti operasional">
+            <x-search.filter-bar :action="route('unit-bisnis.operasional-gu.index')" target="#physical-evidence-results" :search-value="request('search', '')"
+                placeholder="Cari nomor bukti, pihak, atau transaksi WMS" aria-label="Cari bukti operasional">
                 <label class="sr-only" for="physical-evidence-type">Jenis aktivitas</label>
                 <select id="physical-evidence-type" name="jenis_filter" data-filter-label="Jenis aktivitas">
                     <option value="">Semua aktivitas</option>
@@ -251,12 +249,12 @@
                 <select id="physical-evidence-status" name="status" data-filter-label="Status">
                     <option value="">Semua status</option>
                     @foreach ([
-                        'dilaporkan' => 'Menunggu Admin GU',
-                        'ditinjau' => 'Sedang Ditinjau',
-                        'perlu_koreksi' => 'Perlu Koreksi',
-                        'ditolak' => 'Ditolak',
-                        'selesai_dicatat' => 'Sudah Dicatat di WMS',
-                    ] as $status => $label)
+            'dilaporkan' => 'Menunggu Admin GU',
+            'ditinjau' => 'Sedang Ditinjau',
+            'perlu_koreksi' => 'Perlu Koreksi',
+            'ditolak' => 'Ditolak',
+            'selesai_dicatat' => 'Sudah Dicatat di WMS',
+        ] as $status => $label)
                         <option value="{{ $status }}" @selected(request('status') === $status)>{{ $label }}</option>
                     @endforeach
                 </select>
@@ -321,8 +319,7 @@
                         @endif
                     </article>
                 @empty
-                    <x-ui.empty-state
-                        title="Belum ada bukti operasional"
+                    <x-ui.empty-state title="Belum ada bukti operasional"
                         description="Laporan yang dikirim akan muncul di sini bersama status tindak lanjutnya." />
                 @endforelse
             </div>

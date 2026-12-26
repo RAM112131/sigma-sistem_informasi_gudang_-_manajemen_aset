@@ -186,20 +186,25 @@
                                     );
                                     $docTotalQty = (float) $items->sum('qty');
                                     $docTotalNilai = (float) $items->sum(static function ($item): float {
-                                        $hargaSatuan = (float) (
-                                            $item->hpp_unit_snapshot ?? ($item->hpp_unit_saat_transaksi ?? 0)
-                                        );
+                                        $hargaSatuan =
+                                            (float) ($item->hpp_unit_snapshot ?? ($item->hpp_unit_saat_transaksi ?? 0));
 
-                                        return (float) (
-                                            $item->nilai_pengeluaran ?? round((float) $item->qty * $hargaSatuan, 4)
-                                        );
+                                        return (float) ($item->nilai_pengeluaran ??
+                                            round((float) $item->qty * $hargaSatuan, 4));
                                     });
                                     $receivingStatus = $doc->getAttribute('receiving_status');
                                     [$unifiedStatusLabel, $unifiedStatusClass] = match (true) {
                                         $statusLower === 'draft' => ['Draft', 'expense-history-badge-partial'],
-                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_lengkap' => ['Diterima lengkap', 'expense-history-badge-received'],
-                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_sebagian' => ['Diterima sebagian', 'expense-history-badge-partial'],
-                                        $doc->jenis_penerima === 'unit_bisnis' => ['Menunggu diterima', 'expense-history-badge-dispatched'],
+                                        $doc->jenis_penerima === 'unit_bisnis' &&
+                                            $receivingStatus === 'diterima_lengkap'
+                                            => ['Diterima lengkap', 'expense-history-badge-received'],
+                                        $doc->jenis_penerima === 'unit_bisnis' &&
+                                            $receivingStatus === 'diterima_sebagian'
+                                            => ['Diterima sebagian', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' => [
+                                            'Menunggu diterima',
+                                            'expense-history-badge-dispatched',
+                                        ],
                                         default => ['Diserahkan', 'expense-history-badge-received'],
                                     };
                                 @endphp
@@ -260,15 +265,21 @@
                                     $receivingStatus = $doc->getAttribute('receiving_status');
                                     [$unifiedStatusLabel, $unifiedStatusClass] = match (true) {
                                         $statusLower === 'draft' => ['Draft', 'expense-history-badge-partial'],
-                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_lengkap' => ['Diterima lengkap', 'expense-history-badge-received'],
-                                        $doc->jenis_penerima === 'unit_bisnis' && $receivingStatus === 'diterima_sebagian' => ['Diterima sebagian', 'expense-history-badge-partial'],
-                                        $doc->jenis_penerima === 'unit_bisnis' => ['Menunggu diterima', 'expense-history-badge-dispatched'],
+                                        $doc->jenis_penerima === 'unit_bisnis' &&
+                                            $receivingStatus === 'diterima_lengkap'
+                                            => ['Diterima lengkap', 'expense-history-badge-received'],
+                                        $doc->jenis_penerima === 'unit_bisnis' &&
+                                            $receivingStatus === 'diterima_sebagian'
+                                            => ['Diterima sebagian', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' => [
+                                            'Menunggu diterima',
+                                            'expense-history-badge-dispatched',
+                                        ],
                                         default => ['Diserahkan', 'expense-history-badge-received'],
                                     };
                                 @endphp
                                 <tr>
-                                    <td class="tabular"
-                                        style="text-align:center;color:var(--text-muted);font-weight:700;">
+                                    <td class="tabular" style="text-align:center;color:var(--text-muted);font-weight:700;">
                                         {{ ($pengeluaranList->firstItem() ?? 1) + $loop->index }}
                                     </td>
                                     <td>
@@ -292,8 +303,7 @@
                                                     Cetak SJ
                                                 </button>
                                             @elseif ($statusLower === 'draft' && ($canPostPengeluaran ?? false))
-                                                <form method="POST"
-                                                    action="{{ route('store.pengeluaran.post', $doc) }}">
+                                                <form method="POST" action="{{ route('store.pengeluaran.post', $doc) }}">
                                                     @csrf
                                                     <button type="submit" class="btn btn-primary">Posting</button>
                                                 </form>

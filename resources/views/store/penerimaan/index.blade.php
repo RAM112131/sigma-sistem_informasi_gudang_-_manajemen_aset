@@ -381,7 +381,8 @@
                         const parts = [];
                         const qty = this.parseDecimal(row.qty_diterima);
                         if (Number.isFinite(qty) && qty > 0) {
-                            parts.push(this.formatDecimalInput(qty) + ' ' + (row.satuan_nama && row.satuan_nama !== '-' ? row
+                            parts.push(this.formatDecimalInput(qty) + ' ' + (row.satuan_nama && row.satuan_nama !==
+                                '-' ? row
                                 .satuan_nama : 'unit'));
                         }
                         if (row.kondisi && row.kondisi !== 'Baik') parts.push(row.kondisi);
@@ -581,8 +582,10 @@
                                 if (!row.satuan_id) {
                                     errors[`${prefix}.satuan_id`] = 'Satuan barang wajib dipilih.';
                                 }
-                                if (['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi) && (!Number
-                                        .isFinite(qtyRusak) || qtyRusak <= 0 || qtyRusak > qtyDiterima)) {
+                                if (['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row
+                                        .kondisi) && (!Number
+                                        .isFinite(qtyRusak) || qtyRusak <= 0 || qtyRusak > qtyDiterima
+                                        )) {
                                     errors[`${prefix}.qty_rusak`] =
                                         'Qty rusak harus lebih dari 0 dan tidak melebihi qty diterima.';
                                 }
@@ -592,7 +595,8 @@
                                         'Isi jumlah barang yang kurang lebih dari 0.';
                                 }
                                 if (['Lebih', 'Rusak dan Lebih'].includes(row.kondisi) && (!Number
-                                        .isFinite(qtyLebih) || qtyLebih <= 0 || qtyLebih > qtyDiterima)) {
+                                        .isFinite(qtyLebih) || qtyLebih <= 0 || qtyLebih > qtyDiterima
+                                        )) {
                                     errors[`${prefix}.qty_lebih`] =
                                         'Qty lebih harus lebih dari 0 dan tidak melebihi qty diterima.';
                                 }
@@ -1401,8 +1405,7 @@
                                                             '][qty_rusak]'"
                                                         x-model="row.qty_rusak"
                                                         @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"
-                                                        placeholder="Qty rusak"
-                                                        class="form-control receipt-condition-qty"
+                                                        placeholder="Qty rusak" class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_rusak'">
                                                     <span
@@ -1457,7 +1460,8 @@
                                                 <td class="m-td-total" data-label="Subtotal"><input type="hidden"
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][total_harga]'"
-                                                        :value="(Number.isFinite(parseDecimal(row.qty_diterima)) ? parseDecimal(row.qty_diterima) : 0) * Number(row.harga_satuan || 0)"><span
+                                                        :value="(Number.isFinite(parseDecimal(row.qty_diterima)) ? parseDecimal(
+                                                            row.qty_diterima) : 0) * Number(row.harga_satuan || 0)"><span
                                                         class="tabular" style="font-size:.74rem;"
                                                         x-text="formatCurrency((Number.isFinite(parseDecimal(row.qty_diterima)) ? parseDecimal(row.qty_diterima) : 0) * Number(row.harga_satuan || 0))"></span>
                                                 </td>
@@ -1514,11 +1518,15 @@
                     <button type="button" class="m-sheet-close" @click="closeBarangDropdown()"
                         aria-label="Tutup daftar barang">×</button>
                 </div>
-                <template x-if="dropdownRow"><div class="m-sheet-search"><input type="search" class="form-control" x-model="dropdownRow.barang_search" @input="dropdownRow.barang_id = ''; clearError('source_groups.' + activeGroupIndex + '.items.' + activeRowIndex + '.barang_id')" placeholder="Ketik nama atau kode barang..." autocomplete="off"></div></template>
+                <template x-if="dropdownRow">
+                    <div class="m-sheet-search"><input type="search" class="form-control"
+                            x-model="dropdownRow.barang_search"
+                            @input="dropdownRow.barang_id = ''; clearError('source_groups.' + activeGroupIndex + '.items.' + activeRowIndex + '.barang_id')"
+                            placeholder="Ketik nama atau kode barang..." autocomplete="off"></div>
+                </template>
                 <template x-for="brg in filteredBarangs(dropdownRow?.barang_search, activeGroupIndex, dropdownRow)"
                     :key="brg.id">
-                    <button type="button"
-                        class="receipt-picker-option"
+                    <button type="button" class="receipt-picker-option"
                         style="display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-bottom:1px solid var(--surface-border);background:var(--surface-card);cursor:pointer;"
                         @mousedown.prevent @click="selectBarang(dropdownRow, brg)">
                         <strong style="font-size:.82rem;"><span
@@ -1556,7 +1564,12 @@
                     <button type="button" class="m-sheet-close" @click="closeUnitDropdown()"
                         aria-label="Tutup daftar satuan">×</button>
                 </div>
-                <template x-if="unitDropdownRow"><div class="m-sheet-search"><input type="search" class="form-control" x-model="unitDropdownRow.satuan_search" @input="unitDropdownRow.satuan_id = ''; unitDropdownRow.satuan_nama = ''" placeholder="Ketik nama satuan..." autocomplete="off"></div></template>
+                <template x-if="unitDropdownRow">
+                    <div class="m-sheet-search"><input type="search" class="form-control"
+                            x-model="unitDropdownRow.satuan_search"
+                            @input="unitDropdownRow.satuan_id = ''; unitDropdownRow.satuan_nama = ''"
+                            placeholder="Ketik nama satuan..." autocomplete="off"></div>
+                </template>
                 <template x-for="satuan in filteredReceiptSatuans(unitDropdownRow?.satuan_search)"
                     :key="satuan.id_satuan">
                     <button type="button" role="option"
@@ -1810,7 +1823,8 @@
                                                 };
                                             @endphp
                                             <tr id="receipt-{{ $p->id }}">
-                                                <td class="tabular" style="text-align:center;color:var(--text-muted);font-weight:700;">
+                                                <td class="tabular"
+                                                    style="text-align:center;color:var(--text-muted);font-weight:700;">
                                                     {{ ($penerimaans->firstItem() ?? 1) + $loop->index }}
                                                 </td>
                                                 <td>

@@ -162,8 +162,7 @@
                 <button type="button" role="tab" class="mbi-col-focus-pill"
                     :class="{ 'is-active': mobileFocusCol === col.field }"
                     :aria-selected="mobileFocusCol === col.field ? 'true' : 'false'"
-                    @click="setMobileFocusCol(col.field)"
-                    x-text="col.label"></button>
+                    @click="setMobileFocusCol(col.field)" x-text="col.label"></button>
             </template>
         </div>
 
@@ -185,8 +184,10 @@
                 <thead>
                     <tr>
                         <th scope="col" class="mbi-col-center" data-col="row">#</th>
-                        <th scope="col" data-col="kode_barang">Kode barang <span class="mbi-required">*</span></th>
-                        <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span></th>
+                        <th scope="col" data-col="kode_barang">Kode barang <span class="mbi-required">*</span>
+                        </th>
+                        <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span>
+                        </th>
                         <th scope="col" data-col="kategori">Kategori <span class="mbi-required">*</span></th>
                         <th scope="col" data-col="satuan">Satuan <span class="mbi-required">*</span></th>
                         <th scope="col" data-col="status">Status</th>
@@ -199,8 +200,7 @@
                             <td data-col="row">
                                 <button type="button" class="mbi-row-num-btn"
                                     :aria-label="`Edit detail baris ${item.index + 1}`"
-                                    @click="openRowEditor(item.index)"
-                                    x-text="item.index + 1"></button>
+                                    @click="openRowEditor(item.index)" x-text="item.index + 1"></button>
                             </td>
                             <td data-col="kode_barang">
                                 <input type="text" x-model="item.row.kode_barang"
@@ -210,7 +210,8 @@
                             <td data-col="nama_barang">
                                 <input type="text" x-model="item.row.nama_barang"
                                     @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 1)"
-                                    aria-label="Nama barang" maxlength="500" placeholder="Ketik / tempel nama barang">
+                                    aria-label="Nama barang" maxlength="500"
+                                    placeholder="Ketik / tempel nama barang">
                             </td>
                             <td data-col="kategori">
                                 <input type="text" list="mbi-category-suggestions" x-model="item.row.kategori"

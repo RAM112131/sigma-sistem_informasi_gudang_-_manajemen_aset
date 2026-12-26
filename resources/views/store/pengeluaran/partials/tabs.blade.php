@@ -2,7 +2,7 @@
     $activeTab = ($tab ?? request()->query('tab', 'langsung')) === 'histori' ? 'histori' : 'langsung';
 @endphp
 
-<nav class="expense-tabs {{ ($canCreatePengeluaran ?? false) ? '' : 'expense-tabs-single' }}" role="tablist"
+<nav class="expense-tabs {{ $canCreatePengeluaran ?? false ? '' : 'expense-tabs-single' }}" role="tablist"
     aria-label="Menu pengeluaran Store">
     @if ($canCreatePengeluaran ?? false)
         <a href="{{ route('store.pengeluaran.index', ['tab' => 'langsung']) }}"

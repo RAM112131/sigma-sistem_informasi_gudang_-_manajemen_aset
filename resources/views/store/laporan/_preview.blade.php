@@ -83,9 +83,23 @@
 
             return 'Rp ' . number_format($number, $hasFraction ? 2 : 0, ',', '.');
         };
-        $qtyHeadings = ['Qty Diterima', 'Qty Rusak', 'Qty Kurang', 'Qty Lebih', 'Qty Keluar', 'Qty Awal', 'Qty Masuk', 'Qty Akhir'];
+        $qtyHeadings = [
+            'Qty Diterima',
+            'Qty Rusak',
+            'Qty Kurang',
+            'Qty Lebih',
+            'Qty Keluar',
+            'Qty Awal',
+            'Qty Masuk',
+            'Qty Akhir',
+        ];
         $priceHeadings = ['Harga per unit', 'Total harga', 'Harga Satuan', 'Total Harga'];
-        $formatDesktopCell = static function (string $heading, mixed $value) use ($formatMobileNumber, $formatMobileCurrency, $qtyHeadings, $priceHeadings): string {
+        $formatDesktopCell = static function (string $heading, mixed $value) use (
+            $formatMobileNumber,
+            $formatMobileCurrency,
+            $qtyHeadings,
+            $priceHeadings,
+        ): string {
             if ($value === null || $value === '') {
                 return '';
             }
@@ -103,23 +117,19 @@
             $isExpenseReport => 'Nomor Pengeluaran',
             default => null,
         };
-        $nomorDokumenIndex = $nomorDokumenHeading === null
-            ? 0
-            : ($kolomIndex[$nomorDokumenHeading] ?? 0);
-        $mobileGroups = $isReceiptReport || $isExpenseReport
-            ? collect($baris)
-                ->groupBy(fn(array $row): string => (string) ($row[$nomorDokumenIndex] ?? '-'))
-                ->map(fn($rows): array => $rows->values()->all())
-                ->values()
-                ->all()
-            : collect($baris)
-                ->map(fn(array $row): array => [$row])
-                ->values()
-                ->all();
+        $nomorDokumenIndex = $nomorDokumenHeading === null ? 0 : $kolomIndex[$nomorDokumenHeading] ?? 0;
+        $mobileGroups =
+            $isReceiptReport || $isExpenseReport
+                ? collect($baris)
+                    ->groupBy(fn(array $row): string => (string) ($row[$nomorDokumenIndex] ?? '-'))
+                    ->map(fn($rows): array => $rows->values()->all())
+                    ->values()
+                    ->all()
+                : collect($baris)->map(fn(array $row): array => [$row])->values()->all();
     @endphp
 
     <div class="laporan-desktop-table">
-        
+
         <div class="laporan-table-scroll">
             <table class="laporan-data-table">
                 <thead>
@@ -320,9 +330,7 @@
                                 ],
                                 [
                                     'label' => 'Total harga',
-                                    'value' => $formatMobileCurrency(
-                                        $itemRow[$kolomIndex['Total harga'] ?? -1] ?? 0,
-                                    ),
+                                    'value' => $formatMobileCurrency($itemRow[$kolomIndex['Total harga'] ?? -1] ?? 0),
                                 ],
                                 [
                                     'label' => 'Sumber Pencatatan',
@@ -382,7 +390,9 @@
                     'items' => $detailItems,
                     'itemsTitle' => $isReceiptReport
                         ? 'Barang dalam penerimaan'
-                        : ($isExpenseReport ? 'Barang dalam pengeluaran' : null),
+                        : ($isExpenseReport
+                            ? 'Barang dalam pengeluaran'
+                            : null),
                 ];
                 $searchText = mb_strtolower(implode(' ', array_filter($searchParts)));
             @endphp

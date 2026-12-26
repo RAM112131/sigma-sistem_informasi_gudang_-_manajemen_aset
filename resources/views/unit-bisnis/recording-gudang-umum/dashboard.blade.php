@@ -4,9 +4,7 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' .
-            $unit->nama .
-            ' · Laporkan aktivitas fisik dan pantau tindak lanjut Admin GU.'" :badge="$unit->nama">
+        <x-ui.page-header title="Dashboard Operasional Recording GU" :subtitle="'Unit: ' . $unit->nama . ' · Laporkan aktivitas fisik dan pantau tindak lanjut Admin GU.'" :badge="$unit->nama">
             <x-slot:actions>
                 <a href="{{ route('unit-bisnis.stok.index') }}" class="sigma-btn sigma-btn-secondary">
                     Cek Stok Unit
@@ -25,11 +23,9 @@
                 hint="Lihat stok fisik &rarr;" />
             <x-ui.stat-card label="Stok di Bawah Minimum" :value="$lowStockCount" tone="warning" :href="route('unit-bisnis.stok.index', ['status' => 'critical'])"
                 hint="Perlu perhatian &rarr;" />
-            <x-ui.stat-card label="Laporan Fisik Belum Selesai" :value="$pendingPhysicalReports" tone="warning"
-                :href="route('unit-bisnis.operasional-gu.index')"
+            <x-ui.stat-card label="Laporan Fisik Belum Selesai" :value="$pendingPhysicalReports" tone="warning" :href="route('unit-bisnis.operasional-gu.index')"
                 hint="Pantau tindak lanjut &rarr;" />
-            <x-ui.stat-card label="Pengeluaran dari Store" :value="$incomingStorePengeluaranCount" tone="success"
-                :href="route('unit-bisnis.recording-gu.penerimaan.index')"
+            <x-ui.stat-card label="Pengeluaran dari Store" :value="$incomingStorePengeluaranCount" tone="success" :href="route('unit-bisnis.recording-gu.penerimaan.index')"
                 hint="Monitoring penerimaan &rarr;" />
         </div>
 

@@ -147,7 +147,7 @@
             font-size: 10pt !important;
         }
 
-        #sigma-printable-surat-jalan .sj-routing-value + .sj-routing-value {
+        #sigma-printable-surat-jalan .sj-routing-value+.sj-routing-value {
             margin-top: 1mm !important;
         }
 

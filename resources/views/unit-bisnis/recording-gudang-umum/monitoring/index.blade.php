@@ -4,10 +4,9 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header
-            title="Monitoring Penerimaan & Pengeluaran GU"
-            :subtitle="'Riwayat transaksi resmi yang dicatat Admin GU pada ' . $unit->nama . '. Halaman ini bersifat read-only.'"
-            badge="Read-Only">
+        <x-ui.page-header title="Monitoring Penerimaan & Pengeluaran GU" :subtitle="'Riwayat transaksi resmi yang dicatat Admin GU pada ' .
+            $unit->nama .
+            '. Halaman ini bersifat read-only.'" badge="Read-Only">
             @if ($canReportPhysical)
                 <x-slot:actions>
                     <a href="{{ route('unit-bisnis.operasional-gu.index', ['jenis' => 'penerimaan']) }}"
@@ -72,7 +71,8 @@
                 @endif
             </x-ui.card>
         @else
-            <x-ui.card title="Pengeluaran Resmi GU" subtitle="Transaksi resmi berikut diposting oleh Admin GU." :flush="true">
+            <x-ui.card title="Pengeluaran Resmi GU" subtitle="Transaksi resmi berikut diposting oleh Admin GU."
+                :flush="true">
                 @if ($kategoriPenggunaan === 'produksi')
                     <div class="px-4 pt-4">
                         <x-ui.alert type="info" title="Filter Pengeluaran Produksi">

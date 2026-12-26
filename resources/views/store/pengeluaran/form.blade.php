@@ -311,11 +311,12 @@
                                         <div class="expense-item-card-controls">
                                             <div class="expense-qty-stepper" aria-label="Jumlah keluar">
                                                 <button type="button" class="expense-qty-btn"
-                                                    @click="decrementQty(index)" :disabled="parseDecimal(item.qty) <= 0.01"
+                                                    @click="decrementQty(index)"
+                                                    :disabled="parseDecimal(item.qty) <= 0.01"
                                                     aria-label="Kurangi qty">&minus;</button>
-                                                <input type="text" inputmode="decimal" class="form-control tabular expense-qty-input"
-                                                    x-model="item.qty" :aria-label="'Qty ' + item.name"
-                                                    placeholder="0"
+                                                <input type="text" inputmode="decimal"
+                                                    class="form-control tabular expense-qty-input" x-model="item.qty"
+                                                    :aria-label="'Qty ' + item.name" placeholder="0"
                                                     :class="{ 'is-invalid': isQtyInvalid(item) }">
                                                 <button type="button" class="expense-qty-btn"
                                                     @click="incrementQty(index)"
@@ -405,8 +406,8 @@
                                                 </td>
 
                                                 <td class="col-center">
-                                                    <input type="text" inputmode="decimal" class="form-control tabular qty-input"
-                                                        x-model="item.qty"
+                                                    <input type="text" inputmode="decimal"
+                                                        class="form-control tabular qty-input" x-model="item.qty"
                                                         :disabled="!item.id" placeholder="0"
                                                         :class="{ 'is-invalid': isQtyInvalid(item) }">
                                                 </td>

@@ -141,7 +141,8 @@
                     <label for="ssi-tanggal-acuan" class="ssi-meta-label">
                         Tanggal Acuan <span class="mbi-required">*</span>
                     </label>
-                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan" required>
+                    <input id="ssi-tanggal-acuan" type="date" class="form-control" x-model="tanggalAcuan"
+                        required>
                 </div>
                 <div class="ssi-meta-field ssi-meta-note">
                     <label for="ssi-catatan-umum" class="ssi-meta-label">Catatan Umum (opsional)</label>
@@ -181,8 +182,7 @@
                     <button type="button" role="tab" class="ssi-col-focus-pill"
                         :class="{ 'is-active': mobileFocusCol === col.field }"
                         :aria-selected="mobileFocusCol === col.field ? 'true' : 'false'"
-                        @click="setMobileFocusCol(col.field)"
-                        x-text="col.label"></button>
+                        @click="setMobileFocusCol(col.field)" x-text="col.label"></button>
                 </template>
             </div>
 
@@ -209,8 +209,10 @@
                     <thead>
                         <tr>
                             <th scope="col" class="mbi-col-center ssi-sticky-col" data-col="row">#</th>
-                            <th scope="col" data-col="kode_barang">Kode barang <span class="mbi-required">*</span></th>
-                            <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span></th>
+                            <th scope="col" data-col="kode_barang">Kode barang <span class="mbi-required">*</span>
+                            </th>
+                            <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span>
+                            </th>
                             <th scope="col" data-col="kategori">Kategori <span class="mbi-required">*</span></th>
                             <th scope="col" data-col="satuan">Satuan <span class="mbi-required">*</span></th>
                             <th scope="col" data-col="qty">Qty <span class="mbi-required">*</span></th>
@@ -228,8 +230,7 @@
                                 <td class="ssi-sticky-col" data-col="row">
                                     <button type="button" class="ssi-row-num-btn"
                                         :aria-label="`Edit detail baris ${item.index + 1}`"
-                                        @click="openRowEditor(item.index)"
-                                        x-text="item.index + 1"></button>
+                                        @click="openRowEditor(item.index)" x-text="item.index + 1"></button>
                                 </td>
                                 <td data-col="kode_barang">
                                     <input type="text" x-model="item.row.kode_barang"
@@ -239,7 +240,8 @@
                                 <td data-col="nama_barang">
                                     <input type="text" x-model="item.row.nama_barang"
                                         @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 1)"
-                                        aria-label="Nama barang" maxlength="255" placeholder="Ketik / tempel nama barang">
+                                        aria-label="Nama barang" maxlength="255"
+                                        placeholder="Ketik / tempel nama barang">
                                 </td>
                                 <td data-col="kategori">
                                     <input type="text" list="ssi-category-suggestions" x-model="item.row.kategori"
@@ -383,16 +385,14 @@
                         <label class="mbi-field">
                             <span>Kode barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().kode_barang"
-                                @input="markRowDirty(activeRowIndex)"
-                                @paste="handlePaste($event, activeRowIndex, 0)" maxlength="100"
-                                placeholder="Contoh: STR-001">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 0)"
+                                maxlength="100" placeholder="Contoh: STR-001">
                         </label>
                         <label class="mbi-field">
                             <span>Nama barang <span class="mbi-required">*</span></span>
                             <input type="text" class="form-control" x-model="activeRow().nama_barang"
-                                @input="markRowDirty(activeRowIndex)"
-                                @paste="handlePaste($event, activeRowIndex, 1)" maxlength="255"
-                                placeholder="Nama lengkap barang">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 1)"
+                                maxlength="255" placeholder="Nama lengkap barang">
                         </label>
                         <div class="mbi-field-row">
                             <label class="mbi-field">
@@ -445,9 +445,8 @@
                         <label class="mbi-field">
                             <span>Catatan</span>
                             <input type="text" class="form-control" x-model="activeRow().catatan"
-                                @input="markRowDirty(activeRowIndex)"
-                                @paste="handlePaste($event, activeRowIndex, 8)" maxlength="1000"
-                                placeholder="Opsional">
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 8)"
+                                maxlength="1000" placeholder="Opsional">
                         </label>
                     </div>
                 </template>
@@ -507,7 +506,8 @@
 
         <footer class="mbi-action-footer ssi-action-footer" :class="{ 'is-typing': isTyping }"
             aria-label="Aksi impor Stok Awal Store">
-            <button class="btn btn-outline" type="button" :disabled="submitting" @click="requestClearGrid()">Kosongkan
+            <button class="btn btn-outline" type="button" :disabled="submitting"
+                @click="requestClearGrid()">Kosongkan
                 grid</button>
             <button class="btn btn-primary" type="button" :disabled="submitting || uploadingExcel || analyzing"
                 @click="submitProcess(false)" x-text="submitting ? 'Menyimpan…' : 'Simpan'"></button>

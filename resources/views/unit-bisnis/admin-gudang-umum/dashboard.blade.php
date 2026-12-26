@@ -96,13 +96,11 @@
         <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
             <div class="gu-chart-tabs" role="tablist" aria-label="Pilih grafik analitik">
                 <button class="gu-chart-tab is-active" type="button" role="tab" id="gu-tab-movement"
-                    aria-controls="gu-panel-movement" aria-selected="true" tabindex="0"
-                    data-gu-chart-tab="movement">
+                    aria-controls="gu-panel-movement" aria-selected="true" tabindex="0" data-gu-chart-tab="movement">
                     Tren Aktivitas Barang
                 </button>
                 <button class="gu-chart-tab" type="button" role="tab" id="gu-tab-division"
-                    aria-controls="gu-panel-division" aria-selected="false" tabindex="-1"
-                    data-gu-chart-tab="division">
+                    aria-controls="gu-panel-division" aria-selected="false" tabindex="-1" data-gu-chart-tab="division">
                     Per divisi
                 </button>
             </div>
@@ -258,7 +256,8 @@
                                         <strong>{{ $receipt['document'] }}</strong>
                                         <span>{{ $receipt['source'] }} · {{ $receipt['date'] }}</span>
                                     </div>
-                                    <span class="gu-task-badge {{ $receipt['task'] === 'Siap dicatat' ? 'is-ready' : '' }}">
+                                    <span
+                                        class="gu-task-badge {{ $receipt['task'] === 'Siap dicatat' ? 'is-ready' : '' }}">
                                         {{ $receipt['task'] }}
                                     </span>
                                 </div>
@@ -290,7 +289,8 @@
                                 <div class="gu-queue-item">
                                     <div class="gu-queue-item-main">
                                         <strong>{{ $issue['document'] }}</strong>
-                                        <span>Dicatat oleh {{ $issue['recorder'] }} · {{ $issue['items_count'] }} jenis barang ·
+                                        <span>Dicatat oleh {{ $issue['recorder'] }} · {{ $issue['items_count'] }} jenis
+                                            barang ·
                                             {{ $issue['date'] }}</span>
                                     </div>
                                     <span class="gu-task-badge">{{ $issue['task'] }}</span>
@@ -302,7 +302,8 @@
                                 <p class="gu-table-note">Menampilkan 3 pengeluaran terbaru.</p>
                             @endif
                             @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                                <a class="gu-text-link" href="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.index') }}">
+                                <a class="gu-text-link"
+                                    href="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.index') }}">
                                     <span>Buka daftar pengeluaran</span>
                                     <span class="gu-link-arrow" aria-hidden="true">→</span>
                                 </a>
@@ -332,7 +333,8 @@
                                 <p class="gu-table-note">Menampilkan 3 pengembalian terbaru.</p>
                             @endif
                             @canany(['admin_gu.pengembalian.read', 'admin_gu.pengembalian.create'])
-                                <a class="gu-text-link" href="{{ route('unit-bisnis.admin-gu.transaksi.pengembalian.index') }}">
+                                <a class="gu-text-link"
+                                    href="{{ route('unit-bisnis.admin-gu.transaksi.pengembalian.index') }}">
                                     <span>Buka daftar pengembalian</span>
                                     <span class="gu-link-arrow" aria-hidden="true">→</span>
                                 </a>

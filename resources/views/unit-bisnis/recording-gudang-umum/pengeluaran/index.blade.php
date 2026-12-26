@@ -4,9 +4,7 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Monitoring Pengeluaran Gudang Umum" :subtitle="'Unit: ' .
-            $unit->nama .
-            ' · Riwayat transaksi resmi yang dicatat Admin GU (read-only).'" badge="Read-Only" />
+        <x-ui.page-header title="Monitoring Pengeluaran Gudang Umum" :subtitle="'Unit: ' . $unit->nama . ' · Riwayat transaksi resmi yang dicatat Admin GU (read-only).'" badge="Read-Only" />
 
         @if ($errors->any())
             <x-ui.alert type="danger" title="Validasi Pengeluaran Gagal">
