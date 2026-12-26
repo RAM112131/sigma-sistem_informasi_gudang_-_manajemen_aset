@@ -26,7 +26,7 @@
                     <span class="gu-kpi-label">Jumlah item barang</span>
                 </div>
                 <strong class="gu-kpi-value">{{ number_format($stats['active_sku_count']) }}</strong>
-                <span class="gu-kpi-foot">Barang aktif yang terdaftar pada unit ini</span>
+                <span class="gu-kpi-foot">Barang aktif</span>
             </article>
 
             <article class="gu-kpi-card gu-kpi-card--warning">
@@ -94,7 +94,6 @@
         </section>
 
         <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
-            <span class="gu-section-label">Analitik gudang</span>
 
             <article class="gu-card gu-movement-chart-card">
                 <header class="gu-card-heading gu-movement-heading">
