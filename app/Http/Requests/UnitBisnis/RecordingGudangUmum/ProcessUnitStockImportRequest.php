@@ -27,14 +27,13 @@ final class ProcessUnitStockImportRequest extends FormRequest
         }
     }
 
-    
     public function rules(): array
     {
         return [
             'tanggal_acuan' => ['required', 'date'],
             'catatan_umum' => ['nullable', 'string', 'max:500'],
             'rows' => ['required', 'array', 'min:1', 'max:50000'],
-            'rows.*' => ['required', 'array'],
+            'rows.*' => ['required', 'array:row,kode_barang,nama_barang,kategori,satuan,qty,harga_satuan,minimum_stok,catatan'],
             'rows.*.row' => ['nullable', 'integer', 'min:1'],
             'rows.*.kode_barang' => ['required', 'string', 'max:100'],
             'rows.*.nama_barang' => ['required', 'string', 'max:255'],

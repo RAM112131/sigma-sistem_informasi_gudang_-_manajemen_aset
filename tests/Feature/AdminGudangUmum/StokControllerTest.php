@@ -252,6 +252,8 @@ final class StokControllerTest extends TestCase
             ->assertSee('Lihat kartu stok Kabel Modal')
             ->assertSee('stock-card-modal')
             ->assertDontSee('unit-stock-tab-card')
+            ->assertDontSee('Lokasi / Rak')
+            ->assertDontSee('Lokasi Penyimpanan')
             ->assertDontSee('Pilih barang untuk melihat mutasi masuk, keluar, dan saldo per barang.');
     }
 }

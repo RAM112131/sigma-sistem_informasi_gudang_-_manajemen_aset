@@ -17,7 +17,6 @@ final class StoreInitialUnitStockRequest extends FormRequest
         return PermissionAccess::allows($this->user(), ['admin_gu.stok.import', 'admin_gu.stok.update']);
     }
 
-    
     public function rules(): array
     {
         return [

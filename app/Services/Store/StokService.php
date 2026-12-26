@@ -77,7 +77,7 @@ final class StokService
             'barangs' => $barangs,
             'kategoriList' => KategoriBarang::hydrate($kategoris),
             'satuanList' => Satuan::hydrate($satuans),
-            'lokasiList' => $lokasiList,
+            ...($scope === 'store' ? ['lokasiList' => $lokasiList] : []),
             'activeUnit' => $unit,
         ];
     }
@@ -157,7 +157,7 @@ final class StokService
             ? Stok::query()
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('barang_id', $barang->id)
-                ->first()
+                ->first(['minimum_stok', 'hpp_terakhir'])
             : null;
 
         return [
@@ -1041,7 +1041,11 @@ final class StokService
 
     public function readUnitImportExcelRows(UploadedFile $file): array
     {
-        return $this->importService()->readUnitExcelRows($file);
+        return array_map(static function (array $row): array {
+            unset($row['lokasi']);
+
+            return $row;
+        }, $this->importService()->readUnitExcelRows($file));
     }
 
     public function parseImportExcelRows(UploadedFile $file): array
@@ -1072,7 +1076,9 @@ final class StokService
                 'stoks' => static fn ($query) => $query
                     ->where('unit_bisnis_id', $unit->id)
                     ->where('is_aktif', true)
-                    ->select(['id', 'unit_bisnis_id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif']),
+                    ->select($scope === 'store'
+                        ? ['id', 'unit_bisnis_id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif']
+                        : ['id', 'unit_bisnis_id', 'barang_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif']),
             ])
             ->orderBy('nama')
             ->get($scope === 'store'

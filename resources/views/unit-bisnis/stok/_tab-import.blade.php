@@ -18,12 +18,11 @@
         ->values();
 @endphp
 
-<div id="unit-stock-panel-import" role="tabpanel" aria-labelledby="unit-stock-tab-import"
-    x-show="currentTab === 'import_data_awal'" x-cloak>
+<div id="unit-stock-panel-import" x-show="currentTab === 'import_data_awal'" x-cloak>
     <div class="mbi-page usi-page" x-data="unitStockPasteGrid(@js($unitImportConfig))" @keydown.escape.window="hideNote(true)"
         @scroll.window="hideNote()">
-        <div class="mbi-alert" x-show="errorMessage !== ''" x-cloak role="alert" aria-live="polite"
-            x-text="errorMessage"></div>
+        <div class="mbi-alert" x-show="errorMessage !== ''" x-cloak role="alert" aria-live="polite" x-text="errorMessage">
+        </div>
 
         <div class="usi-alert-success" x-show="successMessage !== ''" x-cloak role="status" aria-live="polite"
             x-text="successMessage"></div>

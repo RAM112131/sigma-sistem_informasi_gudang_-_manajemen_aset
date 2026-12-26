@@ -25,7 +25,7 @@
     $resolvedTab =
         !$canReadStok && $canImportStok
             ? 'import_data_awal'
-            : (in_array($requestedTab, ['saldo_awal', 'kartu_stok'], true)
+            : (in_array($requestedTab, ['saldo_awal', 'kartu_stok', 'lokasi_penyimpanan'], true)
                 ? 'stok_saat_ini'
                 : $requestedTab);
 

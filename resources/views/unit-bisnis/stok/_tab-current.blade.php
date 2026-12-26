@@ -201,8 +201,7 @@
                                             data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                             data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
                                             data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
-                                            data-saldo="{{ $qtyFmt }}"
-                                            data-minimum-stok="{{ $minimumStok }}"
+                                            data-saldo="{{ $qtyFmt }}" data-minimum-stok="{{ $minimumStok }}"
                                             data-harga-satuan="{{ $hppTerakhir }}"
                                             aria-label="Edit parameter stok {{ $brg->nama }}"
                                             title="Edit parameter stok unit"
@@ -310,8 +309,8 @@
                                 data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                 data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
                                 data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
-                                data-minimum-stok="{{ $minimumStok }}"
-                                data-harga-satuan="{{ $hppTerakhir }}" @click="openStockEdit($event.currentTarget)">
+                                data-minimum-stok="{{ $minimumStok }}" data-harga-satuan="{{ $hppTerakhir }}"
+                                @click="openStockEdit($event.currentTarget)">
                                 Edit
                             </button>
                         @endif

@@ -18,7 +18,7 @@ final class AnalyzeUnitStockImportRequest extends FormRequest
     {
         return [
             'rows' => ['required', 'array', 'min:1', 'max:50000'],
-            'rows.*' => ['required', 'array'],
+            'rows.*' => ['required', 'array:row,kode_barang,nama_barang,kategori,satuan,qty,harga_satuan,minimum_stok,catatan'],
             'rows.*.row' => ['nullable', 'integer', 'min:1'],
             'rows.*.kode_barang' => ['nullable', 'string', 'max:100'],
             'rows.*.nama_barang' => ['nullable', 'string', 'max:255'],

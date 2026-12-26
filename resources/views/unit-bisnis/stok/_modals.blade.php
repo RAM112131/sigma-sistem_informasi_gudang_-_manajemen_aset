@@ -102,8 +102,7 @@
             </header>
             <div class="stock-card-modal-body">
                 <div id="stock-delete-description" class="stock-delete-notice" role="note">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="1.8">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                         <path d="M12 3 2.8 20h18.4L12 3Z" />
                         <path d="M12 9v5m0 3h.01" />
                     </svg>
@@ -129,8 +128,7 @@
 @if ($canEditStok)
     @php
         $stockEditHasErrors =
-        old('_method') === 'PUT' &&
-        ($errors->has('minimum_stok') || $errors->has('harga_satuan'));
+            old('_method') === 'PUT' && ($errors->has('minimum_stok') || $errors->has('harga_satuan'));
         $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
     @endphp
 
@@ -298,4 +296,3 @@
         </section>
     </div>
 @endif
-

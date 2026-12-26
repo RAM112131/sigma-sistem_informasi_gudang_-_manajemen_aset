@@ -153,7 +153,6 @@ final class StokController extends Controller
     public function downloadExport(FilterUnitStockRequest $request): StreamedResponse
     {
         $filters = $request->validated();
-        $user = $request->user();
         $unit = $this->resolveActiveUnit($request);
         $searchInputKey = trim($filters['search'] ?? '') === '' ? 'q' : 'search';
         $rows = $this->stokService->getExportRows([
