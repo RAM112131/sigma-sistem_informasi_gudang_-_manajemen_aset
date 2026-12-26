@@ -198,7 +198,6 @@
         </section>
 
         <section class="gu-work-grid" aria-label="Pekerjaan yang perlu diperhatikan">
-            <span class="gu-section-label">Tindak lanjut</span>
 
             @if ($stats['pending_follow_up_count'] > 0)
                 <article class="gu-card">
