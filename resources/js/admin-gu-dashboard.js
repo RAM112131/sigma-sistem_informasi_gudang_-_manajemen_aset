@@ -39,68 +39,6 @@ export function mountAdminGUDashboard() {
   if (divisionCanvas && chartData.divisions?.has_data) {
     chartInstances.push(createDivisionChart(divisionCanvas, chartData.divisions));
   }
-
-  bindDashboardChartTabs(dashboard);
-}
-
-function bindDashboardChartTabs(dashboard) {
-  const tablist = dashboard.querySelector('[role="tablist"][aria-label="Pilih grafik analitik"]');
-  const tabs = Array.from(tablist?.querySelectorAll('[data-gu-chart-tab]') || []);
-  const panels = Array.from(dashboard.querySelectorAll('[data-gu-chart-panel]'));
-
-  if (!tablist || tabs.length === 0 || panels.length === 0) {
-    return;
-  }
-
-  const activateTab = (selectedTab) => {
-    const selectedPanelId = selectedTab.getAttribute('aria-controls');
-
-    tabs.forEach((tab) => {
-      const isSelected = tab === selectedTab;
-      tab.setAttribute('aria-selected', String(isSelected));
-      tab.tabIndex = isSelected ? 0 : -1;
-      tab.classList.toggle('is-active', isSelected);
-    });
-
-    panels.forEach((panel) => {
-      panel.classList.toggle('is-tab-active', panel.id === selectedPanelId);
-    });
-
-    window.requestAnimationFrame(() => {
-      movementChart?.resize();
-      chartInstances.forEach((chart) => chart.resize());
-    });
-  };
-
-  if (tablist.dataset.guChartTabsBound !== 'true') {
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => activateTab(tab));
-      tab.addEventListener('keydown', (event) => {
-        let nextIndex = null;
-
-        if (event.key === 'ArrowRight') {
-          nextIndex = (index + 1) % tabs.length;
-        } else if (event.key === 'ArrowLeft') {
-          nextIndex = (index - 1 + tabs.length) % tabs.length;
-        } else if (event.key === 'Home') {
-          nextIndex = 0;
-        } else if (event.key === 'End') {
-          nextIndex = tabs.length - 1;
-        }
-
-        if (nextIndex !== null) {
-          event.preventDefault();
-          tabs[nextIndex].focus();
-          activateTab(tabs[nextIndex]);
-        }
-      });
-    });
-
-    tablist.dataset.guChartTabsBound = 'true';
-  }
-
-  dashboard.querySelector('.gu-analytics-grid')?.setAttribute('data-gu-chart-tabs-ready', 'true');
-  activateTab(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0]);
 }
 
 function createDivisionChart(canvas, divisions) {
