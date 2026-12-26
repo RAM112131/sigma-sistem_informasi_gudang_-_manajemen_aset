@@ -97,7 +97,6 @@
             <div class="gu-status-item">
                 <div class="gu-status-copy">
                     <strong>KWH hari ini</strong>
-                    <span>{{ $operationalStatus['kwh']['description'] }}</span>
                 </div>
                 <span class="gu-status-pill is-{{ $operationalStatus['kwh']['state'] }}">
                     {{ $operationalStatus['kwh']['label'] }}
@@ -107,7 +106,6 @@
                 <div class="gu-status-item">
                     <div class="gu-status-copy">
                         <strong>Opname bulan ini</strong>
-                        <span>{{ $operationalStatus['opname']['description'] }}</span>
                     </div>
                     <span class="gu-status-pill is-{{ $operationalStatus['opname']['state'] }}">
                         {{ $operationalStatus['opname']['label'] }}

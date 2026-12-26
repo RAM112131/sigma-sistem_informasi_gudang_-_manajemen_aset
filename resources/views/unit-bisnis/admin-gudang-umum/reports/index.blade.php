@@ -1,21 +1,27 @@
 @extends('layouts.app')
 
+@php
+    $tabs = [
+        'mutasi' => 'Rekap Persediaan & HPP',
+        'matriks' => 'Rekap Pengeluaran',
+        'pemasukan' => 'Rekap Pembelian & Penerimaan',
+        'selisih' => 'Rekap Opname & Selisih',
+    ];
+    $pageTitle = $tabs[$filters['tab']] ?? $tabs['mutasi'];
+    $tabDescriptions = [
+        'mutasi' => 'Saldo, pergerakan barang, HPP acuan, dan nilai persediaan per periode.',
+        'matriks' => 'Ringkasan pemakaian barang menurut area atau divisi pada periode terpilih.',
+        'pemasukan' => 'Penerimaan dari Store dan supplier beserta nilai dokumen yang tercatat.',
+        'selisih' => 'Selisih opname yang diterapkan serta catatan barang rusak dari penerimaan.',
+    ];
+    $pageDescription = $tabDescriptions[$filters['tab']] ?? $tabDescriptions['mutasi'];
+@endphp
+
+@section('title', $pageTitle . ' — ' . config('app.name', 'SIGMA'))
+@section('mobile_title', 'Rekap GU')
+
 @section('content')
     @php
-        $tabs = [
-            'mutasi' => 'Rekap Persediaan & HPP',
-            'matriks' => 'Rekap Pengeluaran',
-            'pemasukan' => 'Rekap Pembelian & Penerimaan',
-            'selisih' => 'Rekap Opname & Selisih',
-        ];
-        $pageTitle = $tabs[$filters['tab']] ?? $tabs['mutasi'];
-        $tabDescriptions = [
-            'mutasi' => 'Saldo, pergerakan barang, HPP acuan, dan nilai persediaan per periode.',
-            'matriks' => 'Ringkasan pemakaian barang menurut area atau divisi pada periode terpilih.',
-            'pemasukan' => 'Penerimaan dari Store dan supplier beserta nilai dokumen yang tercatat.',
-            'selisih' => 'Selisih opname yang diterapkan serta catatan barang rusak dari penerimaan.',
-        ];
-        $pageDescription = $tabDescriptions[$filters['tab']] ?? $tabDescriptions['mutasi'];
         $queryFilters = array_filter($filters, static fn(mixed $value): bool => $value !== null && $value !== '');
         $formatQty = static fn(mixed $value): string => rtrim(
             rtrim(number_format((float) $value, 3, ',', '.'), '0'),
@@ -27,20 +33,18 @@
             ((float) $value === 0.0 ? 'text-slate-400' : 'text-slate-700');
     @endphp
 
-    @section('title', $pageTitle . ' — ' . config('app.name', 'SIGMA'))
-    @section('mobile_title', 'Rekap GU')
-
     @push('styles')
         @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/reports/index.css')
     @endpush
 
-    <div class="report-dashboard mx-auto max-w-[1600px] space-y-5 pb-10">
+    <div class="report-dashboard mx-auto max-w-[1600px] pb-10">
         <header
             class="report-surface report-page-header flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 xl:flex-row xl:items-end xl:justify-between">
             <div class="min-w-0">
                 <div class="mb-2 flex flex-wrap items-center gap-2">
                     <span
-                        class="report-context-badge rounded-full bg-[#145C54]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#145C54]">Gudang Umum · Rekap &amp; Laporan</span>
+                        class="report-context-badge rounded-full bg-[#145C54]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#145C54]">Gudang
+                        Umum · Rekap &amp; Laporan</span>
                     <span
                         class="report-status-badge rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{{ $reportStatus }}</span>
                 </div>

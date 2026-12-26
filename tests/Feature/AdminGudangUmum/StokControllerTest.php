@@ -18,6 +18,21 @@ final class StokControllerTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
+    public function test_stock_update_permission_can_open_the_stock_listing(): void
+    {
+        $unit = $this->createUnitBisnis('TEST-GU-LIST', 'Gudang Umum Daftar');
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.stok.update'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $unit,
+        );
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.stok.index'))
+            ->assertOk()
+            ->assertSee('Stok Barang Fisik');
+    }
+
     public function test_stock_metadata_update_does_not_change_physical_quantity_or_another_units_parameters(): void
     {
         $otherUnit = $this->createUnitBisnis('TEST-GU-1', 'Gudang Umum Satu');

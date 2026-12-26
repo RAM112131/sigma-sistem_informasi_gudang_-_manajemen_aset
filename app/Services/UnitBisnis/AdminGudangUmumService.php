@@ -330,17 +330,14 @@ final class AdminGudangUmumService
             'posted' => [
                 'state' => 'complete',
                 'label' => 'Sudah dicatat',
-                'description' => 'Pembacaan meter hari ini tersimpan.',
             ],
             'draft' => [
                 'state' => 'draft',
                 'label' => 'Perlu diselesaikan',
-                'description' => 'Ada draf pembacaan meter hari ini.',
             ],
             default => [
                 'state' => 'missing',
                 'label' => 'Belum dicatat',
-                'description' => 'Belum ada pembacaan meter hari ini.',
             ],
         };
     }
@@ -350,7 +347,6 @@ final class AdminGudangUmumService
         $period = today()->startOfMonth()->toDateString();
         $opname = StokOpname::query()
             ->withCount([
-                'details',
                 'details as counted_details_count' => static fn (Builder $query): Builder => $query
                     ->whereNotNull('qty_fisik'),
             ])
@@ -358,13 +354,12 @@ final class AdminGudangUmumService
             ->where('periode', $period)
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
-            ->first(['id', 'nomor_opname', 'status', 'periode']);
+            ->first(['id', 'status']);
 
         if ($opname === null) {
             return [
                 'state' => 'missing',
                 'label' => 'Belum dimulai',
-                'description' => 'Opname bulan ini belum dimulai.',
             ];
         }
 
@@ -372,29 +367,22 @@ final class AdminGudangUmumService
             'draft' => [
                 'state' => 'draft',
                 'label' => (int) $opname->counted_details_count > 0 ? 'Sedang berjalan' : 'Belum dimulai',
-                'description' => $opname->details_count > 0
-                    ? number_format((int) $opname->counted_details_count).' dari '.number_format((int) $opname->details_count).' barang sudah dihitung.'
-                    : 'Belum ada barang pada lembar opname bulan ini.',
             ],
             'diajukan' => [
                 'state' => 'pending',
                 'label' => 'Menunggu keputusan',
-                'description' => "Pengajuan {$opname->nomor_opname} menunggu pemeriksaan.",
             ],
             'ditolak' => [
                 'state' => 'rejected',
                 'label' => 'Perlu perbaikan',
-                'description' => "Pengajuan {$opname->nomor_opname} perlu diperbaiki.",
             ],
             'disetujui', 'selesai', 'diterapkan' => [
                 'state' => 'complete',
                 'label' => 'Selesai',
-                'description' => "Opname {$opname->nomor_opname} sudah selesai.",
             ],
             default => [
                 'state' => 'draft',
                 'label' => 'Perlu diperiksa',
-                'description' => "Status opname {$opname->nomor_opname} perlu diperiksa.",
             ],
         };
     }

@@ -24,7 +24,9 @@ final class ReportControllerTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.laporan.index', ['period' => '2026-12']))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Rekap Persediaan & HPP')
+            ->assertSee('Rekap Pembelian & Penerimaan');
     }
 
     public function test_export_request_downloads_the_selected_month_to_excel(): void

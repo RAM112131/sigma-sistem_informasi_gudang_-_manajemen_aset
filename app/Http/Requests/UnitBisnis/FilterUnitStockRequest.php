@@ -21,7 +21,6 @@ final class FilterUnitStockRequest extends FormRequest
         ]);
     }
 
-    
     public function rules(): array
     {
         return [

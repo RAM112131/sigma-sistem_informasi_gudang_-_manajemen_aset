@@ -396,43 +396,36 @@
 }
 
 .gu-status-strip {
-    display: grid;
+    display: flex;
     min-width: 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-    gap: 1px;
-    overflow: hidden;
-    border: 1px solid var(--gu-border);
-    border-radius: var(--radius-lg);
-    background: var(--gu-border);
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
 }
 
 .gu-status-item {
     display: flex;
     min-width: 0;
+    max-width: 100%;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--gu-border);
+    border-radius: var(--radius);
     background: var(--gu-surface);
 }
 
 .gu-status-copy {
-    display: grid;
+    display: flex;
     min-width: 0;
-    gap: 2px;
 }
 
 .gu-status-copy strong {
     color: var(--gu-ink);
-    font-size: .78rem;
+    font-size: .72rem;
     font-weight: 750;
     line-height: 1.35;
-}
-
-.gu-status-copy > span {
-    color: var(--gu-muted);
-    font-size: .72rem;
-    line-height: 1.4;
 }
 
 .gu-empty-state {
@@ -481,7 +474,7 @@
 .gu-count-badge,
 .gu-status-pill {
     display: inline-flex;
-    min-height: 24px;
+    min-height: 22px;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
