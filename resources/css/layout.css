@@ -285,6 +285,29 @@ svg[width="24"] {
     color: var(--brand-primary);
 }
 
+.nav-item-unavailable {
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.nav-item-unavailable:hover {
+    background: transparent;
+    color: var(--text-muted);
+}
+
+.nav-item-status {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: var(--surface-base);
+    color: var(--text-muted);
+    font-size: .58rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
 .nav-item.active {
     background: var(--brand-primary);
     color: #FFFFFF;

@@ -22,15 +22,22 @@ final class MenuRouteAccessTest extends TestCase
     public static function menuDefinitions(): array
     {
         return collect((new MenuService)->definitions())
+            ->filter(static fn (array $menu): bool => is_string($menu['route_name']))
             ->mapWithKeys(static fn (array $menu): array => [
                 $menu['key'] => [$menu['key'], $menu['route_name'], $menu['permissions']],
             ])
             ->all();
     }
 
-    public function test_every_menu_points_to_a_registered_route(): void
+    public function test_available_menus_point_to_registered_routes_and_planned_menus_have_no_link(): void
     {
         foreach ((new MenuService)->definitions() as $menu) {
+            if ($menu['route_name'] === null) {
+                $this->assertSame('Rancangan', $menu['status_label'] ?? null);
+
+                continue;
+            }
+
             $this->assertTrue(
                 Route::has($menu['route_name']),
                 "Menu [{$menu['key']}] references missing route [{$menu['route_name']}].",
@@ -73,9 +80,16 @@ final class MenuRouteAccessTest extends TestCase
 
         $this->assertEquals([
             'unit.admin.rekap.pengeluaran',
-            'unit.admin.rekap.penerimaan',
+            'unit.admin.rekap.pembelian',
+            'unit.admin.rekap.supplier',
+            'unit.admin.rekap.kontrol-total',
+            'unit.admin.rekap.kontrol-fisik',
             'unit.admin.rekap.persediaan',
+            'unit.admin.rekap.area',
+            'unit.admin.rekap.minimum',
+            'unit.admin.rekap.kwh',
             'unit.admin.rekap.opname',
+            'unit.admin.rekap.export',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_rekap')
             ->keys()
@@ -97,8 +111,12 @@ final class MenuRouteAccessTest extends TestCase
             $menuService->moduleMetadata()['admin_gu.lembar_kerja']['label'],
         );
         $this->assertSame(
+            null,
+            $menus['unit.admin.rekap.pengeluaran']['route_name'],
+        );
+        $this->assertSame(
             ['tab' => 'matriks'],
-            $menus['unit.admin.rekap.pengeluaran']['route_parameters'],
+            $menus['unit.admin.rekap.area']['route_parameters'],
         );
         $this->assertSame(
             ['tab' => 'stok_saat_ini'],
@@ -116,6 +134,29 @@ final class MenuRouteAccessTest extends TestCase
             ['tab' => 'saldo_awal'],
             $menus['unit.admin.saldo-awal']['route_parameters'],
         );
+        $this->assertSame(
+            ['status' => 'critical'],
+            $menus['unit.admin.rekap.minimum']['route_parameters'],
+        );
+        $this->assertSame(
+            ['tab' => 'pemasukan'],
+            $menus['unit.admin.rekap.pembelian']['route_parameters'],
+        );
+    }
+
+    public function test_planned_report_menus_are_visible_but_not_clickable(): void
+    {
+        $this->createDefaultUnits();
+        $user = $this->userWithMenuPermission('admin_gu.laporan.read');
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.laporan.index'))
+            ->assertOk()
+            ->assertSee('Rekap Supplier / Mitra')
+            ->assertSee('Kontrol Total Persediaan')
+            ->assertSee('Pusat Ekspor')
+            ->assertSee('aria-disabled="true"', false)
+            ->assertSee('Rancangan');
     }
 
     public function test_import_only_user_can_open_initial_stock_menu(): void
@@ -137,6 +178,10 @@ final class MenuRouteAccessTest extends TestCase
     public function test_guest_is_redirected_to_login_from_every_menu_route(): void
     {
         foreach ((new MenuService)->definitions() as $menu) {
+            if (! is_string($menu['route_name'])) {
+                continue;
+            }
+
             $this->get(route($menu['route_name']))
                 ->assertRedirectToRoute('login');
         }

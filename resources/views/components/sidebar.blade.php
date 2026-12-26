@@ -19,6 +19,10 @@
     @php
         $menusByGroup = collect($visibleMenus)->groupBy('group');
         $menuIsActive = static function (array $menu): bool {
+            if (! ($menu['available'] ?? true) || ! is_string($menu['route'] ?? null)) {
+                return false;
+            }
+
             if (! request()->routeIs($menu['route']) && ! request()->routeIs($menu['route'] . '.*')) {
                 return false;
             }
@@ -64,10 +68,15 @@
                             @php
                                 $icon = $menu['icon'];
                                 $isActiveMenu = $menuIsActive($menu);
+                                $isAvailable = $menu['available'] ?? true;
                             @endphp
-                            <a href="{{ route($menu['route'], $menu['parameters'] ?? []) }}" @click="sidebarOpen = false"
-                                class="nav-item {{ $isActiveMenu ? 'active' : '' }}"
-                                @if ($isActiveMenu) aria-current="page" @endif>
+                            @if ($isAvailable)
+                                <a href="{{ route($menu['route'], $menu['parameters'] ?? []) }}"
+                                    @click="sidebarOpen = false" class="nav-item {{ $isActiveMenu ? 'active' : '' }}"
+                                    @if ($isActiveMenu) aria-current="page" @endif>
+                            @else
+                                <span class="nav-item nav-item-unavailable" aria-disabled="true">
+                            @endif
                                 <svg style="width: 18px; height: 18px;" width="18" height="18" viewBox="0 0 24 24"
                                     fill="none" stroke="currentColor" stroke-width="2" class="icon-inline"
                                     aria-hidden="true">
@@ -159,7 +168,14 @@
                                     @endswitch
                                 </svg>
                                 <span>{{ $menu['label'] }}</span>
-                            </a>
+                                @if (! $isAvailable)
+                                    <span class="nav-item-status">{{ $menu['status_label'] ?? 'Rancangan' }}</span>
+                                @endif
+                            @if ($isAvailable)
+                                </a>
+                            @else
+                                </span>
+                            @endif
                         @endcanany
                     @endforeach
                 </div>

@@ -4,8 +4,11 @@
 **Status:** Rancangan produk untuk validasi pemilik proses  
 **Dokumen induk:** `PRD_WMS_Gudang_Multi_Unit_Bisnis_v0.9.md`  
 **Sumber proses:** `docs/10-OKTOBER.GU 26.xlsx`
+**Addendum terkait:** `PRD_Rekap_Laporan_GU_v1.0.md`
 
 > Addendum ini merinci rancangan menu, workflow, laporan, dan aturan persediaan Gudang Umum (GU). Dokumen ini tidak mengubah PRD v0.9 secara otomatis. Jika disetujui, keputusan pada addendum ini menjadi revisi terkontrol untuk bagian menu AdminGU, transaksi persediaan, formula HPP, rekap, stok opname, dan penutupan periode. Keputusan yang belum disahkan ditandai **release gate**.
+>
+> Rancangan lengkap navigasi dan logika Rekap & Laporan mengikuti addendum terkait. Jika ada perbedaan, addendum Rekap & Laporan menjadi acuan untuk area tersebut; aturan ledger, saldo, dan HPP pada dokumen ini tetap menjadi acuan persediaan.
 
 ---
 
@@ -36,7 +39,7 @@ Hasil yang harus dicapai:
 
 ## 2. Arsitektur menu Persediaan
 
-Menu berikut adalah rancangan navigasi AdminGU. Menu KWH tidak dimasukkan karena KWH merupakan modul utilitas yang terpisah dari stok barang.
+Menu berikut adalah rancangan navigasi AdminGU. KWH bukan ledger persediaan, tetapi kebutuhan laporannya dicakup sebagai modul utilitas terpisah pada addendum Rekap & Laporan.
 
 ```text
 GUDANG UMUM
@@ -62,7 +65,7 @@ GUDANG UMUM
 │   ├── Rekap per Area/Pemakai
 │   ├── Rekap Hasil Opname
 │   ├── Kontrol Total Persediaan
-│   ├── Rekonsiliasi Supplier/Entitas*
+│   ├── Rekap Supplier/Mitra*
 │   ├── Stok Minimum & Kebutuhan
 │   └── Ekspor Laporan
 └── Master Data
@@ -72,7 +75,7 @@ GUDANG UMUM
     └── Lokasi/Rak
 ```
 
-`*` Menu Rekonsiliasi Supplier/Entitas belum boleh diaktifkan sampai arti blok pembanding di Excel disahkan.
+`*` Menu Rekap Supplier/Mitra belum boleh diaktifkan sampai arti blok pembanding di Excel disahkan. Peta menu target lengkap dan status aktivasi diatur di `PRD_Rekap_Laporan_GU_v1.0.md`.
 
 ### 2.1 Definisi halaman dan tindakan
 
@@ -97,7 +100,7 @@ GUDANG UMUM
 | Rekap per Area/Pemakai | Qty/nilai pengeluaran menurut area, barang, tanggal, dan kategori penggunaan bila sudah disetujui | Filter, drill-down, ekspor | Kolom `USER`, `KETERANGAN`, rekap pengeluaran |
 | Rekap Hasil Opname | Daftar selisih fisik vs buku, nilai selisih, status review dan adjustment | Filter status, buka dokumen opname | Kolom `FISIK`, `Selisih` |
 | Kontrol Total Persediaan | Kontrol total sistem terhadap saldo/nilai pembanding yang dimasukkan sebagai data kontrol terpisah | Catat angka pembanding, jelaskan varians, tandai selesai | Baris total/kontrol di sheet harian |
-| Rekonsiliasi Supplier/Entitas | Tabel nilai tercatat, nilai pembanding dan selisih per entitas, hanya setelah definisi bisnis tervalidasi | Rekonsiliasi, beri status dan alasan varians | Blok `CU607:CY614` dan blok tambahan |
+| Rekap Supplier/Mitra | Tabel nilai tercatat, nilai pembanding dan selisih per entitas, hanya setelah definisi bisnis tervalidasi | Rekonsiliasi, beri status dan alasan varians | Blok `CU607:DY614` dan blok tambahan |
 | Stok Minimum & Kebutuhan | Barang di bawah minimum, stok, pemakaian historis, dan usulan qty yang dapat ditinjau AdminGU | Susun/finalisasi laporan kebutuhan dan ekspor | Tidak ada formula rekomendasi eksplisit; memakai master minimum dan riwayat |
 | Master Data | Barang global, kategori, satuan, supplier, area/pemakai, lokasi/rak; akses stok GU dikelola sesuai permission | CRUD sesuai permission, aktivasi akses unit | `MASTER BARANG`, `DATA USER`, metadata supplier |
 
@@ -318,9 +321,9 @@ Satu baris per barang/tanggal atau tampilan matrix pilihan:
 
 Meringkas pengeluaran menurut periode, pemakai/area, barang, qty dan nilai HPP. Kategori barang dan kategori penggunaan adalah dimensi berbeda. Data historis yang tidak terklasifikasi tetap dapat dilaporkan sebagai “belum diklasifikasikan”; AdminGU tidak boleh menebak kategorinya.
 
-### 6.5 Rekonsiliasi Supplier/Entitas — release gate
+### 6.5 Rekap Supplier/Mitra — release gate
 
-Blok Excel mencantumkan entitas seperti `Tamanhati Store`, `Sukahati ES`, `Cahaya`, `Pioner`, `Percetakan Indis`, `TAMANSARI`, `MAC.ID`, dan `TEH MERIS`, disertai angka tercatat/pembanding/selisih. Workbook belum cukup menjelaskan apakah angka tersebut merupakan pembelian, utang, target, batas, total supplier, atau rekonsiliasi lain.
+Pada sheet `REKAP PEMBELIAN`, baris `CU607:DY614` memuat label `MAC.ID` dan `TEH MERIS` di baris 607, lalu enam nama pada `CU608:CU613`. Baris 608 memiliki dua nilai `260.411.750` dan `260.343.250` dengan selisih `68.500`; baris-baris berikutnya menunjukkan nilai pasangan yang sama. Formula selisih juga berbeda arah antara `CY608` dan `CY609`. Total kolom `CV` pada `CV614` adalah `615.068.335`. Header dan arti kolom angka belum jelas sehingga blok tersebut belum cukup untuk menyimpulkan apakah isinya nilai pembelian, utang, target, batas, total supplier, atau rekonsiliasi lain.
 
 Sebelum maknanya disahkan:
 
@@ -415,7 +418,7 @@ Angka qty dan nilai disimpan sebagai DECIMAL, bukan FLOAT. Query/reports wajib s
 10. Stok opname tidak memperbarui saldo sebelum adjustment disetujui; semua pihak dan alasan tersimpan.
 11. Menutup periode membuat snapshot per barang dan periode yang dapat direkonsiliasi dengan kartu stok.
 12. Angka kontrol eksternal tidak pernah mengubah saldo tanpa dokumen adjustment sah.
-13. Rekonsiliasi supplier/entitas tidak aktif sampai definisi blok Excel dan sumber pembanding disetujui.
+13. Rekap Supplier/Mitra tidak aktif sampai definisi blok Excel dan sumber pembanding disetujui.
 14. Layar mobile menyediakan akses tabel/list transaksi dan ringkasan tanpa menghilangkan fungsi filter/drill-down utama.
 15. Semua laporan mengecualikan transaksi unit lain dan menyediakan ekspor sesuai filter aktif.
 
@@ -429,7 +432,7 @@ Angka qty dan nilai disimpan sebagai DECIMAL, bukan FLOAT. Query/reports wajib s
 | INV-02 | Arti `Qty Receipt`, `Qty Real`, `Qty Return`, `Cost`, `Total Netto` | Pisahkan qty dokumen, fisik, diterima ke stok, ditolak/retur; stok hanya memakai qty diterima bersih | Posting penerimaan/retur yang ambigu dikunci |
 | INV-03 | Dasar nilai masuk: qty × Cost atau Total Netto | Gunakan biaya unit tervalidasi; tetapkan perlakuan pajak/ongkir sebelum menggunakan Total Netto | Nilai inventory bisa berbeda dari invoice |
 | INV-04 | Nilai pengembalian dari area dan retur supplier | Return area memakai HPP pengeluaran asal; supplier return memakai biaya penerimaan asal; perlu persetujuan Finance/owner | Dokumen retur hanya draft |
-| INV-05 | Makna blok `CU607:CY614` dan angka kontrol lain | Konfirmasi sumber, owner, periode, definisi nilai pembanding dan selisih | Menu rekonsiliasi tidak diaktifkan |
+| INV-05 | Makna blok `CU607:DY614` pada sheet `REKAP PEMBELIAN` dan angka kontrol lain | Konfirmasi sumber, owner, periode, definisi nilai pembanding dan selisih | Menu Rekap Supplier/Mitra tidak diaktifkan |
 | INV-06 | Saldo lokasi | Tetap satu saldo per unit-barang; lokasi hanya rak utama sampai kebutuhan bin terverifikasi | Tidak ada mutasi per rak |
 | INV-07 | Approval adjustment opname dan reopen periode | Permission khusus dan alasan wajib; pemisahan pencatat/reviewer bila memungkinkan | Adjustment/reopen dikunci |
 | INV-08 | Definisi minimum dan formula rekomendasi pengadaan | Tetapkan horizon pemakaian, lead time, stok terikat, penerimaan berjalan dan pembulatan satuan | Sistem hanya menyajikan indikator minimum, bukan qty rekomendasi final |

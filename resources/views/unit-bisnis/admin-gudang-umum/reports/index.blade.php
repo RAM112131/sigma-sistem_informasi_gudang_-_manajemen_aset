@@ -3,7 +3,7 @@
 @php
     $tabs = [
         'mutasi' => 'Rekap Persediaan & HPP',
-        'matriks' => 'Rekap Pengeluaran',
+        'matriks' => 'Rekap per Area / Pemakai',
         'pemasukan' => 'Rekap Pembelian & Penerimaan',
         'selisih' => 'Rekap Opname & Selisih',
     ];

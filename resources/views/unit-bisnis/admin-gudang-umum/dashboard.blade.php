@@ -94,8 +94,21 @@
         </section>
 
         <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
+            <div class="gu-chart-tabs" role="tablist" aria-label="Pilih grafik analitik">
+                <button class="gu-chart-tab is-active" type="button" role="tab" id="gu-tab-movement"
+                    aria-controls="gu-panel-movement" aria-selected="true" tabindex="0"
+                    data-gu-chart-tab="movement">
+                    Pergerakan
+                </button>
+                <button class="gu-chart-tab" type="button" role="tab" id="gu-tab-division"
+                    aria-controls="gu-panel-division" aria-selected="false" tabindex="-1"
+                    data-gu-chart-tab="division">
+                    Per divisi
+                </button>
+            </div>
 
-            <article class="gu-card gu-movement-chart-card">
+            <article class="gu-card gu-movement-chart-card gu-chart-panel is-tab-active" id="gu-panel-movement"
+                role="tabpanel" aria-labelledby="gu-tab-movement" tabindex="0" data-gu-chart-panel="movement">
                 <header class="gu-card-heading gu-movement-heading">
                     <div class="gu-card-heading-copy">
                         <h2>Pergerakan barang</h2>
@@ -171,7 +184,8 @@
                 </div>
             </article>
 
-            <article class="gu-card gu-division-chart-card">
+            <article class="gu-card gu-division-chart-card gu-chart-panel" id="gu-panel-division" role="tabpanel"
+                aria-labelledby="gu-tab-division" tabindex="0" data-gu-chart-panel="division">
                 <div class="gu-card-heading">
                     <div class="gu-card-heading-copy">
                         <h2>Pengeluaran per divisi</h2>

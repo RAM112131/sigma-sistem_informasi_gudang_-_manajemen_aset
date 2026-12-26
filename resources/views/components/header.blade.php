@@ -1,7 +1,9 @@
 @php
     $currentUser = Auth::user();
     $roleName = $currentUser?->roles?->first()?->name ?? 'Tanpa peran';
-    $shortcuts = collect($visibleMenus ?? [])->take(3);
+    $shortcuts = collect($visibleMenus ?? [])
+        ->filter(static fn(array $menu): bool => ($menu['available'] ?? true) && is_string($menu['route'] ?? null))
+        ->take(3);
     $hasBackUrl = View::hasSection('back_url');
 @endphp
 
