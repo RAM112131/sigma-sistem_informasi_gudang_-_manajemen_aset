@@ -109,6 +109,11 @@
     border-color: var(--gu-primary);
 }
 
+.gu-button-compact:disabled {
+    cursor: not-allowed;
+    opacity: .56;
+}
+
 .gu-button:focus-visible,
 .gu-text-link:focus-visible,
 .gu-chart-period-button:focus-visible,
@@ -822,13 +827,13 @@
     }
 
     .gu-movement-heading {
-        flex-direction: row;
-        align-items: center;
+        flex-direction: column;
+        align-items: stretch;
     }
 
     .gu-chart-controls {
-        width: auto;
-        justify-content: flex-end;
+        width: 100%;
+        justify-content: flex-start;
     }
 
     .gu-date-range {
@@ -861,10 +866,22 @@
 }
 
 @media (min-width: 900px) {
-    .gu-analytics-grid,
-    .gu-work-grid,
+    .gu-analytics-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+        gap: 16px;
+    }
+
+    .gu-work-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .gu-stock-list {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    }
+
     .gu-bottom-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
         gap: 16px;
     }
 }
@@ -873,15 +890,15 @@
     .gu-kpi-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-
-    .gu-analytics-grid {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, .9fr);
-    }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1200px) {
     .gu-work-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gu-stock-card {
+        grid-column: 1 / -1;
     }
 }
 

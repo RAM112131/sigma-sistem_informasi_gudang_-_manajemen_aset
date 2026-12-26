@@ -189,7 +189,7 @@
                             </svg>
                         </span>
                         <strong>Belum ada dokumen pengeluaran</strong>
-                        <span>Ringkasan area akan muncul setelah pengeluaran dicatat.</span>
+                        <span>Ringkasan divisi akan muncul setelah pengeluaran dicatat.</span>
                     </div>
                 @endif
             </article>
@@ -315,7 +315,7 @@
                 </section>
             </article>
 
-            <article class="gu-card">
+            <article class="gu-card gu-stock-card">
                 <div class="gu-card-heading">
                     <div>
                         <h2>Stok yang perlu dicek</h2>
