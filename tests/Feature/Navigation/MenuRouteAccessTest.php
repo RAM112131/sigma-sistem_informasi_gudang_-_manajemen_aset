@@ -61,7 +61,6 @@ final class MenuRouteAccessTest extends TestCase
 
         $this->assertEquals([
             'unit.admin.stok',
-            'unit.admin.kartu-stok',
             'unit.admin.hpp-harian',
             'unit.admin.saldo-awal',
         ], $menus
@@ -135,10 +134,7 @@ final class MenuRouteAccessTest extends TestCase
             ['tab' => 'stok_saat_ini'],
             $menus['unit.admin.stok']['route_parameters'],
         );
-        $this->assertSame(
-            ['tab' => 'kartu_stok'],
-            $menus['unit.admin.kartu-stok']['route_parameters'],
-        );
+        $this->assertArrayNotHasKey('unit.admin.kartu-stok', $menus);
         $this->assertSame(
             'unit-bisnis.stok.hpp-harian',
             $menus['unit.admin.hpp-harian']['route_name'],

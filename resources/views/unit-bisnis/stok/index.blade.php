@@ -21,22 +21,17 @@
     $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
     $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');
     $canExportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.export');
-    $canManageLokasi = $canImportStok || $canEditStok;
-
+    $requestedTab = $activeTab ?? 'stok_saat_ini';
     $resolvedTab =
         !$canReadStok && $canImportStok
             ? 'import_data_awal'
-            : (($activeTab ?? 'stok_saat_ini') === 'saldo_awal'
+            : (in_array($requestedTab, ['saldo_awal', 'kartu_stok'], true)
                 ? 'stok_saat_ini'
-                : $activeTab ?? 'stok_saat_ini');
-    if ($errors->hasAny(['kode', 'nama', 'keterangan']) && $canReadStok) {
-        $resolvedTab = 'lokasi_penyimpanan';
-    }
+                : $requestedTab);
 
     $unitStockPageConfig = [
         'currentTab' => $resolvedTab,
         'defaultDate' => now()->format('Y-m-d'),
-        'rackCreateAction' => route('unit-bisnis.lokasi.store'),
         'initialBarangSelectId' => 'unit-initial-barang',
         'initialStockModalOpen' =>
             (($activeTab ?? null) === 'saldo_awal' && $canImportStok) ||
@@ -44,7 +39,6 @@
         'initialForm' => [
             'barang_id' => old('barang_id', ''),
             'qty' => old('qty', ''),
-            'lokasi_id' => old('lokasi_id', ''),
             'minimum_stok' => old('minimum_stok', ''),
             'harga_awal' => old('harga_awal', ''),
             'tanggal_acuan' => old('tanggal_acuan', now()->format('Y-m-d')),
@@ -62,19 +56,15 @@
                     <span aria-hidden="true">·</span>
                     <strong>{{ $activeUnit?->nama ?? 'Gudang Unit' }}</strong>
                 </div>
-                <h1>{{ $resolvedTab === 'kartu_stok' ? 'Kartu Stok' : 'Stok Saat Ini' }}</h1>
+                <h1>Stok Saat Ini</h1>
                 <p>
-                    @if ($resolvedTab === 'kartu_stok')
-                        Pilih barang untuk melihat mutasi masuk, keluar, dan saldo per barang.
-                    @else
-                        Kelola stok fisik, lokasi penyimpanan, HPP berlaku, dan stok awal pada
-                        {{ $activeUnit?->nama ?? 'Gudang Unit' }}.
-                    @endif
+                    Kelola stok fisik, HPP berlaku, dan stok awal pada
+                    {{ $activeUnit?->nama ?? 'Gudang Unit' }}.
                 </p>
             </div>
             <div class="physical-stock-header-actions">
                 @if ($canExportStok)
-                    <a href="{{ route('unit-bisnis.stok.export', request()->only(['search', 'q', 'kategori_id', 'lokasi_id', 'status'])) }}"
+                    <a href="{{ route('unit-bisnis.stok.export', request()->only(['search', 'q', 'kategori_id', 'status'])) }}"
                         class="physical-stock-export" data-turbo="false">
                         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2">
@@ -101,32 +91,7 @@
         @endif
 
 
-        <nav class="physical-stock-tabs" role="tablist" aria-label="Bagian stok gudang unit">
-            @if ($canReadStok)
-                <button id="unit-stock-tab-current" type="button" class="btn" role="tab"
-                    aria-controls="unit-stock-panel-current"
-                    :aria-selected="currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal'"
-                    :class="(currentTab === 'stok_saat_ini' || currentTab === 'import_data_awal') ? 'btn-primary' :
-                    'btn-outline'"
-                    @click="currentTab='stok_saat_ini'">
-                    Stok Saat Ini
-                </button>
-                <button id="unit-stock-tab-card" type="button" class="btn" role="tab"
-                    aria-controls="unit-stock-panel-current" :aria-selected="currentTab === 'kartu_stok'"
-                    :class="currentTab === 'kartu_stok' ? 'btn-primary' : 'btn-outline'" @click="currentTab='kartu_stok'">
-                    Kartu Stok
-                </button>
-                <button id="unit-stock-tab-lokasi" type="button" class="btn" role="tab"
-                    aria-controls="unit-stock-panel-lokasi" :aria-selected="currentTab === 'lokasi_penyimpanan'"
-                    :class="currentTab === 'lokasi_penyimpanan' ? 'btn-primary' : 'btn-outline'"
-                    @click="currentTab='lokasi_penyimpanan'">
-                    Lokasi / Rak ({{ ($lokasiAllList ?? collect())->count() }})
-                </button>
-            @endif
-        </nav>
-
-
-        @if ($canManageLokasi)
+        @if ($canImportStok)
             <div class="physical-stock-create-toolbar">
                 <template x-if="currentTab === 'import_data_awal'">
                     <div>
@@ -156,24 +121,11 @@
                     </div>
                 </template>
 
-                <template x-if="currentTab === 'lokasi_penyimpanan'">
-                    <div>
-                        <button type="button" class="btn btn-primary" @click="openCreateRackModal()">
-                            <svg aria-hidden="true" class="icon-inline" width="16" height="16" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2.2">
-                                <line x1="12" y1="5" x2="12" y2="19" />
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                            </svg>
-                            Tambah Lokasi / Rak
-                        </button>
-                    </div>
-                </template>
             </div>
         @endif
 
         @if ($canReadStok)
             @include('unit-bisnis.stok._tab-current')
-            @include('unit-bisnis.stok._tab-lokasi')
         @endif
 
         @include('unit-bisnis.stok._modals')

@@ -326,35 +326,6 @@
             font-size: .75rem;
         }
 
-        .physical-rack-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 3px 9px;
-            border: 1px solid rgba(20, 92, 84, .22);
-            border-radius: 999px;
-            background: rgba(20, 92, 84, .08);
-            color: var(--brand-primary);
-            font-size: 12px;
-            max-width: 210px;
-        }
-
-        .physical-rack-pill strong {
-            font-weight: 800;
-            white-space: nowrap;
-        }
-
-        .physical-rack-empty {
-            color: var(--text-muted);
-            font-size: 12px;
-            font-style: italic;
-        }
-
-        .physical-rack-delete-btn {
-            color: var(--status-critical);
-            border-color: rgba(239, 68, 68, .35);
-        }
-
         .sa-search-match {
             padding: 0 1px;
             border-radius: 3px;
@@ -1168,25 +1139,6 @@
                 flex: 1 1 auto;
                 justify-content: center;
             }
-        }
-
-        .physical-stock-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            border-bottom: 2px solid var(--surface-border);
-            margin-bottom: 20px;
-        }
-
-        .physical-stock-tabs .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            min-height: 40px;
-            flex: 0 0 auto;
-            border-bottom-left-radius: 0;
-            border-bottom-right-radius: 0;
         }
 
         .physical-stock-create-toolbar {

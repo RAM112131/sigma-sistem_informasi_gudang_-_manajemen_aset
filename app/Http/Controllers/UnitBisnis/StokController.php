@@ -18,7 +18,6 @@ use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Services\Store\LokasiPenyimpananService;
 use App\Services\Store\StokService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +35,6 @@ final class StokController extends Controller
     public function __construct(
         protected readonly StokService $stokService,
         private readonly StockLedgerService $stockLedgerService,
-        private readonly LokasiPenyimpananService $lokasiService,
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
@@ -53,7 +51,6 @@ final class StokController extends Controller
             $searchInputKey = 'q';
         }
         $kategoriId = $filters['kategori_id'] ?? null;
-        $lokasiId = $filters['lokasi_id'] ?? null;
         $statusFilter = $filters['status'] ?? null;
         $activeTab = $filters['tab'] ?? 'stok_saat_ini';
 
@@ -62,22 +59,15 @@ final class StokController extends Controller
             'q' => $filters['q'] ?? null,
             'search_key' => $searchInputKey,
             'kategori_id' => is_scalar($kategoriId) ? $kategoriId : null,
-            'lokasi_id' => is_scalar($lokasiId) ? $lokasiId : null,
             'status' => is_string($statusFilter) ? $statusFilter : null,
         ], 'unit_bisnis', 15, $unit?->id);
-
-        $lokasiAllList = $unit instanceof UnitBisnis
-            ? $this->lokasiService->listForUnit($unit->id)
-            : collect();
 
         return view('unit-bisnis.stok.index', [
             ...$listingData,
             'search' => $search,
             'kategoriId' => $kategoriId,
-            'lokasiId' => $lokasiId,
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
-            'lokasiAllList' => $lokasiAllList,
             'canViewValuation' => $this->canViewValuation($user instanceof User ? $user : null),
             'stockSummary' => $this->stokService->getStockSummary('unit_bisnis', $unit?->id),
             'initialStockBarangs' => $this->stokService->getAvailableBarangsForInitialStock('unit_bisnis', $unit?->id),
@@ -99,7 +89,6 @@ final class StokController extends Controller
             qty: (float) $validated['qty'],
             hargaAwal: (float) ($validated['harga_awal'] ?? 0),
             tanggalAcuan: (string) $validated['tanggal_acuan'],
-            lokasiId: isset($validated['lokasi_id']) ? (int) $validated['lokasi_id'] : null,
             minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
             catatan: $validated['catatan'] ?? 'Input stok awal unit bisnis',
             userId: $user?->id,
@@ -119,7 +108,6 @@ final class StokController extends Controller
             'admin_gu.stok.update',
         );
 
-        $user = $request->user();
         $unit = $this->resolveActiveUnit($request);
 
         return view('unit-bisnis.stok.edit', $this->stokService->getEditPageData($barang, $unit?->id));
@@ -180,17 +168,15 @@ final class StokController extends Controller
             }
 
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Lokasi / Rak', 'Saldo Fisik', 'Stok Minimum', 'HPP Saat Ini', 'Nilai Persediaan', 'Status']);
+            fputcsv($handle, ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Saldo Fisik', 'Stok Minimum', 'HPP Saat Ini', 'Nilai Persediaan', 'Status']);
 
             foreach ($rows as $item) {
                 $barang = $item['model'];
-                $lokasi = $item['lokasi'] ?? null;
                 $values = [
                     $barang->kode,
                     $barang->nama,
                     $barang->kategori?->nama ?? 'Umum',
                     $barang->satuan?->nama ?? '-',
-                    $lokasi ? $lokasi->nama : 'Belum ditentukan',
                     $item['stok_aktual'],
                     $item['minimum_stok'] ?? $barang->minimum_stok,
                     $item['hpp_terakhir'] ?? $barang->harga_satuan,

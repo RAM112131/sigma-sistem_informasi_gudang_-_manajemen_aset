@@ -16,11 +16,6 @@
         ->filter(static fn($satuan): bool => filled($satuan->nama ?? $satuan->nama_panjang))
         ->unique(static fn($satuan): string => (string) ($satuan->nama ?: $satuan->nama_panjang))
         ->values();
-    $unitImportLokasiList = ($lokasiList ?? collect())
-        ->where('is_aktif', true)
-        ->filter(static fn($lokasi): bool => filled($lokasi->kode ?? $lokasi->nama))
-        ->unique(static fn($lokasi): string => (string) ($lokasi->kode ?: $lokasi->nama))
-        ->values();
 @endphp
 
 <div id="unit-stock-panel-import" role="tabpanel" aria-labelledby="unit-stock-tab-import"
@@ -45,15 +40,6 @@
                 </option>
             @endforeach
         </datalist>
-        <datalist id="usi-lokasi-suggestions">
-            @foreach ($unitImportLokasiList as $lokasiOption)
-                <option value="{{ $lokasiOption->kode ?: $lokasiOption->nama }}">
-                    {{ $lokasiOption->kode ? "{$lokasiOption->kode} — {$lokasiOption->nama}" : $lokasiOption->nama }}
-                </option>
-            @endforeach
-        </datalist>
-
-
         <section class="mbi-card" aria-label="Pilih cara input Import Stok Awal Unit Bisnis">
             <div class="mbi-methods-grid">
                 <div class="mbi-dropzone" :class="{ 'is-dragging': draggingFile }"
@@ -114,7 +100,7 @@
                             tabel &rarr; tempel (<kbd class="mbi-kbd">Ctrl</kbd>+<kbd class="mbi-kbd">V</kbd>)
                         </p>
                         <p class="mbi-method-meta">
-                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, Harga/HPP, Min. Stok, Lokasi, Catatan.
+                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, Harga/HPP, Min. Stok, Catatan.
                         </p>
                     </div>
                 </div>
@@ -161,7 +147,6 @@
                         <col class="usi-col-qty">
                         <col class="usi-col-harga">
                         <col class="usi-col-min">
-                        <col class="usi-col-lok">
                         <col class="usi-col-cat">
                         <col class="usi-col-status">
                         <col class="usi-col-aksi">
@@ -176,7 +161,6 @@
                             <th scope="col">Qty <span class="mbi-required">*</span></th>
                             <th scope="col">Harga / HPP</th>
                             <th scope="col">Min. Stok</th>
-                            <th scope="col">Lokasi / Rak</th>
                             <th scope="col">Catatan</th>
                             <th scope="col">Status</th>
                             <th scope="col" class="mbi-col-center">Aksi</th>
@@ -223,13 +207,8 @@
                                         @paste="handlePaste($event, item.index, 6)" aria-label="Minimum stok">
                                 </td>
                                 <td>
-                                    <input type="text" list="usi-lokasi-suggestions" x-model="item.row.lokasi"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 7)"
-                                        aria-label="Lokasi / Rak" maxlength="150">
-                                </td>
-                                <td>
                                     <input type="text" x-model="item.row.catatan"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 8)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 7)"
                                         aria-label="Catatan" maxlength="1000">
                                 </td>
                                 <td class="mbi-result-cell">
@@ -260,7 +239,7 @@
                             </tr>
                         </template>
                         <tr x-show="visibleRows().length === 0" x-cloak>
-                            <td colspan="12" class="usi-empty-filter">
+                            <td colspan="11" class="usi-empty-filter">
                                 Tidak ada baris dengan status ini.
                             </td>
                         </tr>

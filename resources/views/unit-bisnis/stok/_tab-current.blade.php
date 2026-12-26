@@ -1,6 +1,4 @@
-<div id="unit-stock-panel-current" role="tabpanel" aria-labelledby="unit-stock-tab-current"
-    :aria-labelledby="currentTab === 'kartu_stok' ? 'unit-stock-tab-card' : 'unit-stock-tab-current'"
-    x-show="currentTab === 'stok_saat_ini' || currentTab === 'kartu_stok'">
+<div id="unit-stock-panel-current" x-show="currentTab === 'stok_saat_ini'">
     <section class="physical-stock-metrics" aria-label="Ringkasan stok gudang unit">
         <article class="physical-stock-metric is-primary">
             <div>
@@ -67,20 +65,6 @@
             @endforeach
         </select>
 
-        <label for="physical-stock-lokasi" class="sr-only">Filter lokasi rak</label>
-        <select id="physical-stock-lokasi" name="lokasi_id" data-filter-label="Lokasi / Rak"
-            aria-label="Filter lokasi rak">
-            <option value="">Semua Rak / Lokasi</option>
-            <option value="none" {{ (string) ($lokasiId ?? '') === 'none' ? 'selected' : '' }}>Belum Masuk Rak
-            </option>
-            @foreach ($lokasiList as $loc)
-                <option value="{{ $loc->id }}"
-                    {{ (string) ($lokasiId ?? '') === (string) $loc->id ? 'selected' : '' }}>
-                    {{ $loc->nama }}
-                </option>
-            @endforeach
-        </select>
-
         <label for="physical-stock-status-filter" class="sr-only">Filter kondisi stok</label>
         <select id="physical-stock-status-filter" name="status" data-filter-label="Kondisi"
             aria-label="Filter kondisi stok">
@@ -97,9 +81,6 @@
     @error('q')
         <p class="form-error" role="alert">{{ $message }}</p>
     @enderror
-    @error('lokasi_id')
-        <p class="form-error" role="alert">{{ $message }}</p>
-    @enderror
     @error('barang')
         <p class="form-error" role="alert">{{ $message }}</p>
     @enderror
@@ -111,8 +92,8 @@
     <section id="unit-stock-results" class="physical-stock-table-card" aria-label="Daftar stok barang fisik">
         <header class="physical-stock-panel-header">
             <div>
-                <h2 id="unit-stock-results-title">Persediaan, Lokasi &amp; Valuasi Unit</h2>
-                <p>Saldo aktual, lokasi rak, HPP berlaku, dan nilai persediaan pada
+                <h2 id="unit-stock-results-title">Persediaan &amp; Valuasi Unit</h2>
+                <p>Saldo aktual, HPP berlaku, dan nilai persediaan pada
                     {{ $activeUnit?->nama ?? 'Gudang Unit' }}.</p>
             </div>
             <span class="physical-stock-result-count">{{ number_format($barangs->total(), 0, ',', '.') }} barang</span>
@@ -126,7 +107,6 @@
                         <th scope="col">Kode Barang</th>
                         <th scope="col">Nama Barang</th>
                         <th scope="col">Kategori</th>
-                        <th scope="col">Lokasi / Rak</th>
                         <th scope="col" style="text-align:right;">Stok</th>
                         <th scope="col" style="text-align:right;">Min. Stok</th>
                         <th scope="col" style="text-align:right;">HPP Rata-Rata</th>
@@ -139,7 +119,6 @@
                     @forelse($barangs as $item)
                         @php
                             $brg = $item['model'];
-                            $lokasi = $item['lokasi'] ?? null;
                             $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                             $minimumStok = (float) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                             $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
@@ -177,15 +156,6 @@
                             <td style="white-space:nowrap;">
                                 <span
                                     class="physical-stock-category-chip">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
-                            </td>
-                            <td style="white-space:nowrap;">
-                                @if ($lokasi)
-                                    <span class="physical-rack-pill" title="{{ $lokasi->nama }}">
-                                        <strong>{{ $lokasi->nama }}</strong>
-                                    </span>
-                                @else
-                                    <span class="physical-rack-empty">Belum ditentukan</span>
-                                @endif
                             </td>
                             <td class="physical-stock-number" style="text-align:right;">
                                 <span class="physical-stock-current">{{ $qtyFmt }}</span>
@@ -232,11 +202,10 @@
                                             data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
                                             data-satuan="{{ $brg->satuan?->nama ?? '—' }}"
                                             data-saldo="{{ $qtyFmt }}"
-                                            data-lokasi-id="{{ $lokasi?->id ?? '' }}"
                                             data-minimum-stok="{{ $minimumStok }}"
                                             data-harga-satuan="{{ $hppTerakhir }}"
                                             aria-label="Edit parameter stok {{ $brg->nama }}"
-                                            title="Edit parameter stok & lokasi unit"
+                                            title="Edit parameter stok unit"
                                             @click="openStockEdit($event.currentTarget)">
                                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
                                                 stroke="currentColor" stroke-width="1.8">
@@ -265,7 +234,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="physical-stock-empty">
+                            <td colspan="10" class="physical-stock-empty">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="1.6">
                                     <circle cx="12" cy="12" r="9" />
@@ -284,7 +253,6 @@
             @forelse($barangs as $item)
                 @php
                     $brg = $item['model'];
-                    $lokasi = $item['lokasi'] ?? null;
                     $stokAktual = (float) ($item['stok_aktual'] ?? 0);
                     $minimumStok = (float) ($item['minimum_stok'] ?? ($brg->minimum_stok ?? 0));
                     $hppTerakhir = (float) ($item['hpp_terakhir'] ?? ($brg->harga_satuan ?? 0));
@@ -309,9 +277,6 @@
                             <div class="physical-stock-mobile-meta">
                                 <span
                                     class="physical-stock-category-chip">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
-                                @if ($lokasi)
-                                    <span class="physical-rack-pill"><strong>{{ $lokasi->nama }}</strong></span>
-                                @endif
                             </div>
                         </div>
                         <span class="physical-stock-status {{ $statusClass }}">{{ $statusLabel }}</span>
@@ -345,7 +310,7 @@
                                 data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
                                 data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
                                 data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
-                                data-lokasi-id="{{ $lokasi?->id ?? '' }}" data-minimum-stok="{{ $minimumStok }}"
+                                data-minimum-stok="{{ $minimumStok }}"
                                 data-harga-satuan="{{ $hppTerakhir }}" @click="openStockEdit($event.currentTarget)">
                                 Edit
                             </button>

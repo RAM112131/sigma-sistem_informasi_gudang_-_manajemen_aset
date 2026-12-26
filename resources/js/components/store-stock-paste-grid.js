@@ -16,7 +16,6 @@ const UNIT_GRID_FIELDS = [
   'qty',
   'harga_satuan',
   'minimum_stok',
-  'lokasi',
   'catatan',
 ];
 const FIELD_LABELS = {
@@ -402,7 +401,7 @@ export function createStoreStockPasteGrid(config = {}) {
         }
         if (String(row.kategori || '').trim() === '') counts.kategori += 1;
         if (String(row.satuan || '').trim() === '') counts.satuan += 1;
-        if (String(row.lokasi || '').trim() === '') counts.lokasi += 1;
+        if (!this.includeHarga && String(row.lokasi || '').trim() === '') counts.lokasi += 1;
         if (String(row.kode_barang || '').trim() === '') counts.kode_barang += 1;
         if (String(row.qty ?? '').trim() === '') counts.qty += 1;
       });
@@ -411,7 +410,7 @@ export function createStoreStockPasteGrid(config = {}) {
 
     hasAnyBulkMissing() {
       const c = this.missingFieldCounts();
-      return c.kategori > 0 || c.satuan > 0 || c.lokasi > 0;
+      return c.kategori > 0 || c.satuan > 0 || (!this.includeHarga && c.lokasi > 0);
     },
 
     applyBulkFillMissing() {
@@ -815,11 +814,12 @@ export function createStoreStockPasteGrid(config = {}) {
           satuan: String(row.satuan || '').trim(),
           qty: String(row.qty ?? '').trim(),
           minimum_stok: String(row.minimum_stok ?? '').trim(),
-          lokasi: String(row.lokasi || '').trim(),
           catatan: String(row.catatan || '').trim(),
         };
         if (this.includeHarga) {
           item.harga_satuan = String(row.harga_satuan ?? '').trim();
+        } else {
+          item.lokasi = String(row.lokasi || '').trim();
         }
         result.push(item);
       });
@@ -1073,11 +1073,12 @@ export function createStoreStockPasteGrid(config = {}) {
           satuan: String(row.satuan || '').trim(),
           qty: String(row.qty ?? '').trim(),
           minimum_stok: String(row.minimum_stok ?? '').trim(),
-          lokasi: String(row.lokasi || '').trim(),
           catatan: String(row.catatan || '').trim(),
         };
         if (this.includeHarga) {
           rowItem.harga_satuan = String(row.harga_satuan ?? '').trim();
+        } else {
+          rowItem.lokasi = String(row.lokasi || '').trim();
         }
         payload.push(rowItem);
       });
@@ -1398,11 +1399,12 @@ export function createStoreStockPasteGrid(config = {}) {
           satuan: row.satuan,
           qty: Number(row.qty),
           minimum_stok: row.minimum_stok === '' ? null : Number(row.minimum_stok),
-          lokasi: row.lokasi === '' ? null : row.lokasi,
           catatan: row.catatan === '' ? null : row.catatan,
         };
         if (this.includeHarga) {
           mapped.harga_satuan = row.harga_satuan === '' ? 0 : Number(row.harga_satuan);
+        } else {
+          mapped.lokasi = row.lokasi === '' ? null : row.lokasi;
         }
         return mapped;
       });

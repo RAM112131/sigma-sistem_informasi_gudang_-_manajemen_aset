@@ -22,7 +22,6 @@ final class StoreInitialUnitStockRequest extends FormRequest
     {
         return [
             'barang_id' => ['required', 'integer', $this->activeBarangRule()],
-            'lokasi_id' => ['nullable', 'integer', $this->activeLokasiRule()],
             'qty' => ['required', 'numeric', 'min:0'],
             'harga_awal' => ['nullable', 'numeric', 'min:0'],
             'minimum_stok' => ['nullable', 'numeric', 'min:0'],

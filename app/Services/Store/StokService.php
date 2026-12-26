@@ -65,7 +65,7 @@ final class StokService
                 ->map(static fn (Satuan $item): array => $item->getAttributes())
                 ->all(),
         );
-        $lokasiList = $unit instanceof UnitBisnis
+        $lokasiList = $scope === 'store' && $unit instanceof UnitBisnis
             ? LokasiPenyimpanan::query()
                 ->where('unit_bisnis_id', $unit->id)
                 ->where('is_aktif', true)
@@ -171,13 +171,6 @@ final class StokService
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id_satuan', 'nama', 'nama_panjang']),
-            'lokasiList' => $unit instanceof UnitBisnis
-                ? LokasiPenyimpanan::query()
-                    ->where('unit_bisnis_id', $unit->id)
-                    ->where('is_aktif', true)
-                    ->orderBy('kode')
-                    ->get(['id', 'unit_bisnis_id', 'kode', 'nama'])
-                : collect(),
         ];
     }
 

@@ -219,9 +219,26 @@ final class StokControllerTest extends TestCase
             ->assertSee('Simpan Stok Awal');
     }
 
-    public function test_kartu_stok_navigation_opens_the_per_item_mutation_view(): void
+    public function test_stock_card_remains_a_per_item_modal_action_on_the_stock_listing(): void
     {
         $unit = $this->createUnitBisnis('TEST-GU-KARTU', 'Gudang Umum Kartu Stok');
+        $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan']);
+        $satuan = Satuan::query()->create(['nama' => 'Pcs', 'nama_panjang' => 'Pcs']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
+            'kode' => 'STOCK-GU-CARD-001',
+            'nama' => 'Kabel Modal',
+            'is_aktif' => true,
+        ]);
+        Stok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'qty' => 5,
+            'minimum_stok' => 1,
+            'hpp_terakhir' => 100,
+            'is_aktif' => true,
+        ]);
         $user = $this->createUserWithPermissions(
             ['admin_gu.stok.read'],
             roleName: 'Admin Gudang Umum',
@@ -231,7 +248,10 @@ final class StokControllerTest extends TestCase
         $this->actingAs($user)
             ->get(route('unit-bisnis.stok.index', ['tab' => 'kartu_stok']))
             ->assertOk()
-            ->assertSee('Pilih barang untuk melihat mutasi masuk, keluar, dan saldo per barang.')
-            ->assertSee('Kartu Stok');
+            ->assertSee('Stok Saat Ini')
+            ->assertSee('Lihat kartu stok Kabel Modal')
+            ->assertSee('stock-card-modal')
+            ->assertDontSee('unit-stock-tab-card')
+            ->assertDontSee('Pilih barang untuk melihat mutasi masuk, keluar, dan saldo per barang.');
     }
 }

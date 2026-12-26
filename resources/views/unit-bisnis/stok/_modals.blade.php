@@ -31,7 +31,6 @@
                         <span>Satuan: <strong x-text="stockHistoryBarang.satuan"></strong></span>
                         <span>Minimum: <strong
                                 x-text="formatStockQuantity(stockHistoryBarang.minimum_stok)"></strong></span>
-                        <span>Lokasi: <strong x-text="stockHistoryBarang.lokasi || 'Belum ditentukan'"></strong></span>
                         <span>Gudang: <strong x-text="stockHistoryGudang"></strong></span>
                     </div>
                     <div class="stock-card-table-wrap">
@@ -42,7 +41,6 @@
                                     <th>Jenis Transaksi</th>
                                     <th>No. Dokumen / Referensi</th>
                                     <th>Pihak Terkait</th>
-                                    <th>Lokasi</th>
                                     <th>Qty Masuk</th>
                                     <th>Qty Keluar</th>
                                     <th>Saldo Stok</th>
@@ -59,7 +57,6 @@
                                         </td>
                                         <td class="physical-stock-number" x-text="mutation.ref"></td>
                                         <td x-text="mutation.pihak"></td>
-                                        <td x-text="mutation.lokasi || '—'"></td>
                                         <td class="is-in physical-stock-number"
                                             x-text="mutation.masuk > 0 ? '+' + formatStockQuantity(mutation.masuk) : '—'">
                                         </td>
@@ -73,7 +70,7 @@
                                     </tr>
                                 </template>
                                 <tr x-show="stockHistoryMutations.length === 0">
-                                    <td colspan="9" class="stock-card-feedback">Belum ada data mutasi tercatat untuk
+                                    <td colspan="8" class="stock-card-feedback">Belum ada data mutasi tercatat untuk
                                         barang ini.</td>
                                 </tr>
                             </tbody>
@@ -132,8 +129,8 @@
 @if ($canEditStok)
     @php
         $stockEditHasErrors =
-            old('_method') === 'PUT' &&
-            ($errors->has('minimum_stok') || $errors->has('harga_satuan') || $errors->has('lokasi_id'));
+        old('_method') === 'PUT' &&
+        ($errors->has('minimum_stok') || $errors->has('harga_satuan'));
         $stockEditOldId = $stockEditHasErrors ? old('barang_id') : null;
     @endphp
 
@@ -143,7 +140,6 @@
             data-action="{{ route('unit-bisnis.stok.update', ['barang' => $stockEditOldId]) }}"
             data-kode="{{ old('kode') }}"
             data-nama="{{ old('nama') }}"
-            data-lokasi-id="{{ old('lokasi_id') }}"
             data-minimum-stok="{{ old('minimum_stok') }}"
             data-harga-satuan="{{ old('harga_satuan') }}"
             x-init="openStockEdit($el)" @endif>
@@ -179,18 +175,6 @@
                     <input type="hidden" name="barang_id" x-model="stockEditForm.id">
 
                     <div class="stock-edit-grid">
-                        <div class="stock-edit-field is-full">
-                            <label for="stock-edit-lokasi">Lokasi / Rak Penyimpanan</label>
-                            <select id="stock-edit-lokasi" name="lokasi_id" x-model="stockEditForm.lokasi_id">
-                                <option value="">Belum Ditentukan</option>
-                                @foreach ($lokasiList as $loc)
-                                    <option value="{{ $loc->id }}">{{ $loc->nama }}</option>
-                                @endforeach
-                            </select>
-                            @error('lokasi_id')
-                                <p class="form-error" role="alert">{{ $message }}</p>
-                            @enderror
-                        </div>
                         <div class="stock-edit-field">
                             <label for="stock-edit-minimum">Stok Minimum (Alert Menipis)</label>
                             <input id="stock-edit-minimum" x-ref="stockEditMinimum" type="number"
@@ -263,7 +247,6 @@
                                         $existingUnitStok = $brgOption->stoks->first();
                                     @endphp
                                     <option value="{{ $brgOption->id }}"
-                                        data-lokasi="{{ $existingUnitStok?->lokasi_id ?? '' }}"
                                         data-minimum="{{ (float) ($existingUnitStok?->minimum_stok ?? ($brgOption->minimum_stok ?? 0)) }}"
                                         data-harga="{{ (float) ($existingUnitStok?->hpp_terakhir ?? ($brgOption->harga_satuan ?? 0)) }}">
                                         {{ $brgOption->kode }} — {{ $brgOption->nama }}
@@ -284,16 +267,6 @@
                             <label for="unit-initial-tanggal">Tanggal Acuan</label>
                             <input id="unit-initial-tanggal" type="date" name="tanggal_acuan"
                                 x-model="initialStockForm.tanggal_acuan" required>
-                        </div>
-
-                        <div class="stock-edit-field">
-                            <label for="unit-initial-lokasi">Lokasi / Rak Penyimpanan</label>
-                            <select id="unit-initial-lokasi" name="lokasi_id" x-model="initialStockForm.lokasi_id">
-                                <option value="">Belum Ditentukan</option>
-                                @foreach ($lokasiList as $loc)
-                                    <option value="{{ $loc->id }}">{{ $loc->nama }}</option>
-                                @endforeach
-                            </select>
                         </div>
 
                         <div class="stock-edit-field">
@@ -326,57 +299,3 @@
     </div>
 @endif
 
-@if ($canManageLokasi)
-    <div x-show="rackModalOpen" x-cloak x-transition.opacity class="stock-card-backdrop" role="presentation"
-        @click.self="closeRackModal()" @keydown.escape.window="if (rackModalOpen) closeRackModal()">
-        <section class="stock-card-modal stock-edit-modal" role="dialog" aria-modal="true"
-            aria-labelledby="unit-rack-modal-title" tabindex="-1">
-            <header class="stock-card-modal-header">
-                <div>
-                    <h2 id="unit-rack-modal-title"
-                        x-text="rackForm.mode === 'edit' ? 'Edit Lokasi / Rak' : 'Tambah Lokasi / Rak Baru'"></h2>
-                    <div class="stock-card-modal-subtitle">Pengaturan rak penyimpanan untuk
-                        {{ $activeUnit?->nama ?? 'Unit Bisnis' }}.</div>
-                </div>
-                <button class="stock-edit-close" type="button" aria-label="Tutup form lokasi"
-                    @click="closeRackModal()">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2">
-                        <path d="m18 6-12 12M6 6l12 12" />
-                    </svg>
-                </button>
-            </header>
-            <div class="stock-card-modal-body">
-                <form method="POST" :action="rackForm.action">
-                    @csrf
-                    <template x-if="rackForm.mode === 'edit'">
-                        <input type="hidden" name="_method" value="PUT">
-                    </template>
-                    <div class="stock-edit-grid">
-                        <div class="stock-edit-field is-full">
-                            <label for="unit-rack-nama">Nama Lokasi / Rak</label>
-                            <input id="unit-rack-nama" type="text" name="nama" maxlength="120"
-                                x-model="rackForm.nama" placeholder="Contoh: Rak Bumbu / Cold Storage" required>
-                        </div>
-                        <div class="stock-edit-field is-full">
-                            <label for="unit-rack-keterangan">Keterangan</label>
-                            <input id="unit-rack-keterangan" type="text" name="keterangan" maxlength="255"
-                                x-model="rackForm.keterangan" placeholder="Zona atau area penyimpanan (opsional)">
-                        </div>
-                        <div class="stock-edit-field is-full">
-                            <label class="physical-checkbox-label">
-                                <input type="checkbox" name="is_aktif" value="1" x-model="rackForm.is_aktif">
-                                <span>Lokasi aktif digunakan untuk penempatan stok</span>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="stock-edit-actions">
-                        <button type="button" class="stock-edit-button" @click="closeRackModal()">Batal</button>
-                        <button type="submit" class="stock-edit-button is-primary"
-                            x-text="rackForm.mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Lokasi'"></button>
-                    </div>
-                </form>
-            </div>
-        </section>
-    </div>
-@endif

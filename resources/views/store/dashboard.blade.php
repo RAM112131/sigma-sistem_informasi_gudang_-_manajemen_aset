@@ -20,7 +20,6 @@
     <div class="store-dashboard" x-data="storeDashboard({ defaultTab: 'kritis' })" @resize.window="handleResize()">
         <header class="store-dashboard-header">
             <div class="store-dashboard-heading">
-                <p class="store-dashboard-eyebrow">OPERASIONAL GUDANG</p>
                 <h1>Dashboard Gudang Store</h1>
                 <p class="store-dashboard-description">
                     Ringkasan persediaan, penerimaan, dan pengeluaran gudang Store.
