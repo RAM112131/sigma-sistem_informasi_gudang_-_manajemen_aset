@@ -268,9 +268,9 @@
                         </div>
 
                         <div class="stock-edit-field">
-                            <label for="unit-initial-harga">HPP Berlaku (Rp)</label>
+                            <label for="unit-initial-harga">HPP Awal (Rp)</label>
                             <input id="unit-initial-harga" type="number" name="harga_awal" min="0"
-                                step="0.01" x-model="initialStockForm.harga_awal" placeholder="0">
+                                step="0.01" x-model="initialStockForm.harga_awal" placeholder="0" required>
                         </div>
 
                         <div class="stock-edit-field">

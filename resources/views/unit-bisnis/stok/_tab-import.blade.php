@@ -99,7 +99,8 @@
                             tabel &rarr; tempel (<kbd class="mbi-kbd">Ctrl</kbd>+<kbd class="mbi-kbd">V</kbd>)
                         </p>
                         <p class="mbi-method-meta">
-                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, Harga/HPP, Min. Stok, Catatan.
+                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, HPP Awal, Min. Stok, Catatan.
+                            HPP Awal wajib diisi jika Qty lebih dari 0.
                         </p>
                     </div>
                 </div>
@@ -158,7 +159,7 @@
                             <th scope="col">Kategori <span class="mbi-required">*</span></th>
                             <th scope="col">Satuan <span class="mbi-required">*</span></th>
                             <th scope="col">Qty <span class="mbi-required">*</span></th>
-                            <th scope="col">Harga / HPP</th>
+                            <th scope="col">HPP Awal (Rp)</th>
                             <th scope="col">Min. Stok</th>
                             <th scope="col">Catatan</th>
                             <th scope="col">Status</th>
@@ -197,8 +198,8 @@
                                 <td>
                                     <input type="number" min="0" step="1" class="usi-num-input"
                                         x-model="item.row.harga_satuan" @input="markRowDirty(item.index)"
-                                        @paste="handlePaste($event, item.index, 5)" aria-label="Harga atau HPP"
-                                        placeholder="0">
+                                        @paste="handlePaste($event, item.index, 5)" aria-label="HPP awal"
+                                        placeholder="Wajib jika qty > 0">
                                 </td>
                                 <td>
                                     <input type="number" min="0" step="1" class="usi-num-input"

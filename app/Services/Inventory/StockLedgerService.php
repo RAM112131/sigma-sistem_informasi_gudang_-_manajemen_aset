@@ -74,6 +74,29 @@ final readonly class StockLedgerService
                 ]);
             }
 
+            $existingStok = Stok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->lockForUpdate()
+                ->first();
+            $hasPostedMovement = MutasiStok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->where('status', 'posted')
+                ->where('jenis_mutasi', '!=', MutasiStok::JENIS_STOK_AWAL)
+                ->where('qty_perubahan', '!=', 0)
+                ->exists();
+
+            if (($existingStok instanceof Stok && (float) $existingStok->qty > 0) || $hasPostedMovement) {
+                throw ValidationException::withMessages([
+                    'barang_id' => "Saldo atau riwayat mutasi '{$barang->nama}' di {$unit->nama} sudah ada. Stok awal hanya dapat dicatat sebelum transaksi berjalan.",
+                ]);
+            }
+
+            if ($existingStok instanceof Stok) {
+                $existingStok->update(['nilai_persediaan' => 0]);
+            }
+
             $notePrefix = $sumber === 'import' ? '[Import] ' : '';
             $resolvedNote = $notePrefix.(trim((string) $catatan) !== '' ? trim((string) $catatan) : 'Stok awal');
 
@@ -84,7 +107,7 @@ final readonly class StockLedgerService
                 jenisMutasi: MutasiStok::JENIS_STOK_AWAL,
                 tanggal: Carbon::parse($tanggalAcuan)->toDateString(),
                 lokasiId: $lokasiId,
-                hargaSatuan: $hargaAwal > 0 ? $hargaAwal : null,
+                hargaSatuan: $hargaAwal,
                 minimumStok: $minimumStok,
                 catatan: $resolvedNote,
                 userId: $userId,

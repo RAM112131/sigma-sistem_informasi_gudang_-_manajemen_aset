@@ -24,8 +24,9 @@
         .store-stock-header h1 {
             margin: 0;
             color: var(--text-primary);
-            font-size: 24px;
-            font-weight: 800;
+            font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.5rem);
+            font-weight: 850;
+            letter-spacing: -0.02em;
             line-height: 1.2;
         }
 
@@ -1007,6 +1008,10 @@
         }
 
         @media (max-width: 768px) {
+            .store-stock-header {
+                margin-bottom: 12px;
+            }
+
             .store-stock-tabs {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1456,7 +1461,7 @@
 .ssi-confirm-sheet p{margin:0;color:var(--text-muted);font-size:14px;line-height:1.5}
 
 @media (max-width:767px){
-    .store-stock-tabs.is-import-mode,.ssi-desktop-desc,.ssi-paste-info{display:none}
+    .store-stock-header.is-import-mode,.store-stock-tabs.is-import-mode,.ssi-desktop-desc,.ssi-paste-info{display:none}
     .store-stock-create-toolbar.is-import-mode{margin-bottom:10px}
     .store-stock-create-toolbar.is-import-mode .ssi-back-btn{flex:0 0 auto;width:auto;min-height:40px;padding:0 10px 0 4px;font-size:13.5px;font-weight:700;border-color:transparent;background:transparent;color:var(--brand-primary)}
     .store-stock-create-toolbar.is-import-mode .ssi-back-label-desktop{display:none}

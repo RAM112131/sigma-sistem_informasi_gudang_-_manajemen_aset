@@ -18,6 +18,7 @@ use App\Services\Inventory\StockLedgerService;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\SemanticSearchService;
 use App\Services\Shared\UnitBisnisContextResolver;
+use App\Services\UnitBisnis\DailyHppCalculationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -33,6 +34,7 @@ final class StokService
 {
     public function __construct(
         private readonly MasterBarangService $masterBarangService,
+        private readonly DailyHppCalculationService $dailyHppService,
         private readonly ?StockImportService $stockImportService = null,
         private readonly ?SemanticSearchService $semanticSearch = null,
         private readonly ?UnitBisnisContextResolver $unitResolver = null,
@@ -450,7 +452,12 @@ final class StokService
 
     private function importService(): StockImportService
     {
-        return $this->stockImportService ?? new StockImportService($this->masterBarangService);
+        return $this->stockImportService ?? new StockImportService(
+            $this->masterBarangService,
+            $this->dailyHppService,
+            $this->semanticSearch,
+            $this->unitResolver,
+        );
     }
 
     public function totals(

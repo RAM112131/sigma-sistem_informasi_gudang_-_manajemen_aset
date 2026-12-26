@@ -203,7 +203,7 @@ final class DailyHppCalculationService
         }
 
         $qtyTersedia = max(0.0, $qtyTersedia);
-        $hppHarian = $qtyTersedia > 0 ? round($nilaiTersedia / $qtyTersedia, 6) : $hppAwal;
+        $hppHarian = $qtyTersedia > 0 ? round($nilaiTersedia / $qtyTersedia, 6) : 0.0;
 
         $outboundDetails = DetailPengeluaran::query()
             ->select('detail_pengeluarans.*')
@@ -317,7 +317,8 @@ final class DailyHppCalculationService
             ->where('unit_bisnis_id', $unitId)
             ->where('barang_id', $barangId)
             ->where('jenis_mutasi', MutasiStok::JENIS_STOK_AWAL)
-            ->whereDate('tanggal', '<', $tanggal)
+            ->where('status', 'posted')
+            ->whereDate('tanggal', '<=', $tanggal)
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->first();

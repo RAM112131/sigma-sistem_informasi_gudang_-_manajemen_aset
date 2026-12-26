@@ -257,7 +257,7 @@ export function createStoreStockPasteGrid(config = {}) {
     mobileFocusColumns() {
       const cols = this.gridFields.map((field, index) => ({
         field,
-        label: FIELD_LABELS[field] || field,
+        label: this.fieldDisplayLabel(field),
         index,
       }));
       cols.push({ field: 'status', label: 'Status', index: -1 });
@@ -270,18 +270,23 @@ export function createStoreStockPasteGrid(config = {}) {
 
     fieldLabel(colIndex, full = false) {
       const field = this.gridFields[colIndex] || '';
-      if (full) {
-        return FIELD_FULL_LABELS[field] || field;
+      return this.fieldDisplayLabel(field, full);
+    },
+
+    fieldDisplayLabel(field, full = false) {
+      if (this.includeHarga && field === 'harga_satuan') {
+        return full ? 'HPP awal per unit' : 'HPP Awal';
       }
-      return FIELD_LABELS[field] || field;
+
+      return (full ? FIELD_FULL_LABELS : FIELD_LABELS)[field] || field;
     },
 
     pasteStartFieldOptions() {
       return this.gridFields.map((field, index) => ({
         index,
         field,
-        label: FIELD_LABELS[field] || field,
-        fullLabel: FIELD_FULL_LABELS[field] || field,
+        label: this.fieldDisplayLabel(field),
+        fullLabel: this.fieldDisplayLabel(field, true),
       }));
     },
 
@@ -1402,7 +1407,7 @@ export function createStoreStockPasteGrid(config = {}) {
           catatan: row.catatan === '' ? null : row.catatan,
         };
         if (this.includeHarga) {
-          mapped.harga_satuan = row.harga_satuan === '' ? 0 : Number(row.harga_satuan);
+          mapped.harga_satuan = row.harga_satuan === '' ? null : Number(row.harga_satuan);
         } else {
           mapped.lokasi = row.lokasi === '' ? null : row.lokasi;
         }

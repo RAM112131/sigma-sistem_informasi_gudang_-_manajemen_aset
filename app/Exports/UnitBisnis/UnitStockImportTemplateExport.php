@@ -18,7 +18,7 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
     public function array(): array
     {
         return [
-            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, kategori, satuan, qty. Opsional: harga_satuan, minimum_stok, catatan.'],
+            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, kategori, satuan, qty. harga_satuan (HPP awal) wajib jika qty > 0. Opsional: minimum_stok, catatan.'],
             ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'],
         ];
     }

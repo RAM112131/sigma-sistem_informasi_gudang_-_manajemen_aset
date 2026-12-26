@@ -18,6 +18,7 @@ use App\Services\MasterData\MasterBarangService;
 use App\Services\MasterData\SatuanService;
 use App\Services\SemanticSearchService;
 use App\Services\Shared\UnitBisnisContextResolver;
+use App\Services\UnitBisnis\DailyHppCalculationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ final readonly class StockImportService
 {
     public function __construct(
         private MasterBarangService $masterBarangService,
+        private DailyHppCalculationService $dailyHppService,
         private ?SemanticSearchService $semanticSearch = null,
         private ?UnitBisnisContextResolver $unitResolver = null,
     ) {}
@@ -305,8 +307,18 @@ final readonly class StockImportService
                 : Stok::query()
                     ->where('unit_bisnis_id', $unit->id)
                     ->whereIn('barang_id', $existingBarang->pluck('id'))
-                    ->get(['barang_id', 'is_aktif'])
+                    ->get(['barang_id', 'qty', 'is_aktif'])
                     ->keyBy('barang_id');
+            $existingUnitMovementIds = ($scope !== 'unit_bisnis' || $existingBarang->isEmpty() || ! $unit instanceof UnitBisnis)
+                ? collect()
+                : MutasiStok::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->whereIn('barang_id', $existingBarang->pluck('id'))
+                    ->where('status', 'posted')
+                    ->where('jenis_mutasi', '!=', MutasiStok::JENIS_STOK_AWAL)
+                    ->where('qty_perubahan', '!=', 0)
+                    ->pluck('barang_id')
+                    ->flip();
             $existingSatuans = Satuan::query()
                 ->whereIn('id_satuan', $existingBarang->pluck('satuan_id')->filter()->unique())
                 ->get(['id_satuan', 'nama', 'nama_panjang'])
@@ -338,6 +350,9 @@ final readonly class StockImportService
                     } else {
                         $hargaSatuan = (float) $hargaRaw;
                     }
+                }
+                if ($scope === 'unit_bisnis' && $numericQty !== null && $numericQty > 0 && $hargaRaw === '') {
+                    $issues[] = 'HPP awal wajib diisi jika qty stok awal lebih dari 0';
                 }
                 $minimumStokRaw = trim((string) ($row['minimum_stok'] ?? ''));
                 $minimumStok = null;
@@ -440,6 +455,15 @@ final readonly class StockImportService
                         $unitStok = $existingUnitStoks->get($existing->id);
                         if ($unitStok instanceof Stok && ! $unitStok->is_aktif) {
                             $issues[] = "Stok barang '{$existing->nama}' dinonaktifkan di gudang {$unitLabel}.";
+                        }
+                        if (
+                            $scope === 'unit_bisnis'
+                            && (
+                                ($unitStok instanceof Stok && (float) $unitStok->qty > 0)
+                                || $existingUnitMovementIds->has($existing->id)
+                            )
+                        ) {
+                            $issues[] = "Saldo atau riwayat mutasi '{$existing->nama}' sudah ada di gudang {$unitLabel}; stok awal hanya dapat dicatat sebelum transaksi berjalan.";
                         }
 
                         $stokAwalSudahAda = $existingStokAwalIds->has($existing->id);
@@ -545,7 +569,7 @@ final readonly class StockImportService
             ]);
         }
 
-        return DB::transaction(function () use ($rows, $userId, $tanggalAcuan, $catatanUmum, $unit): array {
+        return DB::transaction(function () use ($rows, $scope, $userId, $tanggalAcuan, $catatanUmum, $unit): array {
             $success = 0;
             $created = 0;
             $errors = [];
@@ -625,6 +649,17 @@ final readonly class StockImportService
                         ->get(['id', 'barang_id', 'lokasi_id', 'qty', 'minimum_stok', 'hpp_terakhir', 'is_aktif'])
                         ->keyBy('barang_id')
                         ->all();
+                $existingUnitMovementIds = ($scope !== 'unit_bisnis' || $existingBarangs->isEmpty())
+                    ? []
+                    : MutasiStok::query()
+                        ->where('unit_bisnis_id', $unit->id)
+                        ->whereIn('barang_id', $existingBarangs->pluck('id'))
+                        ->where('status', 'posted')
+                        ->where('jenis_mutasi', '!=', MutasiStok::JENIS_STOK_AWAL)
+                        ->where('qty_perubahan', '!=', 0)
+                        ->pluck('barang_id')
+                        ->mapWithKeys(static fn (int|string $id): array => [(int) $id => true])
+                        ->all();
                 $categoriesByLower = $categoryNames->isEmpty()
                     ? []
                     : KategoriBarang::withTrashed()
@@ -653,6 +688,12 @@ final readonly class StockImportService
                         $kode = strtoupper(trim((string) $row['kode_barang']));
                         $nama = trim((string) $row['nama_barang']);
                         $satuanInput = trim((string) $row['satuan']);
+                        $qtyAwal = (float) ($row['qty'] ?? 0);
+                        $hargaInput = trim((string) ($row['harga_satuan'] ?? ''));
+                        if ($scope === 'unit_bisnis' && $qtyAwal > 0 && $hargaInput === '') {
+                            throw new RuntimeException('HPP awal wajib diisi jika qty stok awal lebih dari 0.');
+                        }
+
                         $satuanLookup = $this->satuanLookup($satuanInput);
                         $barangByKode = $barangsByCode[$kode] ?? null;
                         $barangByNama = $barangsByName[mb_strtolower($nama)] ?? null;
@@ -679,6 +720,16 @@ final readonly class StockImportService
 
                         if ($existingStokInUnit instanceof Stok && ! $existingStokInUnit->is_aktif) {
                             throw new RuntimeException("Stok barang '{$barang->nama}' dinonaktifkan di gudang {$unit->nama}.");
+                        }
+                        if (
+                            $scope === 'unit_bisnis'
+                            && $barang instanceof Barang
+                            && (
+                                ($existingStokInUnit instanceof Stok && (float) $existingStokInUnit->qty > 0)
+                                || isset($existingUnitMovementIds[(int) $barang->id])
+                            )
+                        ) {
+                            throw new RuntimeException("Saldo atau riwayat mutasi '{$barang->nama}' sudah ada di gudang {$unit->nama}; stok awal hanya dapat dicatat sebelum transaksi berjalan.");
                         }
 
                         if ($barang && $barang->satuan instanceof Satuan) {
@@ -750,7 +801,6 @@ final readonly class StockImportService
 
                         $existingStok = $existingStoksByBarang[(int) $barang->id] ?? null;
                         $saldoSebelum = $existingStok ? (float) $existingStok->qty : 0.0;
-                        $qtyAwal = (float) $row['qty'];
                         $saldoSesudah = round($saldoSebelum + $qtyAwal, 3);
                         $lokasiText = mb_strtolower(trim((string) ($row['lokasi'] ?? '')));
                         $lokasiId = $lokasiText !== '' ? ($lokasiByKey[$lokasiText] ?? null) : ($existingStok?->lokasi_id);
@@ -841,6 +891,17 @@ final readonly class StockImportService
                     }, $mutasiPending);
 
                     MutasiStok::query()->insert($mutasiBatch);
+
+                    if ($scope === 'unit_bisnis') {
+                        foreach (array_keys($stokUpsertBatch) as $barangId) {
+                            $this->dailyHppService->recalculateDailyBucket(
+                                $unit,
+                                (int) $barangId,
+                                $tanggalAcuan,
+                                $userId,
+                            );
+                        }
+                    }
                 }
             }
 

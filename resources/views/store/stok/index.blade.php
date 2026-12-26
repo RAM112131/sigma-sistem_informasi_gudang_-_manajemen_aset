@@ -44,6 +44,14 @@
 
 @section('content')
     <div class="store-stock-page" x-data="warehouseStockPage(@js($storeStockPageConfig))" @item-selected.window="handleQuickAddItemSelected($event.detail)">
+        <header class="store-stock-header" :class="{ 'is-import-mode': currentTab === 'import_data_awal' }">
+            <div>
+                <h1>Stok Gudang Store</h1>
+                <p class="store-stock-description">
+                    Pantau saldo stok real-time, kelola lokasi rak, dan impor stok awal.
+                </p>
+            </div>
+        </header>
 
         @if (session('success'))
             <div class="store-stock-alert is-success" role="status">{{ session('success') }}</div>

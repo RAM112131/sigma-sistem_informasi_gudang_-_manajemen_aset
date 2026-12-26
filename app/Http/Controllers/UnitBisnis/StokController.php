@@ -19,12 +19,14 @@ use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\StokService;
+use App\Services\UnitBisnis\DailyHppCalculationService;
 use App\Support\Authorization\PermissionAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -35,6 +37,7 @@ final class StokController extends Controller
         protected readonly StokService $stokService,
         private readonly StockLedgerService $stockLedgerService,
         private readonly UnitBisnisContextResolver $unitResolver,
+        private readonly DailyHppCalculationService $dailyHppService,
     ) {}
 
     public function index(FilterUnitStockRequest $request): View
@@ -82,17 +85,28 @@ final class StokController extends Controller
         $validated = $request->validated();
         $barang = $this->stockLedgerService->findBarangForUnitInitialStock((int) $validated['barang_id'], $unit);
 
-        $this->stockLedgerService->recordInitialStock(
-            unit: $unit,
-            barang: $barang,
-            qty: (float) $validated['qty'],
-            hargaAwal: (float) ($validated['harga_awal'] ?? 0),
-            tanggalAcuan: (string) $validated['tanggal_acuan'],
-            minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
-            catatan: $validated['catatan'] ?? 'Input stok awal unit bisnis',
-            userId: $user?->id,
-            sumber: 'manual',
-        );
+        DB::transaction(function () use ($unit, $barang, $validated, $user): void {
+            $tanggalAcuan = (string) $validated['tanggal_acuan'];
+
+            $this->stockLedgerService->recordInitialStock(
+                unit: $unit,
+                barang: $barang,
+                qty: (float) $validated['qty'],
+                hargaAwal: (float) $validated['harga_awal'],
+                tanggalAcuan: $tanggalAcuan,
+                minimumStok: isset($validated['minimum_stok']) ? (float) $validated['minimum_stok'] : null,
+                catatan: $validated['catatan'] ?? 'Input stok awal unit bisnis',
+                userId: $user?->id,
+                sumber: 'manual',
+            );
+
+            $this->dailyHppService->recalculateDailyBucket(
+                $unit,
+                (int) $barang->id,
+                $tanggalAcuan,
+                $user?->id,
+            );
+        });
 
         return redirect()
             ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])

@@ -58,8 +58,8 @@
             @if ($histories->isEmpty())
                 <div class="hpp-daily-empty" role="status">
                     <strong>Belum ada perhitungan HPP untuk tanggal ini.</strong>
-                    <span>HPP harian akan tercatat saat transaksi persediaan pada tanggal tersebut diposting atau dihitung
-                        ulang.</span>
+                    <span>HPP harian akan tercatat setelah saldo awal disimpan atau transaksi persediaan pada tanggal
+                        tersebut diposting.</span>
                 </div>
             @else
                 <div class="hpp-daily-mobile-list">
@@ -80,6 +80,10 @@
                                 <div>
                                     <dt>Qty awal</dt>
                                     <dd>{{ $formatQuantity($history->qty_awal) }}</dd>
+                                </div>
+                                <div>
+                                    <dt>HPP awal</dt>
+                                    <dd>Rp {{ $formatMoney($history->hpp_awal, 4) }}</dd>
                                 </div>
                                 <div>
                                     <dt>Nilai awal</dt>
@@ -132,7 +136,7 @@
                         <thead>
                             <tr>
                                 <th rowspan="2" scope="col">Barang</th>
-                                <th colspan="2" scope="colgroup">Saldo Awal</th>
+                                <th colspan="3" scope="colgroup">Saldo Awal</th>
                                 <th colspan="2" scope="colgroup">Pembelian</th>
                                 <th colspan="2" scope="colgroup">Tersedia</th>
                                 <th rowspan="2" scope="col">HPP Harian</th>
@@ -141,6 +145,7 @@
                             </tr>
                             <tr>
                                 <th scope="col">Qty</th>
+                                <th scope="col">HPP</th>
                                 <th scope="col">Nilai</th>
                                 <th scope="col">Qty</th>
                                 <th scope="col">Nilai</th>
@@ -164,6 +169,7 @@
                                         @endif
                                     </th>
                                     <td>{{ $formatQuantity($history->qty_awal) }}</td>
+                                    <td>Rp {{ $formatMoney($history->hpp_awal, 4) }}</td>
                                     <td>Rp {{ $formatMoney($history->nilai_awal) }}</td>
                                     <td>{{ $formatQuantity($history->qty_beli) }}</td>
                                     <td>Rp {{ $formatMoney($history->nilai_beli) }}</td>
