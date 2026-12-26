@@ -4,7 +4,6 @@
             gap: 16px;
             color: var(--text-primary);
         }
-
         .physical-stock-header {
             display: flex;
             align-items: flex-end;
@@ -43,14 +42,6 @@
             line-height: 1.5;
         }
 
-        .physical-stock-header-actions {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
         .physical-stock-date {
             display: inline-flex;
             min-height: 32px;
@@ -63,32 +54,6 @@
             font-size: .75rem;
             font-weight: 700;
             white-space: nowrap;
-        }
-
-        .physical-stock-export {
-            display: inline-flex;
-            min-height: 44px;
-            align-items: center;
-            gap: 7px;
-            padding: 7px 12px;
-            border: 1px solid var(--brand-primary);
-            border-radius: var(--radius);
-            background: var(--brand-primary);
-            color: #fff;
-            font-size: .78rem;
-            font-weight: 700;
-            text-decoration: none;
-            transition: background-color .15s ease, border-color .15s ease;
-        }
-
-        .physical-stock-export:hover {
-            border-color: var(--brand-primary-d);
-            background: var(--brand-primary-d);
-            color: #fff;
-        }
-
-        .physical-stock-export svg {
-            color: currentColor;
         }
 
         .physical-stock-metrics {
@@ -281,7 +246,6 @@
 
         .physical-stock-category:focus-visible,
         .physical-stock-status-filter:focus-visible,
-        .physical-stock-export:focus-visible,
         .physical-stock-action:focus-visible {
             outline: 2px solid var(--brand-primary);
             outline-offset: 2px;
@@ -934,10 +898,6 @@
                 flex-direction: column;
             }
 
-            .physical-stock-header-actions {
-                justify-content: flex-start;
-            }
-
             .physical-stock-filter {
                 align-items: stretch;
                 flex-direction: column;
@@ -955,11 +915,6 @@
         @media (max-width: 640px) {
             .physical-stock-header h1 {
                 font-size: 1.4rem;
-            }
-
-            .physical-stock-header-actions {
-                width: 100%;
-                justify-content: space-between;
             }
 
             .physical-stock-metrics {
@@ -1028,7 +983,6 @@
 
         @media (prefers-reduced-motion: reduce) {
 
-            .physical-stock-export,
             .physical-stock-action::before {
                 transition: none;
             }
@@ -1136,39 +1090,6 @@
             }
 
             .physical-stock-mobile-actions .btn {
-                flex: 1 1 auto;
-                justify-content: center;
-            }
-        }
-
-        .physical-stock-create-toolbar {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: -8px;
-            margin-bottom: 16px;
-        }
-
-        .physical-stock-create-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-        }
-
-        @media (max-width: 720px) {
-            .physical-stock-create-toolbar {
-                justify-content: stretch;
-            }
-
-            .physical-stock-create-toolbar > div,
-            .physical-stock-create-actions {
-                width: 100%;
-                display: flex;
-                gap: 8px;
-            }
-
-            .physical-stock-create-toolbar .btn {
                 flex: 1 1 auto;
                 justify-content: center;
             }

@@ -28,7 +28,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class StokController extends Controller
 {
@@ -148,51 +147,6 @@ final class StokController extends Controller
         return redirect()
             ->route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini'])
             ->with('success', "{$barang->nama} berhasil dihapus dari daftar stok. Riwayat transaksi tetap disimpan.");
-    }
-
-    public function downloadExport(FilterUnitStockRequest $request): StreamedResponse
-    {
-        $filters = $request->validated();
-        $unit = $this->resolveActiveUnit($request);
-        $searchInputKey = trim($filters['search'] ?? '') === '' ? 'q' : 'search';
-        $rows = $this->stokService->getExportRows([
-            ...$filters,
-            'search_key' => $searchInputKey,
-        ], 'unit_bisnis', $unit?->id);
-
-        return response()->streamDownload(static function () use ($rows): void {
-            $handle = fopen('php://output', 'wb');
-            if ($handle === false) {
-                throw new \RuntimeException('Tidak dapat membuka output ekspor stok.');
-            }
-
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Saldo Fisik', 'Stok Minimum', 'HPP Saat Ini', 'Nilai Persediaan', 'Status']);
-
-            foreach ($rows as $item) {
-                $barang = $item['model'];
-                $values = [
-                    $barang->kode,
-                    $barang->nama,
-                    $barang->kategori?->nama ?? 'Umum',
-                    $barang->satuan?->nama ?? '-',
-                    $item['stok_aktual'],
-                    $item['minimum_stok'] ?? $barang->minimum_stok,
-                    $item['hpp_terakhir'] ?? $barang->harga_satuan,
-                    $item['nilai_persediaan'] ?? 0,
-                    $item['status_text'],
-                ];
-
-                fputcsv($handle, array_map(
-                    static fn (mixed $value): string|int|float|null => self::escapeCsvCell($value),
-                    $values
-                ));
-            }
-
-            fclose($handle);
-        }, 'stok-unit-bisnis-'.now()->format('Ymd').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
     }
 
     public function downloadImportTemplate(): BinaryFileResponse
@@ -315,14 +269,5 @@ final class StokController extends Controller
             'admin_gu.stok.update',
             'admin_gu.laporan.read',
         ]);
-    }
-
-    private static function escapeCsvCell(mixed $value): string|int|float|null
-    {
-        if (! is_string($value) || preg_match('/^\s*[=+\-@]/u', $value) !== 1) {
-            return $value;
-        }
-
-        return "'".$value;
     }
 }

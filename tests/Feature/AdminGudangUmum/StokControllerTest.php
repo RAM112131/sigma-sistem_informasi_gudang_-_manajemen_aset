@@ -249,6 +249,7 @@ final class StokControllerTest extends TestCase
             ->get(route('unit-bisnis.stok.index', ['tab' => 'kartu_stok']))
             ->assertOk()
             ->assertSee('Stok Saat Ini')
+            ->assertDontSee('Export CSV')
             ->assertSee('Lihat kartu stok Kabel Modal')
             ->assertSee('stock-card-modal')
             ->assertDontSee('unit-stock-tab-card')

@@ -394,13 +394,12 @@ Route::middleware('auth')->group(function () {
                 ->middleware('permission:recording_gu.pengembalian.read|recording_gu.operasional.read|recording_gu.operasional.report')
                 ->name('pengembalian.index');
         });
-        Route::middleware('permission:admin_gu.stok.read|admin_gu.stok.import|admin_gu.stok.export|admin_gu.stok.update|admin_gu.stok.delete|recording_gu.stok.read')->group(function () {
+        Route::middleware('permission:admin_gu.stok.read|admin_gu.stok.import|admin_gu.stok.update|admin_gu.stok.delete|recording_gu.stok.read')->group(function () {
             Route::get('/stok', [UnitBisnisStokController::class, 'index'])->name('stok.index');
             Route::get('/stok/hpp-harian', [DailyHppController::class, 'index'])
                 ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
                 ->name('stok.hpp-harian');
             Route::get('/stok/{barang}/kartu', [UnitBisnisStokController::class, 'kartuStok'])->name('stok.kartu');
-            Route::get('/stok/export', [UnitBisnisStokController::class, 'downloadExport'])->middleware('permission:admin_gu.stok.export')->name('stok.export');
             Route::get('/stok/{barang}/edit', [UnitBisnisStokController::class, 'edit'])->middleware('permission:admin_gu.stok.update')->name('stok.edit');
             Route::put('/stok/{barang}', [UnitBisnisStokController::class, 'update'])->middleware('permission:admin_gu.stok.update')->name('stok.update');
             Route::delete('/stok/{barang}', [UnitBisnisStokController::class, 'destroy'])->middleware('permission:admin_gu.stok.delete')->name('stok.destroy');

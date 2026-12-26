@@ -14,7 +14,6 @@ final class FilterUnitStockRequest extends FormRequest
         return PermissionAccess::allows($this->user(), [
             'admin_gu.stok.read',
             'admin_gu.stok.import',
-            'admin_gu.stok.export',
             'admin_gu.stok.update',
             'admin_gu.stok.delete',
             'recording_gu.stok.read',
