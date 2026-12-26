@@ -25,9 +25,9 @@
             'ikon' => 'truck-out',
         ],
         [
-            'judul' => 'Kalkulasi HPP & Stok Opname',
+            'judul' => 'Stok Opname & Penyesuaian',
             'deskripsi' =>
-                'Jalankan kalkulasi stok dan HPP harian, catat hasil hitung fisik untuk meninjau selisih, serta sesuaikan saldo hanya dengan izin khusus.',
+                'Ajukan hasil hitung fisik untuk ditinjau, lalu posting penyesuaian stok setelah disetujui pengguna dengan izin khusus.',
             'ikon' => 'scale',
         ],
         [

@@ -94,11 +94,6 @@ class UnitBisnis extends Model
         return $this->hasMany(HppHistory::class, 'unit_bisnis_id');
     }
 
-    public function kwhRecords(): HasMany
-    {
-        return $this->hasMany(KwhRecord::class, 'unit_bisnis_id');
-    }
-
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'unit_bisnis_id');

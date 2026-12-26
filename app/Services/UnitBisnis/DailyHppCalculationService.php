@@ -102,7 +102,7 @@ final class DailyHppCalculationService
             ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
             ->where('penerimaans.unit_bisnis_id', $unitId)
             ->where('detail_penerimaans.barang_id', $barangId)
-            ->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
+            ->whereIn(DB::raw('LOWER(penerimaans.status)'), ['posted', 'reversed'])
             ->whereDate('penerimaans.tanggal_penerimaan', '>=', $fromDate)
             ->pluck('penerimaans.tanggal_penerimaan')
             ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
@@ -111,7 +111,7 @@ final class DailyHppCalculationService
             ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
             ->where('pengeluarans.unit_bisnis_id', $unitId)
             ->where('detail_pengeluarans.barang_id', $barangId)
-            ->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
+            ->whereIn(DB::raw('LOWER(pengeluarans.status)'), ['posted', 'reversed'])
             ->whereDate('pengeluarans.tanggal_pengeluaran', '>=', $fromDate)
             ->pluck('pengeluarans.tanggal_pengeluaran')
             ->map(static fn ($date): string => Carbon::parse($date)->toDateString());
@@ -152,7 +152,13 @@ final class DailyHppCalculationService
             ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
             ->where('penerimaans.unit_bisnis_id', $unitId)
             ->where('detail_penerimaans.barang_id', $barangId)
-            ->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
+            ->where(function ($query) use ($tanggal): void {
+                $query->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
+                    ->orWhere(function ($reversed) use ($tanggal): void {
+                        $reversed->whereRaw('LOWER(penerimaans.status) = ?', ['reversed'])
+                            ->whereDate('penerimaans.reversed_at', '>', $tanggal);
+                    });
+            })
             ->whereDate('penerimaans.tanggal_penerimaan', $tanggal)
             ->orderBy('penerimaans.posted_at')
             ->orderBy('penerimaans.id')
@@ -207,7 +213,13 @@ final class DailyHppCalculationService
             ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
             ->where('pengeluarans.unit_bisnis_id', $unitId)
             ->where('detail_pengeluarans.barang_id', $barangId)
-            ->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
+            ->where(function ($query) use ($tanggal): void {
+                $query->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
+                    ->orWhere(function ($reversed) use ($tanggal): void {
+                        $reversed->whereRaw('LOWER(pengeluarans.status) = ?', ['reversed'])
+                            ->whereDate('pengeluarans.reversed_at', '>', $tanggal);
+                    });
+            })
             ->whereDate('pengeluarans.tanggal_pengeluaran', $tanggal)
             ->get();
 

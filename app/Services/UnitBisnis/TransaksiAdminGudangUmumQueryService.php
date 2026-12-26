@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 final class TransaksiAdminGudangUmumQueryService
 {
     public function __construct(
-        private readonly LembarKerjaHarianService $transaksiService,
+        private readonly TransaksiGudangUmumService $transaksiService,
     ) {}
 
     public function penerimaanList(UnitBisnis $unit, array $filters): LengthAwarePaginator

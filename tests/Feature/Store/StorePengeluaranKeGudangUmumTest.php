@@ -11,7 +11,7 @@ use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\Satuan;
 use App\Models\Stok;
-use App\Services\UnitBisnis\LembarKerjaHarianService;
+use App\Services\UnitBisnis\TransaksiGudangUmumService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesMenuUsers;
 use Tests\TestCase;
@@ -103,19 +103,19 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
         ]);
 
         $this->actingAs($guUser)
-            ->get(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']))
+            ->get(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue'))
             ->assertOk()
             ->assertSeeText($pengeluaran->nomor_pengeluaran);
 
         $this->actingAs($guUser)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $pengeluaran), [
                 'tanggal_penerimaan' => '2026-12-16',
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
 
         $penerimaan = Penerimaan::query()->where('pengeluaran_store_id', $pengeluaran->id)->firstOrFail();
         $this->assertSame('store', $penerimaan->sumber_penerimaan);
-        $this->assertSame('posted', $penerimaan->status);
+        $this->assertSame('draft', $penerimaan->status);
         $this->assertSame($gu->id, (int) $penerimaan->unit_bisnis_id);
         $this->assertDatabaseHas('detail_penerimaans', [
             'penerimaan_id' => $penerimaan->id,
@@ -125,6 +125,21 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
             'cost' => 2500,
             'total_netto' => 10000,
         ]);
+        $this->assertDatabaseHas('stoks', [
+            'unit_bisnis_id' => $gu->id,
+            'barang_id' => $barang->id,
+            'qty' => 0,
+        ]);
+        $this->assertDatabaseMissing('mutasi_stoks', [
+            'unit_bisnis_id' => $gu->id,
+            'barang_id' => $barang->id,
+        ]);
+
+        $this->actingAs($guUser)
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $penerimaan))
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+
+        $this->assertSame('posted', $penerimaan->fresh()->status);
         $this->assertDatabaseHas('stoks', [
             'unit_bisnis_id' => $gu->id,
             'barang_id' => $barang->id,
@@ -139,8 +154,8 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
         ]);
 
         $this->actingAs($guUser)
-            ->from(route('unit-bisnis.admin-gu.lembar-kerja.index'))
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+            ->from(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue'))
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $pengeluaran), [
                 'tanggal_penerimaan' => '2026-12-16',
             ])
             ->assertSessionHas('error');
@@ -199,8 +214,8 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
         $detail = $pengeluaran->details()->firstOrFail();
 
         $this->actingAs($guUser)
-            ->from(route('unit-bisnis.admin-gu.lembar-kerja.index'))
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+            ->from(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue'))
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $pengeluaran), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'items' => [$detail->id => ['qty' => 5]],
             ])
@@ -208,27 +223,41 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
         $this->assertDatabaseCount('penerimaans', 0);
 
         $this->actingAs($guUser)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $pengeluaran), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'items' => [$detail->id => ['qty' => 2]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
 
-        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 2]);
-        $pending = app(LembarKerjaHarianService::class)->getPendingStorePengeluarans($gu);
+        $firstReceipt = Penerimaan::query()->where('pengeluaran_store_id', $pengeluaran->id)->firstOrFail();
+        $this->assertSame('draft', $firstReceipt->status);
+        $this->assertDatabaseMissing('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id]);
+        $pending = app(TransaksiGudangUmumService::class)->getPendingStorePengeluarans($gu);
         $this->assertCount(1, $pending);
         $this->assertEquals(2.0, (float) $pending->first()->details->first()->qty_sisa);
 
         $this->actingAs($guUser)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $firstReceipt))
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 2]);
+
+        $this->actingAs($guUser)
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $pengeluaran), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'items' => [$detail->id => ['qty' => 2]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
 
-        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 4]);
         $this->assertSame(2, Penerimaan::query()->where('pengeluaran_store_id', $pengeluaran->id)->count());
-        $this->assertCount(0, app(LembarKerjaHarianService::class)->getPendingStorePengeluarans($gu));
+        $this->assertCount(0, app(TransaksiGudangUmumService::class)->getPendingStorePengeluarans($gu));
+        $secondReceipt = Penerimaan::query()->where('pengeluaran_store_id', $pengeluaran->id)->orderByDesc('id')->firstOrFail();
+        $this->assertSame('draft', $secondReceipt->status);
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 2]);
+
+        $this->actingAs($guUser)
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $secondReceipt))
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+        $this->assertDatabaseHas('stoks', ['unit_bisnis_id' => $gu->id, 'barang_id' => $barang->id, 'qty' => 4]);
     }
 
     public function test_gu_cannot_receive_store_expense_targeted_to_another_unit(): void
@@ -274,8 +303,8 @@ final class StorePengeluaranKeGudangUmumTest extends TestCase
         );
 
         $this->actingAs($guUser)
-            ->from(route('unit-bisnis.admin-gu.lembar-kerja.index'))
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $pengeluaran), [
+            ->from(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue'))
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $pengeluaran), [
                 'tanggal_penerimaan' => '2026-12-16',
             ])
             ->assertSessionHas('error');

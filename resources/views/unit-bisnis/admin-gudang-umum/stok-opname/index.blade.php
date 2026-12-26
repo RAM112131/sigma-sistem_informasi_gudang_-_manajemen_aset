@@ -119,14 +119,14 @@
                                     <input id="physical-{{ $barang->id }}" class="sigma-input" type="number"
                                         name="items[{{ $index }}][qty_fisik]" min="0" step="0.001"
                                         value="{{ old("items.{$index}.qty_fisik", $item['qty_fisik']) }}"
-                                        @disabled($opname && $opname->status !== 'draft')>
+                                        @disabled($opname && ! in_array($opname->status, ['draft', 'ditolak'], true))>
                                 </div>
                                 <div class="gu-transaction-field">
                                     <label for="reason-{{ $barang->id }}">Alasan selisih</label>
                                     <input id="reason-{{ $barang->id }}" class="sigma-input" type="text"
                                         name="items[{{ $index }}][catatan]"
                                         value="{{ old("items.{$index}.catatan", $item['catatan']) }}"
-                                        maxlength="1000" @disabled($opname && $opname->status !== 'draft')>
+                                        maxlength="1000" @disabled($opname && ! in_array($opname->status, ['draft', 'ditolak'], true))>
                                 </div>
                             </div>
                             @if ($item['qty_selisih'] !== null)
@@ -145,7 +145,7 @@
                     <div>{{ $items->links() }}</div>
                 @endif
 
-                @if (! $opname || $opname->status === 'draft')
+                @if (! $opname || in_array($opname->status, ['draft', 'ditolak'], true))
                     <div class="gu-transaction-actions">
                         <button class="sigma-btn sigma-btn-secondary" type="submit"
                             formaction="{{ route('unit-bisnis.admin-gu.stok-opname.draft') }}">

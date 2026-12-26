@@ -11,16 +11,7 @@
             <div class="gu-page-heading-copy">
                 <h1>Dashboard Gudang Umum</h1>
                 <p>Ringkasan penerimaan, pengeluaran, stok, dan catatan operasional gudang.</p>
-                <div class="gu-page-meta">
-                    <span>{{ $unit->nama }}</span>
-                    <span>{{ today()->translatedFormat('l, d F Y') }}</span>
-                </div>
             </div>
-            @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                <a class="gu-header-action" href="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.index') }}">
-                    Buka penerimaan <span aria-hidden="true">→</span>
-                </a>
-            @endcanany
         </header>
 
         <section class="gu-kpi-grid" aria-label="Ringkasan angka gudang">
@@ -108,7 +99,6 @@
             <article class="gu-card gu-movement-chart-card">
                 <header class="gu-card-heading gu-movement-heading">
                     <div class="gu-card-heading-copy">
-                        <span class="gu-eyebrow">Pergerakan gudang</span>
                         <h2>Pergerakan barang</h2>
                     </div>
                     <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
@@ -185,7 +175,6 @@
             <article class="gu-card gu-division-chart-card">
                 <div class="gu-card-heading">
                     <div class="gu-card-heading-copy">
-                        <span class="gu-eyebrow">Penggunaan</span>
                         <h2>Pengeluaran per divisi</h2>
                     </div>
                 </div>
@@ -215,7 +204,6 @@
             <article class="gu-card">
                 <header class="gu-card-heading">
                     <div class="gu-card-heading-copy">
-                        <span class="gu-eyebrow">Tindak lanjut</span>
                         <h2>Antrean penerimaan</h2>
                     </div>
                     <span
@@ -291,7 +279,6 @@
             <article class="gu-card gu-stock-card">
                 <header class="gu-card-heading">
                     <div class="gu-card-heading-copy">
-                        <span class="gu-eyebrow">Persediaan unit</span>
                         <h2>Stok yang perlu dicek</h2>
                     </div>
                     <span class="gu-count-badge">{{ number_format($stats['stock_attention_count']) }} barang</span>

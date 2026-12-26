@@ -33,11 +33,14 @@
                             @endforeach
                         </div>
                         <form method="POST"
-                            action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $out) }}">
+                            action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $out) }}">
                             @csrf
-                            <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-full">
-                                Terima &amp; Post ke HPP
-                            </button>
+                            <input type="hidden" name="tanggal_penerimaan" value="{{ now()->toDateString() }}">
+                            @can('admin_gu.lembar_kerja.create')
+                                <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-full">
+                                    Buat draft penerimaan
+                                </button>
+                            @endcan
                         </form>
                     </div>
                 @empty
@@ -73,11 +76,14 @@
                                 <td>{{ $out->tanggal_pengeluaran?->format('d/m/Y') ?? '-' }}</td>
                                 <td class="sigma-text-right">
                                     <form method="POST"
-                                        action="{{ route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran-store.receive', $out) }}">
+                                        action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $out) }}">
                                         @csrf
-                                        <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
-                                            Terima &amp; Post ke HPP
-                                        </button>
+                                        <input type="hidden" name="tanggal_penerimaan" value="{{ now()->toDateString() }}">
+                                        @can('admin_gu.lembar_kerja.create')
+                                            <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
+                                                Buat draft penerimaan
+                                            </button>
+                                        @endcan
                                     </form>
                                 </td>
                             </tr>

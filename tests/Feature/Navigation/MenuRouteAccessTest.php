@@ -47,6 +47,7 @@ final class MenuRouteAccessTest extends TestCase
             'unit.admin.transaksi.penerimaan',
             'unit.admin.transaksi.pengeluaran',
             'unit.admin.pengembalian',
+            'unit.admin.koreksi',
             'unit.opname',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_transaksi')
@@ -56,12 +57,12 @@ final class MenuRouteAccessTest extends TestCase
         $this->assertArrayNotHasKey('unit.admin.lembar_kerja', $menus);
         $this->assertArrayNotHasKey('unit.admin.pemindahan', $menus);
         $this->assertSame(
-            ['tab' => 'penerimaan'],
-            $menus['unit.admin.transaksi.penerimaan']['route_parameters'],
+            'unit-bisnis.admin-gu.transaksi.penerimaan.index',
+            $menus['unit.admin.transaksi.penerimaan']['route_name'],
         );
         $this->assertSame(
-            ['tab' => 'pengeluaran'],
-            $menus['unit.admin.transaksi.pengeluaran']['route_parameters'],
+            'unit-bisnis.admin-gu.transaksi.pengeluaran.index',
+            $menus['unit.admin.transaksi.pengeluaran']['route_name'],
         );
         $this->assertSame(
             'Transaksi Barang GU',

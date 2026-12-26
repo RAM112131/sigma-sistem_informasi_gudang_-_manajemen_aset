@@ -527,7 +527,7 @@ final class LaporanStoreControllerTest extends TestCase
             ->assertSeeText('Total Harga')
             ->assertSeeText('Rp 2.500')
             ->assertSeeText('Rp 12.500')
-            ->assertDontSeeText('HPP')
+            ->assertDontSee('<th scope="col">HPP</th>', false)
             ->assertDontSeeText('Harga per unit')
             ->assertDontSeeText('Qty Awal')
             ->assertDontSeeText('Qty Masuk')

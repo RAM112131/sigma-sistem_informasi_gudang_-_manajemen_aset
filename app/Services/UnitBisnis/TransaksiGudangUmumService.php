@@ -8,12 +8,9 @@ use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
 use App\Models\DivisiPeminta;
-use App\Models\HppHistory;
-use App\Models\KwhRecord;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
-use App\Models\Supplier;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Inventory\StockLedgerService;
@@ -22,84 +19,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-final class LembarKerjaHarianService
+final class TransaksiGudangUmumService
 {
     public function __construct(
         private readonly StockLedgerService $stockLedgerService,
         private readonly DailyHppCalculationService $dailyHppService,
     ) {}
-
-    public function getWorkspaceData(UnitBisnis $unit, string $tanggal): array
-    {
-        $hppHistories = HppHistory::query()
-            ->with(['barang:id,kode,nama,satuan_id', 'barang.satuan:id_satuan,nama'])
-            ->where('unit_bisnis_id', $unit->id)
-            ->whereDate('tanggal_efektif', $tanggal)
-            ->orderBy('barang_id')
-            ->get();
-
-        $pelaksanaIds = DB::table('model_has_roles')
-            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-            ->whereIn('roles.name', ['Recording Gudang Umum', 'Admin Gudang Umum'])
-            ->where('model_has_roles.unit_bisnis_id', $unit->id)
-            ->where('model_has_roles.model_type', (new User)->getMorphClass())
-            ->pluck('model_has_roles.model_id');
-
-        $pelaksanaFisiks = User::query()
-            ->where('is_aktif', true)
-            ->whereIn('id', $pelaksanaIds)
-            ->orderBy('name')
-            ->get(['id', 'name', 'username']);
-
-        $suppliers = Supplier::query()->where('is_aktif', true)->orderBy('nama')->get(['id_supplier', 'nama']);
-        $barangs = Barang::query()
-            ->with('satuan:id_satuan,nama')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
-        $divisis = DivisiPeminta::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id_divisi_peminta', 'nama']);
-        $kwhList = KwhRecord::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->latest('tanggal_catat')
-            ->limit(10)
-            ->get();
-
-        $draftPenerimaans = Penerimaan::query()
-            ->with(['supplier:id_supplier,nama', 'pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('status', 'draft')
-            ->latest('tanggal_penerimaan')
-            ->latest('id')
-            ->get();
-
-        $pendingPengeluarans = Pengeluaran::query()
-            ->with(['pencatat:id,name', 'pelaksanaFisik:id,name', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama', 'details.divisiPeminta:id_divisi_peminta,nama'])
-            ->where('unit_bisnis_id', $unit->id)
-            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
-            ->latest('tanggal_pengeluaran')
-            ->latest('id')
-            ->get();
-
-        $pendingStorePengeluarans = $this->getPendingStorePengeluarans($unit);
-
-        return compact(
-            'unit',
-            'tanggal',
-            'hppHistories',
-            'pendingStorePengeluarans',
-            'pelaksanaFisiks',
-            'suppliers',
-            'barangs',
-            'divisis',
-            'kwhList',
-            'draftPenerimaans',
-            'pendingPengeluarans',
-        );
-    }
 
     public function getPendingStorePengeluarans(UnitBisnis $unit): Collection
     {
@@ -151,7 +76,7 @@ final class LembarKerjaHarianService
             ->values();
     }
 
-    public function recordPenerimaanHarian(UnitBisnis $unit, User $adminGu, array $validated): Penerimaan
+    public function recordPenerimaan(UnitBisnis $unit, User $adminGu, array $validated): Penerimaan
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_penerimaan'])->toDateString();
 
@@ -389,7 +314,7 @@ final class LembarKerjaHarianService
         });
     }
 
-    public function recordPengeluaranHarian(UnitBisnis $unit, User $adminGu, array $validated): Pengeluaran
+    public function recordPengeluaran(UnitBisnis $unit, User $adminGu, array $validated): Pengeluaran
     {
         $tanggal = Carbon::parse((string) $validated['tanggal_pengeluaran'])->toDateString();
         $status = (string) ($validated['status'] ?? 'posted');
@@ -598,6 +523,14 @@ final class LembarKerjaHarianService
         });
     }
 
+    public function postDraftPengeluaran(
+        UnitBisnis $unit,
+        User $adminGu,
+        Pengeluaran $pengeluaran,
+    ): Pengeluaran {
+        return $this->reconcileAndPostPengeluaran($unit, $adminGu, $pengeluaran);
+    }
+
     public function rejectPengeluaranDraft(UnitBisnis $unit, User $adminGu, Pengeluaran $pengeluaran, string $alasan): Pengeluaran
     {
         return DB::transaction(function () use ($unit, $adminGu, $pengeluaran, $alasan): Pengeluaran {
@@ -614,56 +547,6 @@ final class LembarKerjaHarianService
             ]);
 
             return $locked;
-        });
-    }
-
-    public function recordKwh(UnitBisnis $unit, User $adminGu, array $validated): KwhRecord
-    {
-        $tanggal = Carbon::parse((string) $validated['tanggal_catat'])->toDateString();
-        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
-
-        return DB::transaction(function () use ($unit, $adminGu, $validated, $tanggal): KwhRecord {
-            $previous = KwhRecord::query()
-                ->where('unit_bisnis_id', $unit->id)
-                ->whereDate('tanggal_catat', '<', $tanggal)
-                ->orderByDesc('tanggal_catat')
-                ->first();
-
-            $meterLwbp = (float) $validated['meter_lwbp'];
-            $meterWbp = (float) $validated['meter_wbp'];
-            $ct = (float) ($validated['ct_factor'] ?? 1);
-            $tarifLwbp = (float) ($validated['tarif_lwbp'] ?? 0);
-            $tarifWbp = (float) ($validated['tarif_wbp'] ?? 0);
-
-            $selisihLwbp = $previous instanceof KwhRecord ? max(0.0, ($meterLwbp - (float) $previous->meter_lwbp) * $ct) : 0.0;
-            $selisihWbp = $previous instanceof KwhRecord ? max(0.0, ($meterWbp - (float) $previous->meter_wbp) * $ct) : 0.0;
-            $nominalLwbp = isset($validated['nominal_lwbp']) ? (float) $validated['nominal_lwbp'] : round($selisihLwbp * $tarifLwbp, 4);
-            $nominalWbp = isset($validated['nominal_wbp']) ? (float) $validated['nominal_wbp'] : round($selisihWbp * $tarifWbp, 4);
-            $totalBiaya = isset($validated['total_biaya']) ? (float) $validated['total_biaya'] : round($nominalLwbp + $nominalWbp, 4);
-
-            return KwhRecord::query()->updateOrCreate(
-                [
-                    'unit_bisnis_id' => $unit->id,
-                    'tanggal_catat' => $tanggal,
-                ],
-                [
-                    'meter_lwbp' => $meterLwbp,
-                    'selisih_lwbp' => $selisihLwbp,
-                    'meter_wbp' => $meterWbp,
-                    'selisih_wbp' => $selisihWbp,
-                    'ct_factor' => $ct,
-                    'tarif_lwbp' => $tarifLwbp,
-                    'tarif_wbp' => $tarifWbp,
-                    'nominal_lwbp' => $nominalLwbp,
-                    'nominal_wbp' => $nominalWbp,
-                    'total_biaya' => $totalBiaya,
-                    'keterangan' => $validated['keterangan'] ?? null,
-                    'dicatat_oleh' => $adminGu->id,
-                    'status' => 'posted',
-                    'posted_by' => $adminGu->id,
-                    'posted_at' => now(),
-                ],
-            );
         });
     }
 

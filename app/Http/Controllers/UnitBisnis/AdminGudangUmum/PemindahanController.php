@@ -8,14 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\FilterPemindahanRequest;
 use App\Models\User;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Services\UnitBisnis\LembarKerjaHarianService;
+use App\Services\UnitBisnis\TransaksiGudangUmumService;
 use Illuminate\View\View;
 
 final class PemindahanController extends Controller
 {
     public function __construct(
         private readonly UnitBisnisContextResolver $unitResolver,
-        private readonly LembarKerjaHarianService $lembarKerjaService,
+        private readonly TransaksiGudangUmumService $transaksiService,
     ) {}
 
     public function index(FilterPemindahanRequest $request): View
@@ -32,7 +32,7 @@ final class PemindahanController extends Controller
             'unit-bisnis.admin-gudang-umum.pemindahan.index',
             [
                 'gudang' => $unit,
-                'pendingStorePengeluarans' => $this->lembarKerjaService->getPendingStorePengeluarans($unit),
+                'pendingStorePengeluarans' => $this->transaksiService->getPendingStorePengeluarans($unit),
                 'canConfirmReceipt' => false,
                 'listingRoute' => 'unit-bisnis.admin-gu.pemindahan.index',
                 'confirmationRoute' => null,

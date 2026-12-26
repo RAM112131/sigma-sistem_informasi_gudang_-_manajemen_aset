@@ -84,11 +84,6 @@ class User extends Authenticatable
         return $this->hasMany(MutasiStok::class, 'created_by');
     }
 
-    public function kwhRecords(): HasMany
-    {
-        return $this->hasMany(KwhRecord::class, 'dicatat_oleh');
-    }
-
     public function getSemanticText(): string
     {
         $text = "Pengguna bernama {$this->name}, dengan username {$this->username}.";

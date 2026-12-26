@@ -8,7 +8,6 @@ use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
 use App\Models\KategoriBarang;
-use App\Models\KwhRecord;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
@@ -593,7 +592,7 @@ final class DashboardMenuReadTest extends TestCase
         $this->assertCount(90, $response->json('movements.labels'));
     }
 
-    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_kwh_and_recent_receipts(): void
+    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_without_old_daily_features(): void
     {
         Cache::flush();
         $unit = $this->createUnitBisnis();
@@ -681,12 +680,6 @@ final class DashboardMenuReadTest extends TestCase
             'status' => 'draft',
             'posted_at' => now(),
         ]);
-        KwhRecord::query()->create([
-            'unit_bisnis_id' => $unit->id,
-            'tanggal_catat' => today()->toDateString(),
-            'status' => 'draft',
-        ]);
-
         $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
 
         $this->actingAs($user)
@@ -695,18 +688,14 @@ final class DashboardMenuReadTest extends TestCase
             ->assertSeeText('Kiriman Store belum diterima penuh')
             ->assertSeeText('Draft penerimaan')
             ->assertSeeText('Lengkapi harga beli')
-            ->assertSeeText('Perlu diselesaikan')
             ->assertDontSeeText('Diposting')
             ->assertDontSeeText('Aktivitas hari ini')
             ->assertDontSeeText('Pengeluaran & laporan fisik')
+            ->assertDontSeeText('KWH')
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
                 && $stats['draft_receipt_count'] === 1)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
                 && $queue[0]['document'] === 'OUT-STORE-WAITING-GU')
-            ->assertViewHas('recentReceiptQueue', static function (array $queue) use ($postedReceipt): bool {
-                return array_column($queue, 'document') === [$postedReceipt->nomor_penerimaan];
-            })
-            ->assertViewHas('kwhStatus', static fn (array $status): bool => $status['state'] === 'draft')
             ->assertViewHas('chartData', static function (array $chartData): bool {
                 return $chartData['movements']['has_data'] === false;
             });

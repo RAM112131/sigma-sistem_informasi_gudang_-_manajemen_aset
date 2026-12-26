@@ -32,10 +32,7 @@ final class OperasionalGudangUmumController extends Controller
         abort_if($user === null || $unit === null, 404, 'Unit Bisnis tidak ditemukan.');
 
         if (PermissionAccess::allows($user, ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])) {
-            return redirect()->route('unit-bisnis.admin-gu.lembar-kerja.index', [
-                ...$request->only(['jenis_filter', 'status', 'search']),
-                'tab' => 'bukti_fisik',
-            ]);
+            return redirect()->route('unit-bisnis.admin-gu.dashboard');
         }
 
         abort_unless(PermissionAccess::allows($user, [
@@ -181,7 +178,7 @@ final class OperasionalGudangUmumController extends Controller
         }
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'bukti_fisik'])
+            ->route('unit-bisnis.operasional-gu.index')
             ->with('success', 'Tindak lanjut laporan bukti fisik berhasil disimpan.');
     }
 }

@@ -6,8 +6,10 @@ namespace Tests\Feature\AdminGudangUmum;
 
 use App\Models\Barang;
 use App\Models\DetailPengembalian;
+use App\Models\DetailPengeluaran;
 use App\Models\KategoriBarang;
 use App\Models\Pengembalian;
+use App\Models\Pengeluaran;
 use App\Models\Satuan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesMenuUsers;
@@ -65,9 +67,26 @@ final class PengembalianControllerTest extends TestCase
             roleName: 'Admin Gudang Umum',
             unitBisnis: $unit,
         );
+        $pengeluaran = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'ISS-RETURN-SOURCE-001',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_pengeluaran' => '2026-12-15',
+            'status' => 'posted',
+            'dicatat_oleh' => $user->id,
+            'posted_by' => $user->id,
+            'posted_at' => now(),
+        ]);
+        DetailPengeluaran::query()->create([
+            'pengeluaran_id' => $pengeluaran->id,
+            'barang_id' => $barang->id,
+            'qty' => 10,
+            'satuan_id' => $satuan->id_satuan,
+            'hpp_unit_saat_transaksi' => 100,
+        ]);
 
         $this->actingAs($user)
             ->post(route('unit-bisnis.admin-gu.pengembalian.store'), [
+                'pengeluaran_asal_id' => $pengeluaran->id,
                 'tanggal_pengembalian' => '2026-12-16',
                 'dikembalikan_oleh_nama' => 'Bagian Pemeliharaan',
                 'items' => [[
@@ -79,7 +98,7 @@ final class PengembalianControllerTest extends TestCase
                     'catatan' => 'Tidak layak digunakan',
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.pengembalian.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengembalian.index'));
 
         $return = Pengembalian::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
         $this->assertSame('draft', $return->status);

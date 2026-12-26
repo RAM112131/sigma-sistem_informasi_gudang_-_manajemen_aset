@@ -7,7 +7,6 @@ namespace Tests\Feature\AdminGudangUmum;
 use App\Models\Barang;
 use App\Models\DivisiPeminta;
 use App\Models\KategoriBarang;
-use App\Models\KwhRecord;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
@@ -21,7 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesMenuUsers;
 use Tests\TestCase;
 
-final class LembarKerjaHarianControllerTest extends TestCase
+final class TransaksiAdminGudangUmumControllerTest extends TestCase
 {
     use CreatesMenuUsers;
     use RefreshDatabase;
@@ -38,7 +37,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.store'), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store'), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'sumber_penerimaan' => 'supplier',
                 'supplier_id' => $supplier->id_supplier,
@@ -49,7 +48,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
                     'cost' => 125.5,
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
 
         $receipt = Penerimaan::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
         $this->assertSame('draft', $receipt->status);
@@ -72,7 +71,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
         $this->travelTo('2026-12-16 10:00:00');
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.store'), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store'), [
                 'tanggal_penerimaan' => '2026-12-16',
                 'sumber_penerimaan' => 'supplier',
                 'supplier_id' => $supplier->id_supplier,
@@ -83,17 +82,17 @@ final class LembarKerjaHarianControllerTest extends TestCase
                     'cost' => 125.5,
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
         $receipt = Penerimaan::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
 
         $otherUser = $this->adminGudangUser($otherUnit, ['admin_gu.lembar_kerja.create']);
         $this->actingAs($otherUser)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.post', $receipt))
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $receipt))
             ->assertForbidden();
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.post', $receipt))
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'penerimaan']));
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $receipt))
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
 
         $this->assertSame('posted', $receipt->fresh()->status);
         $this->assertSame('4.0000', Stok::query()
@@ -106,7 +105,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
             ->count());
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.penerimaan.post', $receipt))
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $receipt))
             ->assertForbidden();
 
         $this->assertSame('4.0000', Stok::query()
@@ -133,7 +132,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
         );
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran.store'), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.store'), [
                 'tanggal_pengeluaran' => '2026-12-16',
                 'status' => 'draft',
                 'items' => [[
@@ -143,7 +142,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
                     'kategori_penggunaan' => 'operasional',
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'));
 
         $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
         $this->assertSame('draft', $issue->status);
@@ -171,7 +170,7 @@ final class LembarKerjaHarianControllerTest extends TestCase
         );
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran.store'), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.store'), [
                 'tanggal_pengeluaran' => '2026-12-16',
                 'status' => 'draft',
                 'items' => [[
@@ -181,12 +180,12 @@ final class LembarKerjaHarianControllerTest extends TestCase
                     'kategori_penggunaan' => 'operasional',
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'));
         $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.pengeluaran.reconcile', $issue), [])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tab' => 'pengeluaran']));
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $issue), [])
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'));
 
         $this->assertSame('posted', $issue->fresh()->status);
         $this->assertSame('8.0000', Stok::query()
@@ -197,96 +196,6 @@ final class LembarKerjaHarianControllerTest extends TestCase
             ->where('barang_id', $barang->id)
             ->where('unit_bisnis_id', $unit->id)
             ->count());
-    }
-
-    public function test_create_request_saves_a_first_kwh_meter_reading(): void
-    {
-        $unit = $this->createUnitBisnis();
-        $user = $this->adminGudangUser($unit, ['admin_gu.lembar_kerja.create']);
-
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.kwh.store'), [
-                'tanggal_catat' => '2026-12-15',
-                'meter_lwbp' => 100,
-                'meter_wbp' => 200,
-                'ct_factor' => 2,
-                'tarif_lwbp' => 0.5,
-                'tarif_wbp' => 1,
-            ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-15']));
-
-        $this->assertDatabaseHas('kwh_records', [
-            'unit_bisnis_id' => $unit->id,
-            'meter_lwbp' => 100,
-            'meter_wbp' => 200,
-        ]);
-        $this->assertSame(1, KwhRecord::query()->where('unit_bisnis_id', $unit->id)->count());
-    }
-
-    public function test_create_request_calculates_meter_delta_and_cost_from_the_previous_record(): void
-    {
-        $unit = $this->createUnitBisnis();
-        $user = $this->adminGudangUser($unit, ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create']);
-
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.kwh.store'), [
-                'tanggal_catat' => '2026-12-15',
-                'meter_lwbp' => 100,
-                'meter_wbp' => 200,
-                'ct_factor' => 2,
-                'tarif_lwbp' => 0.5,
-                'tarif_wbp' => 1,
-            ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-15']));
-
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.kwh.store'), [
-                'tanggal_catat' => '2026-12-16',
-                'meter_lwbp' => 130,
-                'meter_wbp' => 220,
-                'ct_factor' => 2,
-                'tarif_lwbp' => 0.5,
-                'tarif_wbp' => 1,
-            ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-16']));
-
-        $record = KwhRecord::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->whereDate('tanggal_catat', '2026-12-16')
-            ->firstOrFail();
-        $this->assertSame('60.0000', $record->selisih_lwbp);
-        $this->assertSame('40.0000', $record->selisih_wbp);
-        $this->assertSame('70.0000', $record->total_biaya);
-    }
-
-    public function test_repeated_kwh_date_updates_the_existing_meter_reading(): void
-    {
-        $unit = $this->createUnitBisnis();
-        $user = $this->adminGudangUser($unit, ['admin_gu.lembar_kerja.create']);
-        $payload = [
-            'tanggal_catat' => '2026-12-15',
-            'meter_lwbp' => 100,
-            'meter_wbp' => 200,
-            'ct_factor' => 2,
-            'tarif_lwbp' => 0.5,
-            'tarif_wbp' => 1,
-        ];
-
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.kwh.store'), $payload)
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-15']));
-        $record = KwhRecord::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
-
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.lembar-kerja.kwh.store'), [
-                ...$payload,
-                'meter_lwbp' => 115,
-            ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.lembar-kerja.index', ['tanggal' => '2026-12-15']));
-
-        $this->assertSame(1, KwhRecord::query()->where('unit_bisnis_id', $unit->id)->count());
-        $this->assertSame($record->id, KwhRecord::query()->where('unit_bisnis_id', $unit->id)->value('id'));
-        $this->assertSame('115.0000', $record->fresh()->meter_lwbp);
     }
 
     private function adminGudangUser(UnitBisnis $unit, array $permissions): User

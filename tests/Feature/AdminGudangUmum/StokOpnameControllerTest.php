@@ -127,7 +127,7 @@ final class StokOpnameControllerTest extends TestCase
         ]);
     }
 
-    public function test_apply_request_posts_an_approved_opname_adjustment(): void
+    public function test_opname_must_be_submitted_before_approval_posts_an_adjustment(): void
     {
         $unit = $this->createUnitBisnis('TEST-GU-APPLY', 'Gudang Umum Opname');
         $kategori = KategoriBarang::query()->create(['nama' => 'Perlengkapan Opname']);
@@ -177,8 +177,21 @@ final class StokOpnameControllerTest extends TestCase
             ->firstOrFail();
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.stok-opname.apply'), $payload)
+            ->post(route('unit-bisnis.admin-gu.stok-opname.submit'), $payload)
             ->assertRedirect(route('unit-bisnis.admin-gu.stok-opname.index', ['periode' => '2026-12']))
+            ->assertSessionHas('success');
+
+        $this->assertSame('diajukan', $opname->fresh()->status);
+        $this->assertSame('10.0000', Stok::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('barang_id', $barang->id)
+            ->value('qty'));
+
+        $this->actingAs($user)
+            ->post(route('unit-bisnis.admin-gu.stok-opname.approve', $opname), [
+                'catatan_keputusan' => 'Hitungan sudah diverifikasi.',
+            ])
+            ->assertRedirect(route('unit-bisnis.admin-gu.stok-opname.adjustments'))
             ->assertSessionHas('success');
 
         $this->assertSame('selesai', $opname->fresh()->status);

@@ -10,7 +10,7 @@ use App\Http\Requests\UnitBisnis\AdminGudangUmum\StorePengeluaranHarianRequest;
 use App\Models\Pengeluaran;
 use App\Models\UnitBisnis;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Services\UnitBisnis\LembarKerjaHarianService;
+use App\Services\UnitBisnis\TransaksiGudangUmumService;
 use App\Services\UnitBisnis\TransaksiAdminGudangUmumQueryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ use InvalidArgumentException;
 final class PengeluaranController extends Controller
 {
     public function __construct(
-        private readonly LembarKerjaHarianService $transaksiService,
+        private readonly TransaksiGudangUmumService $transaksiService,
         private readonly TransaksiAdminGudangUmumQueryService $queryService,
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
@@ -60,7 +60,7 @@ final class PengeluaranController extends Controller
         $validated['status'] = 'draft';
 
         try {
-            $pengeluaran = $this->transaksiService->recordPengeluaranHarian($unit, $user, $validated);
+            $pengeluaran = $this->transaksiService->recordPengeluaran($unit, $user, $validated);
         } catch (InvalidArgumentException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
         }
