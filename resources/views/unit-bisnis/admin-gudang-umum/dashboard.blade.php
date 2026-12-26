@@ -98,7 +98,6 @@
                 <header class="gu-card-heading gu-movement-heading">
                     <div class="gu-card-heading-copy">
                         <h2>Pergerakan barang</h2>
-                        <p>Jumlah barang masuk dan keluar yang sudah tercatat per tanggal.</p>
                     </div>
 
                     <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
