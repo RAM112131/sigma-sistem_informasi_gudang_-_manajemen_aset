@@ -23,6 +23,7 @@ use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnis
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KoreksiReversalController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\MenuPageController as AdminGUMenuPageController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
@@ -300,6 +301,11 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.laporan.export')
                         ->name('export-pdf');
                 });
+
+            Route::get('/menu', AdminGUMenuPageController::class)
+                ->middleware('permission:admin_gu.laporan.read|admin_gu.laporan.export|admin_gu.stok_opname.read|admin_gu.koreksi.read|admin_gu.pengembalian.read')
+                ->middleware(LogReadActivity::class)
+                ->name('menu');
 
             Route::prefix('stok-opname')
                 ->name('stok-opname.')

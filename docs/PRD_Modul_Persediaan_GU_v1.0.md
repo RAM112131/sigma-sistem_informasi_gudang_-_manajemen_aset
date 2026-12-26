@@ -85,7 +85,7 @@ GUDANG UMUM
     └── Lokasi/Rak
 ```
 
-`*` Item berstatus Rancangan/nonaktif sampai halaman dan release gate terkait tersedia. Persetujuan opname yang sudah ada tetap dapat dilakukan melalui alur Stok Opname; item Persetujuan gabungan belum diarahkan ke halaman itu. Peta menu, status aktivasi, dan detail logika Rekap & Laporan diatur di `PRD_Rekap_Laporan_GU_v1.0.md`.
+`*` Item memiliki halaman menu aktif, tetapi data, formula, atau workflow utama masih menunggu implementasi dan/atau release gate terkait. Halaman menu menjelaskan batasannya dan tidak mengalihkan pengguna ke fitur lain. Persetujuan opname yang sudah ada tetap dapat dilakukan melalui alur Stok Opname; halaman Persetujuan belum menjadi antrean gabungan. Peta menu dan status kesiapan laporan diatur di `PRD_Rekap_Laporan_GU_v1.0.md`.
 
 ### 2.1 Definisi halaman dan tindakan
 
@@ -94,9 +94,9 @@ GUDANG UMUM
 | Periode & Tutup Buku | Periode aktif, kelengkapan transaksi, masalah saldo/rekalkulasi, opname terbuka, dan snapshot penutupan per unit | Buka, validasi, tutup, atau reopen dengan alasan | Carry-forward antar-sheet dan kontrol saldo |
 | Pengguna | Akun, status, role, dan penugasan unit sesuai permission | Buat/perbarui akun dan akses unit | `DATA USER` hanya sumber referensi pemakai; bukan akun login |
 | Hak Akses | Role dan permission yang dapat diberikan melalui halaman administrasi | Kelola permission sesuai invariant Super Admin | Tidak ada |
-| Persetujuan* | Rancangan antrean gabungan untuk opname, koreksi, dan retur; setiap item menampilkan unit, pemohon, dampak, status, dan sumber | Setujui/tolak dengan alasan setelah workflow serta permission disahkan | Kolom `FISIK`/`Selisih` dan transaksi terkait |
+| Persetujuan* | Halaman menu untuk antrean gabungan opname, koreksi, dan retur; setiap item menampilkan unit, pemohon, dampak, status, dan sumber | Setujui/tolak dengan alasan setelah workflow serta permission disahkan | Kolom `FISIK`/`Selisih` dan transaksi terkait |
 | Log Aktivitas | Riwayat perubahan/akses yang tersedia untuk akun berpermission | Cari, filter, dan buka konteks aktivitas | Audit digital |
-| Pengaturan Format Cetak/Export* | Profil presentasi PDF/Excel yang terversi; tidak mengubah data laporan | Preview, aktifkan, atau nonaktifkan profil setelah permission disahkan | Struktur arsip workbook |
+| Pengaturan Format Cetak/Export* | Halaman menu untuk profil presentasi PDF/Excel yang terversi; tidak mengubah data laporan | Preview, aktifkan, atau nonaktifkan profil setelah permission disahkan | Struktur arsip workbook |
 | Dashboard Persediaan | Ringkasan stok, nilai persediaan, penerimaan/pengeluaran hari ini, stok di bawah minimum, draft yang belum diposting, serta periode yang perlu ditutup | Buka tugas, telusuri angka ke transaksi | Ringkasan sheet harian dan rekap |
 | Saldo Awal | Memulai saldo GU untuk tanggal cutover/periode; per barang qty, HPP/nilai, sumber dan bukti | Input, impor melalui staging, validasi, posting satu kali | Blok `STOCK AWAL` |
 | Penerimaan Barang | Daftar dan detail penerimaan supplier, Store, atau sumber lain; qty dokumen, qty aktual/diterima, biaya, referensi dan selisih | Buat/edit draft, validasi, posting, lihat dokumen | Blok `PEMBELIAN` dan metadata penerimaan |

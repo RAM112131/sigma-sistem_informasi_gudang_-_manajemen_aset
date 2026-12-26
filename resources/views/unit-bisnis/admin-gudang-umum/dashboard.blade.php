@@ -98,7 +98,7 @@
                 <button class="gu-chart-tab is-active" type="button" role="tab" id="gu-tab-movement"
                     aria-controls="gu-panel-movement" aria-selected="true" tabindex="0"
                     data-gu-chart-tab="movement">
-                    Pergerakan
+                    Tren Aktivitas Barang
                 </button>
                 <button class="gu-chart-tab" type="button" role="tab" id="gu-tab-division"
                     aria-controls="gu-panel-division" aria-selected="false" tabindex="-1"
@@ -111,7 +111,7 @@
                 role="tabpanel" aria-labelledby="gu-tab-movement" tabindex="0" data-gu-chart-panel="movement">
                 <header class="gu-card-heading gu-movement-heading">
                     <div class="gu-card-heading-copy">
-                        <h2>Pergerakan barang</h2>
+                        <h2>Tren Aktivitas Barang</h2>
                     </div>
                     <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
                         aria-label="Pilih rentang tanggal grafik" data-admin-gu-chart-form>

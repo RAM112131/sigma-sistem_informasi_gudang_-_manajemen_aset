@@ -63,9 +63,9 @@ ADMINISTRASI
 |---|---|---|
 | Periode & Tutup Buku | Aktif | Mengarah ke pengelolaan periode GU yang sudah ada. Cek sebelum tutup mencakup draft/transaksi tertunda, saldo/rekalkulasi, dan sesi opname sesuai PRD Persediaan GU. |
 | Pengguna & Hak Akses | Aktif | Diimplementasikan sebagai dua halaman berizin terpisah: `Pengguna` → route pengguna dan `Hak Akses` → route role/permission. Pemisahan menghindari menu yang bisa terlihat tetapi ditolak oleh middleware route. Pengelolaan user/unit tetap mengikuti aturan akses yang berlaku. |
-| Persetujuan | Rancangan | Menu target adalah satu antrean untuk opname, koreksi, dan retur. Saat ini persetujuan opname tersedia pada alur Stok Opname; belum ada antrean gabungan dan workflow persetujuan koreksi/retur yang konsisten. Menu tidak diarahkan ke halaman opname saja. |
+| Persetujuan | Aktif — halaman menu | Memiliki halaman menu khusus untuk konsep antrean opname, koreksi, dan pengembalian. Antrean gabungan dan workflow persetujuan koreksi/retur belum tersedia; persetujuan yang sudah ada tetap memakai alur sumbernya. |
 | Log Aktivitas | Aktif | Mengarah ke log aktivitas yang tersedia dan dibatasi oleh permission administrasi. |
-| Pengaturan Format Cetak/Export | Rancangan | Belum ada halaman untuk mengatur profil template. Tombol ekspor laporan yang sekarang tersedia tetap digunakan; menu ini tidak diarahkan ke Pusat Ekspor atau halaman laporan yang lain. |
+| Pengaturan Format Cetak/Export | Aktif — halaman menu | Memiliki halaman menu khusus untuk pengaturan profil template. Pengaturan belum diterapkan ke generator; tombol ekspor yang ada tetap digunakan. |
 
 Navigasi juga mempertahankan halaman fondasi administrasi sistem yang telah ada, seperti Dashboard Super Admin dan Unit Bisnis. Daftar menu dan akses aktual mengikuti permission masing-masing; item dalam satu kelompok tidak otomatis memberi akses ke item lainnya.
 
@@ -97,19 +97,19 @@ Status menu Rekap & Laporan pada navigasi adalah status kesiapan halaman, bukan 
 
 | Menu | Status navigasi | Tujuan saat ini / alasan |
 |---|---|---|
-| Rekap Pengeluaran | Rancangan | Matrix barang × tanggal lengkap belum tersedia. Tab lama masih dapat dibuka dari halaman laporan, tetapi saat ini lebih menyerupai matrix pemakaian per divisi. |
+| Rekap Pengeluaran | Aktif — halaman menu | Memiliki halaman menu khusus. Matrix barang × tanggal lengkap belum tersedia; tab lama tetap dapat dibuka, tetapi lebih menyerupai matrix pemakaian per divisi. |
 | Rekap Pembelian | Aktif — cakupan awal | Mengarah ke tab penerimaan/dokumen pembelian yang sudah ada. Matrix barang × tanggal dan total per tanggal masih menjadi target PRD ini. |
-| Rekap Supplier / Mitra | Rancangan | Arti angka pembanding di workbook belum disahkan; tidak diarahkan ke laporan pembelian biasa. |
-| Kontrol Total Persediaan | Rancangan | Belum ada halaman control record dan riwayat pembanding. |
-| Kontrol Fisik / Opname | Rancangan | Belum ada report terpisah untuk daftar hitung, selisih buku/fisik, dan tindak lanjut. Operasi sesi opname tetap tersedia di menu Persediaan & Kontrol. |
-| Rekap Persediaan & HPP Harian | Rancangan | Halaman HPP Harian di menu Persediaan menampilkan satu tanggal; rekap multi-hari/periode belum tersedia. |
+| Rekap Supplier / Mitra | Aktif — halaman menu | Memiliki halaman menu khusus. Arti angka pembanding di workbook belum disahkan; tidak diarahkan ke laporan pembelian biasa. |
+| Kontrol Total Persediaan | Aktif — halaman menu | Memiliki halaman menu khusus; control record dan riwayat pembanding belum tersedia. |
+| Kontrol Fisik / Opname | Aktif — halaman menu | Memiliki halaman menu khusus. Report terpisah untuk daftar hitung dan tindak lanjut belum tersedia; operasi sesi opname tetap ada di menu Persediaan & Kontrol. |
+| Rekap Persediaan & HPP Harian | Aktif — halaman menu | Memiliki halaman menu khusus. Halaman HPP Harian saat ini menampilkan satu tanggal; rekap multi-hari/periode belum tersedia. |
 | Rekap per Area / Pemakai | Aktif — cakupan awal | Mengarah ke tab matrix pemakaian per divisi/area yang sudah ada. Pemetaan pemakai dan detail biaya perlu diselaraskan dengan aturan di bawah. |
 | Rekap Stok Minimum | Aktif — filter saat ini | Mengarah ke daftar stok unit dengan filter kritis (`qty <= minimum_stok`). Rekomendasi pembelian tidak termasuk. |
-| Rekap KWH | Rancangan | Workbook memiliki sheet KWH, tetapi aplikasi belum memiliki data meter dan halaman laporan KWH. |
+| Rekap KWH | Aktif — halaman menu | Memiliki halaman menu khusus. Workbook memiliki sheet KWH, tetapi aplikasi belum memiliki data meter dan laporan KWH. |
 | Rekap Hasil Opname | Aktif — cakupan awal | Mengarah ke tab selisih/opname yang sudah ada. Hasil final harus dibedakan dari sesi hitung yang belum selesai. |
-| Pusat Ekspor | Rancangan | Tombol ekspor per laporan sudah ada; belum tersedia halaman pusat untuk memilih laporan dan format. |
+| Pusat Ekspor | Aktif — halaman menu | Memiliki halaman menu khusus. Tombol ekspor per laporan tetap tersedia; pusat pemilihan laporan dan format belum menggabungkannya. |
 
-Menu berstatus **Rancangan** terlihat sebagai teks nonaktif dengan label “Rancangan”, tanpa `href` dan tanpa pengalihan ke fitur yang berbeda. Route/halaman lama yang tidak menjadi tautan utama tetap dipertahankan.
+Item yang memiliki halaman menu khusus dapat dibuka dari navigasi, tetapi halaman menu tidak dianggap sebagai implementasi laporan. Data, formula, dan aksi yang belum tersedia dinyatakan secara eksplisit; menu tidak dialihkan ke laporan lain. Jika ada item baru yang belum memiliki halaman sendiri, item tersebut tetap nonaktif berlabel **Rancangan** sampai halaman tersedia.
 
 ---
 
@@ -195,7 +195,7 @@ Tidak ditemukan isi tambahan hingga kolom `DY` pada baris tersebut. Selisih dan 
 
 Sebelum arti kolom dan pemilik data disahkan:
 
-- menu tetap berstatus Rancangan;
+- halaman menu aktif, tetapi data dan formula pembanding tidak ditampilkan sampai gate ini disahkan;
 - aplikasi tidak menyebut data sebagai utang/piutang atau saldo akuntansi;
 - angka pembanding tidak berasal dari tebakan atau harga barang master;
 - nilai tidak mengubah stok, HPP, maupun ledger.
@@ -447,29 +447,29 @@ Format lama yang sudah pernah dipakai harus tetap dapat dikenali untuk arsip. Pe
 
 | Gate | Pertanyaan yang perlu disahkan | Perlakuan sebelum disahkan |
 |---|---|---|
-| RPT-01 | Struktur arsip Rekap Pengeluaran: satu harga per barang/tanggal, perlakuan retur, dan status yang diekspor | Menu Rekap Pengeluaran tetap Rancangan untuk matrix target; tab lama tidak dihapus. |
+| RPT-01 | Struktur arsip Rekap Pengeluaran: satu harga per barang/tanggal, perlakuan retur, dan status yang diekspor | Halaman menu aktif; matrix target belum menampilkan data. Tab lama tidak dihapus. |
 | RPT-02 | Metode biaya penerimaan, perlakuan Total Netto, dan kesetiaan historis Excel | Ikuti INV-01/INV-03; jangan menyamakan biaya invoice dengan nilai stok tanpa keputusan. |
-| RPT-03 | Arti header `MAC.ID`/`TEH MERIS`, nilai `CV`/`CX`/`CY`, perbedaan tanda formula selisih, owner, periode, dan tolerance di sheet `REKAP PEMBELIAN` `CU607:DY614` | Rekap Supplier/Mitra tetap Rancangan; tidak disebut utang/piutang atau dianggap sebagai total supplier tervalidasi. |
-| RPT-04 | Asal/otoritas angka `R610`, unit, periode, dan presisi pada pola `R608:R611` sheet `01` | Kontrol Total Persediaan tetap Rancangan; angka tidak mengubah stok. |
+| RPT-03 | Arti header `MAC.ID`/`TEH MERIS`, nilai `CV`/`CX`/`CY`, perbedaan tanda formula selisih, owner, periode, dan tolerance di sheet `REKAP PEMBELIAN` `CU607:DY614` | Halaman menu aktif; tidak disebut utang/piutang atau dianggap sebagai total supplier tervalidasi. |
+| RPT-04 | Asal/otoritas angka `R610`, unit, periode, dan presisi pada pola `R608:R611` sheet `01` | Halaman menu aktif; angka tidak mengubah stok. |
 | RPT-05 | Makna dan mapping `U645:W645` sheet `20`/`25`, termasuk kenapa `U645` kosong pada sheet `20` | Dipakai untuk sampel rekonsiliasi saja; tidak menjadi source of truth opname. |
 | RPT-06 | Definisi area, pemakai, alias, dan kategori penggunaan historis | Nilai tanpa mapping masuk `belum diklasifikasikan`. |
-| RPT-07 | Berlaku/tidaknya koefisien 60/50, tarif 972/1458, pajak 3%, materai 10.000, biaya lain, rollover/reset, serta owner modul | Rekap KWH tetap Rancangan; angka contoh workbook tidak dianggap tarif universal atau nilai invoice. |
+| RPT-07 | Berlaku/tidaknya koefisien 60/50, tarif 972/1458, pajak 3%, materai 10.000, biaya lain, rollover/reset, serta owner modul | Halaman menu aktif; angka contoh workbook tidak dianggap tarif universal atau nilai invoice. |
 | RPT-08 | HPP total lintas barang/periode dan presisi pembulatan | Tampilkan HPP per barang/tanggal; total HPP hanya weighted average dengan label yang benar. |
 | RPT-09 | Format Excel/PDF arsip dan batas export async/retensi | Ekspor mengikuti tombol yang ada sampai Pusat Ekspor disetujui. |
-| RPT-10 | Permission per laporan/utilitas dan cakupan unit | Tidak ada akses lintas unit; KWH permission/owner disahkan sebelum aktivasi. |
+| RPT-10 | Permission per laporan/utilitas dan cakupan unit | Tidak ada akses lintas unit; KWH permission/owner disahkan sebelum data dan workflow diaktifkan. |
 | ADM-01 | Apakah Pengguna & Hak Akses dikelola Super Admin saja atau perlu delegasi per unit | Halaman aktif mengikuti permission admin yang ada; delegasi unit tidak diasumsikan. |
-| ADM-02 | Cakupan persetujuan, pemisahan pengusul/pemeriksa, self-approval, dan SLA antrean untuk opname, koreksi, retur | Persetujuan tetap menggunakan alur masing-masing; menu gabungan tetap Rancangan. |
-| ADM-03 | Scope profil format (global/unit), field yang dapat dikonfigurasi, owner logo/template, dan retensi versi | Pengaturan format tetap Rancangan; format ekspor yang ada tidak berubah. |
+| ADM-02 | Cakupan persetujuan, pemisahan pengusul/pemeriksa, self-approval, dan SLA antrean untuk opname, koreksi, retur | Halaman menu aktif; persetujuan tetap menggunakan alur masing-masing. |
+| ADM-03 | Scope profil format (global/unit), field yang dapat dikonfigurasi, owner logo/template, dan retensi versi | Halaman menu aktif; format ekspor yang ada tidak berubah. |
 
 ---
 
 ## 15. Kriteria penerimaan
 
 1. Navigasi memuat menu Administrasi sesuai bagian 2.1 dan sebelas menu Rekap & Laporan sesuai bagian 2.2.
-2. Menu tanpa halaman aktif tampil nonaktif dengan label **Rancangan**, tidak memiliki `href`, dan tidak diarahkan ke fitur lain.
+2. Setiap menu yang ditampilkan memiliki route ke halamannya sendiri. Halaman menu yang belum memiliki data atau workflow harus menyatakan keterbatasannya dan tidak menampilkan angka palsu atau mengarahkan ke fitur lain.
 3. Rekap Pengeluaran menyediakan matrix barang × tanggal, total per barang/tanggal, filter, drill-down, dan ekspor setelah gate RPT-01 selesai.
 4. Rekap Pembelian membedakan penerimaan Store dan supplier, menampilkan matrix/total tanggal dan barang, dan menjaga biaya per detail pada drill-down.
-5. Rekap Supplier/Mitra menghitung selisih otomatis dari dua nilai bersumber jelas, menampilkan pendukung item, dan tidak aktif sebelum RPT-03 disetujui.
+5. Rekap Supplier/Mitra menghitung selisih otomatis dari dua nilai bersumber jelas, menampilkan pendukung item, dan tidak menampilkan angka sebelum RPT-03 disetujui.
 6. Kontrol Total membandingkan metric sistem dan kontrol eksternal tanpa menulis ke ledger.
 7. Kontrol Fisik memisahkan sesi/open counts dari hasil yang sudah disetujui.
 8. Rekap Persediaan & HPP Harian menampilkan seluruh komponen HPP per barang/tanggal dan dapat ditelusuri ke versi kalkulasi.

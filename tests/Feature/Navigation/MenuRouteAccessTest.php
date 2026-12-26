@@ -24,22 +24,21 @@ final class MenuRouteAccessTest extends TestCase
         return collect((new MenuService)->definitions())
             ->filter(static fn (array $menu): bool => is_string($menu['route_name']))
             ->mapWithKeys(static fn (array $menu): array => [
-                $menu['key'] => [$menu['key'], $menu['route_name'], $menu['permissions']],
+                $menu['key'] => [
+                    $menu['key'],
+                    $menu['route_name'],
+                    $menu['permissions'],
+                    $menu['route_parameters'] ?? [],
+                ],
             ])
             ->all();
     }
 
-    public function test_available_menus_point_to_registered_routes_and_planned_menus_have_no_link(): void
+    public function test_every_menu_points_to_a_registered_route(): void
     {
         foreach ((new MenuService)->definitions() as $menu) {
-            if ($menu['route_name'] === null) {
-                $this->assertSame('Rancangan', $menu['status_label'] ?? null);
-
-                continue;
-            }
-
             $this->assertTrue(
-                Route::has($menu['route_name']),
+                is_string($menu['route_name']) && Route::has($menu['route_name']),
                 "Menu [{$menu['key']}] references missing route [{$menu['route_name']}].",
             );
         }
@@ -123,9 +122,10 @@ final class MenuRouteAccessTest extends TestCase
             'Transaksi Persediaan GU',
             $menuService->moduleMetadata()['admin_gu.lembar_kerja']['label'],
         );
+        $this->assertSame('unit-bisnis.admin-gu.menu', $menus['unit.admin.rekap.pengeluaran']['route_name']);
         $this->assertSame(
-            null,
-            $menus['unit.admin.rekap.pengeluaran']['route_name'],
+            ['menu' => 'unit.admin.rekap.pengeluaran'],
+            $menus['unit.admin.rekap.pengeluaran']['route_parameters'],
         );
         $this->assertSame(
             ['tab' => 'matriks'],
@@ -158,29 +158,42 @@ final class MenuRouteAccessTest extends TestCase
         $this->assertSame('Pengguna', $menus['admin.users']['label']);
         $this->assertSame('Hak Akses', $menus['admin.roles']['label']);
         $this->assertSame('unit-bisnis.admin-gu.periode.index', $menus['unit.admin.periode']['route_name']);
-        $this->assertNull($menus['unit.admin.persetujuan']['route_name']);
-        $this->assertNull($menus['admin.print-export-settings']['route_name']);
+        $this->assertSame('unit-bisnis.admin-gu.menu', $menus['unit.admin.persetujuan']['route_name']);
+        $this->assertSame('unit-bisnis.admin-gu.menu', $menus['admin.print-export-settings']['route_name']);
     }
 
-    public function test_planned_report_menus_are_visible_but_not_clickable(): void
+    public function test_new_report_menu_has_an_active_page_with_its_own_scope(): void
     {
         $this->createDefaultUnits();
-        $user = $this->userWithMenuPermissions('reports and admin menus', [
-            'admin_gu.laporan.read',
-            'admin_gu.stok_opname.read',
-            'admin_gu.laporan.export',
-        ]);
+        $user = $this->userWithMenuPermission('admin_gu.laporan.read');
 
         $this->actingAs($user)
-            ->get(route('unit-bisnis.admin-gu.laporan.index'))
+            ->get(route('unit-bisnis.admin-gu.menu', ['menu' => 'unit.admin.rekap.supplier']))
             ->assertOk()
             ->assertSee('Rekap Supplier / Mitra')
-            ->assertSee('Kontrol Total Persediaan')
-            ->assertSee('Pusat Ekspor')
-            ->assertSee('Persetujuan')
-            ->assertSee('Pengaturan Format Cetak/Export')
-            ->assertSee('aria-disabled="true"', false)
-            ->assertSee('Rancangan');
+            ->assertSee('Menu aktif')
+            ->assertSee('nilai pembanding workbook belum disahkan')
+            ->assertDontSee('aria-disabled="true"', false);
+    }
+
+    public function test_user_without_menu_permission_cannot_open_that_menu_page(): void
+    {
+        $this->createDefaultUnits();
+        $user = $this->userWithMenuPermission('admin_gu.laporan.read');
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.menu', ['menu' => 'admin.print-export-settings']))
+            ->assertForbidden();
+    }
+
+    public function test_unknown_menu_key_returns_not_found(): void
+    {
+        $this->createDefaultUnits();
+        $user = $this->userWithMenuPermission('admin_gu.laporan.read');
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.menu', ['menu' => 'unknown.menu']))
+            ->assertNotFound();
     }
 
     public function test_import_only_user_can_open_initial_stock_menu(): void
@@ -235,12 +248,13 @@ final class MenuRouteAccessTest extends TestCase
         string $menuKey,
         string $routeName,
         array $permissions,
+        array $routeParameters,
     ): void {
         $this->createDefaultUnits();
         $user = $this->userWithMenuPermissions($menuKey, $permissions);
 
         $this->actingAs($user)
-            ->get(route($routeName))
+            ->get(route($routeName, $routeParameters))
             ->assertOk();
     }
 
