@@ -1,0 +1,185 @@
+.gu-transaction-page {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.gu-transaction-toolbar,
+.gu-transaction-form-grid,
+.gu-transaction-items-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.gu-transaction-toolbar {
+    padding: 14px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+}
+
+.gu-transaction-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.gu-transaction-field label,
+.gu-transaction-label {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.gu-transaction-help {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.gu-transaction-item,
+.gu-transaction-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius);
+    background: var(--surface-card);
+}
+
+.gu-transaction-item {
+    display: grid;
+    gap: 12px;
+}
+
+.gu-transaction-card {
+    display: grid;
+    gap: 12px;
+}
+
+.gu-transaction-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gu-transaction-card-heading h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+    font-size: 15px;
+}
+
+.gu-transaction-card-meta,
+.gu-transaction-item-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.gu-transaction-item-details {
+    display: grid;
+}
+
+.gu-transaction-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.gu-transaction-actions > * {
+    min-height: 44px;
+}
+
+.gu-transaction-table-wrap {
+    display: none;
+}
+
+.gu-transaction-line-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.gu-transaction-error {
+    margin: 0;
+    color: var(--status-critical);
+    font-size: 13px;
+}
+
+.gu-transaction-note {
+    padding: 12px 14px;
+    border-left: 3px solid var(--brand-primary);
+    border-radius: var(--radius);
+    background: var(--surface-base);
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.gu-transaction-detail-list {
+    display: grid;
+    gap: 8px;
+}
+
+.gu-transaction-detail-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gu-transaction-detail-row > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gu-transaction-detail-row > span:last-child {
+    flex: 0 0 auto;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.gu-transaction-page .sigma-input,
+.gu-transaction-page .sigma-select {
+    min-height: 44px;
+    width: 100%;
+    font-size: 16px;
+}
+
+@media (min-width: 720px) {
+    .gu-transaction-toolbar {
+        grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(140px, 180px)) auto;
+        align-items: end;
+    }
+
+    .gu-transaction-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gu-transaction-form-grid.is-three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .gu-transaction-items-grid {
+        grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(100px, 1fr)) minmax(150px, 1.5fr) 44px;
+        align-items: end;
+    }
+
+    .gu-transaction-card {
+        padding: 18px;
+    }
+}
+
+@media (min-width: 1080px) {
+    .gu-transaction-cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}

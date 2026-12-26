@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\UnitBisnis;
 
 use App\Http\Controllers\Controller;
-use App\Models\Barang;
-use App\Models\DetailPengembalian;
-use App\Models\Pengeluaran;
+use App\Http\Requests\UnitBisnis\AdminGudangUmum\FilterTransaksiAdminGURequest;
 use App\Models\Pengembalian;
+use App\Models\UnitBisnis;
+use App\Models\User;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Support\Authorization\PermissionAccess;
+use App\Services\UnitBisnis\PengembalianGudangUmumService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -21,106 +21,96 @@ final class PengembalianController extends Controller
 {
     public function __construct(
         private readonly UnitBisnisContextResolver $unitResolver,
+        private readonly PengembalianGudangUmumService $pengembalianService,
     ) {}
 
-    public function adminIndex(Request $request): View
+    public function adminIndex(FilterTransaksiAdminGURequest $request): View
     {
-        $user = $request->user();
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        abort_if($user === null || $unit === null, 404, 'Unit Bisnis tidak ditemukan.');
+        $unit = $this->unit($request);
+        $filters = $request->validated();
 
-        return view('unit-bisnis.admin-gudang-umum.pengembalian.index', $this->sharedPageData($unit->id));
+        return view('unit-bisnis.admin-gudang-umum.transaksi.pengembalian.index', [
+            'unit' => $unit,
+            'pengembalians' => $this->pengembalianService->paginate($unit, $filters),
+            'filters' => $filters,
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        Gate::authorize('create', Pengembalian::class);
+        $unit = $this->unit($request);
+
+        return view('unit-bisnis.admin-gudang-umum.transaksi.pengembalian.create', [
+            'unit' => $unit,
+            'tanggal' => now()->toDateString(),
+            ...$this->pengembalianService->formData($unit),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Pengembalian::class);
         $user = $request->user();
-        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
-        abort_if($user === null || $unit === null, 403);
-        abort_unless(PermissionAccess::allows($user, 'admin_gu.pengembalian.create'), 403);
+        abort_unless($user instanceof User, 403);
+        $unit = $this->unit($request);
 
         $validated = $request->validate([
-            'pengeluaran_asal_id' => ['nullable', 'integer', Rule::exists('pengeluarans', 'id')],
+            'pengeluaran_asal_id' => [
+                'required',
+                'integer',
+                Rule::exists('pengeluarans', 'id')->where('unit_bisnis_id', $unit->getKey())->where('status', 'posted'),
+            ],
             'tanggal_pengembalian' => ['required', 'date'],
             'dikembalikan_oleh_nama' => ['nullable', 'string', 'max:150'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
-            'items.*.qty_dikembalikan' => ['required', 'numeric', 'gt:0'],
-            'items.*.qty_layak_pakai' => ['nullable', 'numeric', 'min:0'],
-            'items.*.qty_rusak' => ['nullable', 'numeric', 'min:0'],
+            'items.*.qty_dikembalikan' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
+            'items.*.qty_layak_pakai' => ['nullable', 'numeric', 'min:0', 'decimal:0,4'],
+            'items.*.qty_rusak' => ['nullable', 'numeric', 'min:0', 'decimal:0,4'],
             'items.*.kondisi' => ['required', 'string', Rule::in(['layak', 'rusak', 'karantina'])],
             'items.*.catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $header = DB::transaction(function () use ($unit, $user, $validated): Pengembalian {
-            $nomor = sprintf('RET-GU-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
-
-            $pengembalian = Pengembalian::query()->create([
-                'nomor_pengembalian' => $nomor,
-                'unit_bisnis_id' => $unit->id,
-                'pengeluaran_asal_id' => $validated['pengeluaran_asal_id'] ?? null,
-                'tanggal_pengembalian' => $validated['tanggal_pengembalian'],
-                'dikembalikan_oleh_nama' => $validated['dikembalikan_oleh_nama'] ?? null,
-                'diperiksa_oleh' => null,
-                'dicatat_oleh' => $user->id,
-                'status' => 'draft',
-                'catatan' => $validated['catatan'] ?? null,
-            ]);
-
-            foreach ($validated['items'] as $item) {
-                $qtyTotal = (float) $item['qty_dikembalikan'];
-                $qtyLayak = isset($item['qty_layak_pakai']) ? (float) $item['qty_layak_pakai'] : ($item['kondisi'] === 'layak' ? $qtyTotal : 0.0);
-                $qtyRusak = isset($item['qty_rusak']) ? (float) $item['qty_rusak'] : max(0.0, $qtyTotal - $qtyLayak);
-
-                DetailPengembalian::query()->create([
-                    'pengembalian_id' => $pengembalian->id,
-                    'barang_id' => (int) $item['barang_id'],
-                    'qty_dikembalikan' => $qtyTotal,
-                    'qty_layak_pakai' => $qtyLayak,
-                    'qty_rusak' => $qtyRusak,
-                    'kondisi' => (string) $item['kondisi'],
-                    'nilai_unit_referensi' => 0,
-                    'catatan' => $item['catatan'] ?? null,
-                ]);
-            }
-
-            return $pengembalian;
-        });
+        $pengembalian = $this->pengembalianService->createDraft($unit, $user, $validated);
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.pengembalian.index')
-            ->with('success', "Pengembalian {$header->nomor_pengembalian} berhasil dicatat sebagai draft (menunggu release gate posting stok).");
+            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
+            ->with('success', "Draft pengembalian {$pengembalian->nomor_pengembalian} berhasil disimpan untuk diperiksa.");
     }
 
-    private function sharedPageData(int $unitId): array
+    public function inspect(Request $request, Pengembalian $pengembalian): RedirectResponse
     {
-        $pengembalians = Pengembalian::query()
-            ->with([
-                'pengeluaranAsal:id,nomor_pengeluaran,tanggal_pengeluaran',
-                'pemeriksa:id,name',
-                'pencatat:id,name',
-                'details.barang:id,kode,nama,satuan_id',
-                'details.barang.satuan:id_satuan,nama',
-            ])
-            ->where('unit_bisnis_id', $unitId)
-            ->latest('tanggal_pengembalian')
-            ->latest('id')
-            ->paginate(15);
+        Gate::authorize('create', Pengembalian::class);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $unit = $this->unit($request);
+        $inspected = $this->pengembalianService->inspect($unit, $user, $pengembalian);
 
-        $postedPengeluarans = Pengeluaran::query()
-            ->where('unit_bisnis_id', $unitId)
-            ->where('status', 'posted')
-            ->latest('tanggal_pengeluaran')
-            ->limit(30)
-            ->get(['id', 'nomor_pengeluaran', 'tanggal_pengeluaran']);
+        return redirect()
+            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
+            ->with('success', "Pengembalian {$inspected->nomor_pengembalian} sudah diperiksa dan menunggu permission khusus untuk posting.");
+    }
 
-        $barangs = Barang::query()
-            ->with('satuan:id_satuan,nama')
-            ->where('is_aktif', true)
-            ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'satuan_id']);
+    public function post(Request $request, Pengembalian $pengembalian): RedirectResponse
+    {
+        Gate::authorize('post', $pengembalian);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $unit = $this->unit($request);
+        $posted = $this->pengembalianService->post($unit, $user, $pengembalian);
 
-        return compact('pengembalians', 'postedPengeluarans', 'barangs');
+        return redirect()
+            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
+            ->with('success', "Pengembalian {$posted->nomor_pengembalian} diposting. Hanya barang layak pakai yang menambah stok.");
+    }
+
+    private function unit(Request $request): UnitBisnis
+    {
+        $unit = $this->unitResolver->resolve($request->user(), 'unit_bisnis');
+        abort_if(! $unit instanceof UnitBisnis, 404, 'Unit Gudang Umum tidak ditemukan.');
+
+        return $unit;
     }
 }

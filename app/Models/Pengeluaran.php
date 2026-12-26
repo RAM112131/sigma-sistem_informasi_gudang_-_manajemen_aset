@@ -37,6 +37,9 @@ final class Pengeluaran extends Model
         'dicatat_oleh',
         'posted_by',
         'posted_at',
+        'reversed_by',
+        'reversed_at',
+        'reversal_reason',
     ];
 
     protected function casts(): array
@@ -46,6 +49,7 @@ final class Pengeluaran extends Model
             'tanggal_bukti_asal' => 'date',
             'hpp_unit_snapshot' => 'decimal:6',
             'posted_at' => 'datetime',
+            'reversed_at' => 'datetime',
         ];
     }
 
@@ -72,6 +76,11 @@ final class Pengeluaran extends Model
     public function postedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    public function reversedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reversed_by');
     }
 
     public function details(): HasMany

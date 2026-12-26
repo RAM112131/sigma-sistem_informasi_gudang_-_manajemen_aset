@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,22 @@ final class StokOpnameController extends Controller
         return view('unit-bisnis.admin-gudang-umum.stok-opname.drafts', $pageData);
     }
 
+    public function review(IndexStokOpnameRequest $request): View
+    {
+        return view(
+            'unit-bisnis.admin-gudang-umum.stok-opname.review',
+            $this->service->getReviewPageData($this->user($request)),
+        );
+    }
+
+    public function adjustments(IndexStokOpnameRequest $request): View
+    {
+        return view(
+            'unit-bisnis.admin-gudang-umum.stok-opname.adjustments',
+            $this->service->getAdjustmentPageData($this->user($request)),
+        );
+    }
+
     public function saveDraft(SaveStokOpnameRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -51,19 +68,54 @@ final class StokOpnameController extends Controller
             ->with('success', 'Draf opname berhasil disimpan. Saldo stok belum berubah.');
     }
 
-    public function apply(SaveStokOpnameRequest $request): RedirectResponse
+    public function submit(SaveStokOpnameRequest $request): RedirectResponse
     {
-        Gate::authorize('approveAdjustment', StokOpname::class);
-
         $validated = $request->validated();
-        $opname = $this->service->apply(
+        $opname = $this->service->submit(
             $this->user($request),
             $validated['periode'],
             $validated['items'],
         );
 
-        return $this->redirectToIndex($opname, $validated)
-            ->with('success', 'Penyesuaian stok berhasil diterapkan dan tercatat pada kartu stok.');
+        return redirect()
+            ->route('unit-bisnis.admin-gu.stok-opname.review')
+            ->with('success', "Pengajuan {$opname->nomor_opname} berhasil dikirim; saldo stok belum berubah.");
+    }
+
+    public function approve(Request $request, StokOpname $opname): RedirectResponse
+    {
+        Gate::authorize('approveAdjustment', $opname);
+        $validated = $request->validate([
+            'catatan_keputusan' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $approved = $this->service->approve(
+            $this->user($request),
+            $opname,
+            $validated['catatan_keputusan'] ?? null,
+        );
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.stok-opname.adjustments')
+            ->with('success', "Opname {$approved->nomor_opname} disetujui dan penyesuaian stok telah diposting.");
+    }
+
+    public function reject(Request $request, StokOpname $opname): RedirectResponse
+    {
+        Gate::authorize('approveAdjustment', $opname);
+        $validated = $request->validate([
+            'catatan_keputusan' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $rejected = $this->service->reject(
+            $this->user($request),
+            $opname,
+            $validated['catatan_keputusan'],
+        );
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.stok-opname.adjustments')
+            ->with('success', "Pengajuan {$rejected->nomor_opname} ditolak tanpa mengubah saldo stok.");
     }
 
     public function reset(IndexStokOpnameRequest $request): RedirectResponse
@@ -94,7 +146,7 @@ final class StokOpnameController extends Controller
             ->download('berita-acara-opname-'.$opname->periode->format('Ym').'.pdf');
     }
 
-    private function user(IndexStokOpnameRequest|SaveStokOpnameRequest $request): User
+    private function user(Request $request): User
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);

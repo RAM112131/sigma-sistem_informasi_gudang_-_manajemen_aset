@@ -65,7 +65,10 @@ final class StokOpnameService
         $query = Barang::query()
             ->with('satuan:id_satuan,nama')
             ->select('barangs.*')
-            ->where('barangs.is_aktif', true);
+            ->where('barangs.is_aktif', true)
+            ->whereHas('stoks', fn (Builder $stock): Builder => $stock
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true));
 
         if ($opname !== null) {
             $query->leftJoin('detail_stok_opname as opname_detail', function (JoinClause $join) use ($opname): void {
@@ -124,7 +127,7 @@ final class StokOpnameService
             : ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
 
         $items->through(function (Barang $barang) use ($opname, $liveStockTotals): array {
-            $isApplied = in_array($opname?->status, ['disetujui', 'selesai', 'diterapkan'], true);
+            $isApplied = $opname?->status === 'selesai';
             $isSnapshotReady = $isApplied || $barang->opname_qty_fisik !== null;
             $saldoSistem = $opname !== null && $barang->opname_qty_sistem !== null && $isSnapshotReady
                 ? (float) $barang->opname_qty_sistem
@@ -158,7 +161,7 @@ final class StokOpnameService
         return [
             'opname' => $opname,
             'items' => $items,
-            'metrics' => $this->metrics($opname),
+            'metrics' => $this->metrics($opname, $unit->id),
             'period' => $periode,
             'periodLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
             'periodOptions' => $this->periodOptionLabels(),
@@ -214,7 +217,48 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
-    public function apply(User $user, string $periode, array $items): StokOpname
+    public function getReviewPageData(User $user): array
+    {
+        $unit = $this->unitFor($user);
+        $opnames = StokOpname::query()
+            ->with([
+                'details.barang:id,kode,nama,satuan_id',
+                'details.barang.satuan:id_satuan,nama',
+                'dibuatOleh:id,name',
+            ])
+            ->withCount([
+                'details',
+                'details as counted_details_count' => static fn (Builder $query): Builder => $query
+                    ->whereNotNull('qty_fisik'),
+            ])
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'diajukan')
+            ->orderByDesc('diajukan_at')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return ['opnames' => $opnames];
+    }
+
+    public function getAdjustmentPageData(User $user): array
+    {
+        $unit = $this->unitFor($user);
+        $opnames = StokOpname::query()
+            ->with([
+                'details.barang:id,kode,nama',
+                'keputusanOleh:id,name',
+                'approvedBy:id,name',
+            ])
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('status', ['selesai', 'ditolak'])
+            ->orderByDesc('keputusan_at')
+            ->orderByDesc('id')
+            ->paginate(15);
+
+        return ['opnames' => $opnames];
+    }
+
+    public function submit(User $user, string $periode, array $items): StokOpname
     {
         $periodStart = $this->periodStart($periode);
         $unit = $this->unitFor($user);
@@ -223,32 +267,65 @@ final class StokOpnameService
             if (DB::connection()->getDriverName() === 'pgsql') {
                 DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
             }
+
             $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $this->saveItems($opname, $items);
+            $details = $opname->details()->with('barang')->lockForUpdate()->get();
 
-            if ($opname->details()
-                ->whereNull('qty_fisik')
-                ->exists()) {
+            if ($details->isEmpty() || $details->contains(static fn (DetailStokOpname $detail): bool => $detail->qty_fisik === null)) {
                 throw ValidationException::withMessages([
-                    'items' => 'Simpan ulang hitungan setiap barang sebelum menerapkan opname.',
+                    'items' => 'Hitung jumlah fisik untuk setiap barang sebelum mengajukan opname.',
                 ]);
             }
 
-            $details = $opname->details()->with('barang')->lockForUpdate()->get();
             foreach ($details as $detail) {
-                if ((float) $detail->qty_fisik !== (float) $detail->qty_sistem && trim((string) $detail->alasan_selisih) === '') {
+                if ((float) $detail->qty_fisik !== (float) $detail->qty_sistem
+                    && trim((string) $detail->alasan_selisih) === '') {
                     throw ValidationException::withMessages([
-                        'items' => "Catatan selisih wajib diisi untuk barang {$detail->barang?->kode}.",
+                        'items' => "Alasan selisih wajib diisi untuk barang {$detail->barang?->kode}.",
                     ]);
                 }
+
+                $detail->update(['status_tindak_lanjut' => 'diajukan']);
             }
 
-            $unit = UnitBisnis::query()->findOrFail($opname->unit_bisnis_id);
-            $tanggalOpname = Carbon::parse($opname->tanggal_opname ?? now())->toDateString();
+            $opname->update([
+                'status' => 'diajukan',
+                'diajukan_at' => now(),
+            ]);
+
+            return $opname->fresh();
+        }, attempts: 3);
+    }
+
+    public function approve(User $user, StokOpname $opname, ?string $note = null): StokOpname
+    {
+        $unit = $this->unitFor($user);
+
+        return DB::transaction(function () use ($user, $unit, $opname, $note): StokOpname {
+            $locked = StokOpname::query()
+                ->whereKey($opname->getKey())
+                ->where('unit_bisnis_id', $unit->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== 'diajukan') {
+                throw ValidationException::withMessages([
+                    'opname' => 'Hanya opname berstatus diajukan yang dapat disetujui.',
+                ]);
+            }
+
+            $details = $locked->details()->with('barang')->lockForUpdate()->get();
+            if ($details->isEmpty() || $details->contains(static fn (DetailStokOpname $detail): bool => $detail->qty_fisik === null)) {
+                throw ValidationException::withMessages([
+                    'opname' => 'Seluruh hitungan fisik harus lengkap sebelum keputusan persetujuan.',
+                ]);
+            }
+
+            $tanggalPenyesuaian = now()->toDateString();
             $hppService = $this->dailyHppService ?? app(DailyHppCalculationService::class);
             $ledgerService = $this->stockLedgerService ?? app(StockLedgerService::class);
-            $hppService->assertPeriodOpen($unit->id, $tanggalOpname);
-
+            $hppService->assertPeriodOpen($unit->getKey(), $tanggalPenyesuaian);
             $adjustedBarangIds = [];
 
             foreach ($details as $detail) {
@@ -260,34 +337,73 @@ final class StokOpnameService
                         barang: $detail->barang,
                         deltaQty: $selisih,
                         jenisMutasi: MutasiStok::JENIS_OPNAME,
-                        tanggal: $tanggalOpname,
+                        tanggal: $tanggalPenyesuaian,
                         referensiType: StokOpname::class,
-                        referensiId: (int) $opname->getKey(),
+                        referensiId: (int) $locked->getKey(),
                         referensiDetailId: (int) $detail->getKey(),
-                        catatan: $detail->alasan_selisih ?: "Penyesuaian opname {$opname->nomor_opname}",
+                        catatan: $detail->alasan_selisih ?: "Penyesuaian opname {$locked->nomor_opname}",
                         userId: (int) $user->getKey(),
+                        hargaSatuan: (float) $detail->hpp_referensi,
                     );
                     $adjustedBarangIds[] = $detail->barang->id;
                 }
 
-                $detail->update(['status_tindak_lanjut' => 'disesuaikan']);
+                $detail->update([
+                    'status_tindak_lanjut' => abs($selisih) > 0.0001 ? 'disesuaikan' : 'sesuai',
+                ]);
             }
 
             foreach (array_unique($adjustedBarangIds) as $barangId) {
-                $hppService->recalculateDailyBucket($unit, (int) $barangId, $tanggalOpname, (int) $user->getKey());
+                $hppService->recalculateDailyBucket(
+                    $unit,
+                    (int) $barangId,
+                    $tanggalPenyesuaian,
+                    (int) $user->getKey(),
+                );
             }
 
-            $opname->update([
+            $locked->update([
                 'status' => 'selesai',
+                'keputusan_oleh' => $user->getKey(),
+                'keputusan_at' => now(),
+                'catatan_keputusan' => trim((string) $note) ?: null,
                 'approved_by' => $user->getKey(),
                 'approved_at' => now(),
                 'posted_by' => $user->getKey(),
                 'posted_at' => now(),
             ]);
 
-            StokService::clearWarehouseCache('unit_bisnis', $unit->id);
+            StokService::clearWarehouseCache('unit_bisnis', $unit->getKey());
 
-            return $opname->fresh();
+            return $locked->fresh();
+        }, attempts: 3);
+    }
+
+    public function reject(User $user, StokOpname $opname, string $reason): StokOpname
+    {
+        $unit = $this->unitFor($user);
+
+        return DB::transaction(function () use ($user, $unit, $opname, $reason): StokOpname {
+            $locked = StokOpname::query()
+                ->whereKey($opname->getKey())
+                ->where('unit_bisnis_id', $unit->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== 'diajukan') {
+                throw ValidationException::withMessages([
+                    'opname' => 'Hanya opname berstatus diajukan yang dapat ditolak.',
+                ]);
+            }
+
+            $locked->update([
+                'status' => 'ditolak',
+                'keputusan_oleh' => $user->getKey(),
+                'keputusan_at' => now(),
+                'catatan_keputusan' => trim($reason),
+            ]);
+
+            return $locked->fresh();
         }, attempts: 3);
     }
 
@@ -324,7 +440,7 @@ final class StokOpnameService
             ->with(['unitBisnis:id,nama', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
             ->where('periode', $periodStart->toDateString())
-            ->whereIn('status', ['disetujui', 'selesai'])
+            ->where('status', 'selesai')
             ->first();
 
         abort_if($opname === null, 404, 'Berita acara tersedia setelah penyesuaian diterapkan.');
@@ -356,6 +472,9 @@ final class StokOpnameService
         $barangs = Barang::query()
             ->with('satuan:id_satuan,nama')
             ->where('is_aktif', true)
+            ->whereHas('stoks', fn (Builder $stock): Builder => $stock
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('is_aktif', true))
             ->orderBy('id')
             ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
         $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis', unitBisnisId: $unit->id);
@@ -477,13 +596,16 @@ final class StokOpnameService
         ), 3);
     }
 
-    private function metrics(?StokOpname $opname): array
+    private function metrics(?StokOpname $opname, int $unitBisnisId): array
     {
         if ($opname === null) {
             return [
                 ...$this->emptyMetrics(),
                 'total' => Barang::query()
                     ->where('is_aktif', true)
+                    ->whereHas('stoks', fn (Builder $stock): Builder => $stock
+                        ->where('unit_bisnis_id', $unitBisnisId)
+                        ->where('is_aktif', true))
                     ->count(),
             ];
         }

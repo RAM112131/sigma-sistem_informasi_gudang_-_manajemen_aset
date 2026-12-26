@@ -38,6 +38,9 @@ final class Penerimaan extends Model
         'dicatat_oleh',
         'posted_by',
         'posted_at',
+        'reversed_by',
+        'reversed_at',
+        'reversal_reason',
         'file_bukti_path',
     ];
 
@@ -47,6 +50,7 @@ final class Penerimaan extends Model
             'tanggal_penerimaan' => 'date',
             'tanpa_surat_jalan' => 'boolean',
             'posted_at' => 'datetime',
+            'reversed_at' => 'datetime',
         ];
     }
 
@@ -78,6 +82,11 @@ final class Penerimaan extends Model
     public function postedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    public function reversedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reversed_by');
     }
 
     public function details(): HasMany

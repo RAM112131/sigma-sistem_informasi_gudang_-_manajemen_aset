@@ -26,6 +26,12 @@ final class StokOpname extends Model
         'dihitung_oleh',
         'dicatat_oleh',
         'diperiksa_oleh',
+        'diajukan_at',
+        'keputusan_oleh',
+        'keputusan_at',
+        'catatan_keputusan',
+        'approved_by',
+        'approved_at',
         'posted_by',
         'posted_at',
     ];
@@ -36,6 +42,9 @@ final class StokOpname extends Model
             'tanggal_opname' => 'datetime',
             'periode' => 'date',
             'snapshot_at' => 'datetime',
+            'diajukan_at' => 'datetime',
+            'keputusan_at' => 'datetime',
+            'approved_at' => 'datetime',
             'posted_at' => 'datetime',
         ];
     }
@@ -58,6 +67,16 @@ final class StokOpname extends Model
     public function diperiksaOleh(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diperiksa_oleh');
+    }
+
+    public function keputusanOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'keputusan_oleh');
+    }
+
+    public function approvedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function unitBisnis(): BelongsTo
