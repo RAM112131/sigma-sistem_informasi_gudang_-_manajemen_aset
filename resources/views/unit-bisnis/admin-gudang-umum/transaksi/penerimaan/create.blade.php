@@ -11,30 +11,41 @@
         source: @js(old('sumber_penerimaan', 'supplier')),
         rows: @js(old('items', [['barang_id' => '', 'qty_receipt' => '', 'qty_real' => 1, 'qty_return' => 0, 'cost' => 0, 'catatan' => '']])),
         addRow() { this.rows.push({ barang_id: '', qty_receipt: '', qty_real: 1, qty_return: 0, cost: 0, catatan: '' }); },
-        removeRow(index) { if (this.rows.length > 1) this.rows.splice(index, 1); }
+        removeRow(index) {
+            if (this.rows.length >
+                1) this.rows.splice(index, 1);
+        }
     }">
-        <x-ui.page-header title="Form Penerimaan Barang" :subtitle="'Pencatatan penerimaan untuk ' . $unit->nama"
-            :back-href="route('unit-bisnis.admin-gu.transaksi.penerimaan.index')" />
+        <x-ui.page-header title="Form Penerimaan Barang" :subtitle="'Pencatatan penerimaan untuk ' . $unit->nama" :back-href="route('unit-bisnis.admin-gu.transaksi.penerimaan.index')" />
 
         @if ($errors->any())
             <x-ui.alert type="danger" title="Periksa kembali data penerimaan">
-                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </x-ui.alert>
         @endif
 
-        <x-ui.card title="Informasi Dokumen" subtitle="Dokumen tersimpan sebagai draft. Saldo berubah setelah tindakan Posting.">
-            <form method="POST" action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.store') }}" class="gu-transaction-page">
+        <x-ui.card title="Informasi Dokumen"
+            subtitle="Dokumen tersimpan sebagai draft. Saldo berubah setelah tindakan Posting.">
+            <form method="POST" action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.store') }}"
+                class="gu-transaction-page">
                 @csrf
                 <div class="gu-transaction-form-grid is-three">
                     <div class="gu-transaction-field">
                         <label for="tanggal-penerimaan">Tanggal penerimaan</label>
                         <input id="tanggal-penerimaan" class="sigma-input" type="date" name="tanggal_penerimaan"
                             value="{{ old('tanggal_penerimaan', $tanggal) }}" required>
-                        @error('tanggal_penerimaan')<p class="gu-transaction-error">{{ $message }}</p>@enderror
+                        @error('tanggal_penerimaan')
+                            <p class="gu-transaction-error">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="gu-transaction-field">
                         <label for="sumber-penerimaan">Sumber barang</label>
-                        <select id="sumber-penerimaan" class="sigma-select" name="sumber_penerimaan" x-model="source" required>
+                        <select id="sumber-penerimaan" class="sigma-select" name="sumber_penerimaan" x-model="source"
+                            required>
                             <option value="supplier">Supplier</option>
                             <option value="lainnya">Lainnya</option>
                         </select>
@@ -49,7 +60,9 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('supplier_id')<p class="gu-transaction-error">{{ $message }}</p>@enderror
+                        @error('supplier_id')
+                            <p class="gu-transaction-error">{{ $message }}</p>
+                        @enderror
                     </div>
                     <div class="gu-transaction-field">
                         <label for="nomor-pr">Referensi PR eksternal (opsional)</label>
@@ -78,9 +91,11 @@
                     <div class="gu-transaction-card-heading">
                         <div>
                             <h3>Barang diterima</h3>
-                            <p class="gu-transaction-help">Qty real adalah jumlah yang benar-benar diterima dan diposting ke stok.</p>
+                            <p class="gu-transaction-help">Qty real adalah jumlah yang benar-benar diterima dan diposting ke
+                                stok.</p>
                         </div>
-                        <button type="button" class="sigma-btn sigma-btn-secondary" @click="addRow()">Tambah barang</button>
+                        <button type="button" class="sigma-btn sigma-btn-secondary" @click="addRow()">Tambah
+                            barang</button>
                     </div>
 
                     <template x-for="(row, index) in rows" :key="index">
@@ -92,7 +107,8 @@
                                         :name="`items[${index}][barang_id]`" x-model="row.barang_id" required>
                                         <option value="">Pilih barang</option>
                                         @foreach ($barangs as $barang)
-                                            <option value="{{ $barang->id }}">{{ $barang->kode }} — {{ $barang->nama }}</option>
+                                            <option value="{{ $barang->id }}">{{ $barang->kode }} — {{ $barang->nama }}
+                                            </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -133,8 +149,7 @@
 
                 <div class="gu-transaction-field">
                     <label for="catatan-penerimaan">Catatan umum</label>
-                    <textarea id="catatan-penerimaan" class="sigma-input" name="catatan" rows="3"
-                        maxlength="1000">{{ old('catatan') }}</textarea>
+                    <textarea id="catatan-penerimaan" class="sigma-input" name="catatan" rows="3" maxlength="1000">{{ old('catatan') }}</textarea>
                 </div>
                 <div class="gu-transaction-actions">
                     <a class="sigma-btn sigma-btn-secondary"

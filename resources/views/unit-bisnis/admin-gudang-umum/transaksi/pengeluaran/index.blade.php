@@ -8,9 +8,7 @@
     @endpush
 
     <div class="gu-transaction-page">
-        <x-ui.page-header title="Daftar Pengeluaran Barang"
-            :subtitle="'Pencatatan pengeluaran harian untuk ' . $unit->nama . '. Saldo berkurang saat dokumen diposting.'"
-            :badge="$unit->nama">
+        <x-ui.page-header title="Daftar Pengeluaran Barang" :subtitle="'Pencatatan pengeluaran harian untuk ' . $unit->nama . '. Saldo berkurang saat dokumen diposting.'" :badge="$unit->nama">
             <x-slot:actions>
                 @can('admin_gu.lembar_kerja.create')
                     <a class="sigma-btn sigma-btn-primary"
@@ -22,8 +20,8 @@
         <form method="GET" class="gu-transaction-toolbar" role="search">
             <div class="gu-transaction-field">
                 <label for="issue-search">Cari pengeluaran</label>
-                <input id="issue-search" class="sigma-input" type="search" name="q"
-                    value="{{ $filters['q'] ?? '' }}" placeholder="Nomor, barang, divisi">
+                <input id="issue-search" class="sigma-input" type="search" name="q" value="{{ $filters['q'] ?? '' }}"
+                    placeholder="Nomor, barang, divisi">
             </div>
             <div class="gu-transaction-field">
                 <label for="issue-status">Status</label>
@@ -36,11 +34,13 @@
             </div>
             <div class="gu-transaction-field">
                 <label for="issue-from">Dari tanggal</label>
-                <input id="issue-from" class="sigma-input" type="date" name="dari" value="{{ $filters['dari'] ?? '' }}">
+                <input id="issue-from" class="sigma-input" type="date" name="dari"
+                    value="{{ $filters['dari'] ?? '' }}">
             </div>
             <div class="gu-transaction-field">
                 <label for="issue-until">Sampai tanggal</label>
-                <input id="issue-until" class="sigma-input" type="date" name="sampai" value="{{ $filters['sampai'] ?? '' }}">
+                <input id="issue-until" class="sigma-input" type="date" name="sampai"
+                    value="{{ $filters['sampai'] ?? '' }}">
             </div>
             <div class="gu-transaction-actions">
                 <button class="sigma-btn sigma-btn-primary" type="submit">Terapkan</button>
@@ -51,7 +51,11 @@
 
         @if ($errors->any())
             <x-ui.alert type="danger" title="Filter tidak valid">
-                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </x-ui.alert>
         @endif
 
@@ -106,7 +110,8 @@
                                             <input id="reject-{{ $pengeluaran->id }}" class="sigma-input" name="alasan"
                                                 minlength="3" maxlength="500" required>
                                         </div>
-                                        <button class="sigma-btn sigma-btn-ghost-danger" type="submit">Batalkan tanpa mutasi stok</button>
+                                        <button class="sigma-btn sigma-btn-ghost-danger" type="submit">Batalkan tanpa mutasi
+                                            stok</button>
                                     </form>
                                 </details>
                             </div>

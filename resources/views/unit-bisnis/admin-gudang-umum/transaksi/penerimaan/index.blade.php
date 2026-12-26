@@ -8,10 +8,7 @@
     @endpush
 
     <div class="gu-transaction-page">
-        <x-ui.page-header
-            title="Daftar Penerimaan Barang"
-            :subtitle="'Penerimaan untuk ' . $unit->nama . '. Draft belum memengaruhi saldo stok sampai diposting.'"
-            :badge="$unit->nama">
+        <x-ui.page-header title="Daftar Penerimaan Barang" :subtitle="'Penerimaan untuk ' . $unit->nama . '. Draft belum memengaruhi saldo stok sampai diposting.'" :badge="$unit->nama">
             <x-slot:actions>
                 <div class="gu-transaction-actions">
                     <a class="sigma-btn sigma-btn-secondary"
@@ -57,7 +54,11 @@
 
         @if ($errors->any())
             <x-ui.alert type="danger" title="Filter tidak valid">
-                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </x-ui.alert>
         @endif
 

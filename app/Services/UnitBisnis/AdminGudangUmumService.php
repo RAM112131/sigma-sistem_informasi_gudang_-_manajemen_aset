@@ -6,6 +6,8 @@ namespace App\Services\UnitBisnis;
 
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
+use App\Models\Pengembalian;
+use App\Models\StokOpname;
 use App\Models\UnitBisnis;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -24,20 +26,32 @@ final class AdminGudangUmumService
 
         return Cache::remember($cacheKey, 30, function () use ($unit, $chartStartDate, $chartEndDate, $chartPeriod): array {
             $stockData = $this->getStockData($unit);
+            $pendingReceiptCount = $this->getPendingStoreReceiptCount($unit);
+            $draftReceiptCount = Penerimaan::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('status', 'draft')
+                ->count();
+            $pendingIssueCount = $this->getPendingIssueCount($unit);
+            $pendingReturnCount = $this->getPendingReturnCount($unit);
 
             return [
                 'stats' => [
                     ...$stockData['stats'],
-                    'pending_receipt_count' => $this->getPendingStoreReceiptCount($unit),
-                    'draft_receipt_count' => Penerimaan::query()
-                        ->where('unit_bisnis_id', $unit->id)
-                        ->where('status', 'draft')
-                        ->count(),
-                    'pending_issue_count' => $this->getPendingIssueCount($unit),
+                    'pending_receipt_count' => $pendingReceiptCount,
+                    'draft_receipt_count' => $draftReceiptCount,
+                    'pending_issue_count' => $pendingIssueCount,
+                    'pending_return_count' => $pendingReturnCount,
+                    'pending_follow_up_count' => $pendingReceiptCount + $draftReceiptCount + $pendingIssueCount + $pendingReturnCount,
                 ],
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
+                'pendingIssueQueue' => $this->getPendingIssueQueue($unit),
+                'pendingReturnQueue' => $this->getPendingReturnQueue($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
+                'operationalStatus' => [
+                    'kwh' => $this->getKwhStatus($unit),
+                    'opname' => $this->getOpnameStatus($unit),
+                ],
                 'chartData' => $this->getDashboardChartData(
                     $unit,
                     $chartStartDate,
@@ -149,7 +163,7 @@ final class AdminGudangUmumService
             ->withCount('details')
             ->orderByDesc('tanggal_pengeluaran')
             ->orderByDesc('id')
-            ->limit(6)
+            ->limit(3)
             ->get([
                 'id',
                 'nomor_pengeluaran',
@@ -196,7 +210,7 @@ final class AdminGudangUmumService
             ->where('status', 'draft')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(8)
+            ->limit(3)
             ->get([
                 'id',
                 'nomor_penerimaan',
@@ -237,6 +251,152 @@ final class AdminGudangUmumService
             ->forUnitBisnis($unit->id)
             ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
             ->count();
+    }
+
+    private function getPendingIssueQueue(UnitBisnis $unit): array
+    {
+        return Pengeluaran::query()
+            ->with('pencatat:id,name')
+            ->withCount('details')
+            ->forUnitBisnis($unit->id)
+            ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
+            ->orderByDesc('tanggal_pengeluaran')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get([
+                'id',
+                'nomor_pengeluaran',
+                'dicatat_oleh',
+                'tanggal_pengeluaran',
+                'status',
+            ])
+            ->map(static fn (Pengeluaran $issue): array => [
+                'document' => (string) $issue->nomor_pengeluaran,
+                'recorder' => (string) ($issue->pencatat?->name ?? 'Belum diketahui'),
+                'items_count' => (int) $issue->details_count,
+                'date' => $issue->tanggal_pengeluaran?->format('d/m/Y') ?? '-',
+                'task' => $issue->status === 'menunggu_rekonsiliasi'
+                    ? 'Periksa rekonsiliasi'
+                    : 'Lanjutkan draft',
+            ])
+            ->all();
+    }
+
+    private function getPendingReturnCount(UnitBisnis $unit): int
+    {
+        return Pengembalian::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('status', ['draft', 'diperiksa'])
+            ->count();
+    }
+
+    private function getPendingReturnQueue(UnitBisnis $unit): array
+    {
+        return Pengembalian::query()
+            ->with('pengeluaranAsal:id,nomor_pengeluaran')
+            ->withCount('details')
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('status', ['draft', 'diperiksa'])
+            ->orderByDesc('tanggal_pengembalian')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get([
+                'id',
+                'nomor_pengembalian',
+                'pengeluaran_asal_id',
+                'tanggal_pengembalian',
+                'status',
+            ])
+            ->map(static fn (Pengembalian $return): array => [
+                'document' => (string) $return->nomor_pengembalian,
+                'source' => (string) ($return->pengeluaranAsal?->nomor_pengeluaran ?? 'Pengeluaran asal'),
+                'items_count' => (int) $return->details_count,
+                'date' => $return->tanggal_pengembalian?->format('d/m/Y') ?? '-',
+                'task' => $return->status === 'draft'
+                    ? 'Periksa pengembalian'
+                    : 'Menunggu otorisasi',
+            ])
+            ->all();
+    }
+
+    private function getKwhStatus(UnitBisnis $unit): array
+    {
+        $status = DB::table('kwh_records')
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('tanggal_catat', today()->toDateString())
+            ->value('status');
+
+        return match ($status) {
+            'posted' => [
+                'state' => 'complete',
+                'label' => 'Sudah dicatat',
+                'description' => 'Pembacaan meter hari ini tersimpan.',
+            ],
+            'draft' => [
+                'state' => 'draft',
+                'label' => 'Perlu diselesaikan',
+                'description' => 'Ada draf pembacaan meter hari ini.',
+            ],
+            default => [
+                'state' => 'missing',
+                'label' => 'Belum dicatat',
+                'description' => 'Belum ada pembacaan meter hari ini.',
+            ],
+        };
+    }
+
+    private function getOpnameStatus(UnitBisnis $unit): array
+    {
+        $period = today()->startOfMonth()->toDateString();
+        $opname = StokOpname::query()
+            ->withCount([
+                'details',
+                'details as counted_details_count' => static fn (Builder $query): Builder => $query
+                    ->whereNotNull('qty_fisik'),
+            ])
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('periode', $period)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->first(['id', 'nomor_opname', 'status', 'periode']);
+
+        if ($opname === null) {
+            return [
+                'state' => 'missing',
+                'label' => 'Belum dimulai',
+                'description' => 'Opname bulan ini belum dimulai.',
+            ];
+        }
+
+        return match ($opname->status) {
+            'draft' => [
+                'state' => 'draft',
+                'label' => (int) $opname->counted_details_count > 0 ? 'Sedang berjalan' : 'Belum dimulai',
+                'description' => $opname->details_count > 0
+                    ? number_format((int) $opname->counted_details_count).' dari '.number_format((int) $opname->details_count).' barang sudah dihitung.'
+                    : 'Belum ada barang pada lembar opname bulan ini.',
+            ],
+            'diajukan' => [
+                'state' => 'pending',
+                'label' => 'Menunggu keputusan',
+                'description' => "Pengajuan {$opname->nomor_opname} menunggu pemeriksaan.",
+            ],
+            'ditolak' => [
+                'state' => 'rejected',
+                'label' => 'Perlu perbaikan',
+                'description' => "Pengajuan {$opname->nomor_opname} perlu diperbaiki.",
+            ],
+            'disetujui', 'selesai', 'diterapkan' => [
+                'state' => 'complete',
+                'label' => 'Selesai',
+                'description' => "Opname {$opname->nomor_opname} sudah selesai.",
+            ],
+            default => [
+                'state' => 'draft',
+                'label' => 'Perlu diperiksa',
+                'description' => "Status opname {$opname->nomor_opname} perlu diperiksa.",
+            ],
+        };
     }
 
     private function getDashboardChartData(

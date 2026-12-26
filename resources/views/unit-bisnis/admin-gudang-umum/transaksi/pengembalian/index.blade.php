@@ -8,9 +8,7 @@
     @endpush
 
     <div class="gu-transaction-page">
-        <x-ui.page-header title="Daftar Retur / Pengembalian Barang Sisa"
-            :subtitle="'Pengembalian barang ke ' . $unit->nama . '. Qty rusak/karantina tidak menambah stok.'"
-            :badge="$unit->nama">
+        <x-ui.page-header title="Daftar Retur / Pengembalian Barang Sisa" :subtitle="'Pengembalian barang ke ' . $unit->nama . '. Qty rusak/karantina tidak menambah stok.'" :badge="$unit->nama">
             <x-slot:actions>
                 @can('admin_gu.pengembalian.create')
                     <a class="sigma-btn sigma-btn-primary"
@@ -68,7 +66,8 @@
                                 <span>{{ $detail->barang?->nama ?? 'Barang tidak tersedia' }}
                                     <small>{{ ucfirst($detail->kondisi) }} · layak
                                         {{ number_format((float) $detail->qty_layak_pakai, 3, ',', '.') }}
-                                        · rusak/karantina {{ number_format((float) $detail->qty_rusak, 3, ',', '.') }}</small>
+                                        · rusak/karantina
+                                        {{ number_format((float) $detail->qty_rusak, 3, ',', '.') }}</small>
                                 </span>
                                 <span>{{ number_format((float) $detail->qty_dikembalikan, 3, ',', '.') }}</span>
                             </div>

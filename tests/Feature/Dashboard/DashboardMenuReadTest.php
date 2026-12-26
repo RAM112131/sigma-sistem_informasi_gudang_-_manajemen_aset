@@ -11,6 +11,7 @@ use App\Models\KategoriBarang;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
+use App\Models\Pengembalian;
 use App\Models\Satuan;
 use App\Models\Stok;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -592,7 +593,7 @@ final class DashboardMenuReadTest extends TestCase
         $this->assertCount(90, $response->json('movements.labels'));
     }
 
-    public function test_admin_gu_dashboard_shows_scoped_receipt_queues_without_old_daily_features(): void
+    public function test_admin_gu_dashboard_shows_scoped_work_queues_and_operational_statuses(): void
     {
         Cache::flush();
         $unit = $this->createUnitBisnis();
@@ -659,12 +660,19 @@ final class DashboardMenuReadTest extends TestCase
             'posted_at' => now(),
         ]);
 
-        Pengeluaran::query()->create([
+        $postedIssue = Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-GU-TODAY',
             'unit_bisnis_id' => $unit->id,
             'tanggal_pengeluaran' => today()->toDateString(),
             'status' => 'posted',
             'posted_at' => now(),
+        ]);
+        Pengembalian::query()->create([
+            'nomor_pengembalian' => 'RET-GU-DRAFT-TODAY',
+            'unit_bisnis_id' => $unit->id,
+            'pengeluaran_asal_id' => $postedIssue->id,
+            'tanggal_pengembalian' => today()->toDateString(),
+            'status' => 'draft',
         ]);
         Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-GU-OTHER-TODAY',
@@ -673,14 +681,19 @@ final class DashboardMenuReadTest extends TestCase
             'status' => 'posted',
             'posted_at' => now(),
         ]);
-        Pengeluaran::query()->create([
+        $pendingIssue = Pengeluaran::query()->create([
             'nomor_pengeluaran' => 'OUT-GU-DRAFT-TODAY',
             'unit_bisnis_id' => $unit->id,
             'tanggal_pengeluaran' => today()->toDateString(),
             'status' => 'draft',
             'posted_at' => now(),
         ]);
-        $user = $this->createUserWithPermissions(['admin_gu.dashboard'], unitBisnis: $unit);
+        $user = $this->createUserWithPermissions([
+            'admin_gu.dashboard',
+            'admin_gu.lembar_kerja.read',
+            'admin_gu.pengembalian.read',
+            'admin_gu.stok_opname.read',
+        ], unitBisnis: $unit);
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.dashboard'))
@@ -688,14 +701,28 @@ final class DashboardMenuReadTest extends TestCase
             ->assertSeeText('Kiriman Store belum diterima penuh')
             ->assertSeeText('Draft penerimaan')
             ->assertSeeText('Lengkapi harga beli')
+            ->assertSeeText('Pengeluaran draft atau perlu rekonsiliasi')
+            ->assertSeeText($pendingIssue->nomor_pengeluaran)
+            ->assertSeeText('Pengembalian perlu diproses')
+            ->assertSeeText('RET-GU-DRAFT-TODAY')
+            ->assertSeeText('KWH hari ini')
+            ->assertSeeText('Opname bulan ini')
             ->assertDontSeeText('Diposting')
             ->assertDontSeeText('Aktivitas hari ini')
             ->assertDontSeeText('Pengeluaran & laporan fisik')
-            ->assertDontSeeText('KWH')
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
-                && $stats['draft_receipt_count'] === 1)
+                && $stats['draft_receipt_count'] === 1
+                && $stats['pending_issue_count'] === 1
+                && $stats['pending_return_count'] === 1
+                && $stats['pending_follow_up_count'] === 4)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1
                 && $queue[0]['document'] === 'OUT-STORE-WAITING-GU')
+            ->assertViewHas('pendingIssueQueue', static fn (array $queue): bool => count($queue) === 1
+                && $queue[0]['document'] === $pendingIssue->nomor_pengeluaran)
+            ->assertViewHas('pendingReturnQueue', static fn (array $queue): bool => count($queue) === 1
+                && $queue[0]['document'] === 'RET-GU-DRAFT-TODAY')
+            ->assertViewHas('operationalStatus', static fn (array $status): bool => $status['kwh']['state'] === 'missing'
+                && $status['opname']['state'] === 'missing')
             ->assertViewHas('chartData', static function (array $chartData): bool {
                 return $chartData['movements']['has_data'] === false;
             });

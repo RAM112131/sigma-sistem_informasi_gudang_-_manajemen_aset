@@ -324,7 +324,7 @@ final class TransaksiGudangUmumService
             $this->assertValidPengeluaranDivisi(
                 $unit,
                 $item['divisi_peminta_id'] ?? null,
-                "Barang pada baris ".($index + 1),
+                'Barang pada baris '.($index + 1),
             );
         }
 

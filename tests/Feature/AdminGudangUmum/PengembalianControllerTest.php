@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\AdminGudangUmum;
 
 use App\Models\Barang;
-use App\Models\DetailPengembalian;
 use App\Models\DetailPengeluaran;
+use App\Models\DetailPengembalian;
 use App\Models\KategoriBarang;
-use App\Models\Pengembalian;
 use App\Models\Pengeluaran;
+use App\Models\Pengembalian;
 use App\Models\Satuan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\CreatesMenuUsers;

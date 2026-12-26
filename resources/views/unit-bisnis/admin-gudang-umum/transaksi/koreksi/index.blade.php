@@ -8,9 +8,7 @@
     @endpush
 
     <div class="gu-transaction-page">
-        <x-ui.page-header title="Koreksi & Reversal"
-            :subtitle="'Cari transaksi penerimaan atau pengeluaran posted pada ' . $unit->nama . '.'"
-            :badge="$unit->nama">
+        <x-ui.page-header title="Koreksi & Reversal" :subtitle="'Cari transaksi penerimaan atau pengeluaran posted pada ' . $unit->nama . '.'" :badge="$unit->nama">
             <x-slot:actions>
                 <a class="sigma-btn sigma-btn-secondary"
                     href="{{ route('unit-bisnis.admin-gu.transaksi.koreksi.history') }}">Riwayat reversal</a>
@@ -22,7 +20,8 @@
         </x-ui.page-header>
 
         <div class="gu-transaction-note">
-            Reversal membuat mutasi pembalik baru dan mempertahankan jejak transaksi asal. Penerimaan yang berasal dari Store
+            Reversal membuat mutasi pembalik baru dan mempertahankan jejak transaksi asal. Penerimaan yang berasal dari
+            Store
             tidak dibalik dari sisi GU karena pasangan mutasi Store perlu diselesaikan bersama.
         </div>
 
@@ -42,7 +41,8 @@
             </div>
             <div class="gu-transaction-field">
                 <label for="correction-from">Dari tanggal</label>
-                <input id="correction-from" class="sigma-input" type="date" name="dari" value="{{ $filters['dari'] ?? '' }}">
+                <input id="correction-from" class="sigma-input" type="date" name="dari"
+                    value="{{ $filters['dari'] ?? '' }}">
             </div>
             <div class="gu-transaction-field">
                 <label for="correction-until">Sampai tanggal</label>
@@ -58,7 +58,11 @@
 
         @if ($errors->any())
             <x-ui.alert type="danger" title="Filter tidak valid">
-                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </x-ui.alert>
         @endif
 

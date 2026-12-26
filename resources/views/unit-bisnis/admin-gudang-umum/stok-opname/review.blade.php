@@ -43,28 +43,26 @@
 
                     @can('opname.adjust.approve')
                         <div class="gu-transaction-form-grid">
-                            <form method="POST"
-                                action="{{ route('unit-bisnis.admin-gu.stok-opname.approve', $opname) }}"
+                            <form method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.approve', $opname) }}"
                                 class="gu-transaction-page">
                                 @csrf
                                 <div class="gu-transaction-field">
                                     <label for="approve-note-{{ $opname->id }}">Catatan keputusan (opsional)</label>
-                                    <input id="approve-note-{{ $opname->id }}" class="sigma-input"
-                                        name="catatan_keputusan" maxlength="1000">
+                                    <input id="approve-note-{{ $opname->id }}" class="sigma-input" name="catatan_keputusan"
+                                        maxlength="1000">
                                 </div>
                                 <button class="sigma-btn sigma-btn-primary" type="submit"
                                     onclick="return confirm('Setujui dan posting seluruh selisih opname ini?')">
                                     Setujui & posting penyesuaian
                                 </button>
                             </form>
-                            <form method="POST"
-                                action="{{ route('unit-bisnis.admin-gu.stok-opname.reject', $opname) }}"
+                            <form method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.reject', $opname) }}"
                                 class="gu-transaction-page">
                                 @csrf
                                 <div class="gu-transaction-field">
                                     <label for="reject-note-{{ $opname->id }}">Alasan penolakan</label>
-                                    <textarea id="reject-note-{{ $opname->id }}" class="sigma-input"
-                                        name="catatan_keputusan" rows="2" minlength="5" maxlength="1000" required></textarea>
+                                    <textarea id="reject-note-{{ $opname->id }}" class="sigma-input" name="catatan_keputusan" rows="2"
+                                        minlength="5" maxlength="1000" required></textarea>
                                 </div>
                                 <button class="sigma-btn sigma-btn-ghost-danger" type="submit">Tolak pengajuan</button>
                             </form>

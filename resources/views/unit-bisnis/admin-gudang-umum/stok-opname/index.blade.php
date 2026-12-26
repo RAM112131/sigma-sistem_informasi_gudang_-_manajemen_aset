@@ -16,18 +16,24 @@
 
         @if ($errors->any())
             <x-ui.alert type="danger" title="Data opname belum dapat disimpan">
-                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </x-ui.alert>
         @endif
 
         @if ($opname && $opname->status !== 'draft')
-            <x-ui.alert type="{{ $opname->status === 'ditolak' ? 'warning' : 'info' }}" title="Sesi {{ ucfirst($opname->status) }}">
+            <x-ui.alert type="{{ $opname->status === 'ditolak' ? 'warning' : 'info' }}"
+                title="Sesi {{ ucfirst($opname->status) }}">
                 @if ($opname->status === 'diajukan')
                     Hitungan sedang menunggu keputusan. Saldo stok belum berubah.
                     <a href="{{ route('unit-bisnis.admin-gu.stok-opname.review') }}">Lihat antrean pengajuan</a>.
                 @elseif ($opname->status === 'selesai')
                     Penyesuaian telah diposting oleh {{ $opname->approvedBy?->name ?? 'pengguna berwenang' }}.
-                    <a href="{{ route('unit-bisnis.admin-gu.stok-opname.pdf', ['periode' => $period]) }}">Unduh berita acara</a>.
+                    <a href="{{ route('unit-bisnis.admin-gu.stok-opname.pdf', ['periode' => $period]) }}">Unduh berita
+                        acara</a>.
                 @else
                     {{ $opname->catatan_keputusan ?: 'Pengajuan ditolak; saldo stok tidak berubah.' }}
                 @endif
@@ -45,8 +51,8 @@
             </div>
             <div class="gu-transaction-field">
                 <label for="stocktake-search">Cari barang</label>
-                <input id="stocktake-search" class="sigma-input" type="search" name="q"
-                    value="{{ $filters['q'] }}" placeholder="Kode atau nama barang">
+                <input id="stocktake-search" class="sigma-input" type="search" name="q" value="{{ $filters['q'] }}"
+                    placeholder="Kode atau nama barang">
             </div>
             <div class="gu-transaction-field">
                 <label for="stocktake-status">Status hitung</label>
@@ -72,13 +78,7 @@
         </form>
 
         <div class="stocktake-kpis">
-            @foreach ([
-                ['label' => 'Total barang', 'value' => $metrics['total']],
-                ['label' => 'Sudah dihitung', 'value' => $metrics['dihitung']],
-                ['label' => 'Belum dihitung', 'value' => $metrics['belum']],
-                ['label' => 'Selisih kurang', 'value' => $metrics['kurang']],
-                ['label' => 'Selisih lebih', 'value' => $metrics['lebih']],
-            ] as $metric)
+            @foreach ([['label' => 'Total barang', 'value' => $metrics['total']], ['label' => 'Sudah dihitung', 'value' => $metrics['dihitung']], ['label' => 'Belum dihitung', 'value' => $metrics['belum']], ['label' => 'Selisih kurang', 'value' => $metrics['kurang']], ['label' => 'Selisih lebih', 'value' => $metrics['lebih']]] as $metric)
                 <article class="stocktake-kpi">
                     <span class="stocktake-kpi-heading">{{ $metric['label'] }}</span>
                     <strong class="stocktake-kpi-value">{{ number_format($metric['value']) }}</strong>
@@ -90,7 +90,8 @@
             <x-ui.empty-state title="Tidak ada barang aktif pada unit ini"
                 description="Hubungkan barang dengan unit melalui akses stok aktif sebelum memulai opname." />
         @else
-            <form method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.draft') }}" class="gu-transaction-page">
+            <form method="POST" action="{{ route('unit-bisnis.admin-gu.stok-opname.draft') }}"
+                class="gu-transaction-page">
                 @csrf
                 <input type="hidden" name="periode" value="{{ $period }}">
                 <input type="hidden" name="status" value="{{ $filters['status'] }}">
@@ -107,26 +108,28 @@
                                     <div class="gu-transaction-card-meta">
                                         <span>{{ $barang->kode }}</span>
                                         <span>{{ $barang->satuan?->nama }}</span>
-                                        <span>Sistem: {{ number_format((float) $item['saldo_sistem'], 3, ',', '.') }}</span>
+                                        <span>Sistem:
+                                            {{ number_format((float) $item['saldo_sistem'], 3, ',', '.') }}</span>
                                     </div>
                                 </div>
                                 <span class="sigma-page-badge">{{ ucfirst($item['status']) }}</span>
                             </div>
-                            <input type="hidden" name="items[{{ $index }}][barang_id]" value="{{ $barang->id }}">
+                            <input type="hidden" name="items[{{ $index }}][barang_id]"
+                                value="{{ $barang->id }}">
                             <div class="gu-transaction-form-grid">
                                 <div class="gu-transaction-field">
                                     <label for="physical-{{ $barang->id }}">Qty fisik</label>
                                     <input id="physical-{{ $barang->id }}" class="sigma-input" type="number"
                                         name="items[{{ $index }}][qty_fisik]" min="0" step="0.001"
                                         value="{{ old("items.{$index}.qty_fisik", $item['qty_fisik']) }}"
-                                        @disabled($opname && ! in_array($opname->status, ['draft', 'ditolak'], true))>
+                                        @disabled($opname && !in_array($opname->status, ['draft', 'ditolak'], true))>
                                 </div>
                                 <div class="gu-transaction-field">
                                     <label for="reason-{{ $barang->id }}">Alasan selisih</label>
                                     <input id="reason-{{ $barang->id }}" class="sigma-input" type="text"
                                         name="items[{{ $index }}][catatan]"
-                                        value="{{ old("items.{$index}.catatan", $item['catatan']) }}"
-                                        maxlength="1000" @disabled($opname && ! in_array($opname->status, ['draft', 'ditolak'], true))>
+                                        value="{{ old("items.{$index}.catatan", $item['catatan']) }}" maxlength="1000"
+                                        @disabled($opname && !in_array($opname->status, ['draft', 'ditolak'], true))>
                                 </div>
                             </div>
                             @if ($item['qty_selisih'] !== null)
@@ -145,7 +148,7 @@
                     <div>{{ $items->links() }}</div>
                 @endif
 
-                @if (! $opname || in_array($opname->status, ['draft', 'ditolak'], true))
+                @if (!$opname || in_array($opname->status, ['draft', 'ditolak'], true))
                     <div class="gu-transaction-actions">
                         <button class="sigma-btn sigma-btn-secondary" type="submit"
                             formaction="{{ route('unit-bisnis.admin-gu.stok-opname.draft') }}">

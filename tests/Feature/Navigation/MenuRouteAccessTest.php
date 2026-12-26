@@ -38,24 +38,44 @@ final class MenuRouteAccessTest extends TestCase
         }
     }
 
-    public function test_admin_gu_transaction_navigation_uses_the_new_menu_structure(): void
+    public function test_admin_gu_navigation_uses_inventory_and_recap_menu_groups(): void
     {
         $menuService = new MenuService;
         $menus = collect($menuService->definitions())->keyBy('key');
 
         $this->assertEquals([
+            'unit.admin.saldo-awal',
             'unit.admin.transaksi.penerimaan',
             'unit.admin.transaksi.pengeluaran',
             'unit.admin.pengembalian',
             'unit.admin.koreksi',
-            'unit.opname',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_transaksi')
             ->keys()
             ->all());
 
+        $this->assertEquals([
+            'unit.admin.stok',
+            'unit.opname',
+            'unit.admin.periode',
+        ], $menus
+            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_persediaan')
+            ->keys()
+            ->all());
+
+        $this->assertEquals([
+            'unit.admin.rekap.pengeluaran',
+            'unit.admin.rekap.penerimaan',
+            'unit.admin.rekap.persediaan',
+            'unit.admin.rekap.opname',
+        ], $menus
+            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_rekap')
+            ->keys()
+            ->all());
+
         $this->assertArrayNotHasKey('unit.admin.lembar_kerja', $menus);
         $this->assertArrayNotHasKey('unit.admin.pemindahan', $menus);
+        $this->assertArrayNotHasKey('unit.laporan', $menus);
         $this->assertSame(
             'unit-bisnis.admin-gu.transaksi.penerimaan.index',
             $menus['unit.admin.transaksi.penerimaan']['route_name'],
@@ -65,9 +85,33 @@ final class MenuRouteAccessTest extends TestCase
             $menus['unit.admin.transaksi.pengeluaran']['route_name'],
         );
         $this->assertSame(
-            'Transaksi Barang GU',
+            'Transaksi Persediaan GU',
             $menuService->moduleMetadata()['admin_gu.lembar_kerja']['label'],
         );
+        $this->assertSame(
+            ['tab' => 'matriks'],
+            $menus['unit.admin.rekap.pengeluaran']['route_parameters'],
+        );
+        $this->assertSame(
+            ['tab' => 'import_data_awal'],
+            $menus['unit.admin.saldo-awal']['route_parameters'],
+        );
+    }
+
+    public function test_import_only_user_can_open_initial_stock_menu(): void
+    {
+        $this->createDefaultUnits();
+        $user = $this->userWithMenuPermission('admin_gu.stok.import');
+
+        $response = $this->actingAs($user)
+            ->get(route('unit-bisnis.stok.index', ['tab' => 'import_data_awal']));
+
+        $this->assertSame(
+            200,
+            $response->status(),
+            'Initial stock navigation redirected to '.($response->headers->get('Location') ?? 'an unknown location').'.',
+        );
+        $response->assertSee('Unggah file Excel');
     }
 
     public function test_guest_is_redirected_to_login_from_every_menu_route(): void

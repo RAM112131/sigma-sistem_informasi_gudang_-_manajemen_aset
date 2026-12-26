@@ -8,16 +8,15 @@
     @endpush
 
     <div class="gu-transaction-page">
-        <x-ui.page-header title="Riwayat Reversal & Perhitungan Ulang HPP"
-            :subtitle="'Mutasi pembalik yang tercatat pada ' . $unit->nama . '.'"
-            :back-href="route('unit-bisnis.admin-gu.transaksi.koreksi.index')" />
+        <x-ui.page-header title="Riwayat Reversal & Perhitungan Ulang HPP" :subtitle="'Mutasi pembalik yang tercatat pada ' . $unit->nama . '.'" :back-href="route('unit-bisnis.admin-gu.transaksi.koreksi.index')" />
 
         <div class="gu-transaction-cards">
             @forelse ($reversals as $mutation)
                 <article class="gu-transaction-card">
                     <div class="gu-transaction-card-heading">
                         <div>
-                            <h3>{{ $mutation->referensi?->nomor_penerimaan ?? $mutation->referensi?->nomor_pengeluaran ?? 'Reversal #' . $mutation->getKey() }}</h3>
+                            <h3>{{ $mutation->referensi?->nomor_penerimaan ?? ($mutation->referensi?->nomor_pengeluaran ?? 'Reversal #' . $mutation->getKey()) }}
+                            </h3>
                             <div class="gu-transaction-card-meta">
                                 <span>{{ $mutation->tanggal?->format('d/m/Y') }}</span>
                                 <span>{{ $mutation->creator?->name ?? 'Pengguna tidak tersedia' }}</span>

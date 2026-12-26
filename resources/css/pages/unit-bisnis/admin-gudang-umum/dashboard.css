@@ -395,6 +395,46 @@
     line-height: 1.45;
 }
 
+.gu-status-strip {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--gu-border);
+    border-radius: var(--radius-lg);
+    background: var(--gu-border);
+}
+
+.gu-status-item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--gu-surface);
+}
+
+.gu-status-copy {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.gu-status-copy strong {
+    color: var(--gu-ink);
+    font-size: .78rem;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.gu-status-copy > span {
+    color: var(--gu-muted);
+    font-size: .72rem;
+    line-height: 1.4;
+}
+
 .gu-empty-state {
     display: grid;
     min-height: 200px;
@@ -467,7 +507,17 @@
     color: var(--status-warning);
 }
 
+.gu-status-pill.is-pending {
+    background: rgba(184, 121, 26, .12);
+    color: var(--status-warning);
+}
+
 .gu-status-pill.is-missing {
+    background: rgba(193, 68, 60, .12);
+    color: var(--status-critical);
+}
+
+.gu-status-pill.is-rejected {
     background: rgba(193, 68, 60, .12);
     color: var(--status-critical);
 }
@@ -770,7 +820,7 @@
 
     .gu-chart-controls {
         display: flex;
-        flex: 1 1 0;
+        flex: 0 1 auto;
         flex-wrap: nowrap;
         justify-content: flex-end;
         gap: 4px;
@@ -778,7 +828,7 @@
 
     .gu-date-range {
         display: flex;
-        flex: 1 1 auto;
+        flex: 0 1 auto;
         gap: 3px;
     }
 

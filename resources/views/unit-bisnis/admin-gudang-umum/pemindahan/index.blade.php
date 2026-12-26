@@ -78,7 +78,8 @@
                                     <form method="POST"
                                         action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue.receive', $out) }}">
                                         @csrf
-                                        <input type="hidden" name="tanggal_penerimaan" value="{{ now()->toDateString() }}">
+                                        <input type="hidden" name="tanggal_penerimaan"
+                                            value="{{ now()->toDateString() }}">
                                         @can('admin_gu.lembar_kerja.create')
                                             <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
                                                 Buat draft penerimaan

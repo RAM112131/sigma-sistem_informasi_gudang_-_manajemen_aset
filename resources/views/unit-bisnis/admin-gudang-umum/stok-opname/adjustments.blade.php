@@ -33,11 +33,12 @@
                     @endif
 
                     <div class="gu-transaction-detail-list">
-                        @foreach ($opname->details->filter(fn ($detail) => (float) $detail->selisih_qty !== 0.0) as $detail)
+                        @foreach ($opname->details->filter(fn($detail) => (float) $detail->selisih_qty !== 0.0) as $detail)
                             <div class="gu-transaction-detail-row">
                                 <span>{{ $detail->barang?->kode }} — {{ $detail->barang?->nama }}</span>
                                 <span>{{ number_format((float) $detail->selisih_qty, 3, ',', '.') }}
-                                    ({{ $detail->status_tindak_lanjut }})</span>
+                                    ({{ $detail->status_tindak_lanjut }})
+                                </span>
                             </div>
                         @endforeach
                     </div>

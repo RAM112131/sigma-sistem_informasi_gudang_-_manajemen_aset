@@ -1,15 +1,21 @@
 @extends('layouts.app')
 
-@section('title', 'Rekapitulasi Laporan Matriks — ' . config('app.name', 'SIGMA'))
-
 @section('content')
     @php
         $tabs = [
-            'mutasi' => 'Mutasi Stok',
-            'matriks' => 'Pemakaian per Divisi',
-            'pemasukan' => 'Rekap Pemasukan',
-            'selisih' => 'Selisih & Barang Rusak',
+            'mutasi' => 'Rekap Persediaan & HPP',
+            'matriks' => 'Rekap Pengeluaran',
+            'pemasukan' => 'Rekap Pembelian & Penerimaan',
+            'selisih' => 'Rekap Opname & Selisih',
         ];
+        $pageTitle = $tabs[$filters['tab']] ?? $tabs['mutasi'];
+        $tabDescriptions = [
+            'mutasi' => 'Saldo, pergerakan barang, HPP acuan, dan nilai persediaan per periode.',
+            'matriks' => 'Ringkasan pemakaian barang menurut area atau divisi pada periode terpilih.',
+            'pemasukan' => 'Penerimaan dari Store dan supplier beserta nilai dokumen yang tercatat.',
+            'selisih' => 'Selisih opname yang diterapkan serta catatan barang rusak dari penerimaan.',
+        ];
+        $pageDescription = $tabDescriptions[$filters['tab']] ?? $tabDescriptions['mutasi'];
         $queryFilters = array_filter($filters, static fn(mixed $value): bool => $value !== null && $value !== '');
         $formatQty = static fn(mixed $value): string => rtrim(
             rtrim(number_format((float) $value, 3, ',', '.'), '0'),
@@ -21,6 +27,9 @@
             ((float) $value === 0.0 ? 'text-slate-400' : 'text-slate-700');
     @endphp
 
+    @section('title', $pageTitle . ' — ' . config('app.name', 'SIGMA'))
+    @section('mobile_title', 'Rekap GU')
+
     @push('styles')
         @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/reports/index.css')
     @endpush
@@ -31,29 +40,31 @@
             <div class="min-w-0">
                 <div class="mb-2 flex flex-wrap items-center gap-2">
                     <span
-                        class="report-context-badge rounded-full bg-[#145C54]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#145C54]">Menu
-                        9 · Admin GU</span>
+                        class="report-context-badge rounded-full bg-[#145C54]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#145C54]">Gudang Umum · Rekap &amp; Laporan</span>
                     <span
                         class="report-status-badge rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{{ $reportStatus }}</span>
                 </div>
-                <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Rekapitulasi Laporan Matriks</h1>
+                <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $pageTitle }}</h1>
                 <p class="report-location mt-1 text-sm text-slate-600">
                     Unit Bisnis <span class="mx-1 text-slate-300">·</span>
                     {{ $periodLabel }}
                 </p>
                 <p class="report-description mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
-                    Ringkasan hanya membaca transaksi terverifikasi dan penyesuaian opname yang sudah diterapkan.
+                    {{ $pageDescription }} Ringkasan hanya membaca transaksi terverifikasi dan penyesuaian opname
+                    yang sudah diterapkan.
                 </p>
             </div>
             <div class="report-actions flex flex-wrap gap-2">
-                <a href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', $queryFilters) }}"
-                    class="report-action report-action-secondary inline-flex min-h-11 items-center justify-center rounded-lg border border-[#145C54] bg-white px-4 text-sm font-semibold text-[#145C54] transition hover:bg-[#145C54]/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
-                    Unduh Excel
-                </a>
-                <a href="{{ route('unit-bisnis.admin-gu.laporan.export-pdf', $queryFilters) }}"
-                    class="report-action report-action-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-[#145C54] px-4 text-sm font-semibold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
-                    Cetak PDF Resmi
-                </a>
+                @can('admin_gu.laporan.export')
+                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', $queryFilters) }}"
+                        class="report-action report-action-secondary inline-flex min-h-11 items-center justify-center rounded-lg border border-[#145C54] bg-white px-4 text-sm font-semibold text-[#145C54] transition hover:bg-[#145C54]/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
+                        Unduh Excel
+                    </a>
+                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-pdf', $queryFilters) }}"
+                        class="report-action report-action-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-[#145C54] px-4 text-sm font-semibold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
+                        Cetak PDF Resmi
+                    </a>
+                @endcan
             </div>
         </header>
 

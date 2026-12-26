@@ -16,7 +16,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-
 final class DailyHppCalculationService
 {
     public function assertPeriodOpen(int $unitBisnisId, Carbon|string $tanggal): void
@@ -77,7 +76,6 @@ final class DailyHppCalculationService
         });
     }
 
-    
     public function recordDailyMovement(array $input): HppHistory
     {
         $unitBisnisId = (int) $input['unit_bisnis_id'];
@@ -88,7 +86,6 @@ final class DailyHppCalculationService
         return $this->recalculateDailyBucket($unitBisnisId, $barangId, $tanggal, $actorId);
     }
 
-    
     private function collectAffectedDates(int $unitId, int $barangId, string $fromDate): Collection
     {
         $historyDates = HppHistory::query()
@@ -298,7 +295,6 @@ final class DailyHppCalculationService
         ]);
     }
 
-    
     private function resolveOpeningBalance(int $unitId, int $barangId, string $tanggal): array
     {
         $previousHistory = HppHistory::query()

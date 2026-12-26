@@ -6,6 +6,7 @@ namespace Tests\Feature\AdminGudangUmum;
 
 use App\Models\Barang;
 use App\Models\DivisiPeminta;
+use App\Models\HppHistory;
 use App\Models\KategoriBarang;
 use App\Models\MutasiStok;
 use App\Models\Penerimaan;
@@ -76,6 +77,16 @@ final class KoreksiReversalControllerTest extends TestCase
             ->where('unit_bisnis_id', $unit->getKey())
             ->where('barang_id', $barang->getKey())
             ->value('qty'));
+        $this->assertSame('4.0000', HppHistory::query()
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->where('barang_id', $barang->getKey())
+            ->whereDate('tanggal_efektif', '2026-12-16')
+            ->value('qty_akhir'));
+        $this->assertSame('0.0000', HppHistory::query()
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->where('barang_id', $barang->getKey())
+            ->whereDate('tanggal_efektif', '2026-12-26')
+            ->value('qty_akhir'));
         $sourceMutation = MutasiStok::query()
             ->where('referensi_type', Penerimaan::class)
             ->where('referensi_id', $receipt->getKey())
