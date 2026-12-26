@@ -4,6 +4,7 @@
 **Status:** Rancangan produk untuk validasi pemilik proses  
 **Dokumen induk:** `PRD_WMS_Gudang_Multi_Unit_Bisnis_v0.9.md`  
 **Sumber proses:** `docs/10-OKTOBER.GU 26.xlsx`
+
 **Addendum terkait:** `PRD_Rekap_Laporan_GU_v1.0.md`
 
 > Addendum ini merinci rancangan menu, workflow, laporan, dan aturan persediaan Gudang Umum (GU). Dokumen ini tidak mengubah PRD v0.9 secara otomatis. Jika disetujui, keputusan pada addendum ini menjadi revisi terkontrol untuk bagian menu AdminGU, transaksi persediaan, formula HPP, rekap, stok opname, dan penutupan periode. Keputusan yang belum disahkan ditandai **release gate**.
@@ -42,6 +43,15 @@ Hasil yang harus dicapai:
 Menu berikut adalah rancangan navigasi AdminGU. KWH bukan ledger persediaan, tetapi kebutuhan laporannya dicakup sebagai modul utilitas terpisah pada addendum Rekap & Laporan.
 
 ```text
+ADMINISTRASI
+├── Periode & Tutup Buku
+├── Pengguna & Hak Akses
+│   ├── Pengguna
+│   └── Hak Akses
+├── Persetujuan*
+├── Log Aktivitas
+└── Pengaturan Format Cetak/Export*
+
 GUDANG UMUM
 ├── Dashboard Persediaan
 ├── Transaksi
@@ -56,18 +66,18 @@ GUDANG UMUM
 │   ├── Kartu Stok
 │   ├── HPP Harian
 │   ├── Stok Opname
-│   └── Periode & Tutup Buku
 ├── Rekap & Laporan
-│   ├── Rekap Pengeluaran
-│   ├── Rekap Pembelian/Penerimaan
-│   ├── Rekap Persediaan Harian
-│   ├── Rekap HPP Harian
-│   ├── Rekap per Area/Pemakai
-│   ├── Rekap Hasil Opname
-│   ├── Kontrol Total Persediaan
+│   ├── Rekap Pengeluaran*
+│   ├── Rekap Pembelian
 │   ├── Rekap Supplier/Mitra*
-│   ├── Stok Minimum & Kebutuhan
-│   └── Ekspor Laporan
+│   ├── Kontrol Total Persediaan*
+│   ├── Kontrol Fisik/Opname*
+│   ├── Rekap Persediaan & HPP Harian*
+│   ├── Rekap per Area/Pemakai
+│   ├── Rekap Stok Minimum
+│   ├── Rekap KWH*
+│   ├── Rekap Hasil Opname
+│   └── Pusat Ekspor*
 └── Master Data
     ├── Barang, Kategori & Satuan
     ├── Area/Pemakai
@@ -75,12 +85,18 @@ GUDANG UMUM
     └── Lokasi/Rak
 ```
 
-`*` Menu Rekap Supplier/Mitra belum boleh diaktifkan sampai arti blok pembanding di Excel disahkan. Peta menu target lengkap dan status aktivasi diatur di `PRD_Rekap_Laporan_GU_v1.0.md`.
+`*` Item berstatus Rancangan/nonaktif sampai halaman dan release gate terkait tersedia. Persetujuan opname yang sudah ada tetap dapat dilakukan melalui alur Stok Opname; item Persetujuan gabungan belum diarahkan ke halaman itu. Peta menu, status aktivasi, dan detail logika Rekap & Laporan diatur di `PRD_Rekap_Laporan_GU_v1.0.md`.
 
 ### 2.1 Definisi halaman dan tindakan
 
 | Menu | Tujuan dan isi | Tindakan utama | Sumber Excel |
 |---|---|---|---|
+| Periode & Tutup Buku | Periode aktif, kelengkapan transaksi, masalah saldo/rekalkulasi, opname terbuka, dan snapshot penutupan per unit | Buka, validasi, tutup, atau reopen dengan alasan | Carry-forward antar-sheet dan kontrol saldo |
+| Pengguna | Akun, status, role, dan penugasan unit sesuai permission | Buat/perbarui akun dan akses unit | `DATA USER` hanya sumber referensi pemakai; bukan akun login |
+| Hak Akses | Role dan permission yang dapat diberikan melalui halaman administrasi | Kelola permission sesuai invariant Super Admin | Tidak ada |
+| Persetujuan* | Rancangan antrean gabungan untuk opname, koreksi, dan retur; setiap item menampilkan unit, pemohon, dampak, status, dan sumber | Setujui/tolak dengan alasan setelah workflow serta permission disahkan | Kolom `FISIK`/`Selisih` dan transaksi terkait |
+| Log Aktivitas | Riwayat perubahan/akses yang tersedia untuk akun berpermission | Cari, filter, dan buka konteks aktivitas | Audit digital |
+| Pengaturan Format Cetak/Export* | Profil presentasi PDF/Excel yang terversi; tidak mengubah data laporan | Preview, aktifkan, atau nonaktifkan profil setelah permission disahkan | Struktur arsip workbook |
 | Dashboard Persediaan | Ringkasan stok, nilai persediaan, penerimaan/pengeluaran hari ini, stok di bawah minimum, draft yang belum diposting, serta periode yang perlu ditutup | Buka tugas, telusuri angka ke transaksi | Ringkasan sheet harian dan rekap |
 | Saldo Awal | Memulai saldo GU untuk tanggal cutover/periode; per barang qty, HPP/nilai, sumber dan bukti | Input, impor melalui staging, validasi, posting satu kali | Blok `STOCK AWAL` |
 | Penerimaan Barang | Daftar dan detail penerimaan supplier, Store, atau sumber lain; qty dokumen, qty aktual/diterima, biaya, referensi dan selisih | Buat/edit draft, validasi, posting, lihat dokumen | Blok `PEMBELIAN` dan metadata penerimaan |
@@ -92,22 +108,23 @@ GUDANG UMUM
 | Kartu Stok | Riwayat saldo awal, masuk, keluar, retur/adjustment, saldo setelah mutasi dan referensi sumber | Filter tanggal, buka dokumen sumber, ekspor | Jejak lintas sheet harian |
 | HPP Harian | HPP per barang/tanggal beserta komponen pembentuknya dan versi kalkulasi | Lihat rincian, tandai anomali, jalankan ulang dengan permission | Blok `HARGA RATAAN` |
 | Stok Opname | Header opname, snapshot saldo buku, qty fisik, selisih, petugas hitung, pencatat, pemeriksa dan keputusan adjustment | Buat, catat hasil, review, setujui/tolak, posting adjustment | Kolom `FISIK` dan `Selisih` |
-| Periode & Tutup Buku | Cek kelengkapan, simpan snapshot saldo periode, kunci tanggal dan kelola reopen berizin | Validasi, tutup, reopen dengan alasan | Carry-forward antar-sheet dan kontrol saldo |
-| Rekap Pengeluaran | Matrix barang × tanggal berisi qty, HPP/harga dan nilai; total per barang dan tanggal | Filter, drill-down ke pengeluaran, ekspor | Sheet `REKAP PENGELUARAN` |
-| Rekap Pembelian/Penerimaan | Matrix barang × tanggal berisi qty diterima, biaya representatif, nilai penerimaan; rincian supplier/sumber tersedia | Filter, drill-down ke penerimaan, ekspor | Sheet `REKAP PEMBELIAN` |
-| Rekap Persediaan Harian | Qty/nilai awal, masuk, tersedia, keluar, akhir, HPP dan hasil fisik per barang/tanggal | Filter dan buka rincian kalkulasi | Blok stok harian `P:AD` atau padanan kolom pada sheet |
-| Rekap HPP Harian | Daftar HPP, nilai masuk/keluar dan saldo akhir per tanggal/barang | Bandingkan hari, lihat sumber Cost dan versi | Blok `HARGA RATAAN` |
-| Rekap per Area/Pemakai | Qty/nilai pengeluaran menurut area, barang, tanggal, dan kategori penggunaan bila sudah disetujui | Filter, drill-down, ekspor | Kolom `USER`, `KETERANGAN`, rekap pengeluaran |
+| Rekap Pengeluaran* | Matrix barang × tanggal berisi qty, HPP/harga dan nilai; total per barang dan tanggal | Filter, drill-down ke pengeluaran, ekspor | Sheet `REKAP PENGELUARAN` |
+| Rekap Pembelian | Matrix barang × tanggal berisi qty diterima, biaya representatif, nilai penerimaan; rincian supplier/sumber tersedia | Filter, drill-down ke penerimaan, ekspor | Sheet `REKAP PEMBELIAN` |
+| Rekap Persediaan & HPP Harian* | Qty/nilai awal, masuk, tersedia, keluar, akhir, HPP dan hasil fisik per barang/tanggal; satu laporan rentang tanggal | Filter dan buka rincian kalkulasi/versi HPP | Blok stok harian `P:AD` atau padanan kolom pada sheet |
+| Rekap per Area / Pemakai | Qty/nilai pengeluaran menurut area, barang, tanggal, dan kategori penggunaan bila sudah disetujui | Filter, drill-down, ekspor | Kolom `USER`, `KETERANGAN`, rekap pengeluaran |
 | Rekap Hasil Opname | Daftar selisih fisik vs buku, nilai selisih, status review dan adjustment | Filter status, buka dokumen opname | Kolom `FISIK`, `Selisih` |
-| Kontrol Total Persediaan | Kontrol total sistem terhadap saldo/nilai pembanding yang dimasukkan sebagai data kontrol terpisah | Catat angka pembanding, jelaskan varians, tandai selesai | Baris total/kontrol di sheet harian |
-| Rekap Supplier/Mitra | Tabel nilai tercatat, nilai pembanding dan selisih per entitas, hanya setelah definisi bisnis tervalidasi | Rekonsiliasi, beri status dan alasan varians | Blok `CU607:DY614` dan blok tambahan |
-| Stok Minimum & Kebutuhan | Barang di bawah minimum, stok, pemakaian historis, dan usulan qty yang dapat ditinjau AdminGU | Susun/finalisasi laporan kebutuhan dan ekspor | Tidak ada formula rekomendasi eksplisit; memakai master minimum dan riwayat |
+| Kontrol Total Persediaan* | Kontrol total sistem terhadap saldo/nilai pembanding yang dimasukkan sebagai data kontrol terpisah | Catat angka pembanding, jelaskan varians, tandai selesai | Baris total/kontrol di sheet harian |
+| Kontrol Fisik / Opname* | Monitor sesi hitung, SKU belum dihitung, selisih belum direview dan tindak lanjut | Filter sesi/status, buka bukti dan tindak lanjut | Kolom `FISIK`, `Selisih` |
+| Rekap Supplier / Mitra* | Tabel nilai tercatat, nilai pembanding dan selisih per entitas, hanya setelah definisi bisnis tervalidasi | Rekonsiliasi, beri status dan alasan varians | Blok `CU607:DY614` dan blok tambahan |
+| Rekap Stok Minimum | Barang di bawah minimum, stok, dan gap indikatif per unit; bukan rekomendasi pengadaan final | Filter, telusuri stok, ekspor | Minimum unit dan saldo aktif |
+| Rekap KWH* | Rekap pembacaan LWBP/WBP, pemakaian, tarif dan komponen tagihan setelah rule utilitas disahkan | Verifikasi bacaan, filter meter/periode, ekspor | Sheet `KWH ` |
+| Pusat Ekspor* | Pilihan laporan/format terpusat dengan parameter dan provenance | Pratinjau, buat, dan unduh file | Struktur arsip workbook |
 | Master Data | Barang global, kategori, satuan, supplier, area/pemakai, lokasi/rak; akses stok GU dikelola sesuai permission | CRUD sesuai permission, aktivasi akses unit | `MASTER BARANG`, `DATA USER`, metadata supplier |
 
 ### 2.2 Pengalaman rekap
 
-- Rekap Pengeluaran dan Rekap Pembelian/Penerimaan wajib tersedia sebagai menu langsung, bukan hanya tautan tersembunyi dari dashboard.
-- Tampilan matrix menyediakan rentang tanggal, grouping harian/mingguan/bulanan, total per barang, total per tanggal, dan filter barang/kategori/area/supplier/sumber/status.
+- Rekap Pengeluaran dan Rekap Pembelian wajib tersedia sebagai menu langsung, bukan hanya tautan tersembunyi dari dashboard.
+- Tampilan matrix memakai kolom harian untuk rentang yang dipilih, total per barang dan tanggal, serta filter barang/kategori/area/supplier/sumber/status. Ringkasan mingguan/bulanan tambahan memerlukan keputusan desain pada addendum Rekap & Laporan.
 - Klik angka membuka daftar detail transaksi penyusunnya. Nilai rekap harus sama dengan jumlah baris sumber yang tampil pada drill-down.
 - Kolom identitas barang tetap terlihat saat matrix digeser. Pada ponsel, pengguna dapat memakai tampilan ringkas per barang/per tanggal; tidak diwajibkan menampilkan matrix 31 hari penuh sekaligus.
 - Ekspor Excel/PDF mengikuti filter yang sedang dipakai dan menyertakan unit, rentang tanggal, waktu ekspor, serta total.
@@ -290,7 +307,7 @@ Nilai tanggal/barang harus sama dengan penjumlahan detail pengeluaran posted unt
 
 Filter: tanggal, barang, kategori, area/pemakai, sumber dokumen, status dan kategori penggunaan bila disahkan.
 
-### 6.2 Rekap Pembelian/Penerimaan
+### 6.2 Rekap Pembelian
 
 Menggantikan `REKAP PEMBELIAN`.
 
@@ -302,7 +319,7 @@ Jika ada lebih dari satu harga pada hari yang sama, matrix tidak boleh menyajika
 
 Filter: rentang tanggal, barang, kategori, supplier, sumber (`supplier`/`store`/`lainnya`), nomor referensi dan status.
 
-### 6.3 Rekap Persediaan Harian
+### 6.3 Rekap Persediaan & HPP Harian
 
 Satu baris per barang/tanggal atau tampilan matrix pilihan:
 
@@ -333,17 +350,16 @@ Sebelum maknanya disahkan:
 
 Jika disahkan, layar minimal memuat entitas, periode, nilai sistem, nilai pembanding, selisih, sumber bukti, status review dan catatan. Rincian item harus dapat ditelusuri.
 
-### 6.6 Stok minimum dan rekomendasi kebutuhan
+### 6.6 Rekap Stok Minimum
 
 Laporan ini bukan PO dan tidak mengubah stok. Informasi minimum:
 
 - qty dan nilai stok saat laporan dibuat;
 - minimum unit;
-- pemakaian historis dalam periode analisis;
-- penerimaan yang sudah terposting dan komitmen yang belum diterima jika datanya tersedia;
-- qty rekomendasi dan alasan yang ditetapkan AdminGU.
+- gap terhadap minimum unit;
+- HPP terakhir dan nilai persediaan unit jika tersedia.
 
-Formula rekomendasi final memerlukan keputusan pemilik proses. Sistem tidak boleh mengasumsikan bahwa `minimum_stok − stok` sudah merupakan rekomendasi final bila kebutuhan pemakaian, lead time, barang sedang dipesan, atau penerimaan parsial belum masuk perhitungan.
+Laporan ini hanya indikator stok minimum; tidak mengeluarkan rekomendasi qty pembelian. Formula kebutuhan pengadaan tetap memerlukan keputusan pemilik proses pada gate INV-08. Sistem tidak boleh mengasumsikan bahwa `minimum_stok − stok` sudah merupakan rekomendasi final bila kebutuhan pemakaian, lead time, barang sedang dipesan, atau penerimaan parsial belum masuk perhitungan.
 
 ---
 
@@ -406,7 +422,7 @@ Angka qty dan nilai disimpan sebagai DECIMAL, bukan FLOAT. Query/reports wajib s
 
 ## 10. Kriteria penerimaan
 
-1. AdminGU menemukan menu Rekap Pengeluaran dan Rekap Pembelian/Penerimaan langsung dari navigasi.
+1. Navigasi menampilkan Rekap Pengeluaran dan Rekap Pembelian sesuai status aktif/rancangan pada addendum Rekap & Laporan GU; menu tanpa halaman aktif tidak menjadi tautan ke tab laporan yang berbeda.
 2. Setiap sel rekap memiliki drill-down dan hasilnya cocok dengan transaksi posted yang membentuk angka.
 3. Draft tidak mengubah saldo/HPP/rekap posted; aksi post ganda tidak menggandakan ledger.
 4. Penerimaan parsial hanya menambah stok sejumlah qty yang benar-benar diterima dan belum pernah diposting.

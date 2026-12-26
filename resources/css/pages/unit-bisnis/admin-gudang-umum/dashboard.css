@@ -144,6 +144,63 @@
     gap: 14px;
 }
 
+.gu-chart-tabs {
+    display: none;
+    grid-column: 1 / -1;
+    gap: 6px;
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--gu-border);
+    border-radius: var(--radius-lg);
+    background: var(--gu-surface);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.gu-chart-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.gu-chart-tab {
+    display: inline-flex;
+    min-height: 44px;
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--gu-muted);
+    font-family: inherit;
+    font-size: .8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    scroll-snap-align: start;
+    white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.gu-chart-tab.is-active {
+    background: var(--gu-primary);
+    color: #fff;
+}
+
+.gu-chart-tab:focus-visible,
+.gu-chart-panel:focus-visible {
+    outline: 2px solid var(--gu-primary);
+    outline-offset: 2px;
+}
+
+.gu-analytics-grid[data-gu-chart-tabs-ready="true"] > .gu-chart-tabs {
+    display: flex;
+}
+
+.gu-analytics-grid[data-gu-chart-tabs-ready="true"] > .gu-chart-panel:not(.is-tab-active) {
+    display: none;
+}
+
 .gu-section-label {
     display: flex;
     grid-column: 1 / -1;
@@ -818,11 +875,14 @@
     }
 }
 
-@media (min-width: 560px) {
+@media (min-width: 640px) {
     .gu-dashboard { gap: 16px; }
     .gu-kpi-grid { gap: 14px; }
+    .gu-kpi-card { padding: 14px; }
+    .gu-kpi-value { font-size: 1.55rem; }
     .gu-card { padding: 16px; }
     .gu-card-heading { margin: -16px -16px 14px; padding: 13px 16px; }
+    .gu-chart-frame { height: 240px; }
 
     .gu-queue-item {
         flex-direction: row;
@@ -830,12 +890,6 @@
         justify-content: space-between;
         gap: 10px;
     }
-}
-
-@media (min-width: 640px) {
-    .gu-kpi-card { padding: 14px; }
-    .gu-kpi-value { font-size: 1.55rem; }
-    .gu-chart-frame { height: 240px; }
 }
 
 @container gu-stock (min-width: 560px) {
@@ -869,6 +923,10 @@
 @media (min-width: 1024px) {
     .gu-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .gu-analytics-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; }
+    .gu-analytics-grid > .gu-chart-tabs { display: none; }
+    .gu-analytics-grid[data-gu-chart-tabs-ready="true"] > .gu-chart-tabs { display: none; }
+    .gu-analytics-grid > .gu-chart-panel { display: block; }
+    .gu-analytics-grid[data-gu-chart-tabs-ready="true"] > .gu-chart-panel:not(.is-tab-active) { display: block; }
     .gu-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .gu-stock-card { grid-column: 1 / -1; }
     .gu-operational-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }

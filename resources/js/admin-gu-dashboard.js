@@ -39,6 +39,82 @@ export function mountAdminGUDashboard() {
   if (divisionCanvas && chartData.divisions?.has_data) {
     chartInstances.push(createDivisionChart(divisionCanvas, chartData.divisions));
   }
+
+  bindDashboardChartTabs(dashboard);
+}
+
+function bindDashboardChartTabs(dashboard) {
+  const grid = dashboard.querySelector('.gu-analytics-grid');
+  const tablist = grid?.querySelector('[role="tablist"][aria-label="Pilih grafik analitik"]');
+  const tabs = Array.from(tablist?.querySelectorAll('[data-gu-chart-tab]') || []);
+  const panels = Array.from(grid?.querySelectorAll('[data-gu-chart-panel]') || []);
+
+  if (!grid || !tablist || tabs.length === 0 || panels.length === 0) {
+    return;
+  }
+
+  const activateTab = (selectedTab) => {
+    const selectedPanelId = selectedTab.getAttribute('aria-controls');
+
+    tabs.forEach((tab) => {
+      const isSelected = tab === selectedTab;
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+      tab.classList.toggle('is-active', isSelected);
+    });
+
+    panels.forEach((panel) => {
+      panel.classList.toggle('is-tab-active', panel.id === selectedPanelId);
+    });
+
+    window.requestAnimationFrame(() => {
+      movementChart?.resize();
+      chartInstances.forEach((chart) => chart.resize());
+    });
+  };
+
+  tablist.onclick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    const selectedTab = event.target.closest('[data-gu-chart-tab]');
+    if (selectedTab && tablist.contains(selectedTab)) {
+      activateTab(selectedTab);
+    }
+  };
+
+  tablist.onkeydown = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    const currentTab = event.target.closest('[data-gu-chart-tab]');
+    const currentIndex = tabs.indexOf(currentTab);
+    if (currentIndex < 0) {
+      return;
+    }
+
+    let nextIndex = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = tabs.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      tabs[nextIndex].focus();
+      activateTab(tabs[nextIndex]);
+    }
+  };
+
+  grid.setAttribute('data-gu-chart-tabs-ready', 'true');
+  activateTab(tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0]);
 }
 
 function createDivisionChart(canvas, divisions) {

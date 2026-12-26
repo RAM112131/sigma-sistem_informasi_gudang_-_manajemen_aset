@@ -72,9 +72,22 @@ final class MenuRouteAccessTest extends TestCase
 
         $this->assertEquals([
             'unit.opname',
-            'unit.admin.periode',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_kontrol')
+            ->keys()
+            ->all());
+
+        $this->assertEquals([
+            'admin.dashboard',
+            'admin.unit-bisnis',
+            'admin.users',
+            'admin.roles',
+            'admin.activity-log',
+            'unit.admin.periode',
+            'unit.admin.persetujuan',
+            'admin.print-export-settings',
+        ], $menus
+            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin')
             ->keys()
             ->all());
 
@@ -142,12 +155,21 @@ final class MenuRouteAccessTest extends TestCase
             ['tab' => 'pemasukan'],
             $menus['unit.admin.rekap.pembelian']['route_parameters'],
         );
+        $this->assertSame('Pengguna', $menus['admin.users']['label']);
+        $this->assertSame('Hak Akses', $menus['admin.roles']['label']);
+        $this->assertSame('unit-bisnis.admin-gu.periode.index', $menus['unit.admin.periode']['route_name']);
+        $this->assertNull($menus['unit.admin.persetujuan']['route_name']);
+        $this->assertNull($menus['admin.print-export-settings']['route_name']);
     }
 
     public function test_planned_report_menus_are_visible_but_not_clickable(): void
     {
         $this->createDefaultUnits();
-        $user = $this->userWithMenuPermission('admin_gu.laporan.read');
+        $user = $this->userWithMenuPermissions('reports and admin menus', [
+            'admin_gu.laporan.read',
+            'admin_gu.stok_opname.read',
+            'admin_gu.laporan.export',
+        ]);
 
         $this->actingAs($user)
             ->get(route('unit-bisnis.admin-gu.laporan.index'))
@@ -155,6 +177,8 @@ final class MenuRouteAccessTest extends TestCase
             ->assertSee('Rekap Supplier / Mitra')
             ->assertSee('Kontrol Total Persediaan')
             ->assertSee('Pusat Ekspor')
+            ->assertSee('Persetujuan')
+            ->assertSee('Pengaturan Format Cetak/Export')
             ->assertSee('aria-disabled="true"', false)
             ->assertSee('Rancangan');
     }

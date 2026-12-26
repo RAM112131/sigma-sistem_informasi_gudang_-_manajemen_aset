@@ -46,7 +46,37 @@ Rekap & Laporan menyajikan hasil transaksi dan kontrol operasional dalam bentuk 
 
 ---
 
-## 2. Peta menu Rekap & Laporan
+## 2. Peta menu
+
+### 2.1 Administrasi
+
+```text
+ADMINISTRASI
+├── Periode & Tutup Buku
+├── Pengguna & Hak Akses
+├── Persetujuan
+├── Log Aktivitas
+└── Pengaturan Format Cetak/Export
+```
+
+| Item konseptual | Status navigasi | Tujuan dan batas |
+|---|---|---|
+| Periode & Tutup Buku | Aktif | Mengarah ke pengelolaan periode GU yang sudah ada. Cek sebelum tutup mencakup draft/transaksi tertunda, saldo/rekalkulasi, dan sesi opname sesuai PRD Persediaan GU. |
+| Pengguna & Hak Akses | Aktif | Diimplementasikan sebagai dua halaman berizin terpisah: `Pengguna` → route pengguna dan `Hak Akses` → route role/permission. Pemisahan menghindari menu yang bisa terlihat tetapi ditolak oleh middleware route. Pengelolaan user/unit tetap mengikuti aturan akses yang berlaku. |
+| Persetujuan | Rancangan | Menu target adalah satu antrean untuk opname, koreksi, dan retur. Saat ini persetujuan opname tersedia pada alur Stok Opname; belum ada antrean gabungan dan workflow persetujuan koreksi/retur yang konsisten. Menu tidak diarahkan ke halaman opname saja. |
+| Log Aktivitas | Aktif | Mengarah ke log aktivitas yang tersedia dan dibatasi oleh permission administrasi. |
+| Pengaturan Format Cetak/Export | Rancangan | Belum ada halaman untuk mengatur profil template. Tombol ekspor laporan yang sekarang tersedia tetap digunakan; menu ini tidak diarahkan ke Pusat Ekspor atau halaman laporan yang lain. |
+
+Navigasi juga mempertahankan halaman fondasi administrasi sistem yang telah ada, seperti Dashboard Super Admin dan Unit Bisnis. Daftar menu dan akses aktual mengikuti permission masing-masing; item dalam satu kelompok tidak otomatis memberi akses ke item lainnya.
+
+#### Aturan administrasi yang direncanakan
+
+- **Periode:** satu periode per unit bisnis tidak boleh tumpang tindih. Periksa transaksi belum diposting, draft, saldo/rekalkulasi bermasalah, serta sesi opname terbuka sebelum tutup. Periode tertutup menolak transaksi bertanggal di dalamnya. Reopen memerlukan permission, alasan, dan audit. Detail ledger/snapshot tetap mengikuti bagian periode di PRD Persediaan GU.
+- **Pengguna & Hak Akses:** halaman Pengguna dan Hak Akses memakai permission serta route middleware masing-masing. Perubahan akses unit mengikuti `users.unit_bisnis_ids` dan aturan role yang berlaku; penugasan role tidak boleh dianggap otomatis memberi akses unit.
+- **Persetujuan:** bila antrean gabungan disetujui, setiap item membawa tipe dokumen, unit, pemohon, tanggal, dampak qty/nilai, status, dan tautan sumber. Status minimal diajukan → disetujui/ditolak; penolakan wajib beralasan. Approval harus idempotent, tercatat aktor/waktunya, dan hanya mengizinkan posting melalui layanan sumber. Reviewer tidak mengedit isi dokumen yang sudah diposting.
+- **Format cetak/export:** pengaturan hanya mengubah presentasi; angka, filter, formula, dan isi sumber tetap read-only. Perubahan template wajib dapat diaudit dan dipreview.
+
+### 2.2 Rekap & Laporan
 
 ```text
 REKAP & LAPORAN
@@ -63,7 +93,7 @@ REKAP & LAPORAN
 └── Pusat Ekspor
 ```
 
-Status menu pada navigasi adalah status kesiapan halaman, bukan status data:
+Status menu Rekap & Laporan pada navigasi adalah status kesiapan halaman, bukan status data:
 
 | Menu | Status navigasi | Tujuan saat ini / alasan |
 |---|---|---|
@@ -382,7 +412,9 @@ Filter: unit, periode, barang/kategori, sesi, petugas, reviewer, status hasil, d
 
 ---
 
-## 13. Pusat Ekspor
+## 13. Pusat Ekspor dan pengaturan format
+
+### 13.1 Pusat Ekspor
 
 Pusat Ekspor menyediakan alur pilih laporan → pilih periode/filter → pratinjau ringkasan → pilih Excel/PDF → buat file.
 
@@ -395,6 +427,19 @@ Pusat Ekspor menyediakan alur pilih laporan → pilih periode/filter → pratinj
 - Semua export mencatat audit log tanpa menyimpan isi sensitif file di log.
 
 Tombol ekspor per tab yang sudah ada tetap berfungsi sampai Pusat Ekspor siap. Permission minimal mengikuti `admin_gu.laporan.export`; hak baca tidak otomatis memberi hak ekspor.
+
+### 13.2 Pengaturan Format Cetak/Export
+
+Setelah menu Administrasi diaktifkan, pengguna yang diberi permission konfigurasi dapat mengelola **profil presentasi** laporan, bukan isi datanya:
+
+- format angka/qty, mata uang, tanggal, nama file, nama sheet, dan urutan kolom yang diperbolehkan;
+- jenis kertas, orientasi, margin, pengulangan header tabel, nomor halaman, dan area tanda tangan untuk PDF;
+- identitas perusahaan/unit dan logo yang telah disetujui;
+- default format per laporan dan pilihan format yang boleh digunakan saat ekspor.
+
+Setiap profil memiliki nama, scope (global atau unit), versi, status aktif, waktu berlaku, pembuat, pengubah, dan riwayat perubahan. Preview harus tersedia sebelum aktivasi. Perubahan format tidak boleh mengubah query, filter, total, precision penyimpanan, metode HPP, atau nilai ledger. Identitas unit, periode, filter, status data, dan metadata audit wajib tetap ada meskipun profil kustom diubah.
+
+Format lama yang sudah pernah dipakai harus tetap dapat dikenali untuk arsip. Penghapusan profil yang pernah digunakan tidak diperbolehkan; profil dinonaktifkan dan versi baru dibuat.
 
 ---
 
@@ -412,12 +457,15 @@ Tombol ekspor per tab yang sudah ada tetap berfungsi sampai Pusat Ekspor siap. P
 | RPT-08 | HPP total lintas barang/periode dan presisi pembulatan | Tampilkan HPP per barang/tanggal; total HPP hanya weighted average dengan label yang benar. |
 | RPT-09 | Format Excel/PDF arsip dan batas export async/retensi | Ekspor mengikuti tombol yang ada sampai Pusat Ekspor disetujui. |
 | RPT-10 | Permission per laporan/utilitas dan cakupan unit | Tidak ada akses lintas unit; KWH permission/owner disahkan sebelum aktivasi. |
+| ADM-01 | Apakah Pengguna & Hak Akses dikelola Super Admin saja atau perlu delegasi per unit | Halaman aktif mengikuti permission admin yang ada; delegasi unit tidak diasumsikan. |
+| ADM-02 | Cakupan persetujuan, pemisahan pengusul/pemeriksa, self-approval, dan SLA antrean untuk opname, koreksi, retur | Persetujuan tetap menggunakan alur masing-masing; menu gabungan tetap Rancangan. |
+| ADM-03 | Scope profil format (global/unit), field yang dapat dikonfigurasi, owner logo/template, dan retensi versi | Pengaturan format tetap Rancangan; format ekspor yang ada tidak berubah. |
 
 ---
 
 ## 15. Kriteria penerimaan
 
-1. Navigasi memuat sebelas nama menu sesuai peta di bagian 2.
+1. Navigasi memuat menu Administrasi sesuai bagian 2.1 dan sebelas menu Rekap & Laporan sesuai bagian 2.2.
 2. Menu tanpa halaman aktif tampil nonaktif dengan label **Rancangan**, tidak memiliki `href`, dan tidak diarahkan ke fitur lain.
 3. Rekap Pengeluaran menyediakan matrix barang × tanggal, total per barang/tanggal, filter, drill-down, dan ekspor setelah gate RPT-01 selesai.
 4. Rekap Pembelian membedakan penerimaan Store dan supplier, menampilkan matrix/total tanggal dan barang, dan menjaga biaya per detail pada drill-down.
@@ -437,12 +485,13 @@ Tombol ekspor per tab yang sudah ada tetap berfungsi sampai Pusat Ekspor siap. P
 
 ## 16. Rencana delivery
 
-1. Sahkan RPT-01 s.d. RPT-10 bersama AdminGU, pemilik workbook, Finance/utilitas, dan pemilik akses.
+1. Sahkan RPT-01 s.d. RPT-10 dan ADM-01 s.d. ADM-03 bersama AdminGU, pemilik workbook, Finance/utilitas, dan pemilik akses.
 2. Finalisasi Rekap Pengeluaran dan Rekap Pembelian sebagai matrix barang × tanggal dan total agregat.
 3. Rapikan Rekap per Area/Pemakai, Rekap Hasil Opname, dan Rekap Stok Minimum terhadap sumber data unit.
 4. Tambahkan model/layanan control record untuk Supplier/Mitra dan Kontrol Total setelah definisi sumber disetujui.
 5. Bangun Kontrol Fisik dan Rekap Persediaan & HPP Harian sebagai report rentang tanggal, bukan menggandakan halaman input.
 6. Validasi sheet KWH dan bangun modul utilitas terpisah.
 7. Bangun Pusat Ekspor dari layanan report yang sama; lakukan UAT matrix Excel/PDF terhadap workbook arsip.
+8. Rancang antrean Persetujuan gabungan dan Pengaturan Format Cetak/Export setelah gate administrasi disahkan.
 
 **Definition of done:** pengguna dapat mengambil angka dari menu laporan, melihat filter/periode/unit yang membentuknya, membuka baris sumber, dan mengekspor format arsip tanpa angka laporan menjadi saldo kedua atau mengubah ledger.
