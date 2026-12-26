@@ -688,6 +688,14 @@ final class DashboardMenuReadTest extends TestCase
             'status' => 'draft',
             'posted_at' => now(),
         ]);
+        DetailPengeluaran::query()->create([
+            'pengeluaran_id' => $pendingIssue->id,
+            'barang_id' => $barang->id,
+            'qty' => 3,
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'hpp_unit_saat_transaksi' => 100,
+            'nilai_pengeluaran' => 300,
+        ]);
         $user = $this->createUserWithPermissions([
             'admin_gu.dashboard',
             'admin_gu.lembar_kerja.read',
@@ -713,6 +721,7 @@ final class DashboardMenuReadTest extends TestCase
             ->assertViewHas('stats', static fn (array $stats): bool => $stats['pending_receipt_count'] === 1
                 && $stats['draft_receipt_count'] === 1
                 && $stats['pending_issue_count'] === 1
+                && $stats['pending_issue_item_count'] === 1
                 && $stats['pending_return_count'] === 1
                 && $stats['pending_follow_up_count'] === 4)
             ->assertViewHas('pendingStoreReceiptQueue', static fn (array $queue): bool => count($queue) === 1

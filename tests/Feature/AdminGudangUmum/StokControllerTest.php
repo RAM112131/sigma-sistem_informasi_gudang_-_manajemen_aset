@@ -30,7 +30,7 @@ final class StokControllerTest extends TestCase
         $this->actingAs($user)
             ->get(route('unit-bisnis.stok.index'))
             ->assertOk()
-            ->assertSee('Stok Barang Fisik');
+            ->assertSee('Stok Saat Ini');
     }
 
     public function test_stock_metadata_update_does_not_change_physical_quantity_or_another_units_parameters(): void
@@ -201,5 +201,37 @@ final class StokControllerTest extends TestCase
             ->where('unit_bisnis_id', $unit->id)
             ->where('barang_id', $barang->id)
             ->count());
+    }
+
+    public function test_saldo_awal_navigation_opens_the_manual_initial_stock_form(): void
+    {
+        $unit = $this->createUnitBisnis('TEST-GU-SALDO', 'Gudang Umum Saldo Awal');
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.stok.import'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $unit,
+        );
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.stok.index', ['tab' => 'saldo_awal']))
+            ->assertOk()
+            ->assertSee('Tambah Stok Awal')
+            ->assertSee('Simpan Stok Awal');
+    }
+
+    public function test_kartu_stok_navigation_opens_the_per_item_mutation_view(): void
+    {
+        $unit = $this->createUnitBisnis('TEST-GU-KARTU', 'Gudang Umum Kartu Stok');
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.stok.read'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $unit,
+        );
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.stok.index', ['tab' => 'kartu_stok']))
+            ->assertOk()
+            ->assertSee('Pilih barang untuk melihat mutasi masuk, keluar, dan saldo per barang.')
+            ->assertSee('Kartu Stok');
     }
 }

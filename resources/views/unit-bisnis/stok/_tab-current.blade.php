@@ -1,5 +1,6 @@
 <div id="unit-stock-panel-current" role="tabpanel" aria-labelledby="unit-stock-tab-current"
-    x-show="currentTab === 'stok_saat_ini'">
+    :aria-labelledby="currentTab === 'kartu_stok' ? 'unit-stock-tab-card' : 'unit-stock-tab-current'"
+    x-show="currentTab === 'stok_saat_ini' || currentTab === 'kartu_stok'">
     <section class="physical-stock-metrics" aria-label="Ringkasan stok gudang unit">
         <article class="physical-stock-metric is-primary">
             <div>

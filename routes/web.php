@@ -29,6 +29,7 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as Adm
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
+use App\Http\Controllers\UnitBisnis\DailyHppController;
 use App\Http\Controllers\UnitBisnis\LokasiPenyimpananController as UnitBisnisLokasiPenyimpananController;
 use App\Http\Controllers\UnitBisnis\OperasionalGudangUmumController;
 use App\Http\Controllers\UnitBisnis\PengembalianController;
@@ -390,6 +391,9 @@ Route::middleware('auth')->group(function () {
         });
         Route::middleware('permission:admin_gu.stok.read|admin_gu.stok.import|admin_gu.stok.export|admin_gu.stok.update|admin_gu.stok.delete|recording_gu.stok.read')->group(function () {
             Route::get('/stok', [UnitBisnisStokController::class, 'index'])->name('stok.index');
+            Route::get('/stok/hpp-harian', [DailyHppController::class, 'index'])
+                ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
+                ->name('stok.hpp-harian');
             Route::get('/stok/{barang}/kartu', [UnitBisnisStokController::class, 'kartuStok'])->name('stok.kartu');
             Route::get('/stok/export', [UnitBisnisStokController::class, 'downloadExport'])->middleware('permission:admin_gu.stok.export')->name('stok.export');
             Route::get('/stok/{barang}/edit', [UnitBisnisStokController::class, 'edit'])->middleware('permission:admin_gu.stok.update')->name('stok.edit');

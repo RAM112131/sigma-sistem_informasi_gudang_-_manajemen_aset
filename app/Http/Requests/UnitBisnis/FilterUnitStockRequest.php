@@ -29,7 +29,7 @@ final class FilterUnitStockRequest extends FormRequest
             'kategori_id' => ['nullable', 'integer'],
             'lokasi_id' => ['nullable', 'string', 'max:32'],
             'status' => ['nullable', 'in:aman,warning,kritis,critical'],
-            'tab' => ['nullable', 'in:stok_saat_ini,lokasi_penyimpanan,import_data_awal'],
+            'tab' => ['nullable', 'in:stok_saat_ini,kartu_stok,saldo_awal,lokasi_penyimpanan,import_data_awal'],
         ];
     }
 }

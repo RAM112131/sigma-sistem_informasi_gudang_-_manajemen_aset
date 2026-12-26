@@ -32,6 +32,7 @@ final class AdminGudangUmumService
                 ->where('status', 'draft')
                 ->count();
             $pendingIssueCount = $this->getPendingIssueCount($unit);
+            $pendingIssueItemCount = $this->getPendingIssueItemCount($unit);
             $pendingReturnCount = $this->getPendingReturnCount($unit);
 
             return [
@@ -40,6 +41,7 @@ final class AdminGudangUmumService
                     'pending_receipt_count' => $pendingReceiptCount,
                     'draft_receipt_count' => $draftReceiptCount,
                     'pending_issue_count' => $pendingIssueCount,
+                    'pending_issue_item_count' => $pendingIssueItemCount,
                     'pending_return_count' => $pendingReturnCount,
                     'pending_follow_up_count' => $pendingReceiptCount + $draftReceiptCount + $pendingIssueCount + $pendingReturnCount,
                 ],
@@ -250,6 +252,15 @@ final class AdminGudangUmumService
         return Pengeluaran::query()
             ->forUnitBisnis($unit->id)
             ->whereIn('status', ['menunggu_rekonsiliasi', 'draft'])
+            ->count();
+    }
+
+    private function getPendingIssueItemCount(UnitBisnis $unit): int
+    {
+        return (int) DB::table('detail_pengeluarans as details')
+            ->join('pengeluarans as issues', 'issues.id', '=', 'details.pengeluaran_id')
+            ->where('issues.unit_bisnis_id', $unit->id)
+            ->whereIn('issues.status', ['menunggu_rekonsiliasi', 'draft'])
             ->count();
     }
 

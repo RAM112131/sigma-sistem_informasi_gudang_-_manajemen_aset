@@ -401,30 +401,33 @@
     max-width: 100%;
     flex-wrap: wrap;
     align-items: center;
-    gap: 7px;
+    row-gap: 3px;
 }
 
 .gu-status-item {
-    display: flex;
+    display: inline-flex;
     min-width: 0;
     max-width: 100%;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    border: 1px solid var(--gu-border);
-    border-radius: var(--radius);
-    background: var(--gu-surface);
+    align-items: baseline;
+    gap: 4px;
 }
 
-.gu-status-copy {
-    display: flex;
-    min-width: 0;
+.gu-status-item + .gu-status-item::before {
+    margin: 0 8px;
+    color: var(--gu-muted);
+    content: "·";
 }
 
-.gu-status-copy strong {
+.gu-status-item strong {
     color: var(--gu-ink);
     font-size: .72rem;
     font-weight: 750;
+    line-height: 1.35;
+}
+
+.gu-status-value {
+    font-size: .72rem;
+    font-weight: 700;
     line-height: 1.35;
 }
 
@@ -471,8 +474,7 @@
     line-height: 1.45;
 }
 
-.gu-count-badge,
-.gu-status-pill {
+.gu-count-badge {
     display: inline-flex;
     min-height: 22px;
     flex: 0 0 auto;
@@ -489,29 +491,22 @@
     white-space: nowrap;
 }
 
-.gu-status-pill.is-complete,
+.gu-status-value.is-complete {
+    color: var(--status-success);
+}
+
 .gu-task-badge.is-ready {
     background: rgba(63, 122, 82, .12);
     color: var(--status-success);
 }
 
-.gu-status-pill.is-draft {
-    background: rgba(184, 121, 26, .12);
+.gu-status-value.is-draft,
+.gu-status-value.is-pending {
     color: var(--status-warning);
 }
 
-.gu-status-pill.is-pending {
-    background: rgba(184, 121, 26, .12);
-    color: var(--status-warning);
-}
-
-.gu-status-pill.is-missing {
-    background: rgba(193, 68, 60, .12);
-    color: var(--status-critical);
-}
-
-.gu-status-pill.is-rejected {
-    background: rgba(193, 68, 60, .12);
+.gu-status-value.is-missing,
+.gu-status-value.is-rejected {
     color: var(--status-critical);
 }
 
@@ -596,33 +591,6 @@
     font-weight: 750;
     line-height: 1.25;
     white-space: nowrap;
-}
-
-.gu-cleared-state {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 10px;
-    border: 1px solid rgba(63, 122, 82, .22);
-    border-radius: var(--radius);
-    background: rgba(63, 122, 82, .07);
-}
-
-.gu-cleared-state > div {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-}
-
-.gu-cleared-state strong {
-    color: var(--gu-ink);
-    font-size: .8125rem;
-}
-
-.gu-cleared-state span {
-    color: var(--gu-muted);
-    font-size: .72rem;
-    line-height: 1.4;
 }
 
 .gu-text-link {

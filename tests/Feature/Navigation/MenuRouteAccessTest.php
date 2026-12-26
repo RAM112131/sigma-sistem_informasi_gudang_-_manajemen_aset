@@ -44,7 +44,6 @@ final class MenuRouteAccessTest extends TestCase
         $menus = collect($menuService->definitions())->keyBy('key');
 
         $this->assertEquals([
-            'unit.admin.saldo-awal',
             'unit.admin.transaksi.penerimaan',
             'unit.admin.transaksi.pengeluaran',
             'unit.admin.pengembalian',
@@ -56,10 +55,19 @@ final class MenuRouteAccessTest extends TestCase
 
         $this->assertEquals([
             'unit.admin.stok',
+            'unit.admin.kartu-stok',
+            'unit.admin.hpp-harian',
+            'unit.admin.saldo-awal',
+        ], $menus
+            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_persediaan')
+            ->keys()
+            ->all());
+
+        $this->assertEquals([
             'unit.opname',
             'unit.admin.periode',
         ], $menus
-            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_persediaan')
+            ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_kontrol')
             ->keys()
             ->all());
 
@@ -93,7 +101,19 @@ final class MenuRouteAccessTest extends TestCase
             $menus['unit.admin.rekap.pengeluaran']['route_parameters'],
         );
         $this->assertSame(
-            ['tab' => 'import_data_awal'],
+            ['tab' => 'stok_saat_ini'],
+            $menus['unit.admin.stok']['route_parameters'],
+        );
+        $this->assertSame(
+            ['tab' => 'kartu_stok'],
+            $menus['unit.admin.kartu-stok']['route_parameters'],
+        );
+        $this->assertSame(
+            'unit-bisnis.stok.hpp-harian',
+            $menus['unit.admin.hpp-harian']['route_name'],
+        );
+        $this->assertSame(
+            ['tab' => 'saldo_awal'],
             $menus['unit.admin.saldo-awal']['route_parameters'],
         );
     }
