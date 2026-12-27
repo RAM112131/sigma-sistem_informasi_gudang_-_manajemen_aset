@@ -7,8 +7,10 @@ namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 use App\Exports\AdminGu\WarehouseMonthlyReportExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminGu\ReportFilterRequest;
+use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\AdminGu\Reports\AdminGuReportService;
+use App\Services\Shared\UnitBisnisContextResolver;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -17,21 +19,26 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class ReportController extends Controller
 {
-    public function __construct(private readonly AdminGuReportService $reportService) {}
+    public function __construct(
+        private readonly AdminGuReportService $reportService,
+        private readonly UnitBisnisContextResolver $unitResolver,
+    ) {}
 
     public function index(ReportFilterRequest $request): View
     {
-        $this->user($request);
+        $unit = $this->resolveUnit($request);
 
         return view('unit-bisnis.admin-gudang-umum.reports.index', $this->reportService->pageData(
+            $unit,
             $request->validated(),
         ));
     }
 
     public function exportExcel(ReportFilterRequest $request): BinaryFileResponse
     {
-        $this->user($request);
+        $unit = $this->resolveUnit($request);
         $data = $this->reportService->exportData(
+            $unit,
             $request->validated(),
         );
 
@@ -43,8 +50,9 @@ final class ReportController extends Controller
 
     public function exportPdf(ReportFilterRequest $request): Response
     {
-        $this->user($request);
+        $unit = $this->resolveUnit($request);
         $data = $this->reportService->exportData(
+            $unit,
             $request->validated(),
         );
 
@@ -53,11 +61,14 @@ final class ReportController extends Controller
             ->download('laporan-gudang-umum-'.$data['filters']['period'].'-'.$data['filters']['tab'].'.pdf');
     }
 
-    private function user(ReportFilterRequest $request): User
+    private function resolveUnit(ReportFilterRequest $request): UnitBisnis
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
-        return $user;
+        $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
+        abort_if(! $unit instanceof UnitBisnis, 404, 'Unit Gudang Umum tidak ditemukan.');
+
+        return $unit;
     }
 }

@@ -92,6 +92,12 @@ class KategoriService
      */
     public function update(KategoriBarang $kategori, array $attributes): KategoriBarang
     {
+        if ($kategori->isPlaceholder()) {
+            throw ValidationException::withMessages([
+                'kategori' => 'Kategori bawaan sistem "Belum Dikategorikan" tidak dapat diubah.',
+            ]);
+        }
+
         $name = $this->normalizeName((string) ($attributes['nama'] ?? ''));
         $this->ensureUniqueName($name, (int) $kategori->getKey());
 
@@ -138,6 +144,12 @@ class KategoriService
 
     public function toggle(KategoriBarang $kategori): KategoriBarang
     {
+        if ($kategori->isPlaceholder() && $kategori->is_aktif) {
+            throw ValidationException::withMessages([
+                'kategori' => 'Kategori bawaan sistem "Belum Dikategorikan" tidak dapat dinonaktifkan.',
+            ]);
+        }
+
         return DB::transaction(static function () use ($kategori): KategoriBarang {
             $kategori->update(['is_aktif' => ! $kategori->is_aktif]);
 
@@ -147,6 +159,12 @@ class KategoriService
 
     public function delete(KategoriBarang $kategori): void
     {
+        if ($kategori->isPlaceholder()) {
+            throw ValidationException::withMessages([
+                'kategori' => 'Kategori bawaan sistem "Belum Dikategorikan" tidak dapat dihapus.',
+            ]);
+        }
+
         DB::transaction(static function () use ($kategori): void {
             if ($kategori->barangs()->exists()) {
                 throw ValidationException::withMessages([

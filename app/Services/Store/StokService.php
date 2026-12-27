@@ -32,6 +32,9 @@ use stdClass;
 
 final class StokService
 {
+    /** @var array<string, ?UnitBisnis> */
+    private array $resolvedUnitCache = [];
+
     public function __construct(
         private readonly MasterBarangService $masterBarangService,
         private readonly DailyHppCalculationService $dailyHppService,
@@ -329,7 +332,7 @@ final class StokService
                 ->orderBy('barangs.nama')
                 ->get();
 
-            return $this->presentStokCollection($unit, $collection, $scope);
+            return $this->presentStokCollection($unit, $collection, $scope, includeMovementTotals: true);
         }
 
         $barangs = $this->listingQuery($filters, $scope)
@@ -830,7 +833,7 @@ final class StokService
             ])
             ->with([
                 'kategori:id_kategori,nama',
-                'satuan:id_satuan,nama',
+                'satuan:id_satuan,nama,nama_panjang',
             ]);
 
         if ($search !== '') {
@@ -862,8 +865,12 @@ final class StokService
         return $query;
     }
 
-    private function presentStokCollection(UnitBisnis $unit, Collection $collection, string $scope): Collection
-    {
+    private function presentStokCollection(
+        UnitBisnis $unit,
+        Collection $collection,
+        string $scope,
+        bool $includeMovementTotals = false,
+    ): Collection {
         $visibleBarangIds = $collection->pluck('id')->filter()->values();
         $missingStokBarangIds = $collection
             ->filter(static fn (Barang $barang): bool => $barang->getAttribute('stok_row_id') === null)
@@ -879,7 +886,7 @@ final class StokService
                 ->get(['id', 'unit_bisnis_id', 'kode', 'nama'])
                 ->keyBy('id');
 
-        $movementTotals = $visibleBarangIds->isEmpty()
+        $movementTotals = (! $includeMovementTotals || $visibleBarangIds->isEmpty())
             ? collect()
             : DB::table('mutasi_stoks')
                 ->where('unit_bisnis_id', $unit->id)
@@ -1019,7 +1026,12 @@ final class StokService
             return null;
         }
 
-        return ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
+        $cacheKey = $scope.':'.$unitBisnisId;
+        if (array_key_exists($cacheKey, $this->resolvedUnitCache)) {
+            return $this->resolvedUnitCache[$cacheKey];
+        }
+
+        return $this->resolvedUnitCache[$cacheKey] = ($this->unitResolver ?? app(UnitBisnisContextResolver::class))
             ->resolve(null, $scope, $unitBisnisId);
     }
 

@@ -61,7 +61,9 @@ final class StokStoreController extends Controller
             'status' => is_string($statusFilter) ? $statusFilter : null,
         ], 'store', 15, $storeUnit?->id);
 
-        $lokasiAllList = $storeUnit instanceof UnitBisnis
+        $isLiveFilter = $request->ajax() && ! $request->hasHeader('X-Turbo-Request-Id');
+
+        $lokasiAllList = (! $isLiveFilter && $storeUnit instanceof UnitBisnis)
             ? $this->lokasiService->listForUnit($storeUnit->id)
             : collect();
 
@@ -73,8 +75,8 @@ final class StokStoreController extends Controller
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
             'lokasiAllList' => $lokasiAllList,
-            'stockSummary' => $this->stokService->getStockSummary('store', $storeUnit?->id),
-            'initialStockBarangs' => $this->stokService->getAvailableBarangsForInitialStock('store', $storeUnit?->id),
+            'stockSummary' => $isLiveFilter ? [] : $this->stokService->getStockSummary('store', $storeUnit?->id),
+            'initialStockBarangs' => $isLiveFilter ? collect() : $this->stokService->getAvailableBarangsForInitialStock('store', $storeUnit?->id),
         ]);
     }
 

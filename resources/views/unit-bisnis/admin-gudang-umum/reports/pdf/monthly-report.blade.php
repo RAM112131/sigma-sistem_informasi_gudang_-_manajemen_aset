@@ -128,7 +128,8 @@
     <header class="header">
         <h1>CV Sukahati Pratama — Gudang Umum</h1>
         <p><strong>Rekapitulasi Laporan Matriks</strong> · {{ $periodLabel }}</p>
-        <p class="muted">Unit Bisnis · Status: <span class="status">{{ $reportStatus }}</span></p>
+        <p class="muted">{{ $activeUnit->nama ?? 'Unit Bisnis' }} · Status: <span
+                class="status">{{ $reportStatus }}</span></p>
     </header>
 
     @if ($filters['tab'] === 'mutasi')
@@ -145,8 +146,9 @@
                     <th class="num">Masuk Beli Umum</th>
                     <th class="num">Keluar Bersih</th>
                     <th class="num">Selisih Opname</th>
+                    <th class="num">Koreksi / Retur / Awal</th>
                     <th class="num">Saldo Akhir</th>
-                    <th class="num">HPP Acuan</th>
+                    <th class="num">HPP Unit</th>
                     <th class="num">Nilai Stok</th>
                 </tr>
             </thead>
@@ -162,6 +164,7 @@
                         <td class="num">{{ $formatQty($item['masuk_beli_umum']) }}</td>
                         <td class="num">{{ $formatQty($item['keluar_bersih']) }}</td>
                         <td class="num">{{ $formatQty($item['selisih_opname']) }}</td>
+                        <td class="num">{{ $formatQty($item['koreksi_lain']) }}</td>
                         <td class="num">{{ $formatQty($item['saldo_akhir']) }}</td>
                         <td class="num">{{ $formatMoney($item['hpp']) }}</td>
                         <td class="num">{{ $formatMoney($item['nilai_stok']) }}</td>
@@ -174,14 +177,14 @@
                     <td class="num">{{ $formatQty($report['totals']['masuk_beli_umum']) }}</td>
                     <td class="num">{{ $formatQty($report['totals']['keluar_bersih']) }}</td>
                     <td class="num">{{ $formatQty($report['totals']['selisih_opname']) }}</td>
+                    <td class="num">{{ $formatQty($report['totals']['koreksi_lain']) }}</td>
                     <td class="num">{{ $formatQty($report['totals']['saldo_akhir']) }}</td>
                     <td class="num">—</td>
                     <td class="num">{{ $formatMoney($report['totals']['nilai_stok']) }}</td>
                 </tr>
             </tbody>
         </table>
-        <p class="note">HPP menggunakan harga satuan yang tersedia pada data barang karena histori HPP akhir periode
-            belum disimpan terpisah.</p>
+        <p class="note">HPP menggunakan HPP terakhir pada unit bisnis aktif (stoks.hpp_terakhir).</p>
     @elseif($filters['tab'] === 'matriks')
         <h2>Matriks Pemakaian per Divisi · Mode {{ $filters['matrix_mode'] === 'qty' ? 'Qty' : 'Rp' }}</h2>
         <table>

@@ -133,6 +133,8 @@ final readonly class StockLedgerService
         ?int $referensiDetailId = null,
         string $jenisMutasi = MutasiStok::JENIS_MASUK,
     ): Stok {
+        $this->assertMasterDataComplete($barang);
+
         $stok = DB::transaction(fn (): Stok => $this->applyMovement(
             unit: $unit,
             barang: $barang,
@@ -165,6 +167,8 @@ final readonly class StockLedgerService
         ?int $userId = null,
         ?int $referensiDetailId = null,
     ): Stok {
+        $this->assertMasterDataComplete($barang);
+
         $stok = DB::transaction(fn (): Stok => $this->applyMovement(
             unit: $unit,
             barang: $barang,
@@ -181,6 +185,17 @@ final readonly class StockLedgerService
         StokService::clearWarehouseCache($this->resolveUnitCacheScope($unit), $unit->id);
 
         return $stok;
+    }
+
+    private function assertMasterDataComplete(Barang $barang): void
+    {
+        if (! $barang->needsMasterCompletion()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'items' => "Barang '{$barang->nama}' ({$barang->kode}) belum memiliki Kategori dan/atau Satuan asli. Lengkapi terlebih dahulu di Master Barang sebelum melakukan transaksi.",
+        ]);
     }
 
     public function recordAdjustment(

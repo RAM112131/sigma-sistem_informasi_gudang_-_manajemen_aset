@@ -25,7 +25,7 @@ final class StoreStockRowsSheetImport implements OnEachRow, WithChunkReading
         'catatan',
     ];
 
-    private const array REQUIRED_HEADINGS = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty'];
+    private const array REQUIRED_HEADINGS = ['kode_barang', 'nama_barang', 'qty'];
 
     private const array ALIASES = [
         'kode' => 'kode_barang',

@@ -41,6 +41,15 @@
                             <option value="1" @selected(($filters['status'] ?? '') === '1')>Aktif</option>
                             <option value="0" @selected(($filters['status'] ?? '') === '0')>Nonaktif</option>
                         </select>
+
+                        <label for="filter-kelengkapan" class="sr-only">Kelengkapan Master</label>
+                        <select id="filter-kelengkapan" name="kelengkapan" data-filter-label="Kelengkapan"
+                            aria-label="Kelengkapan Master">
+                            <option value="semua" @selected(($filters['kelengkapan'] ?? 'semua') === 'semua')>Semua Kelengkapan</option>
+                            <option value="belum_lengkap" @selected(($filters['kelengkapan'] ?? '') === 'belum_lengkap')>
+                                Belum Lengkap{{ ($incompleteMasterBarang ?? 0) > 0 ? ' (' . $incompleteMasterBarang . ')' : '' }}
+                            </option>
+                        </select>
                     </x-search.filter-bar>
 
                     <div id="master-barang-results">
@@ -92,6 +101,9 @@
                                                     x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">
                                                     {!! $highlightCatalogText($masterBarang->nama) !!}
                                                 </span>
+                                                @if ($masterBarang->needsMasterCompletion())
+                                                    <span class="badge badge-warning">Belum Lengkap</span>
+                                                @endif
                                                 @unless ($masterBarang->is_aktif)
                                                     <span class="md-row-badge-off">Nonaktif</span>
                                                 @endunless
@@ -163,6 +175,9 @@
                                                         <span class="catalog-item-name"
                                                             data-search-value="{{ $masterBarang->nama }}"
                                                             x-init="$el.innerHTML = highlightCatalogMatch($el.dataset.searchValue)">{!! $highlightCatalogText($masterBarang->nama) !!}</span>
+                                                        @if ($masterBarang->needsMasterCompletion())
+                                                            <span class="badge badge-warning">Belum Lengkap</span>
+                                                        @endif
                                                         @unless ($masterBarang->is_aktif)
                                                             <span
                                                                 class="badge badge-warning catalog-item-inactive">Nonaktif</span>

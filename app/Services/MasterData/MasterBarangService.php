@@ -136,6 +136,7 @@ final class MasterBarangService
                 perPage: $filters['per_page'],
                 satuanId: $filters['satuan_id'] ?? null,
                 registrasi: $filters['registrasi'] ?? 'semua',
+                kelengkapan: $filters['kelengkapan'] ?? 'semua',
             ),
             'kategori' => $this->kategoriService->getListingData(
                 search: trim($filters['search'] ?? ''),
@@ -203,6 +204,7 @@ final class MasterBarangService
         int $perPage = 8,
         string|int|null $satuanId = null,
         ?string $registrasi = null,
+        ?string $kelengkapan = null,
     ): array {
         $query = Barang::query()
             ->select([
@@ -217,7 +219,7 @@ final class MasterBarangService
             ])
             ->with([
                 'kategori:id_kategori,nama',
-                'satuan:id_satuan,nama',
+                'satuan:id_satuan,nama,nama_panjang',
                 'stoks:id,unit_bisnis_id,barang_id,lokasi_id,qty,is_aktif',
                 'stoks.unitBisnis:id,nama',
             ])
@@ -241,6 +243,18 @@ final class MasterBarangService
             $query->whereDoesntHave('stoks', static fn (Builder $query): Builder => $query->where('is_aktif', true));
         }
 
+        if ($kelengkapan === 'belum_lengkap') {
+            $kategoriPlaceholder = mb_strtolower(KategoriBarang::PLACEHOLDER_NAME);
+            $satuanPlaceholder = mb_strtolower(Satuan::PLACEHOLDER_NAME);
+            $query->where(static function (Builder $inner) use ($kategoriPlaceholder, $satuanPlaceholder): void {
+                $inner->whereHas('kategori', static fn (Builder $kq): Builder => $kq
+                    ->whereRaw('LOWER(TRIM(nama)) = ?', [$kategoriPlaceholder]))
+                    ->orWhereHas('satuan', static fn (Builder $sq): Builder => $sq
+                        ->whereRaw('LOWER(TRIM(nama)) = ?', [$satuanPlaceholder])
+                        ->orWhereRaw('LOWER(TRIM(nama_panjang)) = ?', [$satuanPlaceholder]));
+            });
+        }
+
         if ($status !== null && $status !== '') {
             $query->where('is_aktif', (bool) $status);
         }
@@ -258,33 +272,59 @@ final class MasterBarangService
             ->map(static fn (Satuan $item): array => $item->getAttributes())
             ->all());
 
+        $unitBisnisRows = Cache::remember('ref:unit_bisnis:active', 300, static fn (): array => UnitBisnis::query()
+            ->aktif()
+            ->orderBy('nama')
+            ->get(['id', 'nama'])
+            ->map(static fn (UnitBisnis $item): array => $item->getAttributes())
+            ->all());
+
         return [
             'masterBarangs' => $query->orderBy('nama')->paginate($perPage)->withQueryString(),
             'kategoriList' => KategoriBarang::hydrate($kategoris),
             'satuanList' => Satuan::hydrate($satuans),
-            'unitBisnisList' => UnitBisnis::query()->aktif()->orderBy('nama')->get(['id', 'nama']),
+            'unitBisnisList' => UnitBisnis::hydrate($unitBisnisRows),
         ];
     }
 
     public function getSummaryData(): array
     {
         return Cache::remember('master_barang:summary', 60, static function (): array {
-            $summary = Barang::query()
-                ->toBase()
-                ->whereNull('deleted_at')
+            $kategoriPlaceholder = mb_strtolower(KategoriBarang::PLACEHOLDER_NAME);
+            $satuanPlaceholder = mb_strtolower(Satuan::PLACEHOLDER_NAME);
+
+            $summary = DB::table('barangs')
+                ->leftJoin('kategori_barangs', static function ($join): void {
+                    $join->on('kategori_barangs.id_kategori', '=', 'barangs.kategori_id')
+                        ->whereNull('kategori_barangs.deleted_at');
+                })
+                ->leftJoin('satuans', static function ($join): void {
+                    $join->on('satuans.id_satuan', '=', 'barangs.satuan_id')
+                        ->whereNull('satuans.deleted_at');
+                })
+                ->whereNull('barangs.deleted_at')
                 ->selectRaw('COUNT(*) AS total_master_barang')
                 ->selectRaw(
                     'COUNT(CASE WHEN NOT EXISTS (
                         SELECT 1 FROM stoks
                         WHERE stoks.barang_id = barangs.id
-                          AND stoks.is_aktif = TRUE
+                          AND stoks.is_aktif = ?
                     ) THEN 1 END) AS unregistered_master_barang',
+                    [true],
+                )
+                ->selectRaw(
+                    "COUNT(CASE WHEN LOWER(TRIM(COALESCE(kategori_barangs.nama, ''))) = ?
+                        OR LOWER(TRIM(COALESCE(satuans.nama, ''))) = ?
+                        OR LOWER(TRIM(COALESCE(satuans.nama_panjang, ''))) = ?
+                    THEN 1 END) AS incomplete_master_barang",
+                    [$kategoriPlaceholder, $satuanPlaceholder, $satuanPlaceholder],
                 )
                 ->first();
 
             return [
                 'totalMasterBarang' => (int) ($summary->total_master_barang ?? 0),
                 'unregisteredMasterBarang' => (int) ($summary->unregistered_master_barang ?? 0),
+                'incompleteMasterBarang' => (int) ($summary->incomplete_master_barang ?? 0),
             ];
         });
     }
@@ -293,6 +333,7 @@ final class MasterBarangService
     {
         Cache::forget('ref:kategoris:active');
         Cache::forget('ref:satuans:active');
+        Cache::forget('ref:unit_bisnis:active');
         Cache::forget('master_barang:summary');
     }
 

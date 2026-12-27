@@ -154,8 +154,21 @@
 
 @media (min-width: 720px) {
     .gu-transaction-toolbar {
-        grid-template-columns: minmax(180px, 1fr) repeat(2, minmax(140px, 180px)) auto;
+        display: flex;
+        flex-wrap: wrap;
         align-items: end;
+    }
+
+    .gu-transaction-toolbar > .gu-transaction-field:first-child {
+        flex: 2 1 220px;
+    }
+
+    .gu-transaction-toolbar > .gu-transaction-field {
+        flex: 1 1 140px;
+    }
+
+    .gu-transaction-toolbar > .gu-transaction-actions {
+        flex: 0 0 auto;
     }
 
     .gu-transaction-form-grid {

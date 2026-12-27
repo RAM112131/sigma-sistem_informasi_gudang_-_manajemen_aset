@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\UnitBisnis;
 
+use App\Models\AuditLog;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
 use App\Models\HppHistory;
@@ -11,6 +12,7 @@ use App\Models\MutasiStok;
 use App\Models\PeriodeStok;
 use App\Models\Stok;
 use App\Models\UnitBisnis;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -149,13 +151,7 @@ final class DailyHppCalculationService
             ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
             ->where('penerimaans.unit_bisnis_id', $unitId)
             ->where('detail_penerimaans.barang_id', $barangId)
-            ->where(function ($query) use ($tanggal): void {
-                $query->whereRaw('LOWER(penerimaans.status) = ?', ['posted'])
-                    ->orWhere(function ($reversed) use ($tanggal): void {
-                        $reversed->whereRaw('LOWER(penerimaans.status) = ?', ['reversed'])
-                            ->whereDate('penerimaans.reversed_at', '>', $tanggal);
-                    });
-            })
+            ->whereIn(DB::raw('LOWER(penerimaans.status)'), ['posted', 'reversed'])
             ->whereDate('penerimaans.tanggal_penerimaan', $tanggal)
             ->orderBy('penerimaans.posted_at')
             ->orderBy('penerimaans.id')
@@ -164,14 +160,12 @@ final class DailyHppCalculationService
             ->get();
 
         $qtyBeli = round((float) $inboundDetails->sum(static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real), 4);
-        $firstCostRow = $inboundDetails->first(static fn (DetailPenerimaan $detail): bool => (float) $detail->qty_real > 0)
-            ?? $inboundDetails->first();
+        $firstCostRow = $inboundDetails->first();
 
         $costVlookup = $firstCostRow instanceof DetailPenerimaan ? round((float) $firstCostRow->cost, 6) : null;
         $costSourceDetailId = $firstCostRow instanceof DetailPenerimaan ? (int) $firstCostRow->getKey() : null;
 
         $distinctCosts = $inboundDetails
-            ->filter(static fn (DetailPenerimaan $detail): bool => (float) $detail->qty_real > 0)
             ->map(static fn (DetailPenerimaan $detail): string => number_format((float) $detail->cost, 6, '.', ''))
             ->unique()
             ->count();
@@ -210,13 +204,7 @@ final class DailyHppCalculationService
             ->join('pengeluarans', 'pengeluarans.id', '=', 'detail_pengeluarans.pengeluaran_id')
             ->where('pengeluarans.unit_bisnis_id', $unitId)
             ->where('detail_pengeluarans.barang_id', $barangId)
-            ->where(function ($query) use ($tanggal): void {
-                $query->whereRaw('LOWER(pengeluarans.status) = ?', ['posted'])
-                    ->orWhere(function ($reversed) use ($tanggal): void {
-                        $reversed->whereRaw('LOWER(pengeluarans.status) = ?', ['reversed'])
-                            ->whereDate('pengeluarans.reversed_at', '>', $tanggal);
-                    });
-            })
+            ->whereIn(DB::raw('LOWER(pengeluarans.status)'), ['posted', 'reversed'])
             ->whereDate('pengeluarans.tanggal_pengeluaran', $tanggal)
             ->get();
 
@@ -234,11 +222,41 @@ final class DailyHppCalculationService
         $qtyAkhir = max(0.0, $rawQtyAkhir);
         $nilaiAkhir = round($hppHarian * $qtyAkhir, 4);
 
+        $changedSnapshots = [];
         foreach ($outboundDetails as $outboundDetail) {
             $detailQty = (float) $outboundDetail->qty;
+            $oldHpp = (float) ($outboundDetail->hpp_unit_saat_transaksi ?? 0);
+            $oldNilai = (float) ($outboundDetail->nilai_pengeluaran ?? 0);
+            $newNilai = round($detailQty * $hppHarian, 4);
+
+            if (abs($oldHpp - $hppHarian) > 0.0001 || abs($oldNilai - $newNilai) > 0.0001) {
+                $changedSnapshots[] = [
+                    'detail_pengeluaran_id' => (int) $outboundDetail->getKey(),
+                    'sebelum' => ['hpp_unit' => $oldHpp, 'nilai' => $oldNilai],
+                    'sesudah' => ['hpp_unit' => $hppHarian, 'nilai' => $newNilai],
+                ];
+            }
+
             $outboundDetail->update([
                 'hpp_unit_saat_transaksi' => $hppHarian,
-                'nilai_pengeluaran' => round($detailQty * $hppHarian, 4),
+                'nilai_pengeluaran' => $newNilai,
+            ]);
+        }
+
+        if ($changedSnapshots !== []) {
+            AuditLog::query()->create([
+                'causer_type' => $actorId !== null ? User::class : null,
+                'causer_id' => $actorId,
+                'action' => 'hpp.recalculated',
+                'subject_type' => HppHistory::class,
+                'subject_id' => null,
+                'description' => "Recalculation HPP barang #{$barangId} unit #{$unitId} tanggal {$tanggal} memperbarui ".count($changedSnapshots).' snapshot pengeluaran.',
+                'changes' => [
+                    'unit_bisnis_id' => $unitId,
+                    'barang_id' => $barangId,
+                    'tanggal' => $tanggal,
+                    'detail_perubahan' => $changedSnapshots,
+                ],
             ]);
         }
 

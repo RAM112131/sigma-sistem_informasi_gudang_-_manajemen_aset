@@ -286,4 +286,72 @@ final class StockImportGlobalMasterTest extends TestCase
             'status' => 'posted',
         ]);
     }
+
+    public function test_stock_import_without_category_and_unit_uses_master_or_protected_placeholders(): void
+    {
+        $store = $this->createUnitBisnis('TEST-STORE-PH', 'Tamanhati Store Placeholder', 'store');
+        $gu = $this->createUnitBisnis('TEST-GU-PH', 'Sukahati Placeholder', 'gudang_umum');
+        $category = KategoriBarang::query()->create(['nama' => 'Kemasan', 'is_aktif' => true]);
+        $unitOfMeasure = Satuan::query()->create(['nama' => 'Pack', 'nama_panjang' => 'Pack', 'is_aktif' => true]);
+        $user = User::factory()->create();
+
+        $existing = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $unitOfMeasure->getKey(),
+            'kode' => 'EX-MIN-001',
+            'nama' => 'Barang Lama Minimal',
+            'is_aktif' => true,
+        ]);
+
+        $rows = [
+            [
+                'row' => 1,
+                'kode_barang' => 'EX-MIN-001',
+                'nama_barang' => 'Barang Lama Minimal',
+                'qty' => '5',
+                'harga_satuan' => '1000',
+            ],
+            [
+                'row' => 2,
+                'kode_barang' => 'NEW-MIN-001',
+                'nama_barang' => 'Barang Baru Tanpa Kategori Satuan',
+                'qty' => '3',
+                'harga_satuan' => '2000',
+            ],
+        ];
+
+        $service = app(StockImportService::class);
+        $analysis = $service->analyzeImportRows($rows, 'store', $store->id);
+
+        $this->assertSame('ok', $analysis['rows'][0]['status']);
+        $this->assertSame('Kemasan', $analysis['rows'][0]['kategori']);
+        $this->assertSame('Pack', $analysis['rows'][0]['satuan']);
+        $this->assertFalse($analysis['rows'][0]['needs_master_completion']);
+
+        $this->assertSame('new', $analysis['rows'][1]['status']);
+        $this->assertSame(KategoriBarang::PLACEHOLDER_NAME, $analysis['rows'][1]['kategori']);
+        $this->assertSame(Satuan::PLACEHOLDER_NAME, $analysis['rows'][1]['satuan']);
+        $this->assertTrue($analysis['rows'][1]['needs_master_completion']);
+        $this->assertSame(1, $analysis['summary']['needs_completion']);
+
+        $result = $service->importRows($rows, 'store', (int) $user->id, '2026-12-01', 'Import minimal', $store->id);
+        $this->assertSame(2, $result['success_count']);
+        $this->assertSame(1, $result['created_count']);
+
+        $existing->refresh();
+        $this->assertSame($category->getKey(), $existing->kategori_id);
+        $this->assertSame($unitOfMeasure->getKey(), $existing->satuan_id);
+
+        $newBarang = Barang::query()->with(['kategori', 'satuan'])->where('kode', 'NEW-MIN-001')->firstOrFail();
+        $this->assertTrue($newBarang->needsMasterCompletion());
+        $this->assertDatabaseHas('stoks', [
+            'unit_bisnis_id' => $store->id,
+            'barang_id' => $newBarang->id,
+            'is_aktif' => true,
+        ]);
+        $this->assertDatabaseMissing('stoks', [
+            'unit_bisnis_id' => $gu->id,
+            'barang_id' => $newBarang->id,
+        ]);
+    }
 }

@@ -11,12 +11,8 @@
         'defaultDate' => now()->toDateString(),
         'initialRows' => [],
         'includeHarga' => true,
+        'includeLokasi' => true,
     ];
-    $storeImportKategoriList = ($kategoriList ?? collect())->pluck('nama')->filter()->unique()->values();
-    $storeImportSatuanList = ($satuanList ?? collect())
-        ->filter(static fn($satuan): bool => filled($satuan->nama ?? $satuan->nama_panjang))
-        ->unique(static fn($satuan): string => (string) ($satuan->nama ?: $satuan->nama_panjang))
-        ->values();
     $storeImportLokasiList = ($lokasiList ?? collect())
         ->where('is_aktif', true)
         ->filter(static fn($lokasi): bool => filled($lokasi->kode ?? $lokasi->nama))
@@ -50,18 +46,6 @@
                 @click="pasteFeedback = ''">&times;</button>
         </div>
 
-        <datalist id="ssi-category-suggestions">
-            @foreach ($storeImportKategoriList as $kategoriOption)
-                <option value="{{ $kategoriOption }}"></option>
-            @endforeach
-        </datalist>
-        <datalist id="ssi-unit-suggestions">
-            @foreach ($storeImportSatuanList as $satuanOption)
-                <option value="{{ $satuanOption->nama ?: $satuanOption->nama_panjang }}">
-                    {{ $satuanOption->nama ?: $satuanOption->nama_panjang }}
-                </option>
-            @endforeach
-        </datalist>
         <datalist id="ssi-lokasi-suggestions">
             @foreach ($storeImportLokasiList as $lokasiOption)
                 <option value="{{ $lokasiOption->kode ?: $lokasiOption->nama }}">
@@ -130,7 +114,9 @@
                             pertama tabel &rarr; tempel (<kbd class="mbi-kbd">Ctrl</kbd>+<kbd class="mbi-kbd">V</kbd>)
                         </p>
                         <p class="mbi-method-meta">
-                            Urutan kolom: Kode, Nama, Kategori, Satuan, Qty, Harga per unit, Min. Stok, Lokasi, Catatan.
+                            Urutan kolom: Kode, Nama, Qty, Harga per unit, Min. Stok, Lokasi, Catatan.
+                            Kategori &amp; Satuan otomatis diambil dari Master (barang baru ditandai Belum
+                            Dikategorikan / Belum Ditentukan untuk dilengkapi menyusul di Master Barang).
                         </p>
                     </div>
                 </div>
@@ -196,8 +182,6 @@
                         <col class="ssi-col-row">
                         <col class="ssi-col-kode">
                         <col class="ssi-col-nama">
-                        <col class="ssi-col-kat">
-                        <col class="ssi-col-sat">
                         <col class="ssi-col-qty">
                         <col class="ssi-col-harga">
                         <col class="ssi-col-min">
@@ -213,8 +197,6 @@
                             </th>
                             <th scope="col" data-col="nama_barang">Nama barang <span class="mbi-required">*</span>
                             </th>
-                            <th scope="col" data-col="kategori">Kategori <span class="mbi-required">*</span></th>
-                            <th scope="col" data-col="satuan">Satuan <span class="mbi-required">*</span></th>
                             <th scope="col" data-col="qty">Qty <span class="mbi-required">*</span></th>
                             <th scope="col" data-col="harga_satuan">Harga per unit</th>
                             <th scope="col" data-col="minimum_stok">Min. Stok</th>
@@ -243,42 +225,32 @@
                                         aria-label="Nama barang" maxlength="255"
                                         placeholder="Ketik / tempel nama barang">
                                 </td>
-                                <td data-col="kategori">
-                                    <input type="text" list="ssi-category-suggestions" x-model="item.row.kategori"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 2)"
-                                        aria-label="Kategori" maxlength="255" placeholder="Kategori">
-                                </td>
-                                <td data-col="satuan">
-                                    <input type="text" list="ssi-unit-suggestions" x-model="item.row.satuan"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 3)"
-                                        aria-label="Satuan" maxlength="50" placeholder="Satuan">
-                                </td>
                                 <td data-col="qty">
                                     <input type="number" inputmode="numeric" min="0" step="1"
                                         class="ssi-num-input" x-model="item.row.qty"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 4)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 2)"
                                         aria-label="Qty" placeholder="0">
                                 </td>
                                 <td data-col="harga_satuan">
                                     <input type="number" inputmode="decimal" min="0" step="0.01"
                                         class="ssi-num-input" x-model="item.row.harga_satuan"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 5)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 3)"
                                         aria-label="Harga per unit" placeholder="0">
                                 </td>
                                 <td data-col="minimum_stok">
                                     <input type="number" inputmode="numeric" min="0" step="1"
                                         class="ssi-num-input" x-model="item.row.minimum_stok"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 6)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 4)"
                                         aria-label="Minimum stok" placeholder="0">
                                 </td>
                                 <td data-col="lokasi">
                                     <input type="text" list="ssi-lokasi-suggestions" x-model="item.row.lokasi"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 7)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 5)"
                                         aria-label="Lokasi / Rak" maxlength="150" placeholder="Lokasi / Rak">
                                 </td>
                                 <td data-col="catatan">
                                     <input type="text" x-model="item.row.catatan"
-                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 8)"
+                                        @input="markRowDirty(item.index)" @paste="handlePaste($event, item.index, 6)"
                                         aria-label="Catatan" maxlength="1000" placeholder="Opsional">
                                 </td>
                                 <td class="mbi-result-cell" data-col="status">
@@ -309,7 +281,7 @@
                             </tr>
                         </template>
                         <tr x-show="visibleRows().length === 0" x-cloak>
-                            <td colspan="12" class="ssi-empty-filter">
+                            <td colspan="10" class="ssi-empty-filter">
                                 Tidak ada baris dengan status ini.
                             </td>
                         </tr>
@@ -396,34 +368,18 @@
                         </label>
                         <div class="mbi-field-row">
                             <label class="mbi-field">
-                                <span>Kategori <span class="mbi-required">*</span></span>
-                                <input type="text" class="form-control" list="ssi-category-suggestions"
-                                    x-model="activeRow().kategori" @input="markRowDirty(activeRowIndex)"
-                                    @paste="handlePaste($event, activeRowIndex, 2)" maxlength="255"
-                                    placeholder="Kategori">
-                            </label>
-                            <label class="mbi-field">
-                                <span>Satuan <span class="mbi-required">*</span></span>
-                                <input type="text" class="form-control" list="ssi-unit-suggestions"
-                                    x-model="activeRow().satuan" @input="markRowDirty(activeRowIndex)"
-                                    @paste="handlePaste($event, activeRowIndex, 3)" maxlength="50"
-                                    placeholder="Satuan">
-                            </label>
-                        </div>
-                        <div class="mbi-field-row">
-                            <label class="mbi-field">
                                 <span>Qty <span class="mbi-required">*</span></span>
                                 <input type="number" inputmode="numeric" min="0" step="1"
                                     class="form-control ssi-num-input" x-model="activeRow().qty"
                                     @input="markRowDirty(activeRowIndex)"
-                                    @paste="handlePaste($event, activeRowIndex, 4)" placeholder="0">
+                                    @paste="handlePaste($event, activeRowIndex, 2)" placeholder="0">
                             </label>
                             <label class="mbi-field">
                                 <span>Harga per unit</span>
                                 <input type="number" inputmode="decimal" min="0" step="0.01"
                                     class="form-control ssi-num-input" x-model="activeRow().harga_satuan"
                                     @input="markRowDirty(activeRowIndex)"
-                                    @paste="handlePaste($event, activeRowIndex, 5)" placeholder="0">
+                                    @paste="handlePaste($event, activeRowIndex, 3)" placeholder="0">
                             </label>
                         </div>
                         <div class="mbi-field-row">
@@ -432,20 +388,20 @@
                                 <input type="number" inputmode="numeric" min="0" step="1"
                                     class="form-control ssi-num-input" x-model="activeRow().minimum_stok"
                                     @input="markRowDirty(activeRowIndex)"
-                                    @paste="handlePaste($event, activeRowIndex, 6)" placeholder="0">
+                                    @paste="handlePaste($event, activeRowIndex, 4)" placeholder="0">
                             </label>
                             <label class="mbi-field">
                                 <span>Lokasi / Rak</span>
                                 <input type="text" class="form-control" list="ssi-lokasi-suggestions"
                                     x-model="activeRow().lokasi" @input="markRowDirty(activeRowIndex)"
-                                    @paste="handlePaste($event, activeRowIndex, 7)" maxlength="150"
+                                    @paste="handlePaste($event, activeRowIndex, 5)" maxlength="150"
                                     placeholder="Contoh: Rak A">
                             </label>
                         </div>
                         <label class="mbi-field">
                             <span>Catatan</span>
                             <input type="text" class="form-control" x-model="activeRow().catatan"
-                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 8)"
+                                @input="markRowDirty(activeRowIndex)" @paste="handlePaste($event, activeRowIndex, 6)"
                                 maxlength="1000" placeholder="Opsional">
                         </label>
                     </div>

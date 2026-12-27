@@ -4,12 +4,14 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Periode Stok &amp; Penutupan" :subtitle="'Unit: ' . $unit->nama . ' · Kontrol tutup buku periode stok sesuai PRD v0.7.'" :badge="$unit->nama" />
+        <x-ui.page-header title="Periode Stok &amp; Penutupan" :subtitle="'Unit: ' . $unit->nama . ' · Kontrol tutup buku periode stok sesuai PRD v0.9.'" :badge="$unit->nama" />
 
-        @if ($pendingReceipts > 0 || $pendingIssues > 0)
-            <x-ui.alert type="warning" title="Transaksi Belum Selesai">
-                Terdapat <strong>{{ $pendingReceipts }}</strong> draft penerimaan dan
-                <strong>{{ $pendingIssues }}</strong> pengeluaran draft/menunggu rekonsiliasi. Selesaikan sebelum menutup
+        @if ($pendingReceipts > 0 || $pendingIssues > 0 || ($pendingOpnames ?? 0) > 0 || ($pendingReturns ?? 0) > 0)
+            <x-ui.alert type="warning" title="Dokumen Belum Selesai">
+                Terdapat <strong>{{ $pendingReceipts }}</strong> draft penerimaan,
+                <strong>{{ $pendingIssues }}</strong> pengeluaran draft/menunggu rekonsiliasi,
+                <strong>{{ $pendingOpnames ?? 0 }}</strong> pengajuan stok opname, dan
+                <strong>{{ $pendingReturns ?? 0 }}</strong> pengembalian draft/diperiksa. Selesaikan sebelum menutup
                 periode.
             </x-ui.alert>
         @endif

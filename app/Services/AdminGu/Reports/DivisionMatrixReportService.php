@@ -18,12 +18,13 @@ class DivisionMatrixReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    public function report(string $period, array $filters, bool $paginate = true): array
+    public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'matriks', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'matriks', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
             $divisions = DB::table('divisi_pemintas')
+                ->where('unit_bisnis_id', $unitBisnisId)
                 ->where('is_aktif', true)
                 ->orderBy('nama')
                 ->get(['id_divisi_peminta', 'nama'])
@@ -33,11 +34,15 @@ class DivisionMatrixReportService
                 ])
                 ->all();
 
-            $netQuantity = 'GREATEST(d.qty, 0)';
-            $unitCost = 'COALESCE(NULLIF(d.hpp_unit_saat_transaksi, 0), b.harga_satuan, 0)';
+            $netQuantity = 'CASE WHEN d.qty > 0 THEN d.qty ELSE 0 END';
+            $unitCost = 'COALESCE(NULLIF(d.hpp_unit_saat_transaksi, 0), s.hpp_terakhir, 0)';
             $aggregates = DB::table('detail_pengeluarans as d')
                 ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
-                ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
+                ->leftJoin('stoks as s', static function ($join) use ($unitBisnisId): void {
+                    $join->on('s.barang_id', '=', 'd.barang_id')
+                        ->where('s.unit_bisnis_id', '=', $unitBisnisId);
+                })
+                ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
                 ->whereBetween('h.tanggal_pengeluaran', [$start, $end])
                 ->whereNotNull('d.barang_id')
@@ -60,6 +65,11 @@ class DivisionMatrixReportService
                 ->groupBy('d.barang_id');
 
             $itemsQuery = DB::table('barangs as b')
+                ->join('stoks as st', static function ($join) use ($unitBisnisId): void {
+                    $join->on('st.barang_id', '=', 'b.id')
+                        ->where('st.unit_bisnis_id', '=', $unitBisnisId)
+                        ->where('st.is_aktif', '=', true);
+                })
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregates, 'm', 'm.barang_id', '=', 'b.id')
                 ->where('b.is_aktif', true)

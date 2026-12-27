@@ -170,10 +170,43 @@ export function createQuickAddModal(config = {}) {
             }, 350);
         },
 
+        showValidationError(message) {
+            this.errorMessage = message;
+            this.$nextTick(() => {
+                if (this.$refs.quickAddBody) {
+                    this.$refs.quickAddBody.scrollTop = 0;
+                }
+            });
+        },
+
+        closeQuickAdd(reason = 'cancelled', item = null) {
+            if (!this.openQuickAdd) {
+                return;
+            }
+            this.openQuickAdd = false;
+            this.openAddKategori = false;
+            this.openAddSatuan = false;
+            this.resetForm();
+            this.$dispatch('quick-add-closed', { reason, item });
+        },
+
+        handleEscape() {
+            if (this.openAddKategori) {
+                this.openAddKategori = false;
+                return;
+            }
+            if (this.openAddSatuan) {
+                this.openAddSatuan = false;
+                return;
+            }
+            if (this.openQuickAdd) {
+                this.closeQuickAdd('cancelled');
+            }
+        },
+
         selectExisting(item) {
             this.$dispatch('item-selected', item);
-            this.openQuickAdd = false;
-            this.resetForm();
+            this.closeQuickAdd('selected', item);
         },
 
         filteredKategoris() {
@@ -321,8 +354,43 @@ export function createQuickAddModal(config = {}) {
         },
 
         async submitBarang() {
-            if (!this.namaBarang.trim()) {
-                this.errorMessage = 'Mohon lengkapi Nama Barang, Kategori, dan Satuan.';
+            const missingFields = [];
+            const trimmedNama = this.namaBarang.trim();
+            const trimmedKode = this.kodeBarang.trim();
+            const hasKategori = Boolean(this.kategoriId || this.kategoriSearch.trim());
+            const hasSatuan = Boolean(this.satuanId || this.satuanSearch.trim());
+
+            if (!trimmedNama) {
+                missingFields.push('Nama Barang Master');
+            }
+            if (!hasKategori) {
+                missingFields.push('Kategori');
+            }
+            if (!hasSatuan) {
+                missingFields.push('Satuan Dasar');
+            }
+            if (missingFields.length > 0) {
+                this.showValidationError(`Mohon lengkapi: ${missingFields.join(', ')}.`);
+                return;
+            }
+
+            if (trimmedNama.length > 255) {
+                this.showValidationError('Nama Barang Master maksimal 255 karakter.');
+                return;
+            }
+            if (trimmedKode.length > 50) {
+                this.showValidationError('Kode Barang maksimal 50 karakter.');
+                return;
+            }
+
+            const rawMinStok = this.minimumStok === '' || this.minimumStok === null ? 0 : Number(this.minimumStok);
+            if (!Number.isInteger(rawMinStok) || rawMinStok < 0) {
+                this.showValidationError('Stok Min Default harus berupa angka bulat minimal 0.');
+                return;
+            }
+
+            if (this.hasSimilar && !this.ignoreWarning) {
+                this.showValidationError('Ditemukan barang dengan nama mirip. Pilih barang yang sudah ada atau centang konfirmasi untuk tetap membuat barang baru.');
                 return;
             }
 
@@ -341,22 +409,25 @@ export function createQuickAddModal(config = {}) {
 
                 if ((!this.kategoriId && this.kategoriSearch.trim() && !createdKat) ||
                     (!this.satuanId && this.satuanSearch.trim() && !createdSat)) {
+                    if (this.errorMessage) {
+                        this.showValidationError(this.errorMessage);
+                    }
                     this.submitting = false;
                     return;
                 }
 
                 if (!this.kategoriId || !this.satuanId) {
-                    this.errorMessage = 'Mohon lengkapi Nama Barang, Kategori, dan Satuan.';
+                    this.showValidationError('Mohon lengkapi Nama Barang, Kategori, dan Satuan.');
                     this.submitting = false;
                     return;
                 }
 
                 const { ok, data } = await this.postJson(this.quickAddUrls.barang, {
-                    nama: this.namaBarang.trim(),
-                    kode: this.kodeBarang,
+                    nama: trimmedNama,
+                    kode: trimmedKode || null,
                     kategori_id: this.kategoriId,
                     satuan_id: this.satuanId,
-                    minimum_stok: this.minimumStok,
+                    minimum_stok: rawMinStok,
                     deskripsi: this.deskripsiBarang,
                     unit_bisnis_id: this.unitBisnisId,
                     scope: this.modalScope || null,
@@ -364,13 +435,12 @@ export function createQuickAddModal(config = {}) {
 
                 if (ok && data.success) {
                     this.$dispatch('item-selected', data.barang);
-                    this.openQuickAdd = false;
-                    this.resetForm();
+                    this.closeQuickAdd('created', data.barang);
                 } else {
-                    this.errorMessage = this.extractErrorMessage(data, 'Gagal menambahkan barang.');
+                    this.showValidationError(this.extractErrorMessage(data, 'Gagal menambahkan barang.'));
                 }
             } catch (err) {
-                this.errorMessage = 'Gagal terhubung ke server. Silakan coba lagi.';
+                this.showValidationError('Gagal terhubung ke server. Silakan coba lagi.');
                 console.error(err);
             } finally {
                 this.submitting = false;

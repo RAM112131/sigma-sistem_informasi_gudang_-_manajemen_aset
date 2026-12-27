@@ -18,14 +18,14 @@
 .sf-form {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: nowrap;
 }
 
 .sf-search-wrap {
     position: relative;
-    flex: 1 1 280px;
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: 220px;
     display: flex;
     align-items: center;
 }
@@ -61,8 +61,9 @@
 .sf-desktop-filters {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex: 0 0 auto;
+    gap: 6px;
+    flex: 0 1 auto;
+    min-width: 0;
     flex-wrap: nowrap;
 }
 
@@ -71,15 +72,24 @@
 .sf-desktop-filters input[type="date"] {
     height: 40px;
     min-height: 40px;
-    padding: 0 12px;
+    padding: 0 8px 0 10px;
     border: 1px solid var(--surface-border, #d7ddd9);
     border-radius: 10px;
     background: #fff;
     color: var(--text-primary, #1f2523);
-    font-size: .85rem;
+    font-size: .82rem;
     font-weight: 500;
     outline: none;
     transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.sf-desktop-filters select {
+    flex: 0 1 138px;
+    min-width: 96px;
+    max-width: 138px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .sf-desktop-filters select:focus,
@@ -90,12 +100,13 @@
 
 .sf-reset-btn {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     gap: 6px;
     height: 40px;
     min-width: 40px;
-    padding: 0 12px;
+    padding: 0 10px;
     border: 1px solid var(--surface-border, #d7ddd9);
     border-radius: 10px;
     background: #fff;
@@ -286,7 +297,9 @@ mark.sf-search-match {
     .sf-desktop-filters.is-mobile-open select,
     .sf-desktop-filters.is-mobile-open input[type="date"],
     .sf-desktop-filters.is-mobile-open .sf-reset-btn {
+        flex: none;
         width: 100%;
+        max-width: none;
         height: 44px;
         font-size: 16px;
     }

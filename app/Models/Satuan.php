@@ -14,6 +14,8 @@ class Satuan extends Model
 {
     use HasFactory, Loggable, SoftDeletes;
 
+    public const string PLACEHOLDER_NAME = 'Belum Ditentukan';
+
     protected $table = 'satuans';
 
     protected $primaryKey = 'id_satuan';
@@ -29,6 +31,14 @@ class Satuan extends Model
         return [
             'is_aktif' => 'boolean',
         ];
+    }
+
+    public function isPlaceholder(): bool
+    {
+        $placeholder = mb_strtolower(self::PLACEHOLDER_NAME);
+
+        return mb_strtolower(trim((string) $this->nama)) === $placeholder
+            || mb_strtolower(trim((string) $this->nama_panjang)) === $placeholder;
     }
 
     public function barangs(): HasMany

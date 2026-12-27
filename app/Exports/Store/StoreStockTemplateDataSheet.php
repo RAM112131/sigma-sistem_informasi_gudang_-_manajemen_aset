@@ -18,8 +18,8 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
     public function array(): array
     {
         return [
-            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, kategori, satuan, qty. Opsional: harga_satuan, minimum_stok, lokasi, catatan.'],
-            ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'lokasi', 'catatan'],
+            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, qty. Opsional: harga_satuan, minimum_stok, lokasi, catatan. Kategori & satuan otomatis diambil dari Master (barang baru ditandai Belum Dikategorikan / Belum Ditentukan untuk dilengkapi menyusul).'],
+            ['kode_barang', 'nama_barang', 'qty', 'harga_satuan', 'minimum_stok', 'lokasi', 'catatan'],
         ];
     }
 
@@ -37,14 +37,12 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
     {
         return [
             'A' => 20,
-            'B' => 34,
-            'C' => 24,
-            'D' => 14,
-            'E' => 12,
-            'F' => 16,
-            'G' => 16,
-            'H' => 18,
-            'I' => 28,
+            'B' => 36,
+            'C' => 12,
+            'D' => 16,
+            'E' => 16,
+            'F' => 18,
+            'G' => 30,
         ];
     }
 
@@ -68,9 +66,9 @@ final class StoreStockTemplateDataSheet implements FromArray, WithColumnWidths, 
     {
         return [
             AfterSheet::class => static function (AfterSheet $event): void {
-                $event->sheet->mergeCells('A1:I1');
-                $event->sheet->setAutoFilter('A2:I2');
-                $event->sheet->getDelegate()->getRowDimension(1)->setRowHeight(24);
+                $event->sheet->mergeCells('A1:G1');
+                $event->sheet->setAutoFilter('A2:G2');
+                $event->sheet->getDelegate()->getRowDimension(1)->setRowHeight(32);
                 $event->sheet->getDelegate()->getRowDimension(2)->setRowHeight(26);
             },
         ];

@@ -7,10 +7,10 @@ namespace App\Services\Store;
 use App\Models\Barang;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
-use App\Models\Stok;
 use App\Models\UnitBisnis;
 use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 final class DashboardStoreService
 {
@@ -31,46 +31,48 @@ final class DashboardStoreService
                 return $this->emptySummary();
             }
 
-            $stokRows = Stok::query()
-                ->with(['barang:id,is_aktif'])
-                ->where('unit_bisnis_id', $storeUnit->id)
-                ->where('is_aktif', true)
-                ->whereHas('barang', static fn ($query) => $query->where('is_aktif', true))
-                ->get(['id', 'unit_bisnis_id', 'barang_id', 'qty', 'nilai_persediaan', 'minimum_stok', 'hpp_terakhir']);
+            $roundedQtySql = 'CASE WHEN COALESCE(stoks.qty, 0) <= 0 THEN 0 ELSE ROUND(stoks.qty, 0) END';
+            $roundedMinSql = 'ROUND(COALESCE(stoks.minimum_stok, 0), 0)';
 
-            $barangKritis = $stokRows
-                ->map(static function (Stok $stok): ?array {
-                    $barang = $stok->barang;
-                    if (! $barang instanceof Barang) {
-                        return null;
-                    }
+            $aggregate = DB::table('stoks')
+                ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
+                ->where('stoks.unit_bisnis_id', $storeUnit->id)
+                ->where('stoks.is_aktif', true)
+                ->where('barangs.is_aktif', true)
+                ->whereNull('barangs.deleted_at')
+                ->selectRaw('COUNT(*) AS total_item_stok')
+                ->selectRaw('COALESCE(SUM(COALESCE(stoks.nilai_persediaan, 0)), 0) AS total_harga_stok')
+                ->selectRaw(
+                    "COALESCE(SUM(CASE WHEN {$roundedMinSql} > 0 AND {$roundedQtySql} <= {$roundedMinSql} THEN 1 ELSE 0 END), 0) AS jumlah_stok_kritis",
+                )
+                ->first();
 
-                    $minimum = (float) ($stok->minimum_stok ?? 0);
-                    if ($minimum <= 0) {
-                        return null;
-                    }
-
-                    return [
-                        'id' => (int) $barang->id,
-                        'minimum_stok' => (int) $minimum,
-                        'stok_aktual' => max(0, (int) round((float) $stok->qty)),
-                        'hpp_terakhir' => (float) ($stok->hpp_terakhir ?? 0),
-                    ];
-                })
-                ->filter()
-                ->filter(static fn (array $level): bool => $level['stok_aktual'] <= $level['minimum_stok'])
-                ->sort(static fn (array $first, array $second): int => ($first['stok_aktual'] <=> $second['stok_aktual'])
-                    ?: ($second['minimum_stok'] <=> $first['minimum_stok']))
-                ->values();
+            $kritisLevels = ((int) ($aggregate->jumlah_stok_kritis ?? 0)) === 0
+                ? []
+                : DB::table('stoks')
+                    ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
+                    ->where('stoks.unit_bisnis_id', $storeUnit->id)
+                    ->where('stoks.is_aktif', true)
+                    ->where('barangs.is_aktif', true)
+                    ->whereNull('barangs.deleted_at')
+                    ->whereRaw("{$roundedMinSql} > 0 AND {$roundedQtySql} <= {$roundedMinSql}")
+                    ->selectRaw("barangs.id AS id, {$roundedMinSql} AS minimum_stok, {$roundedQtySql} AS stok_aktual, COALESCE(stoks.hpp_terakhir, 0) AS hpp_terakhir")
+                    ->orderByRaw("{$roundedQtySql} ASC, {$roundedMinSql} DESC")
+                    ->limit(5)
+                    ->get()
+                    ->map(static fn (object $row): array => [
+                        'id' => (int) $row->id,
+                        'minimum_stok' => (int) $row->minimum_stok,
+                        'stok_aktual' => max(0, (int) $row->stok_aktual),
+                        'hpp_terakhir' => (float) $row->hpp_terakhir,
+                    ])
+                    ->all();
 
             return [
-                'jumlahStokKritis' => $barangKritis->count(),
-                'kritisLevels' => $barangKritis->take(5)->all(),
-                'totalItemStok' => $stokRows->count(),
-                'totalHargaStok' => round(
-                    (float) $stokRows->sum(static fn (Stok $stok): float => (float) ($stok->nilai_persediaan ?? 0)),
-                    2,
-                ),
+                'jumlahStokKritis' => (int) ($aggregate->jumlah_stok_kritis ?? 0),
+                'kritisLevels' => $kritisLevels,
+                'totalItemStok' => (int) ($aggregate->total_item_stok ?? 0),
+                'totalHargaStok' => round((float) ($aggregate->total_harga_stok ?? 0), 2),
                 'totalPenerimaanHariIni' => Penerimaan::query()
                     ->where('unit_bisnis_id', $storeUnit->id)
                     ->where('status', 'posted')

@@ -127,17 +127,50 @@ final class TransaksiAdminGudangUmumQueryService
 
     private function physicalOperators(UnitBisnis $unit)
     {
-        $userIds = DB::table('model_has_roles')
+        $unitId = (int) $unit->getKey();
+        $roleRows = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
             ->whereIn('roles.name', ['Recording Gudang Umum', 'Admin Gudang Umum'])
-            ->where('model_has_roles.unit_bisnis_id', $unit->getKey())
             ->where('model_has_roles.model_type', (new User)->getMorphClass())
-            ->pluck('model_has_roles.model_id');
+            ->where(static function ($query) use ($unitId): void {
+                $query->where('model_has_roles.unit_bisnis_id', $unitId)
+                    ->orWhereNull('model_has_roles.unit_bisnis_id');
+            })
+            ->get(['model_has_roles.model_id', 'model_has_roles.unit_bisnis_id']);
+
+        $explicitUnitUserIds = $roleRows
+            ->where('unit_bisnis_id', $unitId)
+            ->pluck('model_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $candidateIds = $roleRows
+            ->pluck('model_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($candidateIds === []) {
+            return collect();
+        }
 
         return User::query()
             ->where('is_aktif', true)
-            ->whereIn('id', $userIds)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+            ->whereIn('id', $candidateIds)
+            ->get(['id', 'name', 'unit_bisnis_ids'])
+            ->filter(static function (User $candidate) use ($unitId, $explicitUnitUserIds): bool {
+                if (in_array((int) $candidate->getKey(), $explicitUnitUserIds, true)) {
+                    return true;
+                }
+
+                $assignedIds = is_array($candidate->unit_bisnis_ids)
+                    ? array_map(static fn (mixed $id): int => (int) $id, $candidate->unit_bisnis_ids)
+                    : [];
+
+                return in_array($unitId, $assignedIds, true);
+            })
+            ->sortBy('name')
+            ->values();
     }
 }

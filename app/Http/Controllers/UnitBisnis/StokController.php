@@ -64,6 +64,8 @@ final class StokController extends Controller
             'status' => is_string($statusFilter) ? $statusFilter : null,
         ], 'unit_bisnis', 15, $unit?->id);
 
+        $isLiveFilter = $request->ajax() && ! $request->hasHeader('X-Turbo-Request-Id');
+
         return view('unit-bisnis.stok.index', [
             ...$listingData,
             'search' => $search,
@@ -71,8 +73,8 @@ final class StokController extends Controller
             'statusFilter' => $statusFilter,
             'activeTab' => $activeTab,
             'canViewValuation' => $this->canViewValuation($user instanceof User ? $user : null),
-            'stockSummary' => $this->stokService->getStockSummary('unit_bisnis', $unit?->id),
-            'initialStockBarangs' => $this->stokService->getAvailableBarangsForInitialStock('unit_bisnis', $unit?->id),
+            'stockSummary' => $isLiveFilter ? [] : $this->stokService->getStockSummary('unit_bisnis', $unit?->id),
+            'initialStockBarangs' => $isLiveFilter ? collect() : $this->stokService->getAvailableBarangsForInitialStock('unit_bisnis', $unit?->id),
         ]);
     }
 

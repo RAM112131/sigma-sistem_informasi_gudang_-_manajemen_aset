@@ -24,23 +24,26 @@
         ],
     ];
 @endphp
-<div x-data='quickAddModal(@json($quickAddConfig))' @open-quick-add.window="handleOpen($event.detail)">
+<div x-data='quickAddModal(@json($quickAddConfig))' @open-quick-add.window="handleOpen($event.detail)"
+    @keydown.escape.window="handleEscape()">
 
 
-    <div class="modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity>
-        <div class="modal-card wide-modal">
+    <div class="modal-backdrop quick-add-modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity
+        @click.self="closeQuickAdd('cancelled')">
+        <div class="modal-card wide-modal" role="dialog" aria-modal="true" aria-labelledby="quick-add-barang-title">
             <div class="modal-header">
                 <div>
-                    <h3 class="modal-title">+ Quick-Add Barang Master Baru</h3>
+                    <h3 id="quick-add-barang-title" class="modal-title">+ Quick-Add Barang Master Baru</h3>
                     <p class="quick-add-subtitle">Tambah katalog produk baru langsung dari dalam transaksi tanpa pindah
                         halaman.</p>
                 </div>
-                <button type="button" class="modal-close" @click="openQuickAdd = false">&times;</button>
+                <button type="button" class="modal-close" aria-label="Tutup Quick-Add barang"
+                    @click="closeQuickAdd('cancelled')">&times;</button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body" x-ref="quickAddBody">
                 <template x-if="errorMessage">
-                    <div class="alert-toast alert-toast-danger quick-add-alert">
+                    <div class="alert-toast alert-toast-danger quick-add-alert" role="alert">
                         <span x-text="errorMessage"></span>
                     </div>
                 </template>
@@ -180,7 +183,7 @@
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline" @click="openQuickAdd = false">Batal</button>
+                <button type="button" class="btn btn-outline" @click="closeQuickAdd('cancelled')">Batal</button>
                 <button type="button" class="btn btn-primary" @click="submitBarang()"
                     :disabled="submitting || (hasSimilar && !ignoreWarning)">
                     <span x-show="!submitting">Simpan &amp; Pakai Langsung</span>

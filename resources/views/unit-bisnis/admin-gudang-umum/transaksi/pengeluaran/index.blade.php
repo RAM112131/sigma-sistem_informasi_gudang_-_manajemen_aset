@@ -79,13 +79,27 @@
                             <div class="gu-transaction-detail-row">
                                 <span>
                                     {{ $detail->barang?->nama ?? 'Barang tidak tersedia' }}
-                                    <small>{{ $detail->divisiPeminta?->nama ?? 'Divisi tidak tersedia' }}</small>
+                                    <small class="block text-slate-500">
+                                        {{ $detail->divisiPeminta?->nama ?? 'Divisi tidak tersedia' }}
+                                        @if ($detail->kategori_penggunaan)
+                                            · {{ ucfirst(str_replace('_', ' ', $detail->kategori_penggunaan)) }}
+                                        @endif
+                                        @if (in_array($pengeluaran->status, ['posted', 'reversed'], true))
+                                            · HPP Rp {{ number_format((float) ($detail->hpp_unit_saat_transaksi ?? 0), 2, ',', '.') }}
+                                            · Nilai Rp {{ number_format((float) ($detail->nilai_pengeluaran ?? 0), 0, ',', '.') }}
+                                        @endif
+                                    </small>
                                 </span>
                                 <span>{{ number_format((float) $detail->qty, 3, ',', '.') }}
                                     {{ $detail->barang?->satuan?->nama }}</span>
                             </div>
                         @endforeach
                     </div>
+
+                    @if ($pengeluaran->status === 'reversed')
+                        <p class="gu-transaction-note">Direversal {{ $pengeluaran->reversed_at?->format('d/m/Y H:i') }}:
+                            {{ $pengeluaran->reversal_reason }}</p>
+                    @endif
 
                     @if ($pengeluaran->catatan)
                         <p class="gu-transaction-note">{{ $pengeluaran->catatan }}</p>

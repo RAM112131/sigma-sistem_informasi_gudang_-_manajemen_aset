@@ -18,14 +18,14 @@ class InboundSourceReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    public function report(string $period, array $filters, bool $paginate = true): array
+    public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'pemasukan', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'pemasukan', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
 
-            $direct = $this->sourceQuery($start, $end, $filters, 'supplier');
-            $storeReceipts = $this->sourceQuery($start, $end, $filters, 'store');
+            $direct = $this->sourceQuery($unitBisnisId, $start, $end, $filters, 'supplier');
+            $storeReceipts = $this->sourceQuery($unitBisnisId, $start, $end, $filters, 'store');
             $storeSummary = $this->summarize($storeReceipts);
             $purchaseSummary = $this->summarize($direct);
 
@@ -74,7 +74,7 @@ class InboundSourceReportService
         });
     }
 
-    private function sourceQuery(string $start, string $end, array $filters, string|array $sumber): Builder
+    private function sourceQuery(int $unitBisnisId, string $start, string $end, array $filters, string|array $sumber): Builder
     {
         $sources = (array) $sumber;
         $isStore = in_array('store', $sources, true);
@@ -86,6 +86,7 @@ class InboundSourceReportService
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
             ->leftJoin('suppliers as s', 's.id_supplier', '=', 'h.supplier_id')
             ->leftJoin('pengeluarans as ps', 'ps.id', '=', 'h.pengeluaran_store_id')
+            ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
             ->whereIn('h.sumber_penerimaan', $sources)
             ->whereBetween('h.tanggal_penerimaan', [$start, $end]);

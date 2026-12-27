@@ -197,6 +197,12 @@ class SatuanService
      */
     public function update(Satuan $satuan, array $attributes): Satuan
     {
+        if ($satuan->isPlaceholder()) {
+            throw ValidationException::withMessages([
+                'satuan' => 'Satuan bawaan sistem "Belum Ditentukan" tidak dapat diubah.',
+            ]);
+        }
+
         $names = $this->resolveAttributeNames($attributes, $satuan);
         $this->ensureUniqueNames($names, (int) $satuan->getKey());
 
@@ -213,6 +219,12 @@ class SatuanService
 
     public function toggle(Satuan $satuan): Satuan
     {
+        if ($satuan->isPlaceholder() && $satuan->is_aktif) {
+            throw ValidationException::withMessages([
+                'satuan' => 'Satuan bawaan sistem "Belum Ditentukan" tidak dapat dinonaktifkan.',
+            ]);
+        }
+
         return DB::transaction(static function () use ($satuan): Satuan {
             $satuan->update(['is_aktif' => ! $satuan->is_aktif]);
 
@@ -222,6 +234,12 @@ class SatuanService
 
     public function delete(Satuan $satuan): void
     {
+        if ($satuan->isPlaceholder()) {
+            throw ValidationException::withMessages([
+                'satuan' => 'Satuan bawaan sistem "Belum Ditentukan" tidak dapat dihapus.',
+            ]);
+        }
+
         DB::transaction(static function () use ($satuan): void {
             if ($satuan->barangs()->exists()) {
                 throw ValidationException::withMessages([

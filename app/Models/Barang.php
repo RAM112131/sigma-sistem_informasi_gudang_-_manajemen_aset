@@ -87,6 +87,14 @@ class Barang extends Model
         return $this->hasMany(HppHistory::class, 'barang_id');
     }
 
+    public function needsMasterCompletion(): bool
+    {
+        $this->loadMissing(['kategori:id_kategori,nama', 'satuan:id_satuan,nama,nama_panjang']);
+
+        return ($this->kategori?->isPlaceholder() ?? false)
+            || ($this->satuan?->isPlaceholder() ?? false);
+    }
+
     public function getSemanticText(): string
     {
         $this->loadMissing(['kategori', 'satuan']);

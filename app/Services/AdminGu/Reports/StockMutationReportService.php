@@ -26,13 +26,18 @@ class StockMutationReportService
         private readonly ?SemanticSearchService $semanticSearch = null,
     ) {}
 
-    public function report(string $period, array $filters, bool $paginate = true): array
+    public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'mutasi', 0, [...$filters, 'paginated' => $paginate], function () use ($period, $filters, $paginate): array {
+        return $this->cache->remember($period, 'mutasi', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
             $start = $period.'-01';
             $end = Carbon::parse($start)->endOfMonth()->toDateString();
-            $aggregate = $this->movementAggregate($start, $end);
+            $aggregate = $this->movementAggregate($unitBisnisId, $start, $end);
             $query = DB::table('barangs as b')
+                ->join('stoks as s', static function ($join) use ($unitBisnisId): void {
+                    $join->on('s.barang_id', '=', 'b.id')
+                        ->where('s.unit_bisnis_id', '=', $unitBisnisId)
+                        ->where('s.is_aktif', '=', true);
+                })
                 ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregate, 'm', 'm.barang_id', '=', 'b.id')
@@ -41,14 +46,16 @@ class StockMutationReportService
 
             $this->applyItemFilters($query, $filters);
 
+            $closingExpr = 'COALESCE(m.opening_qty, 0) + COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) - COALESCE(m.out_qty, 0) + COALESCE(m.opname_qty, 0) + COALESCE(m.koreksi_qty, 0)';
             $totals = (clone $query)
                 ->selectRaw('COALESCE(SUM(COALESCE(m.opening_qty, 0)), 0) AS saldo_awal')
                 ->selectRaw('COALESCE(SUM(COALESCE(m.store_qty, 0)), 0) AS masuk_store')
                 ->selectRaw('COALESCE(SUM(COALESCE(m.purchase_qty, 0)), 0) AS masuk_beli_umum')
                 ->selectRaw('COALESCE(SUM(COALESCE(m.out_qty, 0)), 0) AS keluar_bersih')
                 ->selectRaw('COALESCE(SUM(COALESCE(m.opname_qty, 0)), 0) AS selisih_opname')
-                ->selectRaw('COALESCE(SUM(COALESCE(m.opening_qty, 0) + COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) - COALESCE(m.out_qty, 0) + COALESCE(m.opname_qty, 0)), 0) AS saldo_akhir')
-                ->selectRaw('COALESCE(SUM((COALESCE(m.opening_qty, 0) + COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) - COALESCE(m.out_qty, 0) + COALESCE(m.opname_qty, 0)) * COALESCE(b.harga_satuan, 0)), 0) AS nilai_stok')
+                ->selectRaw('COALESCE(SUM(COALESCE(m.koreksi_qty, 0)), 0) AS koreksi_lain')
+                ->selectRaw("COALESCE(SUM({$closingExpr}), 0) AS saldo_akhir")
+                ->selectRaw("COALESCE(SUM(({$closingExpr}) * COALESCE(s.hpp_terakhir, 0)), 0) AS nilai_stok")
                 ->first();
 
             $itemsQuery = (clone $query)
@@ -56,7 +63,7 @@ class StockMutationReportService
                     'b.id',
                     'b.kode',
                     'b.nama',
-                    'b.harga_satuan',
+                    's.hpp_terakhir',
                     'c.nama as kategori',
                     'u.nama as satuan',
                     'm.opening_qty',
@@ -64,6 +71,7 @@ class StockMutationReportService
                     'm.purchase_qty',
                     'm.out_qty',
                     'm.opname_qty',
+                    'm.koreksi_qty',
                 ])
                 ->orderBy('b.kode');
             $itemsPage = $paginate
@@ -77,8 +85,9 @@ class StockMutationReportService
                 $purchase = round((float) ($row->purchase_qty ?? 0), 3);
                 $out = round((float) ($row->out_qty ?? 0), 3);
                 $opname = round((float) ($row->opname_qty ?? 0), 3);
-                $hpp = (float) ($row->harga_satuan ?? 0);
-                $closing = round($opening + $store + $purchase - $out + $opname, 3);
+                $koreksi = round((float) ($row->koreksi_qty ?? 0), 3);
+                $hpp = (float) ($row->hpp_terakhir ?? 0);
+                $closing = round($opening + $store + $purchase - $out + $opname + $koreksi, 3);
 
                 return [
                     'kode' => $row->kode,
@@ -90,6 +99,7 @@ class StockMutationReportService
                     'masuk_beli_umum' => $purchase,
                     'keluar_bersih' => $out,
                     'selisih_opname' => $opname,
+                    'koreksi_lain' => $koreksi,
                     'saldo_akhir' => $closing,
                     'hpp' => $hpp,
                     'nilai_stok' => round($closing * $hpp, 2),
@@ -110,6 +120,7 @@ class StockMutationReportService
                     'masuk_beli_umum' => (float) $totals->masuk_beli_umum,
                     'keluar_bersih' => (float) $totals->keluar_bersih,
                     'selisih_opname' => (float) $totals->selisih_opname,
+                    'koreksi_lain' => (float) $totals->koreksi_lain,
                     'saldo_akhir' => (float) $totals->saldo_akhir,
                     'nilai_stok' => (float) $totals->nilai_stok,
                 ],
@@ -117,21 +128,49 @@ class StockMutationReportService
         });
     }
 
-    private function movementAggregate(string $start, string $end): Builder
+    private function movementAggregate(int $unitBisnisId, string $start, string $end): Builder
     {
         $zero = 'CAST(0 AS NUMERIC)';
+        $startDateTime = $start.' 00:00:00';
+        $endDateTime = $end.' 23:59:59';
         $sources = [];
 
         $sources[] = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitBisnisId)
             ->where('jenis_mutasi', 'stok_awal')
+            ->where('status', 'posted')
             ->where('tanggal', '<', $start)
             ->select('barang_id')
-            ->selectRaw("SUM(qty_perubahan) AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty")
+            ->selectRaw("SUM(qty_perubahan) AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty, {$zero} AS koreksi_qty")
+            ->groupBy('barang_id');
+
+        $sources[] = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->where('jenis_mutasi', 'stok_awal')
+            ->where('status', 'posted')
+            ->whereBetween('tanggal', [$start, $end])
+            ->select('barang_id')
+            ->selectRaw("{$zero} AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty, SUM(qty_perubahan) AS koreksi_qty")
+            ->groupBy('barang_id');
+
+        $sources[] = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->whereIn('jenis_mutasi', ['retur', 'reversal'])
+            ->where('status', 'posted')
+            ->where('tanggal', '<=', $end)
+            ->select('barang_id')
+            ->selectRaw(
+                'SUM(CASE WHEN tanggal < ? THEN qty_perubahan ELSE 0 END) AS opening_qty, '.
+                "{$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty, ".
+                'SUM(CASE WHEN tanggal >= ? THEN qty_perubahan ELSE 0 END) AS koreksi_qty',
+                [$start, $start],
+            )
             ->groupBy('barang_id');
 
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
-            ->where('h.status', 'posted')
+            ->where('h.unit_bisnis_id', $unitBisnisId)
+            ->whereIn('h.status', ['posted', 'reversed'])
             ->where('h.sumber_penerimaan', '!=', 'store')
             ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
@@ -139,34 +178,36 @@ class StockMutationReportService
                 'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, ".
                 'SUM(CASE WHEN h.tanggal_penerimaan >= ? THEN d.qty_real ELSE 0 END) AS purchase_qty, '.
-                "{$zero} AS out_qty, {$zero} AS opname_qty",
+                "{$zero} AS out_qty, {$zero} AS opname_qty, {$zero} AS koreksi_qty",
                 [$start, $start],
             )
             ->groupBy('d.barang_id');
 
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
-            ->where('h.status', 'posted')
+            ->where('h.unit_bisnis_id', $unitBisnisId)
+            ->whereIn('h.status', ['posted', 'reversed'])
             ->where('h.sumber_penerimaan', 'store')
             ->where('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
                 'SUM(CASE WHEN h.tanggal_penerimaan >= ? THEN d.qty_real ELSE 0 END) AS store_qty, '.
-                "{$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty",
+                "{$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS opname_qty, {$zero} AS koreksi_qty",
                 [$start, $start],
             )
             ->groupBy('d.barang_id');
 
         $sources[] = DB::table('detail_pengeluarans as d')
             ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
-            ->where('h.status', 'posted')
+            ->where('h.unit_bisnis_id', $unitBisnisId)
+            ->whereIn('h.status', ['posted', 'reversed'])
             ->where('h.tanggal_pengeluaran', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_pengeluaran < ? THEN -(d.qty) ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, ".
-                "SUM(CASE WHEN h.tanggal_pengeluaran >= ? THEN d.qty ELSE 0 END) AS out_qty, {$zero} AS opname_qty",
+                "SUM(CASE WHEN h.tanggal_pengeluaran >= ? THEN d.qty ELSE 0 END) AS out_qty, {$zero} AS opname_qty, {$zero} AS koreksi_qty",
                 [$start, $start],
             )
             ->groupBy('d.barang_id');
@@ -174,14 +215,15 @@ class StockMutationReportService
         $opnameDelta = 'COALESCE(d.qty_fisik, d.qty_sistem) - d.qty_sistem';
         $sources[] = DB::table('detail_stok_opname as d')
             ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
+            ->where('h.unit_bisnis_id', $unitBisnisId)
             ->whereIn('h.status', ['disetujui', 'selesai'])
-            ->whereRaw('h.tanggal_opname::date <= ?', [$end])
+            ->where('h.tanggal_opname', '<=', $endDateTime)
             ->select('d.barang_id')
             ->selectRaw(
-                "SUM(CASE WHEN h.tanggal_opname::date < ? THEN {$opnameDelta} ELSE 0 END) AS opening_qty, ".
+                "SUM(CASE WHEN h.tanggal_opname < ? THEN {$opnameDelta} ELSE 0 END) AS opening_qty, ".
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, ".
-                "SUM(CASE WHEN h.tanggal_opname::date >= ? THEN {$opnameDelta} ELSE 0 END) AS opname_qty",
-                [$start, $start],
+                "SUM(CASE WHEN h.tanggal_opname >= ? THEN {$opnameDelta} ELSE 0 END) AS opname_qty, {$zero} AS koreksi_qty",
+                [$startDateTime, $startDateTime],
             )
             ->groupBy('d.barang_id');
 
@@ -198,6 +240,7 @@ class StockMutationReportService
             ->selectRaw('SUM(purchase_qty) AS purchase_qty')
             ->selectRaw('SUM(out_qty) AS out_qty')
             ->selectRaw('SUM(opname_qty) AS opname_qty')
+            ->selectRaw('SUM(koreksi_qty) AS koreksi_qty')
             ->groupBy('barang_id');
     }
 

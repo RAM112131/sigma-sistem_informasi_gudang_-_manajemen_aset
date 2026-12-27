@@ -7,6 +7,7 @@ namespace App\Services\UnitBisnis;
 use App\Models\Barang;
 use App\Models\DetailStokOpname;
 use App\Models\MutasiStok;
+use App\Models\Stok;
 use App\Models\StokOpname;
 use App\Models\UnitBisnis;
 use App\Models\User;
@@ -65,7 +66,16 @@ final class StokOpnameService
 
         $query = Barang::query()
             ->with('satuan:id_satuan,nama')
-            ->select('barangs.*')
+            ->join('stoks as unit_stok', static function (JoinClause $join) use ($unit): void {
+                $join->on('unit_stok.barang_id', '=', 'barangs.id')
+                    ->where('unit_stok.unit_bisnis_id', '=', $unit->id)
+                    ->where('unit_stok.is_aktif', '=', true);
+            })
+            ->select([
+                'barangs.*',
+                'unit_stok.qty as unit_stok_qty',
+                'unit_stok.hpp_terakhir as unit_stok_hpp',
+            ])
             ->where('barangs.is_aktif', true);
 
         if ($opname !== null) {
@@ -116,26 +126,20 @@ final class StokOpnameService
         $query->orderBy('barangs.nama')->orderBy('barangs.id');
         $perPage = (int) ($filters['per_page'] ?? self::DEFAULT_PAGE_SIZE);
         $items = $query->paginate($perPage)->withQueryString();
-        $liveBalanceIds = $items->getCollection()
-            ->filter(static fn (Barang $barang): bool => $opname === null
-                || ($opname->status === 'draft' && $barang->opname_qty_fisik === null))
-            ->modelKeys();
-        $liveStockTotals = $liveBalanceIds !== []
-            ? $this->stokService->totals($liveBalanceIds, 'unit_bisnis', unitBisnisId: $unit->id)
-            : ['awal' => collect(), 'masuk' => collect(), 'keluar' => collect()];
 
-        $items->through(function (Barang $barang) use ($opname, $liveStockTotals): array {
+        $items->through(function (Barang $barang) use ($opname): array {
             $isApplied = in_array($opname?->status, ['disetujui', 'selesai', 'diterapkan'], true);
             $isSnapshotReady = $isApplied || $barang->opname_qty_fisik !== null;
             $saldoSistem = $opname !== null && $barang->opname_qty_sistem !== null && $isSnapshotReady
                 ? (float) $barang->opname_qty_sistem
-                : $this->balanceFor($barang->getKey(), $liveStockTotals);
+                : round(max(0.0, (float) ($barang->unit_stok_qty ?? 0)), 4);
+            $hppUnit = round(max(0.0, (float) ($barang->unit_stok_hpp ?? 0)), 6);
             $qtyFisik = $opname !== null && $barang->opname_qty_fisik !== null
                 ? (float) $barang->opname_qty_fisik
                 : null;
             $qtySelisih = $qtyFisik === null || ! $isSnapshotReady
                 ? null
-                : round($qtyFisik - $saldoSistem, 3);
+                : round($qtyFisik - $saldoSistem, 4);
             $snapshotAt = $qtyFisik !== null && ($barang->opname_updated_at ?? null) !== null
                 ? Carbon::parse($barang->opname_updated_at)
                 : $opname?->snapshot_at;
@@ -150,7 +154,7 @@ final class StokOpnameService
                 'qty_selisih' => $qtySelisih,
                 'nilai_selisih' => $qtySelisih === null
                     ? null
-                    : round($qtySelisih * (float) ($barang->harga_satuan ?? 0), 2),
+                    : round($qtySelisih * $hppUnit, 2),
                 'catatan' => $opname !== null ? (string) ($barang->opname_catatan ?? '') : '',
                 'status' => $this->statusFor($qtySelisih),
             ];
@@ -159,7 +163,7 @@ final class StokOpnameService
         return [
             'opname' => $opname,
             'items' => $items,
-            'metrics' => $this->metrics($opname),
+            'metrics' => $this->metrics($opname, $unit),
             'period' => $periode,
             'periodLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
             'periodOptions' => $this->periodOptionLabels(),
@@ -235,13 +239,17 @@ final class StokOpnameService
 
         return DB::transaction(function () use ($user, $unit, $periodStart, $items, $snapshotBarangId): StokOpname {
             if (DB::connection()->getDriverName() === 'pgsql') {
-                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$unit->id.'_'.$periodStart->toDateString())]);
             }
             $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $systemBalances = [];
             if ($snapshotBarangId !== null) {
-                $stockTotals = $this->stokService->totals([$snapshotBarangId], 'unit_bisnis', unitBisnisId: $unit->id);
-                $systemBalances[$snapshotBarangId] = $this->balanceFor($snapshotBarangId, $stockTotals);
+                $qty = Stok::query()
+                    ->where('unit_bisnis_id', $unit->id)
+                    ->where('barang_id', $snapshotBarangId)
+                    ->where('is_aktif', true)
+                    ->value('qty');
+                $systemBalances[$snapshotBarangId] = round(max(0.0, (float) ($qty ?? 0)), 4);
             }
             $this->saveItems($opname, $items, $snapshotBarangId, $systemBalances);
 
@@ -256,7 +264,7 @@ final class StokOpnameService
 
         return DB::transaction(function () use ($user, $unit, $periodStart, $items): StokOpname {
             if (DB::connection()->getDriverName() === 'pgsql') {
-                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$periodStart->toDateString())]);
+                DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$unit->id.'_'.$periodStart->toDateString())]);
             }
             $opname = $this->draftFor($periodStart, $unit, (int) $user->getKey());
             $this->saveItems($opname, $items);
@@ -463,11 +471,21 @@ final class StokOpnameService
         }
 
         $barangs = Barang::query()
-            ->with('satuan:id_satuan,nama')
-            ->where('is_aktif', true)
-            ->orderBy('id')
-            ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
-        $stockTotals = $this->stokService->totals($barangs->modelKeys(), 'unit_bisnis', unitBisnisId: $unit->id);
+            ->join('stoks as unit_stok', static function (JoinClause $join) use ($unit): void {
+                $join->on('unit_stok.barang_id', '=', 'barangs.id')
+                    ->where('unit_stok.unit_bisnis_id', '=', $unit->id)
+                    ->where('unit_stok.is_aktif', '=', true);
+            })
+            ->where('barangs.is_aktif', true)
+            ->orderBy('barangs.id')
+            ->get([
+                'barangs.id',
+                'barangs.kode',
+                'barangs.nama',
+                'barangs.satuan_id',
+                'unit_stok.qty as unit_stok_qty',
+                'unit_stok.hpp_terakhir as unit_stok_hpp',
+            ]);
 
         $opname = StokOpname::query()->create([
             'nomor_opname' => 'SO-'.$periodStart->format('Ym').'-'.strtoupper(substr(bin2hex(random_bytes(2)), 0, 4)),
@@ -481,11 +499,11 @@ final class StokOpnameService
         ]);
 
         foreach ($barangs->chunk(250) as $chunk) {
-            $rows = $chunk->map(fn (Barang $barang): array => [
+            $rows = $chunk->map(static fn (Barang $barang): array => [
                 'stok_opname_id' => $opname->getKey(),
                 'barang_id' => $barang->getKey(),
-                'qty_sistem' => $this->balanceFor($barang->getKey(), $stockTotals),
-                'hpp_referensi' => (float) ($barang->harga_satuan ?? 0),
+                'qty_sistem' => round(max(0.0, (float) ($barang->unit_stok_qty ?? 0)), 4),
+                'hpp_referensi' => round(max(0.0, (float) ($barang->unit_stok_hpp ?? 0)), 6),
                 'selisih_qty' => 0,
                 'status_tindak_lanjut' => 'belum',
                 'created_at' => now(),
@@ -586,13 +604,17 @@ final class StokOpnameService
         ), 3);
     }
 
-    private function metrics(?StokOpname $opname): array
+    private function metrics(?StokOpname $opname, UnitBisnis $unit): array
     {
         if ($opname === null) {
             return [
                 ...$this->emptyMetrics(),
-                'total' => Barang::query()
-                    ->where('is_aktif', true)
+                'total' => Stok::query()
+                    ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
+                    ->where('stoks.unit_bisnis_id', $unit->id)
+                    ->where('stoks.is_aktif', true)
+                    ->where('barangs.is_aktif', true)
+                    ->whereNull('barangs.deleted_at')
                     ->count(),
             ];
         }

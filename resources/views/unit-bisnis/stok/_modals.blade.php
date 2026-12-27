@@ -227,12 +227,16 @@
                 <form action="{{ route('unit-bisnis.stok.awal.store') }}" method="POST">
                     @csrf
                     <div class="stock-edit-grid">
+                        <div x-show="quickAddNotice" x-cloak class="stock-edit-field is-full">
+                            <div class="physical-stock-alert is-success quick-add-return-notice" role="status"
+                                x-text="quickAddNotice"></div>
+                        </div>
                         <div class="stock-edit-field is-full">
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                                 <label for="unit-initial-barang">Pilih Barang Katalog</label>
                                 @if ($canQuickAddBarang ?? false)
                                     <button type="button" class="btn btn-outline btn-sm"
-                                        @click="window.dispatchEvent(new CustomEvent('open-quick-add', { detail: {} }))">
+                                        @click="openQuickAddFromInitialStock()">
                                         + Quick-Add Barang Baru
                                     </button>
                                 @endif

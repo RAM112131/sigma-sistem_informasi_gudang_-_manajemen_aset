@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\SemanticSearchService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -79,6 +80,8 @@ final readonly class UnitBisnisService
                 "Menambahkan unit bisnis {$unitBisnis->nama}.",
             );
 
+            Cache::forget('ref:unit_bisnis:active');
+
             return $unitBisnis;
         });
     }
@@ -118,6 +121,8 @@ final readonly class UnitBisnisService
                 $userAgent,
                 "Memperbarui unit bisnis {$unitBisnis->nama}.",
             );
+
+            Cache::forget('ref:unit_bisnis:active');
 
             return $unitBisnis;
         });
@@ -160,6 +165,8 @@ final readonly class UnitBisnisService
                 $userAgent,
                 "Menghapus unit bisnis {$name}.",
             );
+
+            Cache::forget('ref:unit_bisnis:active');
 
             return $name;
         });

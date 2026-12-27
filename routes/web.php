@@ -399,6 +399,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/stok/hpp-harian', [DailyHppController::class, 'index'])
                 ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
                 ->name('stok.hpp-harian');
+            Route::post('/stok/hpp-harian/rekalkulasi', [DailyHppController::class, 'recalculate'])
+                ->middleware('permission:admin_gu.stok.update')
+                ->name('stok.hpp-harian.recalculate');
             Route::get('/stok/{barang}/kartu', [UnitBisnisStokController::class, 'kartuStok'])->name('stok.kartu');
             Route::get('/stok/{barang}/edit', [UnitBisnisStokController::class, 'edit'])->middleware('permission:admin_gu.stok.update')->name('stok.edit');
             Route::put('/stok/{barang}', [UnitBisnisStokController::class, 'update'])->middleware('permission:admin_gu.stok.update')->name('stok.update');

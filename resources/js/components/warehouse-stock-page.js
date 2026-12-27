@@ -20,6 +20,8 @@ export function createWarehouseStockPage(config = {}) {
 
     initialStockModalOpen: Boolean(config.initialStockModalOpen),
     initialBarangSelectId: config.initialBarangSelectId || '',
+    returnToInitialStockAfterQuickAdd: false,
+    quickAddNotice: '',
     initialStockForm: {
       barang_id: String(initialForm.barang_id ?? ''),
       qty: String(initialForm.qty ?? ''),
@@ -33,6 +35,7 @@ export function createWarehouseStockPage(config = {}) {
 
     stockEditOpen: false,
     stockEditTrigger: null,
+    detailSheetName: config.detailSheetName || 'store-stock-detail',
     selectedStockDetail: null,
     selectedRackDetail: null,
     stockEditForm: {
@@ -73,11 +76,47 @@ export function createWarehouseStockPage(config = {}) {
     },
 
     openInitialStockModal() {
+      this.quickAddNotice = '';
       this.initialStockModalOpen = true;
     },
 
     closeInitialStockModal() {
+      this.returnToInitialStockAfterQuickAdd = false;
+      this.quickAddNotice = '';
       this.initialStockModalOpen = false;
+    },
+
+    openQuickAddFromInitialStock() {
+      this.returnToInitialStockAfterQuickAdd = true;
+      this.quickAddNotice = '';
+      this.initialStockModalOpen = false;
+      window.dispatchEvent(new CustomEvent('open-quick-add', {
+        detail: { source: 'initial-stock' },
+      }));
+    },
+
+    handleQuickAddClosed(detail = {}) {
+      if (!this.returnToInitialStockAfterQuickAdd) return;
+
+      this.returnToInitialStockAfterQuickAdd = false;
+      this.initialStockModalOpen = true;
+
+      const itemName = detail?.item?.nama || '';
+      if (detail?.reason === 'created' && itemName) {
+        this.quickAddNotice = `Barang "${itemName}" berhasil ditambahkan dan otomatis dipilih.`;
+      } else if (detail?.reason === 'selected' && itemName) {
+        this.quickAddNotice = `Barang "${itemName}" dipilih dari katalog.`;
+      } else {
+        this.quickAddNotice = '';
+      }
+
+      if (detail?.reason === 'created' || detail?.reason === 'selected') {
+        this.$nextTick(() => {
+          const qtyInput = document.getElementById('store-initial-qty')
+            || document.getElementById('unit-initial-qty');
+          qtyInput?.focus();
+        });
+      }
     },
 
     onInitialBarangChange(selectId = 'warehouse-initial-barang') {
@@ -140,13 +179,13 @@ export function createWarehouseStockPage(config = {}) {
 
     openStockDetail(payload) {
       this.selectedStockDetail = payload || null;
-      this.$dispatch('open-sheet', 'store-stock-detail');
+      this.$dispatch('open-sheet', this.detailSheetName);
     },
 
     editSelectedStockDetail() {
       const item = this.selectedStockDetail;
       if (!item) return;
-      this.$dispatch('close-sheet', 'store-stock-detail');
+      this.$dispatch('close-sheet', this.detailSheetName);
       this.stockEditForm = {
         id: item.id || '',
         action: item.action || '',
@@ -167,8 +206,21 @@ export function createWarehouseStockPage(config = {}) {
     openSelectedStockDetailHistory(trigger = null) {
       const item = this.selectedStockDetail;
       if (!item?.history_url) return;
-      this.$dispatch('close-sheet', 'store-stock-detail');
+      this.$dispatch('close-sheet', this.detailSheetName);
       this.openStockHistory(item.history_url, trigger);
+    },
+
+    deleteSelectedStockDetail() {
+      const item = this.selectedStockDetail;
+      if (!item?.delete_action) return;
+      this.$dispatch('close-sheet', this.detailSheetName);
+      this.stockDeleteForm = {
+        action: item.delete_action,
+        name: item.nama || 'barang',
+      };
+      this.stockDeleteTrigger = null;
+      this.stockDeleteOpen = true;
+      this.$nextTick(() => this.$refs.stockDeleteCancel?.focus());
     },
 
     closeStockEdit() {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AdminGu\Reports;
 
 use App\Models\KategoriBarang;
+use App\Models\UnitBisnis;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -17,11 +18,12 @@ class AdminGuReportService
         private readonly OpnameDiscrepancyReportService $opnameDiscrepancyReportService,
     ) {}
 
-    public function pageData(array $filters): array
+    public function pageData(UnitBisnis $unit, array $filters): array
     {
+        $unitId = (int) $unit->getKey();
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
-        $report = $this->report($normalized, paginate: true);
+        $report = $this->report($unitId, $normalized, paginate: true);
         $categories = KategoriBarang::query()
             ->where('is_aktif', true)
             ->orderBy('nama')
@@ -32,6 +34,7 @@ class AdminGuReportService
 
         $usageBreakdown = DB::table('detail_pengeluarans as d')
             ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
+            ->where('h.unit_bisnis_id', $unitId)
             ->whereBetween('h.tanggal_pengeluaran', [$startDate, $endDate])
             ->where('h.status', 'posted')
             ->groupBy('d.kategori_penggunaan')
@@ -41,11 +44,13 @@ class AdminGuReportService
             ->get();
 
         $dailyHppTotal = DB::table('hpp_histories')
+            ->where('unit_bisnis_id', $unitId)
             ->whereBetween('tanggal_efektif', [$startDate, $endDate])
             ->selectRaw('COUNT(DISTINCT barang_id) as sku_count, COALESCE(SUM(nilai_keluar), 0) as total_nilai_keluar')
             ->first();
 
         return [
+            'activeUnit' => $unit,
             'categories' => $categories,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
@@ -56,26 +61,28 @@ class AdminGuReportService
         ];
     }
 
-    public function exportData(array $filters): array
+    public function exportData(UnitBisnis $unit, array $filters): array
     {
+        $unitId = (int) $unit->getKey();
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
 
         return [
+            'activeUnit' => $unit,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
             'reportStatus' => 'Laporan Berjalan (Belum Tutup Buku)',
-            'report' => $this->report($normalized, paginate: false),
+            'report' => $this->report($unitId, $normalized, paginate: false),
         ];
     }
 
-    private function report(array $filters, bool $paginate): array
+    private function report(int $unitId, array $filters, bool $paginate): array
     {
         return match ($filters['tab']) {
-            'matriks' => $this->divisionMatrixReportService->report($filters['period'], $filters, $paginate),
-            'pemasukan' => $this->inboundSourceReportService->report($filters['period'], $filters, $paginate),
-            'selisih' => $this->opnameDiscrepancyReportService->report($filters['period'], $filters, $paginate),
-            default => $this->stockMutationReportService->report($filters['period'], $filters, $paginate),
+            'matriks' => $this->divisionMatrixReportService->report($unitId, $filters['period'], $filters, $paginate),
+            'pemasukan' => $this->inboundSourceReportService->report($unitId, $filters['period'], $filters, $paginate),
+            'selisih' => $this->opnameDiscrepancyReportService->report($unitId, $filters['period'], $filters, $paginate),
+            default => $this->stockMutationReportService->report($unitId, $filters['period'], $filters, $paginate),
         };
     }
 

@@ -93,6 +93,46 @@
             </article>
         </section>
 
+        @php
+            $todayData = $todaySummary ?? [
+                'receipt_docs' => 0,
+                'receipt_qty' => 0,
+                'receipt_value' => 0,
+                'issue_docs' => 0,
+                'issue_qty' => 0,
+                'issue_value' => 0,
+            ];
+            $formatCompactQty = static fn(mixed $val): string => rtrim(
+                rtrim(number_format((float) $val, 4, ',', '.'), '0'),
+                ',',
+            );
+        @endphp
+        <section class="gu-today-strip" aria-label="Ringkasan transaksi hari ini">
+            <article class="gu-card gu-today-card">
+                <div class="gu-today-meta">
+                    <span class="gu-today-label">Penerimaan Hari Ini (Posted)</span>
+                    <strong class="gu-today-value">Rp {{ number_format((float) $todayData['receipt_value'], 0, ',', '.') }}</strong>
+                </div>
+                <div class="gu-today-foot">
+                    <span>{{ number_format((int) $todayData['receipt_docs']) }} dokumen</span>
+                    <span>·</span>
+                    <span>Qty {{ $formatCompactQty($todayData['receipt_qty']) }}</span>
+                </div>
+            </article>
+
+            <article class="gu-card gu-today-card">
+                <div class="gu-today-meta">
+                    <span class="gu-today-label">Pengeluaran Hari Ini (Posted)</span>
+                    <strong class="gu-today-value">Rp {{ number_format((float) $todayData['issue_value'], 0, ',', '.') }}</strong>
+                </div>
+                <div class="gu-today-foot">
+                    <span>{{ number_format((int) $todayData['issue_docs']) }} dokumen</span>
+                    <span>·</span>
+                    <span>Qty {{ $formatCompactQty($todayData['issue_qty']) }}</span>
+                </div>
+            </article>
+        </section>
+
         <section class="gu-analytics-grid" aria-label="Ringkasan pergerakan barang">
             <div class="gu-chart-tabs" role="tablist" aria-label="Pilih grafik analitik">
                 <button class="gu-chart-tab is-active" type="button" role="tab" id="gu-tab-movement"
@@ -339,6 +379,36 @@
                                     <span class="gu-link-arrow" aria-hidden="true">→</span>
                                 </a>
                             @endcanany
+                        </section>
+                    @endif
+
+                    @if (($stats['pending_opname_count'] ?? 0) > 0)
+                        <section class="gu-queue-section" aria-labelledby="gu-pending-opnames-title">
+                            <div class="gu-subsection-heading">
+                                <h3 id="gu-pending-opnames-title">Stok opname menunggu keputusan</h3>
+                                <span>{{ number_format($stats['pending_opname_count']) }}</span>
+                            </div>
+                            @forelse ($pendingOpnameQueue ?? [] as $opname)
+                                <div class="gu-queue-item">
+                                    <div class="gu-queue-item-main">
+                                        <strong>{{ $opname['document'] }}</strong>
+                                        <span>{{ $opname['period'] }} · {{ $opname['items_count'] }} barang ·
+                                            Diajukan {{ $opname['date'] }}</span>
+                                    </div>
+                                    <span class="gu-task-badge">Menunggu keputusan</span>
+                                </div>
+                            @empty
+                                <p class="gu-empty-inline">Tidak ada opname yang menunggu keputusan.</p>
+                            @endforelse
+                            @if ($stats['pending_opname_count'] > count($pendingOpnameQueue ?? []))
+                                <p class="gu-table-note">Menampilkan 3 pengajuan opname terbaru.</p>
+                            @endif
+                            @can('admin_gu.stok_opname.read')
+                                <a class="gu-text-link" href="{{ route('unit-bisnis.admin-gu.stok-opname.review') }}">
+                                    <span>Buka pengajuan opname</span>
+                                    <span class="gu-link-arrow" aria-hidden="true">→</span>
+                                </a>
+                            @endcan
                         </section>
                     @endif
 

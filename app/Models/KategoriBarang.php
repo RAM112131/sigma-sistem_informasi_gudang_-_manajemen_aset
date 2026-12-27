@@ -14,6 +14,8 @@ class KategoriBarang extends Model
 {
     use HasFactory, Loggable, SoftDeletes;
 
+    public const string PLACEHOLDER_NAME = 'Belum Dikategorikan';
+
     protected $table = 'kategori_barangs';
 
     protected $primaryKey = 'id_kategori';
@@ -29,6 +31,11 @@ class KategoriBarang extends Model
         return [
             'is_aktif' => 'boolean',
         ];
+    }
+
+    public function isPlaceholder(): bool
+    {
+        return mb_strtolower(trim((string) $this->nama)) === mb_strtolower(self::PLACEHOLDER_NAME);
     }
 
     public function barangs(): HasMany

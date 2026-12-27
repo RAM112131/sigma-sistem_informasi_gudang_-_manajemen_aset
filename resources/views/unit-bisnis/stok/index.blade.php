@@ -30,6 +30,7 @@
     $unitStockPageConfig = [
         'currentTab' => $resolvedTab,
         'defaultDate' => now()->format('Y-m-d'),
+        'detailSheetName' => 'unit-stock-detail',
         'initialBarangSelectId' => 'unit-initial-barang',
         'initialStockModalOpen' =>
             (($activeTab ?? null) === 'saldo_awal' && $canImportStok) ||
@@ -46,7 +47,8 @@
 @endphp
 
 @section('content')
-    <div class="physical-stock-page" x-data="warehouseStockPage(@js($unitStockPageConfig))" @item-selected.window="handleQuickAddItemSelected($event.detail)">
+    <div class="physical-stock-page" x-data="warehouseStockPage(@js($unitStockPageConfig))" @item-selected.window="handleQuickAddItemSelected($event.detail)"
+        @quick-add-closed.window="handleQuickAddClosed($event.detail)">
         <x-ui.page-header title="Stok Saat Ini" subtitle="Saldo fisik, HPP berlaku, dan nilai persediaan pada unit ini."
             :badge="$activeUnit?->nama">
             @if ($canImportStok && $canReadStok)

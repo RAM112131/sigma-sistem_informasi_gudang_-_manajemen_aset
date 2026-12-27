@@ -44,6 +44,7 @@ final class IndexMasterBarangRequest extends FormRequest
             'satuan_id' => ['nullable', 'integer'],
             'status' => ['nullable', 'in:0,1'],
             'registrasi' => ['nullable', 'in:semua,terdaftar,belum'],
+            'kelengkapan' => ['nullable', 'in:semua,belum_lengkap'],
             'per_page' => ['nullable', 'in:8,15,20,25,50'],
             'area_periode' => ['nullable', 'date_format:Y-m'],
             'kategori_drawer' => ['nullable', 'integer', 'exists:kategori_barangs,id_kategori'],

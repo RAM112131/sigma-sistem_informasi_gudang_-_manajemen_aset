@@ -45,6 +45,16 @@
                     @endforeach
                 </select>
             </div>
+            <div class="gu-transaction-field">
+                <label for="receipt-from">Dari tanggal</label>
+                <input id="receipt-from" class="sigma-input" type="date" name="dari"
+                    value="{{ $filters['dari'] ?? '' }}">
+            </div>
+            <div class="gu-transaction-field">
+                <label for="receipt-until">Sampai tanggal</label>
+                <input id="receipt-until" class="sigma-input" type="date" name="sampai"
+                    value="{{ $filters['sampai'] ?? '' }}">
+            </div>
             <div class="gu-transaction-actions">
                 <button class="sigma-btn sigma-btn-primary" type="submit">Terapkan</button>
                 <a class="sigma-btn sigma-btn-secondary"
@@ -74,6 +84,9 @@
                                 @if ($penerimaan->supplier)
                                     <span>{{ $penerimaan->supplier->nama }}</span>
                                 @endif
+                                @if ($penerimaan->nomor_po_eksternal)
+                                    <span>PO: {{ $penerimaan->nomor_po_eksternal }}</span>
+                                @endif
                             </div>
                         </div>
                         <x-ui.status-badge :status="$penerimaan->status" />
@@ -82,7 +95,18 @@
                     <div class="gu-transaction-detail-list">
                         @foreach ($penerimaan->details as $detail)
                             <div class="gu-transaction-detail-row">
-                                <span>{{ $detail->barang?->nama ?? $detail->deskripsi_barang }}</span>
+                                <span>
+                                    {{ $detail->barang?->nama ?? $detail->deskripsi_barang }}
+                                    <small class="block text-slate-500">
+                                        @if ((float) ($detail->qty_receipt ?? 0) > 0 && abs((float) $detail->qty_receipt - (float) $detail->qty_real) > 0.0001)
+                                            Receipt {{ number_format((float) $detail->qty_receipt, 3, ',', '.') }} ·
+                                        @endif
+                                        Cost Rp {{ number_format((float) ($detail->cost ?? 0), 2, ',', '.') }}
+                                        @if ((float) ($detail->total_netto ?? 0) > 0)
+                                            · Netto Rp {{ number_format((float) $detail->total_netto, 0, ',', '.') }}
+                                        @endif
+                                    </small>
+                                </span>
                                 <span>{{ number_format((float) $detail->qty_real, 3, ',', '.') }}
                                     {{ $detail->barang?->satuan?->nama }}</span>
                             </div>

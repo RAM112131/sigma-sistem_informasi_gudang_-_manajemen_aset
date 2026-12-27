@@ -219,6 +219,7 @@ final readonly class StockImportService
             'error' => 0,
             'already_exists' => 0,
             'new_barang' => 0,
+            'needs_completion' => 0,
         ];
         $unit = $this->resolveUnit($scope, $unitBisnisId);
         $unitLabel = $unit instanceof UnitBisnis ? $unit->nama : ($scope === 'store' ? 'Tamanhati Store' : 'Unit Bisnis');
@@ -376,12 +377,6 @@ final readonly class StockImportService
                 if ($nama === '') {
                     $issues[] = 'nama_barang wajib diisi';
                 }
-                if ($kategori === '') {
-                    $issues[] = 'kategori wajib diisi';
-                }
-                if ($satuan === '') {
-                    $issues[] = 'satuan wajib diisi';
-                }
                 if ($qty === null) {
                     if ($numericQty === null) {
                         $issues[] = 'qty harus berupa angka';
@@ -408,6 +403,9 @@ final readonly class StockImportService
 
                 $isNewBarang = false;
                 $stokAwalSudahAda = false;
+                $needsMasterCompletion = false;
+                $resolvedKategori = $kategori;
+                $resolvedSatuan = $satuan;
 
                 if ($issues === []) {
                     $byKode = $existingKodes->get($kode);
@@ -420,12 +418,12 @@ final readonly class StockImportService
                         $issues[] = "Nama '{$nama}' sudah digunakan dengan kode '{$byNama->kode}'.";
                     }
 
-                    $katRecord = $categoriesByLower->get($lowerKategori);
+                    $katRecord = $lowerKategori !== '' ? $categoriesByLower->get($lowerKategori) : null;
                     if ($katRecord instanceof KategoriBarang && ($katRecord->trashed() || ! $katRecord->is_aktif)) {
                         $issues[] = "Kategori '{$kategori}' sedang nonaktif.";
                     }
 
-                    $satRecord = $this->findSatuanForInput($satuansByKey, $satuan);
+                    $satRecord = $satuan !== '' ? $this->findSatuanForInput($satuansByKey, $satuan) : null;
                     if ($satRecord instanceof Satuan && ($satRecord->trashed() || ! $satRecord->is_aktif)) {
                         $issues[] = "Satuan '{$satuan}' sedang nonaktif.";
                     }
@@ -472,12 +470,16 @@ final readonly class StockImportService
                         }
 
                         $existingKategori = trim((string) ($existing->kategori?->nama ?? ''));
-                        if ($existingKategori !== '' && mb_strtolower($existingKategori) !== $lowerKategori) {
+                        if ($kategori === '') {
+                            $resolvedKategori = $existingKategori;
+                        } elseif ($existingKategori !== '' && mb_strtolower($existingKategori) !== $lowerKategori) {
                             $issues[] = "Kategori tidak cocok dengan katalog barang ('{$existingKategori}').";
                         }
 
                         $satuanExisting = $existingSatuans->get($existing->satuan_id);
-                        if ($satuanExisting) {
+                        if ($satuan === '') {
+                            $resolvedSatuan = trim((string) ($satuanExisting?->nama ?? ''));
+                        } elseif ($satuanExisting) {
                             $existingUnitKeys = array_values(array_filter([
                                 mb_strtolower(trim((string) $satuanExisting->nama)),
                                 mb_strtolower(trim((string) $satuanExisting->nama_panjang)),
@@ -487,6 +489,9 @@ final readonly class StockImportService
                                 $issues[] = "Satuan tidak cocok: barang existing menggunakan '{$satuanExisting->nama}'.";
                             }
                         }
+
+                        $needsMasterCompletion = ($existing->kategori?->isPlaceholder() ?? false)
+                            || ($satuanExisting?->isPlaceholder() ?? false);
                     }
 
                     if ($issues === []) {
@@ -495,15 +500,28 @@ final readonly class StockImportService
                             $note = "Barang baru akan ditambahkan otomatis ke Master Barang dan stok gudang {$unitLabel}.";
                             $preparationNotes[] = $note;
                             $warnings[] = $note;
-                            if (! $katRecord instanceof KategoriBarang) {
+
+                            if ($kategori === '') {
+                                $resolvedKategori = KategoriBarang::PLACEHOLDER_NAME;
+                                $needsMasterCompletion = true;
+                                $preparationNotes[] = "Kategori otomatis diisi '".KategoriBarang::PLACEHOLDER_NAME."' (lengkapi menyusul di Master Barang).";
+                            } elseif (! $katRecord instanceof KategoriBarang) {
                                 $preparationNotes[] = "Kategori baru '{$kategori}' akan dibuat otomatis.";
                             }
-                            if (! $satRecord instanceof Satuan) {
+
+                            if ($satuan === '') {
+                                $resolvedSatuan = Satuan::PLACEHOLDER_NAME;
+                                $needsMasterCompletion = true;
+                                $preparationNotes[] = "Satuan otomatis diisi '".Satuan::PLACEHOLDER_NAME."' (lengkapi menyusul di Master Barang).";
+                            } elseif (! $satRecord instanceof Satuan) {
                                 $unitName = $satuanLookup['names']['nama'];
                                 $preparationNotes[] = "Satuan baru '{$unitName}' akan dibuat otomatis.";
                             }
                         } else {
                             $preparationNotes[] = "Menggunakan data katalog barang yang sudah ada untuk stok gudang {$unitLabel}.";
+                            if ($needsMasterCompletion) {
+                                $preparationNotes[] = 'Kategori/Satuan barang ini masih placeholder; lengkapi di Master Barang sebelum transaksi.';
+                            }
                         }
                     }
                 }
@@ -525,8 +543,8 @@ final readonly class StockImportService
                     'row' => $rowNumber,
                     'kode_barang' => $kode,
                     'nama_barang' => $nama,
-                    'kategori' => $kategori,
-                    'satuan' => $satuan,
+                    'kategori' => $resolvedKategori,
+                    'satuan' => $resolvedSatuan,
                     'qty' => $qty,
                     'harga_satuan' => $hargaSatuan,
                     'minimum_stok' => $minimumStok,
@@ -537,6 +555,7 @@ final readonly class StockImportService
                     'is_duplicate' => false,
                     'dup_reason' => null,
                     'is_new_barang' => $isNewBarang,
+                    'needs_master_completion' => $needsMasterCompletion,
                     'stok_awal_exists' => $stokAwalSudahAda,
                     'issues' => $issues,
                     'preparation_notes' => $preparationNotes,
@@ -550,6 +569,9 @@ final readonly class StockImportService
                 }
                 if ($isNewBarang && $status === 'new') {
                     $summary['new_barang']++;
+                }
+                if ($needsMasterCompletion && in_array($status, ['ok', 'new'], true)) {
+                    $summary['needs_completion']++;
                 }
             }
         }
@@ -620,10 +642,10 @@ final readonly class StockImportService
                                 $query->{$method}(DB::raw('LOWER(nama)'), $lowerNames);
                             }
                         })
-                        ->with(['satuan:id_satuan,nama,nama_panjang'])
+                        ->with(['kategori:id_kategori,nama', 'satuan:id_satuan,nama,nama_panjang'])
                         ->lockForUpdate()
                         ->orderBy('id')
-                        ->get(['id', 'satuan_id', 'kode', 'nama', 'minimum_stok', 'harga_satuan', 'is_aktif']);
+                        ->get(['id', 'kategori_id', 'satuan_id', 'kode', 'nama', 'minimum_stok', 'harga_satuan', 'is_aktif']);
                 $barangsByCode = [];
                 $barangsByName = [];
                 foreach ($existingBarangs as $existingBarang) {
@@ -687,14 +709,14 @@ final readonly class StockImportService
                     try {
                         $kode = strtoupper(trim((string) $row['kode_barang']));
                         $nama = trim((string) $row['nama_barang']);
-                        $satuanInput = trim((string) $row['satuan']);
+                        $categoryInput = trim((string) ($row['kategori'] ?? ''));
+                        $satuanInput = trim((string) ($row['satuan'] ?? ''));
                         $qtyAwal = (float) ($row['qty'] ?? 0);
                         $hargaInput = trim((string) ($row['harga_satuan'] ?? ''));
                         if ($scope === 'unit_bisnis' && $qtyAwal > 0 && $hargaInput === '') {
                             throw new RuntimeException('HPP awal wajib diisi jika qty stok awal lebih dari 0.');
                         }
 
-                        $satuanLookup = $this->satuanLookup($satuanInput);
                         $barangByKode = $barangsByCode[$kode] ?? null;
                         $barangByNama = $barangsByName[mb_strtolower($nama)] ?? null;
                         $barang = $barangByKode ?? $barangByNama;
@@ -732,7 +754,9 @@ final readonly class StockImportService
                             throw new RuntimeException("Saldo atau riwayat mutasi '{$barang->nama}' sudah ada di gudang {$unit->nama}; stok awal hanya dapat dicatat sebelum transaksi berjalan.");
                         }
 
-                        if ($barang && $barang->satuan instanceof Satuan) {
+                        $satuanLookup = $satuanInput !== '' ? $this->satuanLookup($satuanInput) : null;
+
+                        if ($barang && $satuanLookup !== null && $barang->satuan instanceof Satuan) {
                             $existingUnitKeys = array_values(array_filter([
                                 mb_strtolower(trim((string) $barang->satuan->nama)),
                                 mb_strtolower(trim((string) $barang->satuan->nama_panjang)),
@@ -743,35 +767,54 @@ final readonly class StockImportService
                             }
                         }
 
-                        $categoryName = trim((string) $row['kategori']);
-                        $categoryKey = mb_strtolower($categoryName);
-                        $kategori = $categoriesByLower[$categoryKey] ?? null;
-                        if ($kategori instanceof KategoriBarang && ($kategori->trashed() || ! $kategori->is_aktif)) {
-                            throw new RuntimeException("Kategori '{$categoryName}' sedang nonaktif.");
-                        }
-                        if (! $kategori) {
-                            $normalizedCategoryName = trim((string) preg_replace('/\s+/u', ' ', $categoryName));
-                            $kategori = KategoriBarang::create([
-                                'nama' => $normalizedCategoryName,
-                                'is_aktif' => true,
-                            ]);
-                            $categoriesByLower[$categoryKey] = $kategori;
-                            $categoriesByLower[mb_strtolower($normalizedCategoryName)] = $kategori;
+                        if ($barang instanceof Barang && $categoryInput === '') {
+                            $kategoriId = (int) $barang->kategori_id;
+                        } else {
+                            $categoryName = $categoryInput !== '' ? $categoryInput : KategoriBarang::PLACEHOLDER_NAME;
+                            $categoryKey = mb_strtolower($categoryName);
+                            $kategori = $categoriesByLower[$categoryKey] ?? null;
+                            if ($kategori instanceof KategoriBarang && ($kategori->trashed() || ! $kategori->is_aktif)) {
+                                throw new RuntimeException("Kategori '{$categoryName}' sedang nonaktif.");
+                            }
+                            if (! $kategori) {
+                                $normalizedCategoryName = trim((string) preg_replace('/\s+/u', ' ', $categoryName));
+                                $kategori = KategoriBarang::query()->firstOrCreate(
+                                    ['nama' => $normalizedCategoryName],
+                                    ['is_aktif' => true],
+                                );
+                                $categoriesByLower[$categoryKey] = $kategori;
+                                $categoriesByLower[mb_strtolower($normalizedCategoryName)] = $kategori;
+                            }
+                            $kategoriId = (int) $kategori->getKey();
                         }
 
-                        $satuan = $this->findSatuanForInput($satuansByKey, $satuanInput);
-                        if ($satuan instanceof Satuan && ($satuan->trashed() || ! $satuan->is_aktif)) {
-                            throw new RuntimeException("Satuan '{$satuanInput}' sedang nonaktif.");
-                        }
-                        if (! $satuan) {
-                            $satuan = Satuan::create([
-                                'nama' => $satuanLookup['names']['nama'],
-                                'nama_panjang' => $satuanLookup['names']['nama_panjang'],
-                                'is_aktif' => true,
-                            ]);
-                            foreach ($satuanLookup['keys'] as $satuanKey) {
-                                $satuansByKey[$satuanKey] = $satuan;
+                        if ($barang instanceof Barang && $satuanInput === '') {
+                            $satuanId = (int) $barang->satuan_id;
+                        } else {
+                            $resolvedSatuanInput = $satuanInput !== '' ? $satuanInput : Satuan::PLACEHOLDER_NAME;
+                            $resolvedSatuanLookup = $satuanInput !== ''
+                                ? $satuanLookup
+                                : [
+                                    'names' => ['nama' => Satuan::PLACEHOLDER_NAME, 'nama_panjang' => Satuan::PLACEHOLDER_NAME],
+                                    'keys' => [mb_strtolower(Satuan::PLACEHOLDER_NAME)],
+                                ];
+                            $satuan = $this->findSatuanForInput($satuansByKey, $resolvedSatuanInput);
+                            if ($satuan instanceof Satuan && ($satuan->trashed() || ! $satuan->is_aktif)) {
+                                throw new RuntimeException("Satuan '{$resolvedSatuanInput}' sedang nonaktif.");
                             }
+                            if (! $satuan) {
+                                $satuan = Satuan::query()->firstOrCreate(
+                                    ['nama' => $resolvedSatuanLookup['names']['nama']],
+                                    [
+                                        'nama_panjang' => $resolvedSatuanLookup['names']['nama_panjang'],
+                                        'is_aktif' => true,
+                                    ],
+                                );
+                                foreach ($resolvedSatuanLookup['keys'] as $satuanKey) {
+                                    $satuansByKey[$satuanKey] = $satuan;
+                                }
+                            }
+                            $satuanId = (int) $satuan->getKey();
                         }
 
                         $hargaSatuan = isset($row['harga_satuan']) && is_numeric($row['harga_satuan'])
@@ -786,8 +829,8 @@ final readonly class StockImportService
                             input: [
                                 'kode' => $kode,
                                 'nama' => $nama,
-                                'kategori_id' => (int) $kategori->getKey(),
-                                'satuan_id' => (int) $satuan->getKey(),
+                                'kategori_id' => $kategoriId,
+                                'satuan_id' => $satuanId,
                                 'harga_satuan' => 0,
                             ],
                             unitBisnisIds: [(int) $unit->id],
@@ -978,7 +1021,7 @@ final readonly class StockImportService
             return ['rows' => []];
         }
 
-        $defaultKeys = ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'];
+        $defaultKeys = ['kode_barang', 'nama_barang', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'];
         $headerAliases = [
             'kode_barang' => 'kode_barang',
             'kode' => 'kode_barang',

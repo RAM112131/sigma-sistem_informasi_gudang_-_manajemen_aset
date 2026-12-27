@@ -7,7 +7,9 @@ namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 use App\Http\Controllers\Controller;
 use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
+use App\Models\Pengembalian;
 use App\Models\PeriodeStok;
+use App\Models\StokOpname;
 use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,11 +45,23 @@ final class PeriodeStokController extends Controller
             ->whereIn('status', ['draft', 'menunggu_rekonsiliasi'])
             ->count();
 
+        $pendingOpnames = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'diajukan')
+            ->count();
+
+        $pendingReturns = Pengembalian::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('status', ['draft', 'diperiksa'])
+            ->count();
+
         return view('unit-bisnis.admin-gudang-umum.periode.index', [
             'unit' => $unit,
             'periodes' => $periodes,
             'pendingReceipts' => $pendingReceipts,
             'pendingIssues' => $pendingIssues,
+            'pendingOpnames' => $pendingOpnames,
+            'pendingReturns' => $pendingReturns,
         ]);
     }
 
@@ -95,19 +109,47 @@ final class PeriodeStokController extends Controller
             return back()->with('error', 'Periode ini sudah ditutup.');
         }
 
-        $pendingCount = Pengeluaran::query()
+        $pendingReceipts = Penerimaan::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereBetween('tanggal_penerimaan', [$periode->tanggal_mulai, $periode->tanggal_selesai])
+            ->where('status', 'draft')
+            ->count();
+
+        $pendingIssues = Pengeluaran::query()
             ->where('unit_bisnis_id', $unit->id)
             ->whereBetween('tanggal_pengeluaran', [$periode->tanggal_mulai, $periode->tanggal_selesai])
             ->whereIn('status', ['draft', 'menunggu_rekonsiliasi'])
-            ->count()
-            + Penerimaan::query()
-                ->where('unit_bisnis_id', $unit->id)
-                ->whereBetween('tanggal_penerimaan', [$periode->tanggal_mulai, $periode->tanggal_selesai])
-                ->where('status', 'draft')
-                ->count();
+            ->count();
+
+        $pendingOpnames = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereBetween('tanggal_opname', [
+                $periode->tanggal_mulai->toDateString().' 00:00:00',
+                $periode->tanggal_selesai->toDateString().' 23:59:59',
+            ])
+            ->where('status', 'diajukan')
+            ->count();
+
+        $pendingReturns = Pengembalian::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereBetween('tanggal_pengembalian', [
+                $periode->tanggal_mulai->toDateString().' 00:00:00',
+                $periode->tanggal_selesai->toDateString().' 23:59:59',
+            ])
+            ->whereIn('status', ['draft', 'diperiksa'])
+            ->count();
+
+        $pendingCount = $pendingReceipts + $pendingIssues + $pendingOpnames + $pendingReturns;
 
         if ($pendingCount > 0) {
-            return back()->with('error', "Masih ada {$pendingCount} transaksi draft/menunggu rekonsiliasi dalam rentang periode ini. Selesaikan sebelum menutup periode.");
+            $parts = array_filter([
+                $pendingReceipts > 0 ? "{$pendingReceipts} draft penerimaan" : null,
+                $pendingIssues > 0 ? "{$pendingIssues} pengeluaran draft/menunggu rekonsiliasi" : null,
+                $pendingOpnames > 0 ? "{$pendingOpnames} pengajuan stok opname" : null,
+                $pendingReturns > 0 ? "{$pendingReturns} pengembalian draft/diperiksa" : null,
+            ]);
+
+            return back()->with('error', 'Masih ada '.implode(', ', $parts).' dalam rentang periode ini. Selesaikan sebelum menutup periode.');
         }
 
         DB::transaction(function () use ($periode, $user): void {

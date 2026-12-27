@@ -18,8 +18,8 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
     public function array(): array
     {
         return [
-            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, kategori, satuan, qty. harga_satuan (HPP awal) wajib jika qty > 0. Opsional: minimum_stok, catatan.'],
-            ['kode_barang', 'nama_barang', 'kategori', 'satuan', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'],
+            ['Panduan: isi data mulai baris 3. Header wajib: kode_barang, nama_barang, qty. harga_satuan (HPP awal) wajib jika qty > 0. Opsional: minimum_stok, catatan. Kategori & satuan otomatis diambil dari Master (barang baru ditandai Belum Dikategorikan / Belum Ditentukan untuk dilengkapi menyusul).'],
+            ['kode_barang', 'nama_barang', 'qty', 'harga_satuan', 'minimum_stok', 'catatan'],
         ];
     }
 
@@ -37,13 +37,11 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
     {
         return [
             'A' => 20,
-            'B' => 34,
-            'C' => 24,
-            'D' => 14,
-            'E' => 12,
-            'F' => 16,
-            'G' => 16,
-            'H' => 28,
+            'B' => 36,
+            'C' => 12,
+            'D' => 16,
+            'E' => 16,
+            'F' => 30,
         ];
     }
 
@@ -67,9 +65,9 @@ final class UnitStockImportTemplateExport implements FromArray, WithColumnWidths
     {
         return [
             AfterSheet::class => static function (AfterSheet $event): void {
-                $event->sheet->mergeCells('A1:H1');
-                $event->sheet->setAutoFilter('A2:H2');
-                $event->sheet->getDelegate()->getRowDimension(1)->setRowHeight(24);
+                $event->sheet->mergeCells('A1:F1');
+                $event->sheet->setAutoFilter('A2:F2');
+                $event->sheet->getDelegate()->getRowDimension(1)->setRowHeight(32);
                 $event->sheet->getDelegate()->getRowDimension(2)->setRowHeight(26);
             },
         ];

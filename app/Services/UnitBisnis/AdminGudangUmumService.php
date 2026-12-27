@@ -22,7 +22,7 @@ final class AdminGudangUmumService
         string $chartEndDate,
         string $chartPeriod,
     ): array {
-        $cacheKey = "dashboard_admin_gu_{$unit->id}_{$chartStartDate}_{$chartEndDate}_{$chartPeriod}";
+        $cacheKey = "dashboard_admin_gu_v2_{$unit->id}_{$chartStartDate}_{$chartEndDate}_{$chartPeriod}";
 
         return Cache::remember($cacheKey, 30, function () use ($unit, $chartStartDate, $chartEndDate, $chartPeriod): array {
             $stockData = $this->getStockData($unit);
@@ -33,6 +33,8 @@ final class AdminGudangUmumService
                 ->count();
             $pendingIssueCount = $this->getPendingIssueCount($unit);
             $pendingReturnCount = $this->getPendingReturnCount($unit);
+            $pendingOpnameCount = $this->getPendingOpnameCount($unit);
+            $todaySummary = $this->getTodaySummary($unit);
 
             return [
                 'stats' => [
@@ -41,12 +43,15 @@ final class AdminGudangUmumService
                     'draft_receipt_count' => $draftReceiptCount,
                     'pending_issue_count' => $pendingIssueCount,
                     'pending_return_count' => $pendingReturnCount,
-                    'pending_follow_up_count' => $pendingReceiptCount + $draftReceiptCount + $pendingIssueCount + $pendingReturnCount,
+                    'pending_opname_count' => $pendingOpnameCount,
+                    'pending_follow_up_count' => $pendingReceiptCount + $draftReceiptCount + $pendingIssueCount + $pendingReturnCount + $pendingOpnameCount,
                 ],
+                'todaySummary' => $todaySummary,
                 'pendingStoreReceiptQueue' => $this->getPendingStoreReceiptQueue($unit),
                 'draftReceiptQueue' => $this->getDraftReceiptQueue($unit),
                 'pendingIssueQueue' => $this->getPendingIssueQueue($unit),
                 'pendingReturnQueue' => $this->getPendingReturnQueue($unit),
+                'pendingOpnameQueue' => $this->getPendingOpnameQueue($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
                 'operationalStatus' => [
                     'kwh' => $this->getKwhStatus($unit),
@@ -290,6 +295,33 @@ final class AdminGudangUmumService
             ->count();
     }
 
+    private function getPendingOpnameCount(UnitBisnis $unit): int
+    {
+        return StokOpname::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'diajukan')
+            ->count();
+    }
+
+    private function getPendingOpnameQueue(UnitBisnis $unit): array
+    {
+        return StokOpname::query()
+            ->withCount('details')
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('status', 'diajukan')
+            ->orderByDesc('diajukan_at')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get(['id', 'nomor_opname', 'periode', 'diajukan_at'])
+            ->map(static fn (StokOpname $opname): array => [
+                'document' => (string) $opname->nomor_opname,
+                'period' => $opname->periode?->locale('id')->translatedFormat('F Y') ?? '-',
+                'items_count' => (int) $opname->details_count,
+                'date' => $opname->diajukan_at?->format('d/m/Y') ?? '-',
+            ])
+            ->all();
+    }
+
     private function getPendingReturnQueue(UnitBisnis $unit): array
     {
         return Pengembalian::query()
@@ -317,6 +349,41 @@ final class AdminGudangUmumService
                     : 'Menunggu otorisasi',
             ])
             ->all();
+    }
+
+    private function getTodaySummary(UnitBisnis $unit): array
+    {
+        $today = today()->toDateString();
+
+        $receipt = DB::table('penerimaans as h')
+            ->join('detail_penerimaans as d', 'd.penerimaan_id', '=', 'h.id')
+            ->where('h.unit_bisnis_id', $unit->id)
+            ->where('h.status', 'posted')
+            ->whereDate('h.tanggal_penerimaan', $today)
+            ->selectRaw('COUNT(DISTINCT h.id) AS doc_count')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_real, 0)), 0) AS total_qty')
+            ->selectRaw('COALESCE(SUM(COALESCE(NULLIF(d.total_netto, 0), COALESCE(d.qty_real, 0) * COALESCE(d.cost, 0))), 0) AS total_value')
+            ->first();
+
+        $issue = DB::table('pengeluarans as h')
+            ->join('detail_pengeluarans as d', 'd.pengeluaran_id', '=', 'h.id')
+            ->where('h.unit_bisnis_id', $unit->id)
+            ->where('h.status', 'posted')
+            ->whereDate('h.tanggal_pengeluaran', $today)
+            ->selectRaw('COUNT(DISTINCT h.id) AS doc_count')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS total_qty')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.nilai_pengeluaran, 0)), 0) AS total_value')
+            ->first();
+
+        return [
+            'date' => $today,
+            'receipt_docs' => (int) ($receipt->doc_count ?? 0),
+            'receipt_qty' => round((float) ($receipt->total_qty ?? 0), 4),
+            'receipt_value' => round((float) ($receipt->total_value ?? 0), 2),
+            'issue_docs' => (int) ($issue->doc_count ?? 0),
+            'issue_qty' => round((float) ($issue->total_qty ?? 0), 4),
+            'issue_value' => round((float) ($issue->total_value ?? 0), 2),
+        ];
     }
 
     private function getKwhStatus(UnitBisnis $unit): array

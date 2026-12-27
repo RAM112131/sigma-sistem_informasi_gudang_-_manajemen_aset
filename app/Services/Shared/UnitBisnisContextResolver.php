@@ -14,11 +14,14 @@ final class UnitBisnisContextResolver
         $isStore = $scope === 'store';
 
         if ($user instanceof User) {
-            $assigned = UnitBisnis::query()
-                ->whereIn('id', $this->assignedUnitIds($user))
-                ->where('is_aktif', true)
-                ->orderBy('id')
-                ->get();
+            $assignedIds = $this->assignedUnitIds($user);
+            $assigned = $assignedIds === []
+                ? collect()
+                : UnitBisnis::query()
+                    ->whereIn('id', $assignedIds)
+                    ->where('is_aktif', true)
+                    ->orderBy('id')
+                    ->get();
 
             $isGlobal = $user->hasAnyRole(['Super Admin', 'super_admin']);
             if ($requestedUnitId !== null) {

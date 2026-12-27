@@ -92,14 +92,14 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
     
     private function mutationRows(array $report): array
     {
-        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar Bersih', 'Selisih Opname', 'Saldo Akhir', 'HPP', 'Nilai Stok'];
+        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar Bersih', 'Selisih Opname', 'Koreksi / Retur / Awal', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
         $rows = array_map(static fn (array $item): array => [
             $item['kode'], $item['nama'], $item['satuan'], $item['kategori'], $item['saldo_awal'],
             $item['masuk_store'], $item['masuk_beli_umum'], $item['keluar_bersih'], $item['selisih_opname'],
-            $item['saldo_akhir'], $item['hpp'], $item['nilai_stok'],
+            $item['koreksi_lain'], $item['saldo_akhir'], $item['hpp'], $item['nilai_stok'],
         ], $report['items']);
 
-        return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11, 12], [11, 12], [5, 6, 7, 8, 9, 10, 12]];
+        return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11, 12, 13], [12, 13], [5, 6, 7, 8, 9, 10, 11, 13]];
     }
 
     

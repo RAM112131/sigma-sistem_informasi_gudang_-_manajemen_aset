@@ -1,9 +1,8 @@
 const STORE_GRID_FIELDS = [
   'kode_barang',
   'nama_barang',
-  'kategori',
-  'satuan',
   'qty',
+  'harga_satuan',
   'minimum_stok',
   'lokasi',
   'catatan',
@@ -11,8 +10,6 @@ const STORE_GRID_FIELDS = [
 const UNIT_GRID_FIELDS = [
   'kode_barang',
   'nama_barang',
-  'kategori',
-  'satuan',
   'qty',
   'harga_satuan',
   'minimum_stok',
@@ -169,15 +166,19 @@ function isHeaderPasteRow(cells) {
 }
 
 export function createUnitStockPasteGrid(config = {}) {
-  return createStoreStockPasteGrid({ ...config, includeHarga: true });
+  return createStoreStockPasteGrid({ ...config, includeHarga: true, includeLokasi: false });
 }
 
 export function createStoreStockPasteGrid(config = {}) {
-  const includeHarga = Boolean(config.includeHarga);
-  const gridFields = includeHarga ? UNIT_GRID_FIELDS : STORE_GRID_FIELDS;
+  const includeHarga = config.includeHarga !== undefined ? Boolean(config.includeHarga) : true;
+  const includeLokasi = config.includeLokasi !== undefined ? Boolean(config.includeLokasi) : true;
+  const gridFields = includeLokasi
+    ? (includeHarga ? STORE_GRID_FIELDS : STORE_GRID_FIELDS.filter((f) => f !== 'harga_satuan'))
+    : (includeHarga ? UNIT_GRID_FIELDS : UNIT_GRID_FIELDS.filter((f) => f !== 'harga_satuan'));
 
   return {
     includeHarga,
+    includeLokasi,
     gridFields,
     excelUrl: config.excelUrl || '',
     analyzeUrl: config.analyzeUrl || '',
@@ -399,14 +400,12 @@ export function createStoreStockPasteGrid(config = {}) {
     },
 
     missingFieldCounts() {
-      const counts = { kategori: 0, satuan: 0, lokasi: 0, kode_barang: 0, qty: 0 };
+      const counts = { lokasi: 0, kode_barang: 0, qty: 0 };
       this.rows.forEach((row) => {
         if (!this.hasContent(row)) {
           return;
         }
-        if (String(row.kategori || '').trim() === '') counts.kategori += 1;
-        if (String(row.satuan || '').trim() === '') counts.satuan += 1;
-        if (!this.includeHarga && String(row.lokasi || '').trim() === '') counts.lokasi += 1;
+        if (this.includeLokasi && String(row.lokasi || '').trim() === '') counts.lokasi += 1;
         if (String(row.kode_barang || '').trim() === '') counts.kode_barang += 1;
         if (String(row.qty ?? '').trim() === '') counts.qty += 1;
       });
@@ -415,7 +414,7 @@ export function createStoreStockPasteGrid(config = {}) {
 
     hasAnyBulkMissing() {
       const c = this.missingFieldCounts();
-      return c.kategori > 0 || c.satuan > 0 || (!this.includeHarga && c.lokasi > 0);
+      return this.includeLokasi && c.lokasi > 0;
     },
 
     applyBulkFillMissing() {
@@ -815,15 +814,20 @@ export function createStoreStockPasteGrid(config = {}) {
           row: index + 1,
           kode_barang: String(row.kode_barang || '').trim(),
           nama_barang: String(row.nama_barang || '').trim(),
-          kategori: String(row.kategori || '').trim(),
-          satuan: String(row.satuan || '').trim(),
           qty: String(row.qty ?? '').trim(),
           minimum_stok: String(row.minimum_stok ?? '').trim(),
           catatan: String(row.catatan || '').trim(),
         };
+        if (String(row.kategori || '').trim() !== '') {
+          item.kategori = String(row.kategori || '').trim();
+        }
+        if (String(row.satuan || '').trim() !== '') {
+          item.satuan = String(row.satuan || '').trim();
+        }
         if (this.includeHarga) {
           item.harga_satuan = String(row.harga_satuan ?? '').trim();
-        } else {
+        }
+        if (this.includeLokasi) {
           item.lokasi = String(row.lokasi || '').trim();
         }
         result.push(item);
@@ -1074,15 +1078,20 @@ export function createStoreStockPasteGrid(config = {}) {
           row: index + 1,
           kode_barang: String(row.kode_barang || '').trim(),
           nama_barang: String(row.nama_barang || '').trim(),
-          kategori: String(row.kategori || '').trim(),
-          satuan: String(row.satuan || '').trim(),
           qty: String(row.qty ?? '').trim(),
           minimum_stok: String(row.minimum_stok ?? '').trim(),
           catatan: String(row.catatan || '').trim(),
         };
+        if (String(row.kategori || '').trim() !== '') {
+          rowItem.kategori = String(row.kategori || '').trim();
+        }
+        if (String(row.satuan || '').trim() !== '') {
+          rowItem.satuan = String(row.satuan || '').trim();
+        }
         if (this.includeHarga) {
           rowItem.harga_satuan = String(row.harga_satuan ?? '').trim();
-        } else {
+        }
+        if (this.includeLokasi) {
           rowItem.lokasi = String(row.lokasi || '').trim();
         }
         payload.push(rowItem);
@@ -1179,6 +1188,13 @@ export function createStoreStockPasteGrid(config = {}) {
             ? result.preparation_notes
             : [];
           targetRow.warnings = Array.isArray(result.warnings) ? result.warnings : [];
+          targetRow.needs_master_completion = Boolean(result.needs_master_completion);
+          if (result.kategori !== undefined && String(targetRow.kategori || '').trim() === '') {
+            targetRow.kategori = String(result.kategori || '');
+          }
+          if (result.satuan !== undefined && String(targetRow.satuan || '').trim() === '') {
+            targetRow.satuan = String(result.satuan || '');
+          }
         }
       });
     },
@@ -1400,15 +1416,20 @@ export function createStoreStockPasteGrid(config = {}) {
           row: row.row,
           kode_barang: row.kode_barang,
           nama_barang: row.nama_barang,
-          kategori: row.kategori,
-          satuan: row.satuan,
           qty: Number(row.qty),
           minimum_stok: row.minimum_stok === '' ? null : Number(row.minimum_stok),
           catatan: row.catatan === '' ? null : row.catatan,
         };
+        if (row.kategori) {
+          mapped.kategori = row.kategori;
+        }
+        if (row.satuan) {
+          mapped.satuan = row.satuan;
+        }
         if (this.includeHarga) {
           mapped.harga_satuan = row.harga_satuan === '' ? null : Number(row.harga_satuan);
-        } else {
+        }
+        if (this.includeLokasi) {
           mapped.lokasi = row.lokasi === '' ? null : row.lokasi;
         }
         return mapped;

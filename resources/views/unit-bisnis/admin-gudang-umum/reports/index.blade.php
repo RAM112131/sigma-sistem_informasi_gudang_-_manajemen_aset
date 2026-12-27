@@ -50,7 +50,7 @@
                 </div>
                 <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $pageTitle }}</h1>
                 <p class="report-location mt-1 text-sm text-slate-600">
-                    Unit Bisnis <span class="mx-1 text-slate-300">·</span>
+                    {{ $activeUnit->nama ?? 'Unit Bisnis' }} <span class="mx-1 text-slate-300">·</span>
                     {{ $periodLabel }}
                 </p>
                 <p class="report-description mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">

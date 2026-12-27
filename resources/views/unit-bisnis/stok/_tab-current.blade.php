@@ -152,6 +152,15 @@
                                 <span class="physical-stock-item-name" title="{{ $brg->nama }}">
                                     <x-search-highlight :value="$brg->nama" :query="$highlightQuery" />
                                 </span>
+                                @if ($brg->needsMasterCompletion())
+                                    @can('barang.update')
+                                        <a href="{{ route('master.barang.index', ['tab' => 'barang', 'search' => $brg->kode]) }}"
+                                            class="badge badge-warning"
+                                            title="Lengkapi kategori & satuan di Master Barang">Lengkapi Master</a>
+                                    @else
+                                        <span class="badge badge-warning">Belum Lengkap</span>
+                                    @endcan
+                                @endif
                             </td>
                             <td style="white-space:nowrap;">
                                 <span
@@ -263,72 +272,124 @@
                     $quantityDecimals = fmod(abs($stokAktual), 1.0) > 0 ? 2 : 0;
                     $minimumDecimals = fmod(abs($minimumStok), 1.0) > 0 ? 2 : 0;
                     $qtyFmt = number_format($stokAktual, $quantityDecimals, ',', '.');
+                    $minimumFmt = number_format($minimumStok, $minimumDecimals, ',', '.');
+                    $detailPayload = [
+                        'id' => (string) $brg->id,
+                        'action' => route('unit-bisnis.stok.update', ['barang' => $brg->id]),
+                        'delete_action' => route('unit-bisnis.stok.destroy', ['barang' => $brg->id]),
+                        'history_url' => route('unit-bisnis.stok.kartu', ['barang' => $brg->id]),
+                        'master_url' => route('master.barang.index', ['tab' => 'barang', 'search' => $brg->kode]),
+                        'needs_completion' => $brg->needsMasterCompletion(),
+                        'kode' => (string) $brg->kode,
+                        'nama' => (string) $brg->nama,
+                        'kategori' => (string) ($brg->kategori?->nama ?? 'Umum'),
+                        'satuan' => (string) ($brg->satuan?->nama ?? '—'),
+                        'saldo' => $qtyFmt,
+                        'minimum_stok' => $minimumStok,
+                        'minimum_fmt' => $minimumFmt,
+                        'harga_satuan' => $hppTerakhir,
+                        'hpp_fmt' => $hppTerakhir > 0 ? 'Rp ' . number_format($hppTerakhir, 0, ',', '.') : '—',
+                        'nilai_fmt' =>
+                            $nilaiPersediaan > 0 ? 'Rp ' . number_format($nilaiPersediaan, 0, ',', '.') : 'Rp 0',
+                        'status_class' => $statusClass,
+                        'status_label' => $statusLabel,
+                    ];
                 @endphp
-                <article class="physical-stock-mobile-card">
-                    <div class="physical-stock-mobile-head">
-                        <div>
-                            <span class="physical-stock-item-code">
+                <button type="button" class="physical-stock-mobile-row"
+                    @click="openStockDetail(@js($detailPayload))"
+                    aria-label="Lihat detail {{ $brg->nama }}, stok {{ $qtyFmt }}">
+                    <div class="physical-stock-row-main">
+                        <span class="physical-stock-row-title">
+                            <x-search-highlight :value="$brg->nama" :query="$highlightQuery" />
+                        </span>
+                        <span class="physical-stock-row-meta">
+                            <span class="physical-stock-row-code">
                                 <x-search-highlight :value="$brg->kode" :query="$highlightQuery" />
                             </span>
-                            <span class="physical-stock-item-name">
-                                <x-search-highlight :value="$brg->nama" :query="$highlightQuery" />
-                            </span>
-                            <div class="physical-stock-mobile-meta">
-                                <span
-                                    class="physical-stock-category-chip">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
-                            </div>
-                        </div>
+                            <span aria-hidden="true">·</span>
+                            <span class="physical-stock-row-category">{{ $brg->kategori?->nama ?? 'Umum' }}</span>
+                        </span>
+                    </div>
+                    <div class="physical-stock-row-side">
+                        <strong class="physical-stock-row-qty physical-stock-number">{{ $qtyFmt }}</strong>
                         <span class="physical-stock-status {{ $statusClass }}">{{ $statusLabel }}</span>
                     </div>
-
-                    <div class="physical-stock-mobile-stats">
-                        <div>
-                            <span>Stok Saat Ini</span>
-                            <strong>{{ $qtyFmt }}</strong>
-                            <small>Min: {{ number_format($minimumStok, $minimumDecimals, ',', '.') }}</small>
-                        </div>
-                        <div>
-                            <span>HPP Rata-Rata</span>
-                            @if ($hppTerakhir > 0)
-                                <strong>Rp {{ number_format($hppTerakhir, 0, ',', '.') }}</strong>
-                            @else
-                                <strong class="is-muted">Belum diatur</strong>
-                            @endif
-                            <small>Nilai: Rp {{ number_format($nilaiPersediaan, 0, ',', '.') }}</small>
-                        </div>
-                    </div>
-
-                    <div class="physical-stock-mobile-actions">
-                        <button class="btn btn-sm btn-outline" type="button"
-                            @click="openStockHistory('{{ route('unit-bisnis.stok.kartu', ['barang' => $brg->id]) }}', $event.currentTarget)">
-                            Kartu Stok
-                        </button>
-                        @if ($canEditStok)
-                            <button class="btn btn-sm btn-outline" type="button" data-id="{{ $brg->id }}"
-                                data-action="{{ route('unit-bisnis.stok.update', ['barang' => $brg->id]) }}"
-                                data-kode="{{ $brg->kode }}" data-nama="{{ $brg->nama }}"
-                                data-kategori="{{ $brg->kategori?->nama ?? 'Umum' }}"
-                                data-satuan="{{ $brg->satuan?->nama ?? '—' }}" data-saldo="{{ $qtyFmt }}"
-                                data-minimum-stok="{{ $minimumStok }}" data-harga-satuan="{{ $hppTerakhir }}"
-                                @click="openStockEdit($event.currentTarget)">
-                                Edit
-                            </button>
-                        @endif
-                        @if ($canDeleteStok)
-                            <button class="btn btn-sm btn-outline is-delete" type="button"
-                                data-action="{{ route('unit-bisnis.stok.destroy', ['barang' => $brg->id]) }}"
-                                data-name="{{ $brg->nama }}" @click="openStockDelete($event.currentTarget)">
-                                Hapus
-                            </button>
-                        @endif
-                    </div>
-                </article>
+                    <span class="physical-stock-row-chevron" aria-hidden="true">&rsaquo;</span>
+                </button>
             @empty
                 <div class="physical-stock-empty">
                     <div>Tidak ada barang yang sesuai dengan pencarian atau filter.</div>
+                    @if (filled($search) || filled($kategoriId) || filled($statusFilter))
+                        <div class="physical-stock-empty-action">
+                            <a href="{{ route('unit-bisnis.stok.index', ['tab' => 'stok_saat_ini']) }}"
+                                class="btn btn-outline btn-sm">Reset Filter</a>
+                        </div>
+                    @endif
                 </div>
             @endforelse
         </div>
+
+        <x-ui.bottom-sheet name="unit-stock-detail" title="Detail Barang">
+            <div class="physical-stock-sheet-detail" x-show="selectedStockDetail">
+                <div class="physical-stock-sheet-head">
+                    <div class="physical-stock-sheet-heading">
+                        <span class="physical-stock-row-code" x-text="selectedStockDetail?.kode"></span>
+                        <h3 class="physical-stock-sheet-title" x-text="selectedStockDetail?.nama"></h3>
+                        <span class="physical-stock-unit" x-text="selectedStockDetail?.kategori"></span>
+                    </div>
+                    <span class="physical-stock-status" :class="selectedStockDetail?.status_class"
+                        x-text="selectedStockDetail?.status_label"></span>
+                </div>
+
+                <dl class="physical-stock-sheet-grid">
+                    <div>
+                        <dt>Stok Saat Ini</dt>
+                        <dd class="physical-stock-number">
+                            <strong x-text="selectedStockDetail?.saldo"></strong>
+                            <span class="physical-stock-unit" x-text="selectedStockDetail?.satuan"></span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Minimum Stok</dt>
+                        <dd class="physical-stock-number" x-text="selectedStockDetail?.minimum_fmt"></dd>
+                    </div>
+                    <div>
+                        <dt>HPP Rata-Rata</dt>
+                        <dd class="physical-stock-number" x-text="selectedStockDetail?.hpp_fmt"></dd>
+                    </div>
+                    <div>
+                        <dt>Nilai Persediaan</dt>
+                        <dd class="physical-stock-number">
+                            <strong x-text="selectedStockDetail?.nilai_fmt"></strong>
+                        </dd>
+                    </div>
+                </dl>
+
+                <div class="physical-stock-sheet-actions">
+                    @can('barang.update')
+                        <a x-show="selectedStockDetail?.needs_completion" x-cloak
+                            :href="selectedStockDetail?.master_url" class="btn btn-outline">
+                            Lengkapi di Master Barang
+                        </a>
+                    @endcan
+                    <button type="button" class="btn btn-primary"
+                        @click="openSelectedStockDetailHistory($event.currentTarget)">
+                        Lihat Kartu Stok
+                    </button>
+                    @if ($canEditStok)
+                        <button type="button" class="btn btn-outline" @click="editSelectedStockDetail()">
+                            Edit Parameter Stok
+                        </button>
+                    @endif
+                    @if ($canDeleteStok)
+                        <button type="button" class="btn btn-outline physical-stock-sheet-delete"
+                            @click="deleteSelectedStockDetail()">
+                            Hapus Barang
+                        </button>
+                    @endif
+                </div>
+            </div>
+        </x-ui.bottom-sheet>
 
         <footer class="physical-stock-pagination">
             <span>

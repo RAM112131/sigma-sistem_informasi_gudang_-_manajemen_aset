@@ -83,19 +83,36 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['layouts.app', 'components.sidebar', 'components.header'], function (ViewInstance $view): void {
             $user = Auth::user();
             if ($user instanceof User) {
-                $user->loadMissing(['permissions', 'roles.permissions']);
-                $unitIds = is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : [];
-                $activeUnit = UnitBisnis::query()
-                    ->whereIn('id', $unitIds)
-                    ->where('is_aktif', true)
-                    ->orderBy('id')
-                    ->first();
-                $activeUnitLabel = $activeUnit?->nama ?? ($user->hasAnyRole(['Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
+                $cacheKey = 'layout_view_context:'.$user->getAuthIdentifier();
+                $attributes = request()->attributes;
 
-                $view->with([
+                if ($attributes->has($cacheKey)) {
+                    $view->with($attributes->get($cacheKey));
+
+                    return;
+                }
+
+                $user->loadMissing(['permissions', 'roles.permissions']);
+                $unitIds = array_values(array_filter(
+                    array_map('intval', is_array($user->unit_bisnis_ids) ? $user->unit_bisnis_ids : []),
+                    static fn (int $id): bool => $id > 0,
+                ));
+                $activeUnitName = $unitIds === []
+                    ? null
+                    : UnitBisnis::query()
+                        ->whereIn('id', $unitIds)
+                        ->where('is_aktif', true)
+                        ->orderBy('id')
+                        ->value('nama');
+                $activeUnitLabel = $activeUnitName ?? ($user->hasAnyRole(['Super Admin', 'super_admin']) ? 'Pusat / Lintas Unit' : null);
+
+                $context = [
                     'visibleMenus' => app(MenuService::class)->visibleFor($user),
                     'activeUnitLabel' => $activeUnitLabel,
-                ]);
+                ];
+
+                $attributes->set($cacheKey, $context);
+                $view->with($context);
             } else {
                 $view->with([
                     'visibleMenus' => [],

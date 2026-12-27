@@ -159,6 +159,15 @@
                                 </td>
                                 <td class="store-stock-name-cell">
                                     <strong><x-search-highlight :value="$brg->nama" :query="$highlightQuery" /></strong>
+                                    @if ($brg->needsMasterCompletion())
+                                        @can('barang.update')
+                                            <a href="{{ route('master.barang.index', ['tab' => 'barang', 'search' => $brg->kode]) }}"
+                                                class="badge badge-warning"
+                                                title="Lengkapi kategori & satuan di Master Barang">Lengkapi Master</a>
+                                        @else
+                                            <span class="badge badge-warning">Belum Lengkap</span>
+                                        @endcan
+                                    @endif
                                 </td>
                                 <td>{{ $brg->kategori?->nama ?? 'Umum' }}</td>
                                 <td>
@@ -241,6 +250,8 @@
                             'id' => (string) $brg->id,
                             'action' => route('store.stok.lokasi.update', $brg->id),
                             'history_url' => route('store.stok.kartu', $brg->id),
+                            'master_url' => route('master.barang.index', ['tab' => 'barang', 'search' => $brg->kode]),
+                            'needs_completion' => $brg->needsMasterCompletion(),
                             'kode' => (string) $brg->kode,
                             'nama' => (string) $brg->nama,
                             'kategori' => (string) ($brg->kategori?->nama ?? 'Umum'),
@@ -321,6 +332,12 @@
                     </dl>
 
                     <div class="store-stock-sheet-actions">
+                        @can('barang.update')
+                            <a x-show="selectedStockDetail?.needs_completion" x-cloak
+                                :href="selectedStockDetail?.master_url" class="btn btn-outline">
+                                Lengkapi di Master Barang
+                            </a>
+                        @endcan
                         @if ($canCreateStoreStok)
                             <button type="button" class="btn btn-outline" @click="editSelectedStockDetail()">
                                 Edit Stok / Rak
