@@ -273,7 +273,7 @@
                                                                     <div class="master-barang-form-grid">
                                                                         <div class="form-group">
                                                                             <label for="edit-kode-{{ $masterBarang->id }}"
-                                                                                class="form-label">Kode Perusahaan <span
+                                                                                class="form-label">Kode Barang <span
                                                                                     aria-hidden="true">*</span></label>
                                                                             <input id="edit-kode-{{ $masterBarang->id }}"
                                                                                 name="kode" class="form-control"
@@ -472,7 +472,7 @@
                             <div class="modal-body">
                                 <div class="master-barang-form-grid">
                                     <div class="form-group">
-                                        <label for="new-kode" class="form-label">Kode Perusahaan <span
+                                        <label for="new-kode" class="form-label">Kode Barang <span
                                                 aria-hidden="true">*</span></label>
                                         <input id="new-kode" name="kode" class="form-control"
                                             value="{{ $errors->any() && old('_modal') === 'create' ? old('kode') : '' }}"
