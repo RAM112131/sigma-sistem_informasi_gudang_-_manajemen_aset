@@ -604,8 +604,8 @@ h2 {
 .filter-chips {
     display: flex;
     gap: 8px;
-    margin: 0 -16px 16px;
-    padding: 2px 16px 6px;
+    margin: 0 0 16px;
+    padding: 2px 0 6px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
@@ -1217,11 +1217,6 @@ h2 {
         display: flex;
         flex-wrap: wrap;
         gap: 12px;
-    }
-
-    .filter-chips {
-        margin-inline: 0;
-        padding-inline: 0;
     }
 
     .module-grid {

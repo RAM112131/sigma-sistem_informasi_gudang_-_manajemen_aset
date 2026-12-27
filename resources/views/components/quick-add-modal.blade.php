@@ -27,7 +27,7 @@
 <div x-data='quickAddModal(@json($quickAddConfig))' @open-quick-add.window="handleOpen($event.detail)">
 
 
-    <div class="modal-backdrop quick-add-modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity>
+    <div class="modal-backdrop" x-show="openQuickAdd" x-cloak x-transition.opacity>
         <div class="modal-card wide-modal">
             <div class="modal-header">
                 <div>
