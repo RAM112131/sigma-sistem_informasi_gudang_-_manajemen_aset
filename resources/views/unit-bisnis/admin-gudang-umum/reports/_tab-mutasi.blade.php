@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-1 border-b border-slate-200 px-4 py-4 sm:px-5">
         <h2 class="text-base font-bold text-slate-900">Mutasi Stok &amp; Nilai Persediaan</h2>
         <p class="text-xs text-slate-500">Saldo awal dihitung dari histori stok hingga bulan sebelumnya. HPP memakai
-            HPP terakhir pada unit bisnis aktif.</p>
+            snapshot akhir periode jika sudah tutup buku, atau HPP historis per akhir bulan terpilih.</p>
     </div>
     <div class="overflow-x-auto">
         <table class="report-table min-w-[1260px] w-full text-left text-xs">

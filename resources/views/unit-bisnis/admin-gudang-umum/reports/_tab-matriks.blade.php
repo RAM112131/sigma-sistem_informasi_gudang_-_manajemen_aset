@@ -3,8 +3,8 @@
         class="report-surface report-matrix-heading flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
             <h2 class="text-base font-bold text-slate-900">Matriks Pemakaian per Divisi</h2>
-            <p class="mt-1 text-xs text-slate-500">Pemakaian bersih dihitung dari jumlah keluar setelah dikurangi barang
-                yang kembali.</p>
+            <p class="mt-1 text-xs text-slate-500">Angka menampilkan jumlah keluar bruto dari dokumen pengeluaran
+                berstatus posted pada periode terpilih (belum dikurangi pengembalian/retur dari area).</p>
         </div>
         <div class="report-matrix-mode inline-flex min-h-11 w-fit items-center gap-1 rounded-lg bg-slate-100 p-1"
             role="group" aria-label="Mode angka matriks">

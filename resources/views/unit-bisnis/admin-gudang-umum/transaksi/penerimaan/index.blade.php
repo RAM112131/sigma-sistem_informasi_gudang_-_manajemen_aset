@@ -12,6 +12,9 @@
             <x-slot:actions>
                 <div class="gu-transaction-actions">
                     <a class="sigma-btn sigma-btn-secondary"
+                        href="{{ route('unit-bisnis.operasional-gu.index', ['jenis_filter' => 'penerimaan']) }}">Bukti
+                        Fisik</a>
+                    <a class="sigma-btn sigma-btn-secondary"
                         href="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.store-queue') }}">Antrean Store</a>
                     @can('admin_gu.lembar_kerja.create')
                         <a class="sigma-btn sigma-btn-primary"
@@ -118,15 +121,20 @@
                             {{ $penerimaan->reversal_reason }}</p>
                     @endif
 
-                    @can('admin_gu.lembar_kerja.create')
-                        @if ($penerimaan->status === 'draft')
-                            <form method="POST"
-                                action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $penerimaan) }}">
-                                @csrf
-                                <button class="sigma-btn sigma-btn-primary" type="submit">Posting ke Stok</button>
-                            </form>
-                        @endif
-                    @endcan
+                    <div class="gu-transaction-actions">
+                        <a class="sigma-btn sigma-btn-secondary"
+                            href="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.show', $penerimaan) }}">Lihat Detail
+                            &amp; Cetak</a>
+                        @can('admin_gu.lembar_kerja.create')
+                            @if ($penerimaan->status === 'draft')
+                                <form method="POST"
+                                    action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $penerimaan) }}">
+                                    @csrf
+                                    <button class="sigma-btn sigma-btn-primary" type="submit">Posting ke Stok</button>
+                                </form>
+                            @endif
+                        @endcan
+                    </div>
                 </article>
             @empty
                 <x-ui.empty-state title="Belum ada penerimaan yang cocok"

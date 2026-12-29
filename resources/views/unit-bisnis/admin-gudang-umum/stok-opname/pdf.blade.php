@@ -74,9 +74,10 @@
 </head>
 
 <body>
+    @php $isPending = $opname->status === 'diajukan'; @endphp
     <header class="header">
-        <h1>Berita Acara Stok Opname Bulanan</h1>
-        <p>Dokumen penyesuaian stok fisik Gudang Umum</p>
+        <h1>{{ $isPending ? 'Lembar Pengajuan Stok Opname Bulanan' : 'Berita Acara Stok Opname Bulanan' }}</h1>
+        <p>{{ $isPending ? 'Menunggu persetujuan & tanda tangan sebelum penyesuaian stok' : 'Dokumen penyesuaian stok fisik Gudang Umum' }}</p>
     </header>
 
     <table class="meta">
@@ -89,8 +90,8 @@
         <tr>
             <td><strong>Tanggal opname</strong></td>
             <td>{{ $opname->tanggal_opname?->translatedFormat('d F Y') ?? '—' }}</td>
-            <td><strong>Diterapkan</strong></td>
-            <td>{{ $opname->posted_at?->translatedFormat('d F Y, H:i') ?? '—' }}</td>
+            <td><strong>{{ $isPending ? 'Diajukan' : 'Diterapkan' }}</strong></td>
+            <td>{{ $isPending ? ($opname->diajukan_at?->translatedFormat('d F Y, H:i') ?? '—') : ($opname->posted_at?->translatedFormat('d F Y, H:i') ?? '—') }}</td>
         </tr>
     </table>
 
@@ -139,12 +140,20 @@
 
     <table class="signatures">
         <tr>
-            <td>Petugas Gudang</td>
-            <td>Admin Gudang Umum</td>
+            <td><strong>Petugas Hitung</strong></td>
+            <td><strong>{{ $isPending || $opname->approved_by !== null ? 'Disetujui Oleh' : 'Status Sesi' }}</strong></td>
         </tr>
         <tr>
-            <td>( ____________________ )</td>
-            <td>{{ $opname->postedBy?->name ?? '—' }}<br>( ____________________ )</td>
+            <td>{{ $opname->dihitungOleh?->name ?? '—' }}<br>( ____________________ )</td>
+            <td>
+                @if ($isPending)
+                    <br>( ____________________ )
+                @elseif ($opname->approved_by !== null)
+                    {{ $opname->postedBy?->name ?? '—' }}<br>( ____________________ )
+                @else
+                    Selesai otomatis (selisih 0)<br>( Tanpa penyesuaian saldo )
+                @endif
+            </td>
         </tr>
     </table>
 </body>

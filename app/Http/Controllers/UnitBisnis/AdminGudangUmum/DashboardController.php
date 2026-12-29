@@ -30,7 +30,7 @@ final class DashboardController extends Controller
         abort_if($unit === null, 404, 'Unit Gudang Umum tidak ditemukan.');
 
         $validator = Validator::make($request->query(), [
-            'period' => ['nullable', 'in:week,custom'],
+            'period' => ['nullable', 'in:week,month,custom'],
             'start_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'end_date' => ['exclude_unless:period,custom', 'required', 'date_format:Y-m-d', 'after_or_equal:start_date', 'before_or_equal:today'],
         ], [
@@ -77,9 +77,11 @@ final class DashboardController extends Controller
         } else {
             $validated = $validator->validated();
             $chartPeriod = $validated['period'] ?? 'week';
-            $chartStartDate = $chartPeriod === 'custom'
-                ? $validated['start_date']
-                : today()->subDays(6)->toDateString();
+            $chartStartDate = match ($chartPeriod) {
+                'custom' => $validated['start_date'],
+                'month' => today()->subDays(29)->toDateString(),
+                default => today()->subDays(6)->toDateString(),
+            };
             $chartEndDate = $chartPeriod === 'custom'
                 ? $validated['end_date']
                 : today()->toDateString();

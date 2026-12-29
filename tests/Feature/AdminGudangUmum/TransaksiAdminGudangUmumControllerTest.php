@@ -198,6 +198,150 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
             ->count());
     }
 
+    public function test_valid_and_invalid_pelaksana_fisik_are_handled_without_server_error(): void
+    {
+        $unit = $this->createUnitBisnis('GU-PF', 'Gudang Umum PF');
+        $otherUnit = $this->createUnitBisnis('GU-PF-OTHER', 'Gudang Umum PF Lain');
+        $barang = $this->createBarang('PF-001');
+        $supplier = Supplier::query()->create(['nama' => 'Supplier PF', 'is_aktif' => true]);
+
+        $admin = $this->createUserWithPermissions(
+            ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'],
+            roleName: 'Admin GU PF',
+            unitBisnis: $unit,
+        );
+        $recording = $this->createUserWithPermissions(
+            ['recording_gu.operasional.report'],
+            roleName: 'Recording Gudang Umum',
+            unitBisnis: $unit,
+        );
+        $otherUnitRecording = $this->createUserWithPermissions(
+            ['recording_gu.operasional.report'],
+            roleName: 'Recording GU Lain',
+            unitBisnis: $otherUnit,
+        );
+
+        // Valid Recording GU operator succeeds (previously crashed 500 BadMethodCallException)
+        $this->actingAs($admin)
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store'), [
+                'tanggal_penerimaan' => '2026-12-16',
+                'sumber_penerimaan' => 'supplier',
+                'supplier_id' => $supplier->id_supplier,
+                'pelaksana_fisik_id' => $recording->id,
+                'status' => 'draft',
+                'items' => [[
+                    'barang_id' => $barang->id,
+                    'qty_real' => 3,
+                    'cost' => 1000,
+                ]],
+            ])
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+
+        $this->assertDatabaseHas('penerimaans', [
+            'unit_bisnis_id' => $unit->id,
+            'dicatat_oleh' => $admin->id,
+            'pelaksana_fisik_id' => $recording->id,
+        ]);
+
+        // Cross-unit operator returns 422 validation error instead of 500
+        $this->actingAs($admin)
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.store'), [
+                'tanggal_penerimaan' => '2026-12-16',
+                'sumber_penerimaan' => 'supplier',
+                'supplier_id' => $supplier->id_supplier,
+                'pelaksana_fisik_id' => $otherUnitRecording->id,
+                'status' => 'draft',
+                'items' => [[
+                    'barang_id' => $barang->id,
+                    'qty_real' => 1,
+                    'cost' => 1000,
+                ]],
+            ])
+            ->assertSessionHasErrors('pelaksana_fisik_id');
+    }
+
+    public function test_empty_draft_receipt_cannot_be_posted_and_creator_is_preserved_on_issue_post(): void
+    {
+        $unit = $this->createUnitBisnis('GU-AUDIT', 'Gudang Umum Audit');
+        $barang = $this->createBarang('AUD-001');
+        $divisi = $this->createDivisi($unit);
+        $creator = $this->createUserWithPermissions(
+            ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'],
+            roleName: 'Admin GU Creator',
+            unitBisnis: $unit,
+        );
+        $poster = $this->createUserWithPermissions(
+            ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'],
+            roleName: 'Admin GU Poster',
+            unitBisnis: $unit,
+        );
+
+        app(StockLedgerService::class)->recordInitialStock(
+            unit: $unit,
+            barang: $barang,
+            qty: 10,
+            hargaAwal: 100,
+            tanggalAcuan: '2026-12-01',
+            userId: $creator->id,
+        );
+
+        $emptyReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-EMPTY-001',
+            'unit_bisnis_id' => $unit->id,
+            'sumber_penerimaan' => 'lainnya',
+            'tanggal_penerimaan' => '2026-12-16',
+            'status' => 'draft',
+            'dicatat_oleh' => $creator->id,
+        ]);
+
+        $this->actingAs($poster)
+            ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $emptyReceipt))
+            ->assertSessionHas('error');
+
+        $this->assertSame('draft', $emptyReceipt->fresh()->status);
+
+        // Issue created by $creator, posted by $poster -> dicatat_oleh stays $creator
+        $this->actingAs($creator)
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.store'), [
+                'tanggal_pengeluaran' => '2026-12-16',
+                'status' => 'draft',
+                'items' => [[
+                    'barang_id' => $barang->id,
+                    'qty' => 2,
+                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
+                    'kategori_penggunaan' => 'operasional',
+                ]],
+            ])
+            ->assertRedirect();
+
+        $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
+
+        $this->actingAs($poster)
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $issue))
+            ->assertRedirect();
+
+        $freshIssue = $issue->fresh();
+        $this->assertSame('posted', $freshIssue->status);
+        $this->assertSame($creator->id, $freshIssue->dicatat_oleh);
+        $this->assertSame($poster->id, $freshIssue->posted_by);
+    }
+
+    public function test_admin_gu_can_open_operasional_page_in_review_mode(): void
+    {
+        $unit = $this->createUnitBisnis('GU-REV', 'Gudang Umum Review');
+        $admin = $this->createUserWithPermissions(
+            ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'],
+            roleName: 'Admin GU Review',
+            unitBisnis: $unit,
+        );
+
+        $this->actingAs($admin)
+            ->get(route('unit-bisnis.operasional-gu.index'))
+            ->assertOk()
+            ->assertSee('Mode Tinjauan Admin GU')
+            ->assertDontSee('Kirim Bukti ke Admin GU');
+    }
+
     private function adminGudangUser(UnitBisnis $unit, array $permissions): User
     {
         return $this->createUserWithPermissions(

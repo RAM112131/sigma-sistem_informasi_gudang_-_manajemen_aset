@@ -13,10 +13,14 @@ use App\Models\Penerimaan;
 use App\Models\Pengeluaran;
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\AdminGu\Reports\ReportCache;
 use App\Services\Inventory\StockLedgerService;
+use App\Services\Shared\UnitBisnisContextResolver;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 final class TransaksiGudangUmumService
@@ -24,6 +28,8 @@ final class TransaksiGudangUmumService
     public function __construct(
         private readonly StockLedgerService $stockLedgerService,
         private readonly DailyHppCalculationService $dailyHppService,
+        private readonly ?UnitBisnisContextResolver $unitResolver = null,
+        private readonly ?ReportCache $reportCache = null,
     ) {}
 
     public function getPendingStorePengeluarans(UnitBisnis $unit): Collection
@@ -40,6 +46,8 @@ final class TransaksiGudangUmumService
             ->where('unit_tujuan_id', $unit->id)
             ->where('jenis_penerima', 'unit_bisnis')
             ->where('status', 'posted')
+            ->whereHas('unitBisnis', static fn (Builder $query): Builder => $query
+                ->whereRaw("LOWER(nama) LIKE '%store%'"))
             ->whereHas('details')
             ->latest('tanggal_pengeluaran')
             ->latest('id')
@@ -81,10 +89,14 @@ final class TransaksiGudangUmumService
         $tanggal = Carbon::parse((string) $validated['tanggal_penerimaan'])->toDateString();
 
         if (($validated['sumber_penerimaan'] ?? null) === 'store') {
-            $pengeluaran = Pengeluaran::query()->find($validated['pengeluaran_store_id'] ?? 0);
+            $pengeluaran = Pengeluaran::query()
+                ->with(['details:id,pengeluaran_id,barang_id', 'unitBisnis:id,nama'])
+                ->find($validated['pengeluaran_store_id'] ?? 0);
             if (! $pengeluaran instanceof Pengeluaran) {
                 throw new InvalidArgumentException('Dokumen pengeluaran Store tidak ditemukan.');
             }
+
+            $receivedByDetailId = $this->mapStoreReceiptItems($pengeluaran, $validated['items'] ?? []);
 
             return $this->receiveStorePengeluaranFromStore(
                 $unit,
@@ -92,7 +104,7 @@ final class TransaksiGudangUmumService
                 $pengeluaran,
                 isset($validated['pelaksana_fisik_id']) ? (int) $validated['pelaksana_fisik_id'] : null,
                 $tanggal,
-                [],
+                $receivedByDetailId,
                 $validated['catatan'] ?? null,
             );
         }
@@ -104,7 +116,7 @@ final class TransaksiGudangUmumService
             $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
         }
 
-        return DB::transaction(function () use ($unit, $adminGu, $validated, $tanggal, $status, $shouldPost): Penerimaan {
+        $penerimaan = DB::transaction(function () use ($unit, $adminGu, $validated, $tanggal, $status, $shouldPost): Penerimaan {
             $this->assertValidPelaksana($unit, $validated['pelaksana_fisik_id'] ?? null);
 
             $nomor = ! empty($validated['nomor_penerimaan'])
@@ -177,6 +189,12 @@ final class TransaksiGudangUmumService
 
             return $header->fresh(['details.barang']);
         });
+
+        if ($shouldPost) {
+            $this->invalidateReports((int) $unit->id);
+        }
+
+        return $penerimaan;
     }
 
     public function receiveStorePengeluaranFromStore(
@@ -200,14 +218,15 @@ final class TransaksiGudangUmumService
             $catatan,
         ): Penerimaan {
             $locked = Pengeluaran::query()
-                ->with(['details.barang', 'details.satuan'])
+                ->with(['unitBisnis:id,nama', 'details.barang', 'details.satuan'])
                 ->whereKey($pengeluaran->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ((int) $locked->unit_tujuan_id !== (int) $unit->id
                 || $locked->jenis_penerima !== 'unit_bisnis'
-                || $locked->status !== 'posted') {
+                || $locked->status !== 'posted'
+                || ! str_contains(strtolower((string) $locked->unitBisnis?->nama), 'store')) {
                 throw new InvalidArgumentException('Pengeluaran Store tidak valid untuk diterima oleh unit ini.');
             }
 
@@ -237,9 +256,11 @@ final class TransaksiGudangUmumService
                     continue;
                 }
 
-                $qtyToReceive = array_key_exists($detail->id, $receivedByDetailId)
-                    ? max(0.0, (float) $receivedByDetailId[$detail->id])
-                    : $remaining;
+                $qtyToReceive = $receivedByDetailId === []
+                    ? $remaining
+                    : (array_key_exists($detail->id, $receivedByDetailId)
+                        ? max(0.0, (float) $receivedByDetailId[$detail->id])
+                        : 0.0);
 
                 if ($qtyToReceive > $remaining + 0.0001) {
                     throw new InvalidArgumentException(
@@ -332,7 +353,7 @@ final class TransaksiGudangUmumService
             $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
         }
 
-        return DB::transaction(function () use ($unit, $adminGu, $validated, $tanggal, $status, $shouldPost): Pengeluaran {
+        $pengeluaran = DB::transaction(function () use ($unit, $adminGu, $validated, $tanggal, $status, $shouldPost): Pengeluaran {
             $this->assertValidPelaksana($unit, $validated['pelaksana_fisik_id'] ?? null);
 
             $nomor = sprintf('ISS-GU-%s-%s', now()->format('Ymd'), strtoupper(substr(bin2hex(random_bytes(3)), 0, 5)));
@@ -393,14 +414,17 @@ final class TransaksiGudangUmumService
 
             return $header->fresh(['details.barang', 'details.divisiPeminta']);
         });
+
+        if ($shouldPost) {
+            $this->invalidateReports((int) $unit->id);
+        }
+
+        return $pengeluaran;
     }
 
     public function postDraftPenerimaan(UnitBisnis $unit, User $adminGu, Penerimaan $penerimaan): Penerimaan
     {
-        $tanggal = Carbon::parse((string) $penerimaan->tanggal_penerimaan)->toDateString();
-        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
-
-        return DB::transaction(function () use ($unit, $adminGu, $penerimaan, $tanggal): Penerimaan {
+        $posted = DB::transaction(function () use ($unit, $adminGu, $penerimaan): Penerimaan {
             $locked = Penerimaan::query()
                 ->with(['details.barang'])
                 ->whereKey($penerimaan->id)
@@ -411,11 +435,18 @@ final class TransaksiGudangUmumService
                 throw new InvalidArgumentException('Hanya draft penerimaan milik unit ini yang dapat diposting.');
             }
 
+            if ($locked->details->isEmpty()) {
+                throw new InvalidArgumentException('Draft penerimaan tidak memiliki rincian barang dan tidak dapat diposting.');
+            }
+
+            $tanggal = Carbon::parse((string) $locked->tanggal_penerimaan)->toDateString();
+            $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
+
             $affectedBarangIds = [];
 
             foreach ($locked->details as $detail) {
                 if (! ($detail->barang instanceof Barang)) {
-                    continue;
+                    throw new InvalidArgumentException('Rincian barang pada draft penerimaan tidak valid atau sudah dihapus; dokumen tidak dapat diposting.');
                 }
 
                 $this->stockLedgerService->recordIncomingReceipt(
@@ -445,6 +476,10 @@ final class TransaksiGudangUmumService
 
             return $locked->fresh(['details.barang']);
         });
+
+        $this->invalidateReports((int) $unit->id);
+
+        return $posted;
     }
 
     public function reconcileAndPostPengeluaran(
@@ -454,10 +489,7 @@ final class TransaksiGudangUmumService
         array $itemsOverride = [],
         ?string $catatan = null,
     ): Pengeluaran {
-        $tanggal = Carbon::parse((string) $pengeluaran->tanggal_pengeluaran)->toDateString();
-        $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
-
-        return DB::transaction(function () use ($unit, $adminGu, $pengeluaran, $itemsOverride, $catatan, $tanggal): Pengeluaran {
+        $posted = DB::transaction(function () use ($unit, $adminGu, $pengeluaran, $itemsOverride, $catatan): Pengeluaran {
             $locked = Pengeluaran::query()
                 ->with(['details.barang'])
                 ->whereKey($pengeluaran->id)
@@ -468,6 +500,13 @@ final class TransaksiGudangUmumService
                 || ! in_array((string) $locked->status, ['menunggu_rekonsiliasi', 'draft'], true)) {
                 throw new InvalidArgumentException('Dokumen pengeluaran tidak valid untuk direkonsiliasi/diposting.');
             }
+
+            if ($locked->details->isEmpty()) {
+                throw new InvalidArgumentException('Draft pengeluaran tidak memiliki rincian barang dan tidak dapat diposting.');
+            }
+
+            $tanggal = Carbon::parse((string) $locked->tanggal_pengeluaran)->toDateString();
+            $this->dailyHppService->assertPeriodOpen($unit->id, $tanggal);
 
             $affectedBarangIds = [];
 
@@ -484,32 +523,33 @@ final class TransaksiGudangUmumService
                     $detail->refresh();
                 }
 
-                if ($detail->barang instanceof Barang) {
-                    $this->assertValidPengeluaranDivisi(
-                        $unit,
-                        $detail->divisi_peminta_id,
-                        "Barang {$detail->barang->nama}",
-                    );
-
-                    $this->stockLedgerService->recordOutgoingStock(
-                        unit: $unit,
-                        barang: $detail->barang,
-                        qty: (float) $detail->qty,
-                        jenisMutasi: MutasiStok::JENIS_KELUAR,
-                        tanggal: $tanggal,
-                        referensiType: Pengeluaran::class,
-                        referensiId: $locked->id,
-                        catatan: "Pengeluaran GU ({$locked->nomor_pengeluaran})",
-                        userId: $adminGu->id,
-                        referensiDetailId: $detail->id,
-                    );
-                    $affectedBarangIds[] = $detail->barang->id;
+                if (! ($detail->barang instanceof Barang)) {
+                    throw new InvalidArgumentException('Rincian barang pada draft pengeluaran tidak valid atau sudah dihapus; dokumen tidak dapat diposting.');
                 }
+
+                $this->assertValidPengeluaranDivisi(
+                    $unit,
+                    $detail->divisi_peminta_id,
+                    "Barang {$detail->barang->nama}",
+                );
+
+                $this->stockLedgerService->recordOutgoingStock(
+                    unit: $unit,
+                    barang: $detail->barang,
+                    qty: (float) $detail->qty,
+                    jenisMutasi: MutasiStok::JENIS_KELUAR,
+                    tanggal: $tanggal,
+                    referensiType: Pengeluaran::class,
+                    referensiId: $locked->id,
+                    catatan: "Pengeluaran GU ({$locked->nomor_pengeluaran})",
+                    userId: $adminGu->id,
+                    referensiDetailId: $detail->id,
+                );
+                $affectedBarangIds[] = $detail->barang->id;
             }
 
             $locked->update([
                 'status' => 'posted',
-                'dicatat_oleh' => $adminGu->id,
                 'posted_by' => $adminGu->id,
                 'posted_at' => now(),
                 'catatan' => $catatan !== null && trim($catatan) !== '' ? trim($catatan) : $locked->catatan,
@@ -521,6 +561,10 @@ final class TransaksiGudangUmumService
 
             return $locked->fresh(['details.barang', 'details.divisiPeminta']);
         });
+
+        $this->invalidateReports((int) $unit->id);
+
+        return $posted;
     }
 
     public function postDraftPengeluaran(
@@ -550,20 +594,77 @@ final class TransaksiGudangUmumService
         });
     }
 
+    private function mapStoreReceiptItems(Pengeluaran $pengeluaran, array $items): array
+    {
+        if ($items === []) {
+            return [];
+        }
+
+        $detailsById = $pengeluaran->details->keyBy('id');
+        $detailsByBarang = $pengeluaran->details->groupBy('barang_id');
+        $mapped = [];
+
+        foreach ($items as $item) {
+            if (! array_key_exists('qty_real', $item) || $item['qty_real'] === null || $item['qty_real'] === '') {
+                throw new InvalidArgumentException('Setiap item penerimaan Store yang dikirim harus menyertakan qty_real.');
+            }
+
+            $qtyReal = (float) $item['qty_real'];
+            if (! empty($item['detail_pengeluaran_id'])) {
+                $detailId = (int) $item['detail_pengeluaran_id'];
+                if (! $detailsById->has($detailId)) {
+                    throw new InvalidArgumentException('Detail pengeluaran Store yang dipilih tidak cocok dengan dokumen sumber.');
+                }
+            } elseif (! empty($item['barang_id'])) {
+                $matches = $detailsByBarang->get((int) $item['barang_id']);
+                if ($matches === null || $matches->isEmpty()) {
+                    throw new InvalidArgumentException('Barang pada daftar penerimaan tidak ditemukan pada pengeluaran Store sumber.');
+                }
+                if ($matches->count() > 1) {
+                    throw new InvalidArgumentException('Dokumen Store memiliki beberapa baris untuk barang yang sama; kirim detail_pengeluaran_id agar tidak ambigu.');
+                }
+                $detailId = (int) $matches->first()->id;
+            } else {
+                throw new InvalidArgumentException('Setiap item penerimaan Store harus menyertakan detail_pengeluaran_id atau barang_id.');
+            }
+
+            if (array_key_exists($detailId, $mapped)) {
+                throw new InvalidArgumentException('Baris pengeluaran Store dikirim lebih dari satu kali pada daftar penerimaan.');
+            }
+
+            $mapped[$detailId] = $qtyReal;
+        }
+
+        return $mapped;
+    }
+
+    private function invalidateReports(int $unitId): void
+    {
+        ($this->reportCache ?? app(ReportCache::class))->forgetForUnit($unitId);
+    }
+
     private function assertValidPelaksana(UnitBisnis $unit, mixed $pelaksanaFisikId): void
     {
         if (empty($pelaksanaFisikId)) {
             return;
         }
 
-        $exists = User::query()
+        $pelaksana = User::query()
+            ->with('roles:id,name')
             ->whereKey((int) $pelaksanaFisikId)
             ->where('is_aktif', true)
-            ->whereHas('unitBisnis', static fn ($q) => $q->where('unit_bisnis.id', $unit->id))
-            ->exists();
+            ->first();
 
-        if (! $exists) {
-            throw new InvalidArgumentException('Pelaksana fisik tidak terdaftar atau tidak aktif pada unit bisnis ini.');
+        $resolver = $this->unitResolver ?? app(UnitBisnisContextResolver::class);
+        $hasGuRole = $pelaksana instanceof User
+            && $pelaksana->hasAnyRole(['Recording Gudang Umum', 'Admin Gudang Umum']);
+        $canAccessUnit = $pelaksana instanceof User
+            && $resolver->userCanAccessUnit($pelaksana, (int) $unit->id, false);
+
+        if (! $pelaksana instanceof User || ! $hasGuRole || ! $canAccessUnit) {
+            throw ValidationException::withMessages([
+                'pelaksana_fisik_id' => 'Pelaksana fisik harus berupa akun aktif Gudang Umum (Admin/Recording GU) yang ditugaskan pada unit bisnis ini.',
+            ]);
         }
     }
 

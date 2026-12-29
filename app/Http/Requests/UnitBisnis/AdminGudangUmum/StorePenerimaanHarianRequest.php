@@ -23,6 +23,8 @@ final class StorePenerimaanHarianRequest extends FormRequest
 
     public function rules(): array
     {
+        $isStoreSource = (string) $this->input('sumber_penerimaan') === 'store';
+
         return [
             'nomor_penerimaan' => ['nullable', 'string', 'max:60'],
             'tanggal_penerimaan' => ['required', 'date'],
@@ -34,14 +36,15 @@ final class StorePenerimaanHarianRequest extends FormRequest
             'pelaksana_fisik_id' => ['nullable', 'integer', 'exists:users,id'],
             'status' => ['nullable', 'string', Rule::in(['draft', 'posted'])],
             'catatan' => ['nullable', 'string', 'max:1000'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.barang_id' => ['required', 'integer', $this->activeBarangRule()],
+            'items' => [$isStoreSource ? 'nullable' : 'required', 'array', ...($isStoreSource ? [] : ['min:1'])],
+            'items.*.detail_pengeluaran_id' => ['nullable', 'integer', 'exists:detail_pengeluarans,id'],
+            'items.*.barang_id' => [$isStoreSource ? 'nullable' : 'required', 'integer', $this->activeBarangRule()],
             'items.*.satuan_id' => ['nullable', 'integer', 'exists:satuans,id_satuan'],
             'items.*.deskripsi_barang' => ['nullable', 'string', 'max:255'],
             'items.*.qty_receipt' => ['nullable', 'numeric', 'min:0'],
-            'items.*.qty_real' => ['required', 'numeric', 'gt:0'],
+            'items.*.qty_real' => [$isStoreSource ? 'nullable' : 'required', 'numeric', 'gt:0'],
             'items.*.qty_return' => ['nullable', 'numeric', 'min:0'],
-            'items.*.cost' => ['required', 'numeric', 'min:0'],
+            'items.*.cost' => [$isStoreSource ? 'nullable' : 'required', 'numeric', 'min:0'],
             'items.*.total_netto' => ['nullable', 'numeric', 'min:0'],
             'items.*.user_create_text' => ['nullable', 'string', 'max:150'],
             'items.*.date_create_source' => ['nullable', 'date'],

@@ -391,6 +391,39 @@
     white-space: nowrap;
 }
 
+.gu-chart-presets {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    gap: 2px;
+    border: 1px solid var(--gu-border);
+    border-radius: var(--radius);
+    background: var(--gu-background);
+}
+
+.gu-preset-btn {
+    min-height: 30px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: calc(var(--radius) - 2px);
+    background: transparent;
+    color: var(--gu-muted);
+    font: inherit;
+    font-size: .72rem;
+    font-weight: 750;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.gu-preset-btn:hover {
+    color: var(--gu-primary);
+}
+
+.gu-preset-btn.is-active {
+    background: var(--gu-primary);
+    color: #fff;
+}
+
 .gu-button-compact:hover {
     border-color: var(--brand-primary-d);
     background: var(--brand-primary-d);

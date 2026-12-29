@@ -196,3 +196,67 @@
         gap: 12px;
     }
 }
+
+.gu-detail-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.gu-detail-meta-grid dt {
+    color: var(--text-muted);
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.gu-detail-meta-grid dd {
+    margin: 3px 0 0;
+    color: var(--text-primary);
+    font-size: .875rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.gu-detail-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.gu-print-only {
+    display: none;
+}
+
+@media print {
+    .gu-no-print,
+    .sigma-sidebar,
+    .sigma-topbar,
+    .sigma-bottom-nav,
+    .page-header-actions {
+        display: none !important;
+    }
+
+    .gu-print-only {
+        display: block !important;
+    }
+
+    .gu-print-header {
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #145c54;
+    }
+
+    .gu-print-signatures {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-top: 32px;
+        text-align: center;
+        font-size: 12px;
+    }
+
+    .gu-transaction-card {
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+    }
+}

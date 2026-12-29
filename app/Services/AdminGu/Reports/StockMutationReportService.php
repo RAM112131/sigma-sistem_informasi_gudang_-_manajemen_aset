@@ -28,10 +28,19 @@ class StockMutationReportService
 
     public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
-        return $this->cache->remember($period, 'mutasi', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
-            $start = $period.'-01';
-            $end = Carbon::parse($start)->endOfMonth()->toDateString();
+        $start = $period.'-01';
+        $end = Carbon::parse($start)->endOfMonth()->toDateString();
+        $closedPeriodId = $this->findClosedPeriodId($unitBisnisId, $start, $end);
+        $cacheFilters = [
+            ...$filters,
+            'paginated' => $paginate,
+            'closed_period_id' => $closedPeriodId,
+        ];
+
+        return $this->cache->remember($period, 'mutasi', $unitBisnisId, $cacheFilters, function () use ($unitBisnisId, $start, $end, $closedPeriodId, $filters, $paginate): array {
             $aggregate = $this->movementAggregate($unitBisnisId, $start, $end);
+            $latestHpp = $this->latestHppHistorySubquery($unitBisnisId, $end);
+            $latestMutation = $this->latestMutationPriceSubquery($unitBisnisId, $end);
             $query = DB::table('barangs as b')
                 ->join('stoks as s', static function ($join) use ($unitBisnisId): void {
                     $join->on('s.barang_id', '=', 'b.id')
@@ -41,12 +50,27 @@ class StockMutationReportService
                 ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregate, 'm', 'm.barang_id', '=', 'b.id')
+                ->leftJoinSub($latestHpp, 'hh', 'hh.barang_id', '=', 'b.id')
+                ->leftJoinSub($latestMutation, 'ms', 'ms.barang_id', '=', 'b.id')
                 ->where('b.is_aktif', true)
                 ->whereNull('b.deleted_at');
+
+            if ($closedPeriodId !== null) {
+                $snapshot = $this->closedSnapshotSubquery($unitBisnisId, $closedPeriodId);
+                $query->leftJoinSub($snapshot, 'snap', 'snap.barang_id', '=', 'b.id');
+            }
 
             $this->applyItemFilters($query, $filters);
 
             $closingExpr = 'COALESCE(m.opening_qty, 0) + COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) - COALESCE(m.out_qty, 0) + COALESCE(m.opname_qty, 0) + COALESCE(m.koreksi_qty, 0)';
+            $historicalHppExpr = 'COALESCE(hh.hpp_harian, ms.harga_satuan, 0)';
+            $hppExpr = $closedPeriodId !== null
+                ? "COALESCE(snap.hpp_akhir, {$historicalHppExpr})"
+                : $historicalHppExpr;
+            $nilaiExpr = $closedPeriodId !== null
+                ? "CASE WHEN snap.barang_id IS NOT NULL THEN COALESCE(snap.nilai_akhir, 0) ELSE ({$closingExpr}) * {$historicalHppExpr} END"
+                : "({$closingExpr}) * {$historicalHppExpr}";
+
             $totals = (clone $query)
                 ->selectRaw('COALESCE(SUM(COALESCE(m.opening_qty, 0)), 0) AS saldo_awal')
                 ->selectRaw('COALESCE(SUM(COALESCE(m.store_qty, 0)), 0) AS masuk_store')
@@ -55,24 +79,32 @@ class StockMutationReportService
                 ->selectRaw('COALESCE(SUM(COALESCE(m.opname_qty, 0)), 0) AS selisih_opname')
                 ->selectRaw('COALESCE(SUM(COALESCE(m.koreksi_qty, 0)), 0) AS koreksi_lain')
                 ->selectRaw("COALESCE(SUM({$closingExpr}), 0) AS saldo_akhir")
-                ->selectRaw("COALESCE(SUM(({$closingExpr}) * COALESCE(s.hpp_terakhir, 0)), 0) AS nilai_stok")
+                ->selectRaw("COALESCE(SUM({$nilaiExpr}), 0) AS nilai_stok")
                 ->first();
 
+            $selectColumns = [
+                'b.id',
+                'b.kode',
+                'b.nama',
+                'c.nama as kategori',
+                'u.nama as satuan',
+                'm.opening_qty',
+                'm.store_qty',
+                'm.purchase_qty',
+                'm.out_qty',
+                'm.opname_qty',
+                'm.koreksi_qty',
+            ];
+
             $itemsQuery = (clone $query)
-                ->select([
-                    'b.id',
-                    'b.kode',
-                    'b.nama',
-                    's.hpp_terakhir',
-                    'c.nama as kategori',
-                    'u.nama as satuan',
-                    'm.opening_qty',
-                    'm.store_qty',
-                    'm.purchase_qty',
-                    'm.out_qty',
-                    'm.opname_qty',
-                    'm.koreksi_qty',
-                ])
+                ->select($selectColumns)
+                ->selectRaw("{$hppExpr} AS hpp_unit")
+                ->selectRaw($closedPeriodId !== null
+                    ? 'CASE WHEN snap.barang_id IS NOT NULL THEN 1 ELSE 0 END AS has_snapshot'
+                    : '0 AS has_snapshot')
+                ->selectRaw($closedPeriodId !== null
+                    ? 'COALESCE(snap.nilai_akhir, 0) AS snapshot_nilai_akhir'
+                    : '0 AS snapshot_nilai_akhir')
                 ->orderBy('b.kode');
             $itemsPage = $paginate
                 ? $itemsQuery->paginate(self::PAGE_SIZE)->withQueryString()
@@ -86,8 +118,11 @@ class StockMutationReportService
                 $out = round((float) ($row->out_qty ?? 0), 3);
                 $opname = round((float) ($row->opname_qty ?? 0), 3);
                 $koreksi = round((float) ($row->koreksi_qty ?? 0), 3);
-                $hpp = (float) ($row->hpp_terakhir ?? 0);
+                $hpp = (float) ($row->hpp_unit ?? 0);
                 $closing = round($opening + $store + $purchase - $out + $opname + $koreksi, 3);
+                $nilaiStok = (int) ($row->has_snapshot ?? 0) === 1
+                    ? round((float) ($row->snapshot_nilai_akhir ?? 0), 2)
+                    : round($closing * $hpp, 2);
 
                 return [
                     'kode' => $row->kode,
@@ -102,7 +137,7 @@ class StockMutationReportService
                     'koreksi_lain' => $koreksi,
                     'saldo_akhir' => $closing,
                     'hpp' => $hpp,
-                    'nilai_stok' => round($closing * $hpp, 2),
+                    'nilai_stok' => $nilaiStok,
                 ];
             });
             if ($itemsPage !== null) {
@@ -113,6 +148,7 @@ class StockMutationReportService
             }
 
             return [
+                'is_closed' => $closedPeriodId !== null,
                 'items' => $items,
                 'totals' => [
                     'saldo_awal' => (float) $totals->saldo_awal,
@@ -126,6 +162,60 @@ class StockMutationReportService
                 ],
             ];
         });
+    }
+
+    private function findClosedPeriodId(int $unitBisnisId, string $start, string $end): ?int
+    {
+        $id = DB::table('periode_stoks')
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->where('status', 'ditutup')
+            ->whereDate('tanggal_mulai', $start)
+            ->whereDate('tanggal_selesai', $end)
+            ->orderByDesc('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    private function closedSnapshotSubquery(int $unitBisnisId, int $periodeStokId): Builder
+    {
+        return DB::table('saldo_stok_periode')
+            ->where('periode_stok_id', $periodeStokId)
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->select('barang_id')
+            ->selectRaw('CASE WHEN SUM(COALESCE(qty_akhir, 0)) > 0 THEN SUM(COALESCE(nilai_akhir, 0)) / SUM(COALESCE(qty_akhir, 0)) ELSE MAX(COALESCE(hpp_akhir, 0)) END AS hpp_akhir')
+            ->selectRaw('SUM(COALESCE(nilai_akhir, 0)) AS nilai_akhir')
+            ->groupBy('barang_id');
+    }
+
+    private function latestHppHistorySubquery(int $unitBisnisId, string $end): Builder
+    {
+        $ranked = DB::table('hpp_histories')
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->whereDate('tanggal_efektif', '<=', $end)
+            ->select(['barang_id', 'hpp_harian'])
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY barang_id ORDER BY tanggal_efektif DESC, id DESC) AS rn');
+
+        return DB::query()
+            ->fromSub($ranked, 'hh_ranked')
+            ->where('rn', 1)
+            ->select(['barang_id', 'hpp_harian']);
+    }
+
+    private function latestMutationPriceSubquery(int $unitBisnisId, string $end): Builder
+    {
+        $ranked = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitBisnisId)
+            ->where('status', 'posted')
+            ->whereDate('tanggal', '<=', $end)
+            ->whereNotNull('harga_satuan')
+            ->select(['barang_id', 'harga_satuan'])
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY barang_id ORDER BY tanggal DESC, id DESC) AS rn');
+
+        return DB::query()
+            ->fromSub($ranked, 'ms_ranked')
+            ->where('rn', 1)
+            ->select(['barang_id', 'harga_satuan']);
     }
 
     private function movementAggregate(int $unitBisnisId, string $start, string $end): Builder

@@ -45,7 +45,7 @@ final class PengembalianControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('unit-bisnis.admin-gu.pengembalian.index'))
+            ->get(route('unit-bisnis.admin-gu.transaksi.pengembalian.index'))
             ->assertOk()
             ->assertViewHas('pengembalians', fn ($returns): bool => $returns->getCollection()->modelKeys() === [$visibleReturn->id]);
     }
@@ -85,7 +85,7 @@ final class PengembalianControllerTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.pengembalian.store'), [
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengembalian.store'), [
                 'pengeluaran_asal_id' => $pengeluaran->id,
                 'tanggal_pengembalian' => '2026-12-16',
                 'dikembalikan_oleh_nama' => 'Bagian Pemeliharaan',

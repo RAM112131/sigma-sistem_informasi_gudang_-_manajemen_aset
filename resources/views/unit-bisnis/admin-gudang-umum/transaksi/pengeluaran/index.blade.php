@@ -10,10 +10,15 @@
     <div class="gu-transaction-page">
         <x-ui.page-header title="Daftar Pengeluaran Barang" :subtitle="'Pencatatan pengeluaran harian untuk ' . $unit->nama . '. Saldo berkurang saat dokumen diposting.'" :badge="$unit->nama">
             <x-slot:actions>
-                @can('admin_gu.lembar_kerja.create')
-                    <a class="sigma-btn sigma-btn-primary"
-                        href="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.create') }}">Catat Pengeluaran</a>
-                @endcan
+                <div class="gu-transaction-actions">
+                    <a class="sigma-btn sigma-btn-secondary"
+                        href="{{ route('unit-bisnis.operasional-gu.index', ['jenis_filter' => 'pengeluaran']) }}">Bukti
+                        Fisik</a>
+                    @can('admin_gu.lembar_kerja.create')
+                        <a class="sigma-btn sigma-btn-primary"
+                            href="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.create') }}">Catat Pengeluaran</a>
+                    @endcan
+                </div>
             </x-slot:actions>
         </x-ui.page-header>
 
@@ -85,8 +90,10 @@
                                             · {{ ucfirst(str_replace('_', ' ', $detail->kategori_penggunaan)) }}
                                         @endif
                                         @if (in_array($pengeluaran->status, ['posted', 'reversed'], true))
-                                            · HPP Rp {{ number_format((float) ($detail->hpp_unit_saat_transaksi ?? 0), 2, ',', '.') }}
-                                            · Nilai Rp {{ number_format((float) ($detail->nilai_pengeluaran ?? 0), 0, ',', '.') }}
+                                            · HPP Rp
+                                            {{ number_format((float) ($detail->hpp_unit_saat_transaksi ?? 0), 2, ',', '.') }}
+                                            · Nilai Rp
+                                            {{ number_format((float) ($detail->nilai_pengeluaran ?? 0), 0, ',', '.') }}
                                         @endif
                                     </small>
                                 </span>
@@ -105,9 +112,12 @@
                         <p class="gu-transaction-note">{{ $pengeluaran->catatan }}</p>
                     @endif
 
-                    @can('admin_gu.lembar_kerja.create')
-                        @if (in_array($pengeluaran->status, ['draft', 'menunggu_rekonsiliasi'], true))
-                            <div class="gu-transaction-actions">
+                    <div class="gu-transaction-actions">
+                        <a class="sigma-btn sigma-btn-secondary"
+                            href="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.show', $pengeluaran) }}">Lihat
+                            Detail &amp; Cetak</a>
+                        @can('admin_gu.lembar_kerja.create')
+                            @if (in_array($pengeluaran->status, ['draft', 'menunggu_rekonsiliasi'], true))
                                 <form method="POST"
                                     action="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $pengeluaran) }}">
                                     @csrf
@@ -128,9 +138,9 @@
                                             stok</button>
                                     </form>
                                 </details>
-                            </div>
-                        @endif
-                    @endcan
+                            @endif
+                        @endcan
+                    </div>
                 </article>
             @empty
                 <x-ui.empty-state title="Belum ada pengeluaran yang cocok"

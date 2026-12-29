@@ -370,15 +370,42 @@ final readonly class StockLedgerService
         }
 
         $saldoSebelum = $stok instanceof Stok ? (float) $stok->qty : 0.0;
-        $rawSaldoSesudah = round($saldoSebelum + $deltaQty, 4);
+        $isStoreUnit = $this->resolveUnitCacheScope($unit) === 'store';
+        $isBackdated = MutasiStok::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('barang_id', $barang->id)
+            ->where('status', 'posted')
+            ->whereDate('tanggal', '>', $tanggal)
+            ->exists();
+        $hasSameDayOutflow = ! $isStoreUnit && $deltaQty > 0
+            ? MutasiStok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->where('barang_id', $barang->id)
+                ->where('status', 'posted')
+                ->whereDate('tanggal', $tanggal)
+                ->where('qty_perubahan', '<', 0)
+                ->exists()
+            : false;
+        $needsReplay = $isBackdated || $hasSameDayOutflow;
 
-        if ($deltaQty < 0 && $rawSaldoSesudah < 0) {
-            throw ValidationException::withMessages([
-                'qty' => "Stok '{$barang->nama}' di {$unit->nama} tidak mencukupi (tersedia {$saldoSebelum}, diminta ".abs($deltaQty).').',
-            ]);
+        if ($deltaQty < 0) {
+            if (! $isStoreUnit || $isBackdated) {
+                $this->assertDailyAndFutureBalances(
+                    unitId: (int) $unit->id,
+                    barangId: (int) $barang->id,
+                    tanggal: $tanggal,
+                    deltaQty: $deltaQty,
+                    barang: $barang,
+                    unit: $unit,
+                );
+            } elseif (round($saldoSebelum + $deltaQty, 4) < -0.0001) {
+                throw ValidationException::withMessages([
+                    'qty' => "Stok '{$barang->nama}' di {$unit->nama} tidak mencukupi (tersedia {$saldoSebelum}, diminta ".abs($deltaQty).').',
+                ]);
+            }
         }
 
-        $saldoSesudah = max(0.0, $rawSaldoSesudah);
+        $saldoSesudah = max(0.0, round($saldoSebelum + $deltaQty, 4));
         $effectiveMinStok = $this->resolveEffectiveMinimumStok($minimumStok, $stok, $barang);
         $effectiveHarga = $this->resolveEffectiveHarga($hargaSatuan, $stok, $barang);
         $nilaiSebelum = $stok instanceof Stok ? (float) $stok->nilai_persediaan : 0.0;
@@ -438,7 +465,146 @@ final readonly class StockLedgerService
             'status' => 'posted',
         ]);
 
+        if ($needsReplay) {
+            $this->replayRunningBalances((int) $unit->id, (int) $barang->id, $tanggal, syncStock: true);
+        }
+
         return $stok->fresh(['lokasi', 'barang']);
+    }
+
+    public function replayRunningBalances(
+        int $unitId,
+        int $barangId,
+        ?string $fromDate = null,
+        bool $syncStock = true,
+    ): void {
+        $stok = Stok::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->lockForUpdate()
+            ->first();
+
+        $runningQty = 0.0;
+        $runningValue = 0.0;
+        $runningHpp = 0.0;
+
+        if ($fromDate !== null) {
+            $prior = MutasiStok::query()
+                ->where('unit_bisnis_id', $unitId)
+                ->where('barang_id', $barangId)
+                ->where('status', 'posted')
+                ->whereDate('tanggal', '<', $fromDate)
+                ->orderByDesc('tanggal')
+                ->orderByRaw("CASE WHEN jenis_mutasi = 'stok_awal' THEN 0 WHEN jenis_mutasi = 'pindah_lokasi' THEN 3 WHEN qty_perubahan > 0 THEN 1 ELSE 2 END DESC")
+                ->orderByDesc('id')
+                ->first(['saldo_sesudah', 'saldo_nilai_setelah', 'harga_satuan']);
+
+            if ($prior instanceof MutasiStok) {
+                $runningQty = round((float) $prior->saldo_sesudah, 4);
+                $runningValue = round((float) ($prior->saldo_nilai_setelah ?? 0), 4);
+                $runningHpp = $runningQty > 0
+                    ? round($runningValue / $runningQty, 6)
+                    : (float) ($prior->harga_satuan ?? 0);
+            }
+        }
+
+        $mutations = MutasiStok::query()
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->where('status', 'posted')
+            ->when(
+                $fromDate !== null,
+                static fn ($query) => $query->whereDate('tanggal', '>=', $fromDate),
+            )
+            ->orderBy('tanggal')
+            ->orderByRaw("CASE WHEN jenis_mutasi = 'stok_awal' THEN 0 WHEN jenis_mutasi = 'pindah_lokasi' THEN 3 WHEN qty_perubahan > 0 THEN 1 ELSE 2 END ASC")
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($mutations as $mutation) {
+            $saldoSebelum = $runningQty;
+            $deltaQty = (float) $mutation->qty_perubahan;
+            $effectiveHarga = $mutation->harga_satuan !== null
+                ? (float) $mutation->harga_satuan
+                : $runningHpp;
+            $nilaiMutasi = round($deltaQty * $effectiveHarga, 4);
+
+            $runningQty = max(0.0, round($runningQty + $deltaQty, 4));
+            $runningValue = max(0.0, round($runningValue + $nilaiMutasi, 4));
+
+            if ($deltaQty > 0 && $runningQty > 0) {
+                $runningHpp = round($runningValue / $runningQty, 6);
+            } elseif ($runningQty <= 0) {
+                $runningHpp = 0.0;
+            }
+
+            $needsUpdate = abs((float) $mutation->saldo_sebelum - $saldoSebelum) > 0.0001
+                || abs((float) $mutation->saldo_sesudah - $runningQty) > 0.0001
+                || abs((float) ($mutation->saldo_nilai_setelah ?? 0) - $runningValue) > 0.0001;
+
+            if ($needsUpdate) {
+                $mutation->update([
+                    'saldo_sebelum' => $saldoSebelum,
+                    'saldo_sesudah' => $runningQty,
+                    'saldo_nilai_setelah' => $runningValue,
+                ]);
+            }
+        }
+
+        if ($syncStock && $stok instanceof Stok) {
+            $stok->update([
+                'qty' => $runningQty,
+                'nilai_persediaan' => $runningValue,
+                'hpp_terakhir' => $runningHpp,
+            ]);
+        }
+    }
+
+    private function assertDailyAndFutureBalances(
+        int $unitId,
+        int $barangId,
+        string $tanggal,
+        float $deltaQty,
+        Barang $barang,
+        UnitBisnis $unit,
+    ): void {
+        $rows = DB::table('mutasi_stoks')
+            ->where('unit_bisnis_id', $unitId)
+            ->where('barang_id', $barangId)
+            ->where('status', 'posted')
+            ->selectRaw('DATE(tanggal) AS mutasi_date, SUM(qty_perubahan) AS total_delta')
+            ->groupByRaw('DATE(tanggal)')
+            ->get();
+
+        $buckets = [];
+        foreach ($rows as $row) {
+            $dateKey = (string) $row->mutasi_date;
+            $buckets[$dateKey] = round(($buckets[$dateKey] ?? 0.0) + (float) $row->total_delta, 4);
+        }
+
+        $buckets[$tanggal] = round(($buckets[$tanggal] ?? 0.0) + $deltaQty, 4);
+        ksort($buckets);
+
+        $running = 0.0;
+        foreach ($buckets as $dateKey => $dayDelta) {
+            $nextBalance = round($running + $dayDelta, 4);
+
+            if ($dateKey === $tanggal && $nextBalance < -0.0001) {
+                $available = max(0.0, round($nextBalance - $deltaQty, 4));
+                throw ValidationException::withMessages([
+                    'qty' => "Stok '{$barang->nama}' di {$unit->nama} pada tanggal {$tanggal} tidak mencukupi berdasarkan agregat harian (tersedia {$available}, diminta ".abs($deltaQty).').',
+                ]);
+            }
+
+            if ($dateKey > $tanggal && $nextBalance < -0.0001) {
+                throw ValidationException::withMessages([
+                    'qty' => "Pengeluaran '{$barang->nama}' pada tanggal {$tanggal} menyebabkan saldo negatif pada tanggal {$dateKey} ({$nextBalance}).",
+                ]);
+            }
+
+            $running = $nextBalance;
+        }
     }
 
     private function resolveUnitCacheScope(UnitBisnis $unit): string

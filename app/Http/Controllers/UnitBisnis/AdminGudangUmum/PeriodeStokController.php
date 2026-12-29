@@ -10,10 +10,11 @@ use App\Models\Pengeluaran;
 use App\Models\Pengembalian;
 use App\Models\PeriodeStok;
 use App\Models\StokOpname;
+use App\Services\AdminGu\Reports\ReportCache;
 use App\Services\Shared\UnitBisnisContextResolver;
+use App\Services\UnitBisnis\PeriodeStokService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -21,6 +22,7 @@ final class PeriodeStokController extends Controller
 {
     public function __construct(
         private readonly UnitBisnisContextResolver $unitResolver,
+        private readonly PeriodeStokService $periodeStokService,
     ) {}
 
     public function index(Request $request): View
@@ -152,17 +154,11 @@ final class PeriodeStokController extends Controller
             return back()->with('error', 'Masih ada '.implode(', ', $parts).' dalam rentang periode ini. Selesaikan sebelum menutup periode.');
         }
 
-        DB::transaction(function () use ($periode, $user): void {
-            $periode->update([
-                'status' => 'ditutup',
-                'ditutup_oleh' => $user->id,
-                'ditutup_at' => now(),
-            ]);
-        });
+        $snapshotCount = $this->periodeStokService->closeWithSnapshot($unit, $user, $periode);
 
         return redirect()
             ->route('unit-bisnis.admin-gu.periode.index')
-            ->with('success', "Periode {$periode->kode_periode} berhasil ditutup.");
+            ->with('success', "Periode {$periode->kode_periode} berhasil ditutup dengan snapshot {$snapshotCount} barang pada saldo_stok_periode.");
     }
 
     public function reopen(Request $request, PeriodeStok $periode): RedirectResponse
@@ -179,6 +175,8 @@ final class PeriodeStokController extends Controller
             'status' => 'terbuka',
             'alasan_buka_kembali' => trim((string) $validated['alasan_buka_kembali']),
         ]);
+
+        app(ReportCache::class)->forgetForUnit((int) $unit->id);
 
         return redirect()
             ->route('unit-bisnis.admin-gu.periode.index')

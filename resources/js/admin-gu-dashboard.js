@@ -3,6 +3,7 @@ import Chart from 'chart.js/auto';
 const chartInstances = [];
 let movementChart = null;
 let movementVisibility = [true, true];
+let movementMetric = 'qty';
 
 export function mountAdminGUDashboard() {
   const dashboard = document.querySelector('[data-admin-gu-dashboard]');
@@ -25,6 +26,7 @@ export function mountAdminGUDashboard() {
   }
 
   bindMovementChartLegend(dashboard);
+  bindMovementMetricToggle(dashboard, () => chartData.movements || {});
 
   const chartForm = dashboard.querySelector('[data-admin-gu-chart-form]');
   if (chartForm) {
@@ -187,7 +189,35 @@ function createDivisionChart(canvas, divisions) {
   });
 }
 
+function getMetricDatasets(movements) {
+  if (movementMetric === 'value') {
+    return {
+      incoming: movements.incoming_value || [],
+      outgoing: movements.outgoing_value || [],
+      incomingTotal: Number(movements.incoming_value_total || 0),
+      outgoingTotal: Number(movements.outgoing_value_total || 0),
+    };
+  }
+
+  return {
+    incoming: movements.incoming || [],
+    outgoing: movements.outgoing || [],
+    incomingTotal: Number(movements.incoming_total || 0),
+    outgoingTotal: Number(movements.outgoing_total || 0),
+  };
+}
+
+function formatMovementMetric(value) {
+  if (movementMetric === 'value') {
+    return `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`;
+  }
+
+  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(value);
+}
+
 function createMovementChart(canvas, movements) {
+  const metric = getMetricDatasets(movements);
+
   return new Chart(canvas, {
     type: 'line',
     data: {
@@ -195,7 +225,7 @@ function createMovementChart(canvas, movements) {
       datasets: [
         {
           label: 'Penerimaan',
-          data: movements.incoming,
+          data: metric.incoming,
           borderColor: '#145C54',
           backgroundColor: 'rgba(20, 92, 84, 0.12)',
           fill: true,
@@ -209,7 +239,7 @@ function createMovementChart(canvas, movements) {
         },
         {
           label: 'Pengeluaran',
-          data: movements.outgoing,
+          data: metric.outgoing,
           borderColor: '#C1443C',
           backgroundColor: 'rgba(193, 68, 60, 0.06)',
           fill: false,
@@ -243,9 +273,11 @@ function createMovementChart(canvas, movements) {
           bodyFont: { size: 12 },
           callbacks: {
             label: (context) => {
-              const quantity = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(context.parsed.y);
+              const formatted = formatMovementMetric(context.parsed.y);
 
-              return `${context.dataset.label}: ${quantity} item`;
+              return movementMetric === 'value'
+                ? `${context.dataset.label}: ${formatted}`
+                : `${context.dataset.label}: ${formatted} item`;
             },
           },
         },
@@ -271,15 +303,62 @@ function createMovementChart(canvas, movements) {
             callback: (value) => {
               const num = Number(value);
 
-              return Number.isFinite(num)
-                ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(num)
-                : '';
+              if (!Number.isFinite(num)) {
+                return '';
+              }
+
+              return movementMetric === 'value'
+                ? new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(num)
+                : new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(num);
             },
           },
           grid: { color: 'rgba(31, 37, 35, 0.07)', borderDash: [3, 4] },
         },
       },
     },
+  });
+}
+
+function bindMovementMetricToggle(dashboard, getMovements) {
+  const buttons = dashboard.querySelectorAll('[data-chart-metric]');
+  const note = dashboard.querySelector('[data-chart-metric-note]');
+  if (buttons.length === 0) {
+    return;
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextMetric = button.dataset.chartMetric === 'value' ? 'value' : 'qty';
+      if (nextMetric === movementMetric) {
+        return;
+      }
+
+      movementMetric = nextMetric;
+      buttons.forEach((btn) => {
+        const active = btn.dataset.chartMetric === movementMetric;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
+      if (note) {
+        note.textContent = movementMetric === 'value'
+          ? 'Nilai penerimaan (Netto/Cost) dan pengeluaran (HPP harian) per tanggal.'
+          : 'Jumlah barang masuk dan keluar per tanggal.';
+      }
+
+      const movements = getMovements();
+      const metric = getMetricDatasets(movements);
+      const inEl = dashboard.querySelector('[data-chart-incoming-total]');
+      const outEl = dashboard.querySelector('[data-chart-outgoing-total]');
+      if (inEl) inEl.textContent = formatMovementMetric(metric.incomingTotal);
+      if (outEl) outEl.textContent = formatMovementMetric(metric.outgoingTotal);
+
+      if (movementChart) {
+        movementChart.data.datasets[0].data = metric.incoming;
+        movementChart.data.datasets[1].data = metric.outgoing;
+        movementChart.update();
+      }
+    });
   });
 }
 
@@ -350,14 +429,14 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
       return;
     }
 
-    const quantityFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 });
-    dashboard.querySelector('[data-chart-incoming-total]').textContent = quantityFormat.format(movements.incoming_total);
-    dashboard.querySelector('[data-chart-outgoing-total]').textContent = quantityFormat.format(movements.outgoing_total);
+    const metric = getMetricDatasets(movements);
+    dashboard.querySelector('[data-chart-incoming-total]').textContent = formatMovementMetric(metric.incomingTotal);
+    dashboard.querySelector('[data-chart-outgoing-total]').textContent = formatMovementMetric(metric.outgoingTotal);
 
     if (movementChart) {
       movementChart.data.labels = movements.labels;
-      movementChart.data.datasets[0].data = movements.incoming;
-      movementChart.data.datasets[1].data = movements.outgoing;
+      movementChart.data.datasets[0].data = metric.incoming;
+      movementChart.data.datasets[1].data = metric.outgoing;
       movementVisibility.forEach((isVisible, index) => {
         movementChart.setDatasetVisibility(index, isVisible);
       });
@@ -510,9 +589,21 @@ function bindMovementChartFilters(dashboard, form, updateChartData) {
     markRangeChanged();
   });
 
+  form.querySelectorAll('[data-chart-preset]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const preset = button.dataset.chartPreset === 'month' ? 'month' : 'week';
+      periodInput.value = preset;
+      form.querySelectorAll('[data-chart-preset]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.chartPreset === preset);
+      });
+      applyFilter();
+    });
+  });
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     periodInput.value = 'custom';
+    form.querySelectorAll('[data-chart-preset]').forEach((btn) => btn.classList.remove('is-active'));
     applyFilter();
   });
 
@@ -525,6 +616,7 @@ function destroyAdminGUDashboardCharts() {
   chartInstances.forEach((chart) => chart.destroy());
   chartInstances.length = 0;
   movementVisibility = [true, true];
+  movementMetric = 'qty';
 }
 
 document.addEventListener('turbo:before-cache', destroyAdminGUDashboardCharts);

@@ -2,7 +2,6 @@
   import Chart from 'chart.js/auto';
   import { start as startTurbo } from '@hotwired/turbo';
   import { createQuickAddModal } from './quick-add-modal.js';
-  import { createStocktakeRow } from './stok-opname.js';
   import { createLiveFilter } from './components/live-filter.js';
   import { createMasterBarangPasteGrid } from './components/master-barang-paste-grid.js';
 import { createStoreStockPasteGrid, createUnitStockPasteGrid } from './components/store-stock-paste-grid.js';
@@ -14,11 +13,12 @@ import { createSuperAdminRoleForm } from './pages/super-admin/role-form.js';
 import { createStorePengeluaranForm } from './pages/store/pengeluaran-form.js';
 import { createHistoriPengeluaranApp } from './pages/store/pengeluaran-histori.js';
 import { createStoreLaporanPage } from './pages/store/laporan.js';
+import { createHppAuditPage } from './pages/unit-bisnis/hpp-audit.js';
+import { createStokOpnamePage, createStokOpnameReviewItem } from './pages/unit-bisnis/stok-opname.js';
 
   window.Alpine = Alpine;
   window.Chart = Chart;
   Alpine.data('quickAddModal', createQuickAddModal);
-  Alpine.data('stocktakeRow', createStocktakeRow);
   Alpine.data('liveFilter', createLiveFilter);
   Alpine.data('masterBarangPasteGrid', createMasterBarangPasteGrid);
 Alpine.data('storeStockPasteGrid', createStoreStockPasteGrid);
@@ -31,6 +31,9 @@ Alpine.data('superAdminRoleForm', createSuperAdminRoleForm);
 Alpine.data('storePengeluaranForm', createStorePengeluaranForm);
 Alpine.data('historiPengeluaranApp', createHistoriPengeluaranApp);
 Alpine.data('storeLaporanPage', createStoreLaporanPage);
+Alpine.data('hppAuditPage', createHppAuditPage);
+Alpine.data('stokOpnamePage', createStokOpnamePage);
+Alpine.data('stokOpnameReviewItem', createStokOpnameReviewItem);
   Alpine.start();
 
   document.addEventListener('turbo:before-cache', () => {

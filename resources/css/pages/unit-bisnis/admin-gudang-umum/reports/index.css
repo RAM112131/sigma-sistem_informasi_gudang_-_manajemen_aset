@@ -69,6 +69,11 @@
             color: var(--status-warning);
         }
 
+        .report-status-badge.is-closed {
+            background: rgba(20, 92, 84, .1);
+            color: var(--brand-primary);
+        }
+
         .report-actions {
             align-items: center;
         }
@@ -381,4 +386,190 @@
             .report-matrix-mode button {
                 min-height: 36px;
             }
+        }
+
+        .report-subview-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border: 1px solid var(--surface-border);
+            border-radius: var(--radius-lg);
+            background: var(--surface-card);
+        }
+
+        .report-subview-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .report-subview-tab {
+            display: inline-flex;
+            align-items: center;
+            min-height: 38px;
+            padding: 0 12px;
+            border: 1px solid var(--surface-border);
+            border-radius: var(--radius);
+            background: var(--surface-base);
+            color: var(--text-muted);
+            font-size: var(--report-helper);
+            font-weight: 750;
+            text-decoration: none;
+        }
+
+        .report-subview-tab:hover {
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+        }
+
+        .report-subview-tab.is-active {
+            border-color: var(--brand-primary);
+            background: var(--brand-primary);
+            color: #fff;
+        }
+
+        .report-subview-filter select {
+            min-height: 38px;
+            min-width: 190px;
+        }
+
+        .report-drill-btn {
+            padding: 2px 6px;
+            border: 0;
+            border-radius: 6px;
+            background: rgba(20, 92, 84, .08);
+            color: var(--brand-primary);
+            font: inherit;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+
+        .report-drill-btn:hover {
+            background: rgba(20, 92, 84, .16);
+        }
+
+        .report-drill-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 2050;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, .48);
+        }
+
+        .report-drill-modal {
+            width: min(920px, 100%);
+            max-height: 85vh;
+            overflow: auto;
+            border-radius: var(--radius-lg);
+            background: var(--surface-card);
+            box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
+        }
+
+        .report-drill-modal-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .report-drill-modal-head h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .report-drill-modal-head p {
+            margin: 4px 0 0;
+            color: var(--text-muted);
+            font-size: .8rem;
+        }
+
+        .report-drill-close {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            background: var(--surface-card);
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .report-drill-modal-body {
+            padding: 16px;
+        }
+
+        .report-export-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+            gap: 14px;
+        }
+
+        .report-export-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 16px;
+        }
+
+        .report-export-card h2 {
+            margin: 0;
+            font-size: .95rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .report-export-card p {
+            margin: 4px 0 0;
+            color: var(--text-muted);
+            font-size: .78rem;
+            line-height: 1.45;
+        }
+
+        .report-export-form {
+            display: grid;
+            gap: 10px;
+        }
+
+        .report-export-fields {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .report-export-fields label {
+            display: grid;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: .72rem;
+            font-weight: 700;
+        }
+
+        .report-export-fields input,
+        .report-export-fields select {
+            width: 100%;
+            min-height: 40px;
+            padding: 0 8px;
+        }
+
+        .report-export-btns {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .report-export-btns button {
+            min-height: 40px;
+            cursor: pointer;
         }

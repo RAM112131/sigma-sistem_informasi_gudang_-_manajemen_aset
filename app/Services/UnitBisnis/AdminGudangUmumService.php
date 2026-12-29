@@ -16,13 +16,17 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminGudangUmumService
 {
+    public function __construct(
+        private readonly ?OperasionalGudangUmumService $operasionalService = null,
+    ) {}
+
     public function getDashboardData(
         UnitBisnis $unit,
         string $chartStartDate,
         string $chartEndDate,
         string $chartPeriod,
     ): array {
-        $cacheKey = "dashboard_admin_gu_v2_{$unit->id}_{$chartStartDate}_{$chartEndDate}_{$chartPeriod}";
+        $cacheKey = "dashboard_admin_gu_v4_{$unit->id}_{$chartStartDate}_{$chartEndDate}_{$chartPeriod}";
 
         return Cache::remember($cacheKey, 30, function () use ($unit, $chartStartDate, $chartEndDate, $chartPeriod): array {
             $stockData = $this->getStockData($unit);
@@ -34,6 +38,7 @@ final class AdminGudangUmumService
             $pendingIssueCount = $this->getPendingIssueCount($unit);
             $pendingReturnCount = $this->getPendingReturnCount($unit);
             $pendingOpnameCount = $this->getPendingOpnameCount($unit);
+            $openPhysicalReportCount = ($this->operasionalService ?? app(OperasionalGudangUmumService::class))->countOpenReports($unit);
             $todaySummary = $this->getTodaySummary($unit);
 
             return [
@@ -44,6 +49,7 @@ final class AdminGudangUmumService
                     'pending_issue_count' => $pendingIssueCount,
                     'pending_return_count' => $pendingReturnCount,
                     'pending_opname_count' => $pendingOpnameCount,
+                    'open_physical_report_count' => $openPhysicalReportCount,
                     'pending_follow_up_count' => $pendingReceiptCount + $draftReceiptCount + $pendingIssueCount + $pendingReturnCount + $pendingOpnameCount,
                 ],
                 'todaySummary' => $todaySummary,
@@ -73,7 +79,7 @@ final class AdminGudangUmumService
         string $endDate,
         string $period,
     ): array {
-        $cacheKey = "dashboard_admin_gu_chart_{$unit->id}_{$startDate}_{$endDate}_{$period}";
+        $cacheKey = "dashboard_admin_gu_chart_v2_{$unit->id}_{$startDate}_{$endDate}_{$period}";
 
         return Cache::remember(
             $cacheKey,
@@ -481,32 +487,46 @@ final class AdminGudangUmumService
             $dateRange->push($date->copy());
         }
 
-        $receiptQuantitiesByDate = DB::table('penerimaans')
+        $receiptRows = DB::table('penerimaans')
             ->join('detail_penerimaans as details', 'details.penerimaan_id', '=', 'penerimaans.id')
             ->where('penerimaans.unit_bisnis_id', $unit->id)
             ->where('penerimaans.status', 'posted')
             ->where('penerimaans.tanggal_penerimaan', '>=', $periodStart->toDateString())
             ->where('penerimaans.tanggal_penerimaan', '<', $periodEndExclusive)
             ->select('penerimaans.tanggal_penerimaan as movement_date')
-            ->selectRaw('SUM(COALESCE(details.qty_real, 0)) AS total')
+            ->selectRaw('SUM(COALESCE(details.qty_real, 0)) AS total_qty')
+            ->selectRaw('SUM(COALESCE(NULLIF(details.total_netto, 0), COALESCE(details.qty_real, 0) * COALESCE(details.cost, 0))) AS total_value')
             ->groupBy('penerimaans.tanggal_penerimaan')
-            ->get()
+            ->get();
+
+        $receiptQuantitiesByDate = $receiptRows
             ->mapWithKeys(static fn (object $row): array => [
-                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total, 4),
+                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total_qty, 4),
+            ]);
+        $receiptValuesByDate = $receiptRows
+            ->mapWithKeys(static fn (object $row): array => [
+                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total_value, 2),
             ]);
 
-        $outgoingQuantitiesByDate = DB::table('pengeluarans')
+        $outgoingRows = DB::table('pengeluarans')
             ->join('detail_pengeluarans as details', 'details.pengeluaran_id', '=', 'pengeluarans.id')
             ->where('pengeluarans.unit_bisnis_id', $unit->id)
             ->where('pengeluarans.status', 'posted')
             ->where('pengeluarans.tanggal_pengeluaran', '>=', $periodStart->toDateString())
             ->where('pengeluarans.tanggal_pengeluaran', '<', $periodEndExclusive)
             ->select('pengeluarans.tanggal_pengeluaran as movement_date')
-            ->selectRaw('SUM(COALESCE(details.qty, 0)) AS total')
+            ->selectRaw('SUM(COALESCE(details.qty, 0)) AS total_qty')
+            ->selectRaw('SUM(COALESCE(details.nilai_pengeluaran, 0)) AS total_value')
             ->groupBy('pengeluarans.tanggal_pengeluaran')
-            ->get()
+            ->get();
+
+        $outgoingQuantitiesByDate = $outgoingRows
             ->mapWithKeys(static fn (object $row): array => [
-                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total, 4),
+                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total_qty, 4),
+            ]);
+        $outgoingValuesByDate = $outgoingRows
+            ->mapWithKeys(static fn (object $row): array => [
+                Carbon::parse((string) $row->movement_date)->toDateString() => round((float) $row->total_value, 2),
             ]);
 
         $incomingQuantities = $dateRange
@@ -515,8 +535,16 @@ final class AdminGudangUmumService
         $outgoingQuantities = $dateRange
             ->map(static fn (Carbon $date): float => (float) $outgoingQuantitiesByDate->get($date->toDateString(), 0))
             ->all();
+        $incomingValues = $dateRange
+            ->map(static fn (Carbon $date): float => (float) $receiptValuesByDate->get($date->toDateString(), 0))
+            ->all();
+        $outgoingValues = $dateRange
+            ->map(static fn (Carbon $date): float => (float) $outgoingValuesByDate->get($date->toDateString(), 0))
+            ->all();
         $incomingTotal = round(array_sum($incomingQuantities), 4);
         $outgoingTotal = round(array_sum($outgoingQuantities), 4);
+        $incomingValueTotal = round(array_sum($incomingValues), 2);
+        $outgoingValueTotal = round(array_sum($outgoingValues), 2);
 
         return [
             'labels' => $dateRange
@@ -526,9 +554,14 @@ final class AdminGudangUmumService
                 ->all(),
             'incoming' => $incomingQuantities,
             'outgoing' => $outgoingQuantities,
+            'incoming_value' => $incomingValues,
+            'outgoing_value' => $outgoingValues,
             'incoming_total' => $incomingTotal,
             'outgoing_total' => $outgoingTotal,
+            'incoming_value_total' => $incomingValueTotal,
+            'outgoing_value_total' => $outgoingValueTotal,
             'has_data' => $incomingTotal + $outgoingTotal > 0,
+            'has_value_data' => $incomingValueTotal + $outgoingValueTotal > 0,
         ];
     }
 

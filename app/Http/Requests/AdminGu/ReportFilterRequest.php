@@ -25,6 +25,7 @@ final class ReportFilterRequest extends FormRequest
             'period' => $this->input('period', now()->format('Y-m')),
             'tab' => $this->input('tab', 'mutasi'),
             'matrix_mode' => $this->input('matrix_mode', 'qty'),
+            'view' => $this->input('view', 'dokumen'),
         ]);
     }
 
@@ -32,8 +33,10 @@ final class ReportFilterRequest extends FormRequest
     {
         return [
             'period' => ['required', 'date_format:Y-m'],
-            'tab' => ['required', Rule::in(['mutasi', 'matriks', 'pemasukan', 'selisih'])],
+            'tab' => ['required', Rule::in(['mutasi', 'matriks', 'pengeluaran_matrix', 'pemasukan', 'selisih'])],
+            'view' => ['nullable', Rule::in(['dokumen', 'matrix', 'supplier'])],
             'category_id' => ['nullable', 'integer', 'min:1'],
+            'division_id' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string', 'max:255'],
             'source_type' => ['nullable', Rule::in(['store', 'direct_purchase'])],
             'matrix_mode' => ['required', Rule::in(['qty', 'rupiah'])],

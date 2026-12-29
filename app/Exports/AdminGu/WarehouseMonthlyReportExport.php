@@ -15,46 +15,42 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithStyles
 {
-    
     private array $rows;
 
-    
     private array $headings;
 
-    
     private array $numericColumns;
 
-    
     private array $moneyColumns;
 
-    
     private array $formulaColumns;
 
-    
     public function __construct(array $report, array $filters)
     {
         [$this->headings, $rows, $this->numericColumns, $this->moneyColumns, $this->formulaColumns] = match ($filters['tab']) {
             'matriks' => $this->matrixRows($report, $filters['matrix_mode']),
-            'pemasukan' => $this->inboundRows($report),
+            'pengeluaran_matrix' => $this->dailyMatrixRows($report, $filters['matrix_mode']),
+            'pemasukan' => match ($filters['view'] ?? 'dokumen') {
+                'supplier' => $this->supplierRows($report),
+                'matrix' => $this->dailyMatrixRows($report, $filters['matrix_mode']),
+                default => $this->inboundRows($report),
+            },
             'selisih' => $this->discrepancyRows($report),
             default => $this->mutationRows($report),
         };
         $this->rows = $this->withFormulaTotals($rows);
     }
 
-    
     public function array(): array
     {
         return $this->rows;
     }
 
-    
     public function headings(): array
     {
         return $this->headings;
     }
 
-    
     public function columnFormats(): array
     {
         $formats = [];
@@ -67,7 +63,6 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return $formats;
     }
 
-    
     public function styles(Worksheet $sheet): array
     {
         $totalRow = count($this->rows) + 1;
@@ -89,7 +84,6 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         ];
     }
 
-    
     private function mutationRows(array $report): array
     {
         $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar Bersih', 'Selisih Opname', 'Koreksi / Retur / Awal', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
@@ -102,7 +96,6 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11, 12, 13], [12, 13], [5, 6, 7, 8, 9, 10, 11, 13]];
     }
 
-    
     private function matrixRows(array $report, string $mode): array
     {
         $headings = ['Kode SKU', 'Nama Barang', 'Satuan'];
@@ -137,7 +130,59 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, $numericColumns, $moneyColumns, $formulaColumns];
     }
 
-    
+    private function dailyMatrixRows(array $report, string $mode): array
+    {
+        $daysInMonth = (int) ($report['days_in_month'] ?? 31);
+        $headings = ['Kode SKU', 'Nama Barang', 'Kategori', 'Satuan'];
+        $numericColumns = [];
+        $moneyColumns = [];
+        for ($day = 1; $day <= $daysInMonth; $day++) {
+            $headings[] = str_pad((string) $day, 2, '0', STR_PAD_LEFT).' ('.($mode === 'qty' ? 'Qty' : 'Rp').')';
+            $col = count($headings);
+            $numericColumns[] = $col;
+            if ($mode === 'rupiah') {
+                $moneyColumns[] = $col;
+            }
+        }
+        $headings[] = 'Total Qty';
+        $totalQtyCol = count($headings);
+        $numericColumns[] = $totalQtyCol;
+        $headings[] = 'Total Nilai (Rp)';
+        $totalValueCol = count($headings);
+        $numericColumns[] = $totalValueCol;
+        $moneyColumns[] = $totalValueCol;
+
+        $rows = [];
+        foreach ($report['items'] ?? [] as $item) {
+            $row = [$item['kode'], $item['nama'], $item['kategori'], $item['satuan']];
+            for ($day = 1; $day <= $daysInMonth; $day++) {
+                $cell = $item['days'][$day] ?? ['qty' => 0, 'value' => 0];
+                $row[] = $mode === 'qty' ? (float) $cell['qty'] : (float) $cell['value'];
+            }
+            $row[] = (float) $item['total_qty'];
+            $row[] = (float) $item['total_value'];
+            $rows[] = $row;
+        }
+
+        return [$headings, $rows, $numericColumns, $moneyColumns, $numericColumns];
+    }
+
+    private function supplierRows(array $report): array
+    {
+        $headings = ['Supplier / Sumber', 'Tipe Sumber', 'Jumlah Dokumen', 'Jumlah SKU', 'Referensi PO Eksternal', 'Total Qty', 'Total Nilai (Rp)'];
+        $rows = array_map(static fn (array $item): array => [
+            $item['supplier_name'],
+            $item['source_type'] === 'store' ? 'Pengeluaran Store' : 'Supplier Eksternal',
+            (int) $item['document_count'],
+            (int) $item['sku_count'],
+            implode(', ', $item['po_numbers'] ?? []),
+            (float) $item['total_qty'],
+            (float) $item['total_value'],
+        ], $report['items'] ?? []);
+
+        return [$headings, $rows, [3, 4, 6, 7], [7], [3, 6, 7]];
+    }
+
     private function inboundRows(array $report): array
     {
         $headings = ['No. Dokumen', 'Tanggal Verifikasi', 'Sumber / Nama Supplier', 'No. Nota / Surat Jalan', 'Jumlah SKU', 'Kondisi Fisik', 'Total Nilai Masuk (Rp)', 'Catatan Tindak Lanjut / Klaim'];
@@ -155,7 +200,6 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, [5, 7], [7], [5, 7]];
     }
 
-    
     private function discrepancyRows(array $report): array
     {
         $headings = ['Jenis Data', 'Kode SKU', 'Nama Barang', 'Satuan', 'Saldo Sistem', 'Stok Fisik / Qty Rusak', 'Selisih Qty', 'HPP Satuan (Rp)', 'Nilai Dampak (Rp)', 'Catatan'];
@@ -176,7 +220,6 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
         return [$headings, $rows, [5, 6, 7, 8, 9], [8, 9], [5, 6, 7, 9]];
     }
 
-    
     private function withFormulaTotals(array $rows): array
     {
         $totalRow = array_fill(0, count($this->headings), null);

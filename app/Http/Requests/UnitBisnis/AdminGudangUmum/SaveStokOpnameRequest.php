@@ -8,7 +8,6 @@ use App\Http\Requests\Concerns\HasActiveMasterRules;
 use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
 use App\Support\Authorization\PermissionAccess;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,7 +26,64 @@ final class SaveStokOpnameRequest extends FormRequest
             ]);
     }
 
-    
+    protected function prepareForValidation(): void
+    {
+        $items = $this->input('items');
+        if (! is_array($items)) {
+            return;
+        }
+
+        $normalized = [];
+        foreach ($items as $key => $item) {
+            if (! is_array($item)) {
+                $normalized[$key] = $item;
+
+                continue;
+            }
+
+            if (array_key_exists('qty_fisik', $item)) {
+                $item['qty_fisik'] = $this->normalizeDecimal($item['qty_fisik']);
+            }
+
+            $normalized[$key] = $item;
+        }
+
+        $this->merge(['items' => $normalized]);
+    }
+
+    private function normalizeDecimal(mixed $value): mixed
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return $value;
+        }
+
+        $raw = trim((string) $value);
+        if ($raw === '') {
+            return null;
+        }
+
+        $raw = str_replace(' ', '', $raw);
+        $lastComma = strrpos($raw, ',');
+        $lastDot = strrpos($raw, '.');
+
+        if ($lastComma !== false && $lastDot !== false) {
+            if ($lastComma > $lastDot) {
+                $raw = str_replace('.', '', $raw);
+                $raw = str_replace(',', '.', $raw);
+            } else {
+                $raw = str_replace(',', '', $raw);
+            }
+        } elseif ($lastComma !== false) {
+            $raw = str_replace(',', '.', $raw);
+        }
+
+        return $raw;
+    }
+
     public function rules(StokOpnameService $service): array
     {
         return [
@@ -42,11 +98,11 @@ final class SaveStokOpnameRequest extends FormRequest
         ];
     }
 
-    
     public function messages(): array
     {
         return [
             'periode.in' => 'Periode opname tidak tersedia.',
+            'items.*.qty_fisik.numeric' => 'Qty fisik harus berupa angka (gunakan koma atau titik untuk desimal).',
             'items.*.qty_fisik.decimal' => 'Stok fisik maksimal memiliki tiga angka desimal.',
         ];
     }

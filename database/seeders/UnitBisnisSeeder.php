@@ -12,6 +12,7 @@ use App\Models\Satuan;
 use App\Models\Stok;
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\UnitBisnis\DailyHppCalculationService;
 use Illuminate\Database\Seeder;
 
 class UnitBisnisSeeder extends Seeder
@@ -86,6 +87,8 @@ class UnitBisnisSeeder extends Seeder
                 ]
             );
 
+            $tanggalAwal = now()->startOfMonth()->toDateString();
+
             MutasiStok::query()->firstOrCreate(
                 [
                     'unit_bisnis_id' => $sukahatiUnit->id,
@@ -94,7 +97,7 @@ class UnitBisnisSeeder extends Seeder
                 ],
                 [
                     'lokasi_id' => null,
-                    'tanggal' => now()->startOfMonth()->toDateString(),
+                    'tanggal' => $tanggalAwal,
                     'arah' => 'masuk',
                     'referensi_type' => Stok::class,
                     'referensi_id' => $stok->id,
@@ -109,6 +112,13 @@ class UnitBisnisSeeder extends Seeder
                     'posted_at' => now(),
                     'status' => 'posted',
                 ]
+            );
+
+            app(DailyHppCalculationService::class)->recalculateDailyBucket(
+                $sukahatiUnit,
+                (int) $barang->id,
+                $tanggalAwal,
+                $userAdmin?->id,
             );
         }
     }

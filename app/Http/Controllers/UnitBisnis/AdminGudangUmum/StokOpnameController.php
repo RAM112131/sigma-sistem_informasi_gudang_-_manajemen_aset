@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 
+use App\Exports\AdminGu\StokOpnameResultExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\IndexStokOpnameRequest;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\SaveStokOpnameRequest;
@@ -11,10 +12,13 @@ use App\Models\StokOpname;
 use App\Models\User;
 use App\Services\UnitBisnis\StokOpnameService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 final class StokOpnameController extends Controller
@@ -44,6 +48,43 @@ final class StokOpnameController extends Controller
             'unit-bisnis.admin-gudang-umum.stok-opname.review',
             $this->service->getReviewPageData($this->user($request)),
         );
+    }
+
+    public function reviewShow(Request $request, StokOpname $opname): View
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'scope' => ['nullable', 'in:selisih,semua'],
+            'per_page' => ['nullable', 'integer', 'in:25,50'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return view(
+            'unit-bisnis.admin-gudang-umum.stok-opname.review-show',
+            $this->service->getReviewShowPageData($this->user($request), $opname, $validated),
+        );
+    }
+
+    public function reviewDetail(Request $request, StokOpname $opname): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'scope' => ['nullable', 'in:selisih,semua'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:10', 'max:100'],
+        ]);
+
+        return response()->json(
+            $this->service->getReviewDetails($this->user($request), $opname, $validated),
+        );
+    }
+
+    public function exportExcel(Request $request, StokOpname $opname): BinaryFileResponse
+    {
+        $target = $this->service->opnameForExport($this->user($request), $opname);
+        $fileName = 'stok-opname-'.$target->periode->format('Ym').'-'.$target->nomor_opname.'.xlsx';
+
+        return Excel::download(new StokOpnameResultExport($target), $fileName);
     }
 
     public function adjustments(Request $request): View
@@ -79,8 +120,12 @@ final class StokOpnameController extends Controller
             $validated['items'],
         );
 
+        $message = $opname->status === 'selesai'
+            ? 'Seluruh barang sesuai (selisih 0). Sesi opname otomatis selesai tanpa perlu persetujuan terpisah.'
+            : 'Pengajuan opname tersimpan. Saldo belum berubah; keputusan akan diproses melalui antrean opname.';
+
         return $this->redirectToIndex($opname, $validated)
-            ->with('success', 'Pengajuan opname tersimpan. Saldo belum berubah; keputusan akan diproses melalui antrean opname.');
+            ->with('success', $message);
     }
 
     public function approve(Request $request, StokOpname $opname): RedirectResponse
@@ -135,12 +180,23 @@ final class StokOpnameController extends Controller
         ])->with('success', 'Hitungan draf berhasil dikosongkan.');
     }
 
+    public function destroyDraft(Request $request, StokOpname $opname): RedirectResponse
+    {
+        $deleted = $this->service->deleteDraft($this->user($request), $opname);
+        $periodLabel = $deleted->periode?->locale('id')->translatedFormat('F Y') ?? $deleted->nomor_opname;
+
+        return redirect()
+            ->route('unit-bisnis.admin-gu.stok-opname.drafts')
+            ->with('success', "Draf opname periode {$periodLabel} berhasil dihapus.");
+    }
+
     public function pdf(IndexStokOpnameRequest $request): Response
     {
         $this->user($request);
         $filters = $request->validated();
         $periode = $filters['periode'] ?? StokOpnameService::defaultPeriod();
-        $opname = $this->service->appliedOpname($periode, $this->user($request))->load('postedBy');
+        $opname = $this->service->appliedOpname($periode, $this->user($request))
+            ->load(['postedBy', 'dihitungOleh']);
 
         return Pdf::loadView('unit-bisnis.admin-gudang-umum.stok-opname.pdf', compact('opname'))
             ->setPaper('a4', 'landscape')

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Services\UnitBisnis;
 
 use App\Models\Barang;
-use App\Models\DetailPengembalian;
 use App\Models\DetailPengeluaran;
+use App\Models\DetailPengembalian;
 use App\Models\MutasiStok;
-use App\Models\Pengembalian;
 use App\Models\Pengeluaran;
+use App\Models\Pengembalian;
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\AdminGu\Reports\ReportCache;
 use App\Services\Inventory\StockLedgerService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +25,7 @@ final class PengembalianGudangUmumService
     public function __construct(
         private readonly StockLedgerService $stockLedgerService,
         private readonly DailyHppCalculationService $dailyHppService,
+        private readonly ?ReportCache $reportCache = null,
     ) {}
 
     public function paginate(UnitBisnis $unit, array $filters): LengthAwarePaginator
@@ -203,7 +205,7 @@ final class PengembalianGudangUmumService
 
     public function post(UnitBisnis $unit, User $actor, Pengembalian $pengembalian): Pengembalian
     {
-        return DB::transaction(function () use ($unit, $actor, $pengembalian): Pengembalian {
+        $posted = DB::transaction(function () use ($unit, $actor, $pengembalian): Pengembalian {
             $locked = Pengembalian::query()
                 ->with(['details.barang'])
                 ->where('unit_bisnis_id', $unit->getKey())
@@ -267,5 +269,9 @@ final class PengembalianGudangUmumService
 
             return $locked->fresh(['details.barang', 'postedBy']);
         }, attempts: 3);
+
+        ($this->reportCache ?? app(ReportCache::class))->forgetForUnit((int) $unit->getKey());
+
+        return $posted;
     }
 }

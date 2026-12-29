@@ -70,6 +70,29 @@ final class PengeluaranController extends Controller
             ->with('success', "Draft pengeluaran {$pengeluaran->nomor_pengeluaran} berhasil disimpan; stok belum berubah.");
     }
 
+    public function show(Request $request, Pengeluaran $pengeluaran): View
+    {
+        Gate::authorize('view', $pengeluaran);
+        $unit = $this->unit($request);
+        abort_if((int) $pengeluaran->unit_bisnis_id !== (int) $unit->getKey(), 404);
+
+        $pengeluaran->load([
+            'unitTujuan:id,nama',
+            'pelaksanaFisik:id,name',
+            'pencatat:id,name',
+            'postedBy:id,name',
+            'details.barang:id,kode,nama,satuan_id',
+            'details.barang.satuan:id_satuan,nama',
+            'details.satuan:id_satuan,nama',
+            'details.divisiPeminta:id_divisi_peminta,nama',
+        ]);
+
+        return view('unit-bisnis.admin-gudang-umum.transaksi.pengeluaran.show', [
+            'unit' => $unit,
+            'pengeluaran' => $pengeluaran,
+        ]);
+    }
+
     public function post(Request $request, Pengeluaran $pengeluaran): RedirectResponse
     {
         Gate::authorize('post', $pengeluaran);

@@ -111,7 +111,8 @@
             <article class="gu-card gu-today-card">
                 <div class="gu-today-meta">
                     <span class="gu-today-label">Penerimaan Hari Ini (Posted)</span>
-                    <strong class="gu-today-value">Rp {{ number_format((float) $todayData['receipt_value'], 0, ',', '.') }}</strong>
+                    <strong class="gu-today-value">Rp
+                        {{ number_format((float) $todayData['receipt_value'], 0, ',', '.') }}</strong>
                 </div>
                 <div class="gu-today-foot">
                     <span>{{ number_format((int) $todayData['receipt_docs']) }} dokumen</span>
@@ -123,7 +124,8 @@
             <article class="gu-card gu-today-card">
                 <div class="gu-today-meta">
                     <span class="gu-today-label">Pengeluaran Hari Ini (Posted)</span>
-                    <strong class="gu-today-value">Rp {{ number_format((float) $todayData['issue_value'], 0, ',', '.') }}</strong>
+                    <strong class="gu-today-value">Rp
+                        {{ number_format((float) $todayData['issue_value'], 0, ',', '.') }}</strong>
                 </div>
                 <div class="gu-today-foot">
                     <span>{{ number_format((int) $todayData['issue_docs']) }} dokumen</span>
@@ -154,6 +156,18 @@
                     <form class="gu-chart-controls" method="GET" action="{{ route('unit-bisnis.admin-gu.dashboard') }}"
                         aria-label="Pilih rentang tanggal grafik" data-admin-gu-chart-form>
                         <input type="hidden" name="period" value="{{ $chartRange['period'] }}" data-chart-period>
+                        <div class="gu-chart-presets" role="group" aria-label="Preset rentang waktu">
+                            <button class="gu-preset-btn {{ $chartRange['period'] === 'week' ? 'is-active' : '' }}"
+                                type="button" data-chart-preset="week">7H</button>
+                            <button class="gu-preset-btn {{ $chartRange['period'] === 'month' ? 'is-active' : '' }}"
+                                type="button" data-chart-preset="month">30H</button>
+                        </div>
+                        <div class="gu-chart-presets" role="group" aria-label="Metrik grafik">
+                            <button class="gu-preset-btn is-active" type="button" data-chart-metric="qty"
+                                aria-pressed="true">Qty</button>
+                            <button class="gu-preset-btn" type="button" data-chart-metric="value"
+                                aria-pressed="false">Nilai (Rp)</button>
+                        </div>
                         <div class="gu-date-range">
                             <label class="gu-date-field">
                                 <span class="gu-date-label">Tanggal mulai</span>
@@ -209,7 +223,7 @@
                         </strong>
                     </button>
                 </div>
-                <p class="gu-chart-note">Jumlah barang masuk dan keluar per tanggal.</p>
+                <p class="gu-chart-note" data-chart-metric-note>Jumlah barang masuk dan keluar per tanggal.</p>
 
                 <div class="gu-empty-state" data-movement-chart-empty @if ($chartData['movements']['has_data']) hidden @endif>
                     <span class="gu-empty-state-icon" aria-hidden="true">
@@ -519,6 +533,12 @@
                         {{ $operationalStatus['kwh']['label'] }}
                     </span>
                 </div>
+                @canany(['admin_gu.laporan.read', 'admin_gu.lembar_kerja.create'])
+                    <a class="gu-text-link" href="{{ route('unit-bisnis.admin-gu.kwh.index') }}">
+                        <span>Buka pencatatan KWH</span>
+                        <span class="gu-link-arrow" aria-hidden="true">→</span>
+                    </a>
+                @endcanany
             </article>
 
             @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
@@ -533,6 +553,30 @@
                             {{ $operationalStatus['opname']['label'] }}
                         </span>
                     </div>
+                </article>
+            @endcanany
+
+            @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
+                <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-evidence-title">
+                    <header class="gu-card-heading">
+                        <div class="gu-card-heading-copy">
+                            <h2 id="gu-operational-evidence-title">Bukti fisik Recording GU</h2>
+                        </div>
+                    </header>
+                    <div class="gu-operational-status">
+                        <span
+                            class="gu-operational-value {{ ($stats['open_physical_report_count'] ?? 0) > 0 ? 'is-pending' : 'is-complete' }}">
+                            @if (($stats['open_physical_report_count'] ?? 0) > 0)
+                                {{ number_format((int) $stats['open_physical_report_count']) }} menunggu tindak lanjut
+                            @else
+                                Tidak ada antrean
+                            @endif
+                        </span>
+                    </div>
+                    <a class="gu-text-link" href="{{ route('unit-bisnis.operasional-gu.index') }}">
+                        <span>Buka bukti fisik</span>
+                        <span class="gu-link-arrow" aria-hidden="true">→</span>
+                    </a>
                 </article>
             @endcanany
         </section>

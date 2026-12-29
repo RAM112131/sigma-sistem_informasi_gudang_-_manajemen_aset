@@ -3,15 +3,18 @@
 @php
     $tabs = [
         'mutasi' => 'Rekap Persediaan & HPP',
+        'pengeluaran_matrix' => 'Rekap Pengeluaran Matrix',
         'matriks' => 'Rekap per Area / Pemakai',
         'pemasukan' => 'Rekap Pembelian & Penerimaan',
         'selisih' => 'Rekap Opname & Selisih',
     ];
     $pageTitle = $tabs[$filters['tab']] ?? $tabs['mutasi'];
     $tabDescriptions = [
-        'mutasi' => 'Saldo, pergerakan barang, HPP acuan, dan nilai persediaan per periode.',
+        'mutasi' => 'Saldo, pergerakan barang, HPP unit, dan nilai persediaan per periode.',
+        'pengeluaran_matrix' =>
+            'Matriks pengeluaran harian (01–31) per barang lengkap dengan drill-down dokumen sumber.',
         'matriks' => 'Ringkasan pemakaian barang menurut area atau divisi pada periode terpilih.',
-        'pemasukan' => 'Penerimaan dari Store dan supplier beserta nilai dokumen yang tercatat.',
+        'pemasukan' => 'Penerimaan dari Store dan supplier: daftar dokumen, rekap supplier, dan matrix 01–31.',
         'selisih' => 'Selisih opname yang diterapkan serta catatan barang rusak dari penerimaan.',
     ];
     $pageDescription = $tabDescriptions[$filters['tab']] ?? $tabDescriptions['mutasi'];
@@ -46,7 +49,7 @@
                         class="report-context-badge rounded-full bg-[#145C54]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#145C54]">Gudang
                         Umum · Rekap &amp; Laporan</span>
                     <span
-                        class="report-status-badge rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">{{ $reportStatus }}</span>
+                        class="report-status-badge rounded-full px-3 py-1 text-xs font-semibold {{ ($isClosedPeriod ?? false) ? 'is-closed' : '' }}">{{ $reportStatus }}</span>
                 </div>
                 <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $pageTitle }}</h1>
                 <p class="report-location mt-1 text-sm text-slate-600">
@@ -60,6 +63,10 @@
             </div>
             <div class="report-actions flex flex-wrap gap-2">
                 @can('admin_gu.laporan.export')
+                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-center') }}"
+                        class="report-action report-action-secondary inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                        Pusat Ekspor
+                    </a>
                     <a href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', $queryFilters) }}"
                         class="report-action report-action-secondary inline-flex min-h-11 items-center justify-center rounded-lg border border-[#145C54] bg-white px-4 text-sm font-semibold text-[#145C54] transition hover:bg-[#145C54]/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
                         Unduh Excel
@@ -79,6 +86,7 @@
                 'matrix_mode' => $filters['matrix_mode'],
             ])" :hidden="array_filter([
                 'tab' => $filters['tab'],
+                'view' => $filters['view'] ?? null,
                 'matrix_mode' => $filters['matrix_mode'],
                 'source_type' => $filters['source_type'],
             ])">
@@ -95,6 +103,19 @@
                     </option>
                 @endforeach
             </select>
+
+            @if ($filters['tab'] === 'pengeluaran_matrix' && isset($divisions) && $divisions->isNotEmpty())
+                <label class="sr-only" for="report-division-filter">Area / Pemakai</label>
+                <select id="report-division-filter" name="division_id" data-filter-label="Area"
+                    aria-label="Area atau pemakai">
+                    <option value="">Semua area</option>
+                    @foreach ($divisions as $division)
+                        <option value="{{ $division->id_divisi_peminta }}" @selected(($filters['division_id'] ?? null) === (int) $division->id_divisi_peminta)>
+                            {{ $division->nama }}
+                        </option>
+                    @endforeach
+                </select>
+            @endif
         </x-search.filter-bar>
 
         <div id="gu-reports-results">
@@ -126,6 +147,10 @@
 
             <main class="report-main min-w-0">
                 @switch($filters['tab'])
+                    @case('pengeluaran_matrix')
+                        @include('unit-bisnis.admin-gudang-umum.reports._tab-pengeluaran-matrix')
+                    @break
+
                     @case('matriks')
                         @include('unit-bisnis.admin-gudang-umum.reports._tab-matriks')
                     @break

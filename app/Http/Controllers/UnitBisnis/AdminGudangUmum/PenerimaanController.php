@@ -122,6 +122,29 @@ final class PenerimaanController extends Controller
             ->with('success', "Draft penerimaan {$penerimaan->nomor_penerimaan} dari Store berhasil dibuat; stok belum berubah.");
     }
 
+    public function show(Request $request, Penerimaan $penerimaan): View
+    {
+        Gate::authorize('view', $penerimaan);
+        $unit = $this->unit($request);
+        abort_if((int) $penerimaan->unit_bisnis_id !== (int) $unit->getKey(), 404);
+
+        $penerimaan->load([
+            'supplier:id_supplier,nama,telepon,alamat',
+            'pengeluaranStore:id,nomor_pengeluaran,tanggal_pengeluaran',
+            'pelaksanaFisik:id,name',
+            'pencatat:id,name',
+            'postedBy:id,name',
+            'details.barang:id,kode,nama,satuan_id',
+            'details.barang.satuan:id_satuan,nama',
+            'details.satuan:id_satuan,nama',
+        ]);
+
+        return view('unit-bisnis.admin-gudang-umum.transaksi.penerimaan.show', [
+            'unit' => $unit,
+            'penerimaan' => $penerimaan,
+        ]);
+    }
+
     public function post(Request $request, Penerimaan $penerimaan): RedirectResponse
     {
         Gate::authorize('post', $penerimaan);
@@ -129,7 +152,11 @@ final class PenerimaanController extends Controller
         $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
         abort_if($user === null || $unit === null, 403);
 
-        $posted = $this->transaksiService->postDraftPenerimaan($unit, $user, $penerimaan);
+        try {
+            $posted = $this->transaksiService->postDraftPenerimaan($unit, $user, $penerimaan);
+        } catch (InvalidArgumentException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         return redirect()
             ->route('unit-bisnis.admin-gu.transaksi.penerimaan.index')

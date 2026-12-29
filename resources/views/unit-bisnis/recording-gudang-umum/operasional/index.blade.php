@@ -58,7 +58,8 @@
             <x-ui.alert type="success" title="Berhasil">{{ session('success') }}</x-ui.alert>
         @endif
         @if (session('error'))
-            <x-ui.alert type="danger" title="Tidak dapat mengirim laporan">{{ session('error') }}</x-ui.alert>
+            <x-ui.alert type="danger"
+                :title="($isAdminReviewer ?? false) ? 'Tidak dapat memproses tindak lanjut' : 'Tidak dapat mengirim laporan'">{{ session('error') }}</x-ui.alert>
         @endif
         @if ($errors->any())
             <x-ui.alert type="danger" title="Periksa kembali laporan">
@@ -230,9 +231,16 @@
                 </form>
             </x-ui.card>
         @else
-            <x-ui.alert type="info" title="Mode monitoring">
-                Akun Anda dapat melihat aktivitas unit, tetapi tidak memiliki izin untuk mengirim laporan fisik.
-            </x-ui.alert>
+            @if ($isAdminReviewer ?? false)
+                <x-ui.alert type="info" title="Mode Tinjauan Admin GU">
+                    Tinjau bukti aktivitas fisik yang dikirim Recording GU, lalu catat transaksi resminya pada menu
+                    Penerimaan/Pengeluaran/Opname dan perbarui status tindak lanjutnya di bawah.
+                </x-ui.alert>
+            @else
+                <x-ui.alert type="info" title="Mode monitoring">
+                    Akun Anda dapat melihat aktivitas unit, tetapi tidak memiliki izin untuk mengirim laporan fisik.
+                </x-ui.alert>
+            @endif
         @endif
 
         <x-ui.card title="Riwayat Bukti Operasional" subtitle="Pantau tindak lanjut Admin GU.">
@@ -316,6 +324,94 @@
                             <p class="sigma-meta-line">
                                 Nomor transaksi WMS: <strong>{{ $report->nomor_transaksi_wms }}</strong>
                             </p>
+                        @endif
+                        @if ($isAdminReviewer ?? false)
+                            @php
+                                $officialModuleUrl = match ($report->jenis) {
+                                    'penerimaan' => route('unit-bisnis.admin-gu.transaksi.penerimaan.index'),
+                                    'pengeluaran' => route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'),
+                                    'pengembalian' => auth()->user()?->can('admin_gu.pengembalian.read') || auth()->user()?->can('admin_gu.pengembalian.create')
+                                        ? route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
+                                        : null,
+                                    'opname' => auth()->user()?->can('admin_gu.stok_opname.read') || auth()->user()?->can('admin_gu.stok_opname.create') || auth()->user()?->can('admin_gu.stok_opname.update')
+                                        ? route('unit-bisnis.admin-gu.stok-opname.index')
+                                        : null,
+                                    default => null,
+                                };
+                                $officialModuleLabel = match ($report->jenis) {
+                                    'penerimaan' => 'Buka Daftar Penerimaan',
+                                    'pengeluaran' => 'Buka Daftar Pengeluaran',
+                                    'pengembalian' => 'Buka Daftar Pengembalian',
+                                    'opname' => 'Buka Stok Opname',
+                                    default => null,
+                                };
+                            @endphp
+                            @if ($officialModuleUrl && $officialModuleLabel)
+                                <div>
+                                    <a href="{{ $officialModuleUrl }}" class="sigma-btn sigma-btn-secondary sigma-btn-sm">
+                                        {{ $officialModuleLabel }} &rarr;
+                                    </a>
+                                </div>
+                            @endif
+                        @endif
+                        @if (($canUpdateStatus ?? false) && !in_array($report->status, ['selesai_dicatat', 'ditolak'], true))
+                            @php
+                                $isFailedUpdate = (string) old('report_id') === (string) $report->id;
+                                $selectedStatus = $isFailedUpdate ? old('status', $report->status) : $report->status;
+                                $inputTrxWms = $isFailedUpdate ? old('nomor_transaksi_wms', $report->nomor_transaksi_wms) : $report->nomor_transaksi_wms;
+                                $inputCatatanAdmin = $isFailedUpdate ? old('catatan_admin', $report->catatan_admin) : $report->catatan_admin;
+                            @endphp
+                            <details class="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3" @if ($isFailedUpdate) open @endif>
+                                <summary class="cursor-pointer text-sm font-bold text-[#145C54]">
+                                    Tindak Lanjuti Bukti (Admin GU)
+                                </summary>
+                                <form method="POST"
+                                    action="{{ route('unit-bisnis.operasional-gu.bukti.status', $report->id) }}"
+                                    class="sigma-stack-sm mt-3">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="report_id" value="{{ $report->id }}">
+                                    @if (request()->filled('jenis_filter'))
+                                        <input type="hidden" name="jenis_filter" value="{{ request('jenis_filter') }}">
+                                    @endif
+                                    @if (request()->filled('status'))
+                                        <input type="hidden" name="status_filter" value="{{ request('status') }}">
+                                    @endif
+                                    @if (request()->filled('search'))
+                                        <input type="hidden" name="search" value="{{ request('search') }}">
+                                    @endif
+                                    <div class="sigma-grid-2">
+                                        <div>
+                                            <label class="sigma-label" for="status-{{ $report->id }}">Status</label>
+                                            <select id="status-{{ $report->id }}" name="status" required
+                                                class="sigma-select">
+                                                <option value="ditinjau" @selected($selectedStatus === 'ditinjau')>Sedang Ditinjau</option>
+                                                <option value="selesai_dicatat" @selected($selectedStatus === 'selesai_dicatat')>Sudah Dicatat di WMS</option>
+                                                <option value="perlu_koreksi" @selected($selectedStatus === 'perlu_koreksi')>Perlu Koreksi</option>
+                                                <option value="ditolak" @selected($selectedStatus === 'ditolak')>Ditolak</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="sigma-label" for="trx-wms-{{ $report->id }}">No. Transaksi WMS (wajib jika selesai)</label>
+                                            <input id="trx-wms-{{ $report->id }}" type="text"
+                                                name="nomor_transaksi_wms" maxlength="80"
+                                                value="{{ $inputTrxWms }}"
+                                                placeholder="Contoh: RCV-GU-..." class="sigma-input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="sigma-label" for="catatan-admin-{{ $report->id }}">Catatan Admin GU (wajib jika koreksi/ditolak)</label>
+                                        <input id="catatan-admin-{{ $report->id }}" type="text"
+                                            name="catatan_admin" maxlength="1000"
+                                            value="{{ $inputCatatanAdmin }}" class="sigma-input">
+                                    </div>
+                                    <div class="flex justify-end">
+                                        <button type="submit" class="sigma-btn sigma-btn-primary sigma-btn-sm">
+                                            Simpan Tindak Lanjut
+                                        </button>
+                                    </div>
+                                </form>
+                            </details>
                         @endif
                     </article>
                 @empty

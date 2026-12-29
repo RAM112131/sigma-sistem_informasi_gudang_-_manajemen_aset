@@ -24,7 +24,7 @@ final class DailyHppCalculationServiceTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_daily_bucket_matches_excel_first_cost_lookup_for_all_same_day_issues(): void
+    public function test_daily_bucket_uses_weighted_average_for_same_day_receipts_and_issues(): void
     {
         $unit = $this->createUnitBisnis('TEST-HPP-CALC', 'Gudang Umum Kalkulasi');
         $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
@@ -101,21 +101,21 @@ final class DailyHppCalculationServiceTest extends TestCase
 
         $this->assertSame($firstCostRow->getKey(), $history->cost_source_detail_id);
         $this->assertEquals(5, $history->qty_beli);
-        $this->assertEquals(111, $history->cost_vlookup);
-        $this->assertEquals(555, $history->nilai_beli);
+        $this->assertEquals(170, $history->cost_vlookup);
+        $this->assertEquals(850, $history->nilai_beli);
         $this->assertEquals(7, $history->qty_tersedia);
-        $this->assertEquals(755, $history->nilai_tersedia);
-        $this->assertEquals(107.857143, $history->hpp_harian);
+        $this->assertEquals(1050, $history->nilai_tersedia);
+        $this->assertEquals(150, $history->hpp_harian);
         $this->assertEquals(2, $history->qty_keluar);
-        $this->assertEquals(215.7143, $history->nilai_keluar);
+        $this->assertEquals(300, $history->nilai_keluar);
         $this->assertEquals(5, $history->qty_akhir);
-        $this->assertEquals(539.2857, $history->nilai_akhir);
+        $this->assertEquals(750, $history->nilai_akhir);
         $this->assertTrue($history->has_multi_cost_warning);
         $this->assertSame(1, HppHistory::query()->count());
 
         foreach ($issueDetails as $detail) {
-            $this->assertEquals(107.857143, $detail->fresh()->hpp_unit_saat_transaksi);
-            $this->assertEquals(107.8571, $detail->fresh()->nilai_pengeluaran);
+            $this->assertEquals(150, $detail->fresh()->hpp_unit_saat_transaksi);
+            $this->assertEquals(150, $detail->fresh()->nilai_pengeluaran);
         }
 
         $summary = app(DailyHppReportService::class)->summaryForDate($unit->id, '2026-12-10');
@@ -123,12 +123,89 @@ final class DailyHppCalculationServiceTest extends TestCase
         $this->assertSame(1, $summary['barang_count']);
         $this->assertEquals(2, $summary['qty_awal']);
         $this->assertEquals(5, $summary['qty_beli']);
-        $this->assertEquals(555, $summary['nilai_beli']);
+        $this->assertEquals(850, $summary['nilai_beli']);
         $this->assertEquals(7, $summary['qty_tersedia']);
-        $this->assertEquals(755, $summary['nilai_tersedia']);
+        $this->assertEquals(1050, $summary['nilai_tersedia']);
         $this->assertEquals(2, $summary['qty_keluar']);
-        $this->assertEquals(215.7143, $summary['nilai_keluar']);
+        $this->assertEquals(300, $summary['nilai_keluar']);
         $this->assertEquals(5, $summary['qty_akhir']);
-        $this->assertEquals(539.2857, $summary['nilai_akhir']);
+        $this->assertEquals(750, $summary['nilai_akhir']);
+    }
+
+    public function test_reversed_receipt_does_not_pollute_active_average_cost_or_multi_cost_warning(): void
+    {
+        $unit = $this->createUnitBisnis('TEST-HPP-REV', 'Gudang Umum Reversal');
+        $category = KategoriBarang::query()->create(['nama' => 'Bahan']);
+        $satuan = Satuan::query()->create(['nama' => 'Kg', 'nama_panjang' => 'Kilogram']);
+        $barang = Barang::query()->create([
+            'kategori_id' => $category->getKey(),
+            'satuan_id' => $satuan->getKey(),
+            'kode' => 'HPP-REV-001',
+            'nama' => 'Gula Reversal',
+            'is_aktif' => true,
+        ]);
+
+        $postedReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-HPP-POSTED',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_penerimaan' => '2026-12-10',
+            'status' => 'posted',
+            'posted_at' => '2026-12-10 08:00:00',
+        ]);
+        $postedDetail = DetailPenerimaan::query()->create([
+            'penerimaan_id' => $postedReceipt->id,
+            'barang_id' => $barang->id,
+            'qty_real' => 4,
+            'cost' => 100,
+            'urutan_sumber' => 1,
+        ]);
+
+        $reversedReceipt = Penerimaan::query()->create([
+            'nomor_penerimaan' => 'RCV-HPP-REVERSED',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_penerimaan' => '2026-12-10',
+            'status' => 'reversed',
+            'posted_at' => '2026-12-10 09:00:00',
+        ]);
+        DetailPenerimaan::query()->create([
+            'penerimaan_id' => $reversedReceipt->id,
+            'barang_id' => $barang->id,
+            'qty_real' => 2,
+            'cost' => 500,
+            'urutan_sumber' => 1,
+        ]);
+
+        MutasiStok::query()->create([
+            'unit_bisnis_id' => $unit->id,
+            'barang_id' => $barang->id,
+            'tanggal' => '2026-12-11',
+            'jenis_mutasi' => MutasiStok::JENIS_REVERSAL,
+            'arah' => 'keluar',
+            'qty_perubahan' => -2,
+            'saldo_sebelum' => 6,
+            'saldo_sesudah' => 4,
+            'harga_satuan' => 500,
+            'nilai_mutasi' => -1000,
+            'saldo_nilai_setelah' => 400,
+            'status' => 'posted',
+        ]);
+
+        $dayOne = app(DailyHppCalculationService::class)
+            ->recalculateDailyBucket($unit, (int) $barang->getKey(), '2026-12-10');
+
+        $this->assertSame($postedDetail->getKey(), $dayOne->cost_source_detail_id);
+        $this->assertEquals(100, $dayOne->cost_vlookup);
+        $this->assertFalse($dayOne->has_multi_cost_warning);
+        $this->assertEquals(1400, $dayOne->nilai_beli);
+
+        $dayTwo = HppHistory::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('barang_id', $barang->id)
+            ->whereDate('tanggal_efektif', '2026-12-11')
+            ->firstOrFail();
+
+        $this->assertEquals(4, $dayTwo->qty_akhir);
+        $this->assertEquals(400, $dayTwo->nilai_akhir);
+        $this->assertEquals(100, $dayTwo->hpp_harian);
     }
 }

@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RecordingGudangUmum;
 
+use App\Models\AuditLog;
 use App\Models\Barang;
-use App\Models\DetailPengembalian;
 use App\Models\DivisiPeminta;
 use App\Models\KategoriBarang;
 use App\Models\MutasiStok;
-use App\Models\Pengeluaran;
-use App\Models\Pengembalian;
 use App\Models\Satuan;
 use App\Models\Stok;
 use App\Models\UnitBisnis;
@@ -25,7 +23,7 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_recording_issue_waits_for_admin_reconciliation_without_changing_stock(): void
+    public function test_recording_issue_is_reported_without_posting_stock(): void
     {
         $unit = $this->createUnitBisnis();
         $barang = $this->createBarang('REC-GU-001');
@@ -46,8 +44,9 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
         );
 
         $this->actingAs($user)
-            ->post(route('unit-bisnis.recording-gu.pengeluaran.store'), [
-                'tanggal_pengeluaran' => '2026-12-16',
+            ->post(route('unit-bisnis.operasional-gu.bukti.store'), [
+                'jenis' => 'pengeluaran',
+                'tanggal' => '2026-12-16',
                 'nomor_bukti_asal' => 'BPB-FISIK-001',
                 'items' => [[
                     'barang_id' => $barang->id,
@@ -56,11 +55,15 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
                     'kategori_penggunaan' => 'operasional',
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.recording-gu.pengeluaran.index'));
+            ->assertRedirect(route('unit-bisnis.operasional-gu.index', ['jenis' => 'pengeluaran']));
 
-        $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
-        $this->assertSame('menunggu_rekonsiliasi', $issue->status);
-        $this->assertSame($user->id, $issue->dicatat_oleh);
+        $report = AuditLog::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('action', 'gu.physical.report')
+            ->firstOrFail();
+        $this->assertSame('pengeluaran', $report->changes['jenis']);
+        $this->assertSame($user->id, $report->causer_id);
+        $this->assertSame('BPB-FISIK-001', $report->changes['nomor_bukti_asal']);
         $this->assertSame('10.0000', Stok::query()
             ->where('unit_bisnis_id', $unit->id)
             ->where('barang_id', $barang->id)
@@ -71,52 +74,72 @@ final class RecordingGudangUmumWorkflowTest extends TestCase
             ->count());
     }
 
-    public function test_recording_return_is_queued_for_verification_and_keeps_good_and_damaged_quantities(): void
+    public function test_recording_return_preserves_condition_details_without_posting_stock(): void
     {
         $unit = $this->createUnitBisnis();
         $barangLayak = $this->createBarang('REC-GU-001');
         $barangRusak = $this->createBarang('REC-GU-002');
         $user = $this->recordingUser($unit, ['recording_gu.pengembalian.create']);
 
+        foreach ([$barangLayak, $barangRusak] as $barang) {
+            app(StockLedgerService::class)->recordInitialStock(
+                unit: $unit,
+                barang: $barang,
+                qty: 5,
+                hargaAwal: 100,
+                tanggalAcuan: '2026-12-01',
+                userId: $user->id,
+            );
+        }
+
         $this->actingAs($user)
-            ->post(route('unit-bisnis.recording-gu.pengembalian.store'), [
-                'tanggal_pengembalian' => '2026-12-16',
-                'dikembalikan_oleh_nama' => 'Bagian Produksi',
+            ->post(route('unit-bisnis.operasional-gu.bukti.store'), [
+                'jenis' => 'pengembalian',
+                'tanggal' => '2026-12-16',
+                'pihak_terkait' => 'Bagian Produksi',
                 'items' => [[
                     'barang_id' => $barangLayak->id,
-                    'qty_dikembalikan' => 3,
+                    'qty' => 3,
                     'qty_layak_pakai' => 3,
                     'qty_rusak' => 0,
                     'kondisi' => 'layak',
                 ], [
                     'barang_id' => $barangRusak->id,
-                    'qty_dikembalikan' => 1,
+                    'qty' => 1,
                     'qty_layak_pakai' => 0,
                     'qty_rusak' => 1,
                     'kondisi' => 'rusak',
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.recording-gu.pengembalian.index'));
+            ->assertRedirect(route('unit-bisnis.operasional-gu.index', ['jenis' => 'pengembalian']));
 
-        $return = Pengembalian::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
-        $this->assertSame('menunggu_verifikasi', $return->status);
-        $this->assertSame($user->id, $return->diperiksa_oleh);
-        $this->assertSame(3.0, (float) DetailPengembalian::query()
-            ->where('pengembalian_id', $return->id)
-            ->where('barang_id', $barangLayak->id)
-            ->value('qty_layak_pakai'));
-        $this->assertSame(1.0, (float) DetailPengembalian::query()
-            ->where('pengembalian_id', $return->id)
-            ->where('barang_id', $barangRusak->id)
-            ->value('qty_rusak'));
-        $this->assertSame(2, DetailPengembalian::query()->where('pengembalian_id', $return->id)->count());
+        $report = AuditLog::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->where('action', 'gu.physical.report')
+            ->firstOrFail();
+        $this->assertSame('pengembalian', $report->changes['jenis']);
+        $this->assertSame(3.0, (float) $report->changes['items'][0]['qty_layak_pakai']);
+        $this->assertSame(1.0, (float) $report->changes['items'][1]['qty_rusak']);
+        $this->assertCount(2, $report->changes['items']);
+        $this->assertDatabaseCount('pengembalians', 0);
+        $this->assertSame(2, MutasiStok::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->count());
+        $this->assertSame(
+            ['5.0000', '5.0000'],
+            Stok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->orderBy('barang_id')
+                ->pluck('qty')
+                ->all(),
+        );
     }
 
     private function recordingUser(UnitBisnis $unit, array $permissions): User
     {
         return $this->createUserWithPermissions(
             $permissions,
-            roleName: 'Recording Gudang Umum',
+            roleName: 'Recording Gudang Umum '.implode('-', $permissions),
             unitBisnis: $unit,
         );
     }

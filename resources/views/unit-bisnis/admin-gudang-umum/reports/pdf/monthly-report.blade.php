@@ -126,8 +126,12 @@
     @endphp
 
     <header class="header">
-        <h1>CV Sukahati Pratama — Gudang Umum</h1>
-        <p><strong>Rekapitulasi Laporan Matriks</strong> · {{ $periodLabel }}</p>
+        <h1>{{ $printProfile?->nama_perusahaan ?? 'CV Sukahati Pratama' }} — Gudang Umum</h1>
+        @if ($printProfile?->alamat)
+            <p class="muted">{{ $printProfile->alamat }}</p>
+        @endif
+        <p><strong>{{ $printProfile?->judul_header ?? 'Rekapitulasi Laporan Matriks' }}</strong> · {{ $periodLabel }}
+        </p>
         <p class="muted">{{ $activeUnit->nama ?? 'Unit Bisnis' }} · Status: <span
                 class="status">{{ $reportStatus }}</span></p>
     </header>
@@ -184,7 +188,8 @@
                 </tr>
             </tbody>
         </table>
-        <p class="note">HPP menggunakan HPP terakhir pada unit bisnis aktif (stoks.hpp_terakhir).</p>
+        <p class="note">HPP menggunakan snapshot resmi akhir periode (jika sudah tutup buku) atau HPP historis per
+            akhir bulan terpilih (hpp_histories / mutasi_stoks).</p>
     @elseif($filters['tab'] === 'matriks')
         <h2>Matriks Pemakaian per Divisi · Mode {{ $filters['matrix_mode'] === 'qty' ? 'Qty' : 'Rp' }}</h2>
         <table>
@@ -215,6 +220,93 @@
                         <td class="num">
                             {{ $formatQty($item['total_qty']) }}</td>
                         <td class="num">{{ $formatMoney($item['total_value']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @elseif(
+        $filters['tab'] === 'pengeluaran_matrix' ||
+            ($filters['tab'] === 'pemasukan' && ($filters['view'] ?? 'dokumen') === 'matrix'))
+        @php
+            $daysInMonth = (int) ($report['days_in_month'] ?? 31);
+            $isOutbound = $filters['tab'] === 'pengeluaran_matrix';
+            $mode = $filters['matrix_mode'] ?? 'qty';
+        @endphp
+        <h2>{{ $isOutbound ? 'Rekap Pengeluaran Matrix' : 'Matrix Pembelian Barang × Tanggal' }}
+            (01–{{ $daysInMonth }}) · Mode {{ $mode === 'qty' ? 'Qty' : 'Rp' }}</h2>
+        <table style="font-size: 6px;">
+            <thead>
+                <tr>
+                    <th>Kode</th>
+                    <th>Barang</th>
+                    @for ($day = 1; $day <= $daysInMonth; $day++)
+                        <th class="num">{{ str_pad((string) $day, 2, '0', STR_PAD_LEFT) }}</th>
+                    @endfor
+                    <th class="num">Total Qty</th>
+                    <th class="num">Total Nilai</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($report['items'] ?? [] as $item)
+                    <tr>
+                        <td>{{ $item['kode'] }}</td>
+                        <td>{{ $item['nama'] }}</td>
+                        @for ($day = 1; $day <= $daysInMonth; $day++)
+                            @php($cell = $item['days'][$day] ?? ['qty' => 0, 'value' => 0])
+                            <td class="num">
+                                @if ((float) $cell['qty'] > 0)
+                                    {{ $mode === 'qty' ? $formatQty($cell['qty']) : number_format((float) $cell['value'], 0, ',', '.') }}
+                                @else
+                                    -
+                                @endif
+                            </td>
+                        @endfor
+                        <td class="num">{{ $formatQty($item['total_qty']) }}</td>
+                        <td class="num">{{ $formatMoney($item['total_value']) }}</td>
+                    </tr>
+                @endforeach
+                @if (count($report['items'] ?? []) > 0)
+                    <tr class="summary">
+                        <td colspan="2">TOTAL</td>
+                        @for ($day = 1; $day <= $daysInMonth; $day++)
+                            @php($col = $report['column_totals'][$day] ?? ['qty' => 0, 'value' => 0])
+                            <td class="num">
+                                {{ $mode === 'qty' ? $formatQty($col['qty']) : number_format((float) $col['value'], 0, ',', '.') }}
+                            </td>
+                        @endfor
+                        <td class="num">{{ $formatQty($report['totals']['qty']) }}</td>
+                        <td class="num">{{ $formatMoney($report['totals']['value']) }}</td>
+                    </tr>
+                @endif
+            </tbody>
+        </table>
+    @elseif($filters['tab'] === 'pemasukan' && ($filters['view'] ?? 'dokumen') === 'supplier')
+        <h2>Rekap Pembelian per Supplier / Sumber</h2>
+        <p>Pengeluaran Store: {{ $formatMoney($report['kpi']['store_value']) }} · Pembelian Umum:
+            {{ $formatMoney($report['kpi']['purchase_value']) }} · Total:
+            {{ $formatMoney($report['kpi']['total_value']) }}</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Supplier / Sumber</th>
+                    <th>Tipe</th>
+                    <th class="num">Dokumen</th>
+                    <th class="num">SKU</th>
+                    <th>Referensi PO Eksternal</th>
+                    <th class="num">Total Qty</th>
+                    <th class="num">Total Nilai</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($report['items'] ?? [] as $row)
+                    <tr>
+                        <td>{{ $row['supplier_name'] }}</td>
+                        <td>{{ $row['source_type'] === 'store' ? 'Pengeluaran Store' : 'Supplier Eksternal' }}</td>
+                        <td class="num">{{ number_format($row['document_count']) }}</td>
+                        <td class="num">{{ number_format($row['sku_count']) }}</td>
+                        <td>{{ ($row['po_numbers'] ?? []) !== [] ? implode(', ', $row['po_numbers']) : '—' }}</td>
+                        <td class="num">{{ $formatQty($row['total_qty']) }}</td>
+                        <td class="num">{{ $formatMoney($row['total_value']) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -323,18 +415,22 @@
 
     <table class="signatures">
         <tr>
-            <td>Dibuat Oleh: Admin GU</td>
-            <td>Diperiksa / Disetujui Oleh: Pimpinan / Finance</td>
+            <td>{{ $printProfile?->penandatangan_kiri_label ?? 'Dibuat Oleh: Admin GU' }}</td>
+            <td>{{ $printProfile?->penandatangan_kanan_label ?? 'Diperiksa / Disetujui Oleh: Pimpinan / Finance' }}
+            </td>
         </tr>
         <tr>
             <td class="sign-space"></td>
             <td class="sign-space"></td>
         </tr>
         <tr>
-            <td>( __________________________ )</td>
-            <td>( __________________________ )</td>
+            <td>( {{ $printProfile?->penandatangan_kiri_nama ?: '__________________________' }} )</td>
+            <td>( {{ $printProfile?->penandatangan_kanan_nama ?: '__________________________' }} )</td>
         </tr>
     </table>
+    @if ($printProfile?->footer_text)
+        <p class="note">{{ $printProfile->footer_text }}</p>
+    @endif
 </body>
 
 </html>

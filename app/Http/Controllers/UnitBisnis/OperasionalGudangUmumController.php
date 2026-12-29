@@ -31,20 +31,21 @@ final class OperasionalGudangUmumController extends Controller
         $unit = $this->unitResolver->resolve($user, 'unit_bisnis');
         abort_if($user === null || $unit === null, 404, 'Unit Bisnis tidak ditemukan.');
 
-        if (PermissionAccess::allows($user, ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])) {
-            return redirect()->route('unit-bisnis.admin-gu.dashboard');
-        }
+        $isAdminReviewer = PermissionAccess::allows($user, ['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create']);
+        $canUpdateStatus = PermissionAccess::allows($user, 'admin_gu.lembar_kerja.create');
 
-        abort_unless(PermissionAccess::allows($user, [
+        abort_unless($isAdminReviewer || PermissionAccess::allows($user, [
             'recording_gu.operasional.read',
             'recording_gu.operasional.report',
             'recording_gu.penerimaan.read',
             'recording_gu.pengeluaran.read',
+            'recording_gu.pengeluaran.create',
             'recording_gu.pengembalian.read',
+            'recording_gu.pengembalian.create',
         ]), 403);
 
         $allReportTypes = ['penerimaan', 'pengeluaran', 'pengembalian', 'opname'];
-        $canReadAllReports = PermissionAccess::allows($user, [
+        $canReadAllReports = $isAdminReviewer || PermissionAccess::allows($user, [
             'recording_gu.operasional.read',
             'recording_gu.operasional.report',
         ]);
@@ -109,14 +110,16 @@ final class OperasionalGudangUmumController extends Controller
         }
         $requestedJenis = $request->query('jenis');
         $reportableTypes = [];
-        if (PermissionAccess::allows($user, 'recording_gu.operasional.report')) {
-            $reportableTypes = $allReportTypes;
-        } else {
-            if (PermissionAccess::allows($user, 'recording_gu.pengeluaran.create')) {
-                $reportableTypes[] = 'pengeluaran';
-            }
-            if (PermissionAccess::allows($user, 'recording_gu.pengembalian.create')) {
-                $reportableTypes[] = 'pengembalian';
+        if (! $isAdminReviewer) {
+            if (PermissionAccess::allows($user, 'recording_gu.operasional.report')) {
+                $reportableTypes = $allReportTypes;
+            } else {
+                if (PermissionAccess::allows($user, 'recording_gu.pengeluaran.create')) {
+                    $reportableTypes[] = 'pengeluaran';
+                }
+                if (PermissionAccess::allows($user, 'recording_gu.pengembalian.create')) {
+                    $reportableTypes[] = 'pengembalian';
+                }
             }
         }
         $availableJenis = $reportableTypes !== [] ? $reportableTypes : $allowedReportTypes;
@@ -136,7 +139,9 @@ final class OperasionalGudangUmumController extends Controller
         return view('unit-bisnis.recording-gudang-umum.operasional.index', [
             'unit' => $unit,
             'jenis' => $jenis,
-            'canReport' => PermissionAccess::allows($user, $reportPermissions),
+            'isAdminReviewer' => $isAdminReviewer,
+            'canUpdateStatus' => $canUpdateStatus,
+            'canReport' => ! $isAdminReviewer && PermissionAccess::allows($user, $reportPermissions),
             'reportableJenis' => $reportableTypes,
             'historyJenis' => $allowedReportTypes,
             'buktiOperasionals' => $this->operasionalService->getReports($unit, $filters),
@@ -177,8 +182,17 @@ final class OperasionalGudangUmumController extends Controller
             return back()->withInput()->with('error', $exception->getMessage());
         }
 
+        $returnFilters = array_filter(
+            $request->only(['jenis_filter', 'status_filter', 'search']),
+            static fn (mixed $value): bool => is_string($value) && trim($value) !== '',
+        );
+        if (isset($returnFilters['status_filter'])) {
+            $returnFilters['status'] = $returnFilters['status_filter'];
+            unset($returnFilters['status_filter']);
+        }
+
         return redirect()
-            ->route('unit-bisnis.operasional-gu.index')
+            ->route('unit-bisnis.operasional-gu.index', $returnFilters)
             ->with('success', 'Tindak lanjut laporan bukti fisik berhasil disimpan.');
     }
 }

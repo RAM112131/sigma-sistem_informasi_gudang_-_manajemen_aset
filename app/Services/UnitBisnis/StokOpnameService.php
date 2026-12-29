@@ -11,6 +11,7 @@ use App\Models\Stok;
 use App\Models\StokOpname;
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\AdminGu\Reports\ReportCache;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
 use App\Services\Shared\UnitBisnisContextResolver;
@@ -33,6 +34,7 @@ final class StokOpnameService
         private readonly ?SemanticSearchService $semanticSearch = null,
         private readonly ?StockLedgerService $stockLedgerService = null,
         private readonly ?DailyHppCalculationService $dailyHppService = null,
+        private readonly ?ReportCache $reportCache = null,
     ) {}
 
     public static function defaultPeriod(): string
@@ -61,7 +63,7 @@ final class StokOpnameService
         $opname = StokOpname::query()
             ->with(['approvedBy:id,name', 'keputusanOleh:id,name'])
             ->where('unit_bisnis_id', $unit->id)
-            ->where('periode', $periodStart->toDateString())
+            ->whereDate('periode', $periodStart->toDateString())
             ->first();
 
         $query = Barang::query()
@@ -160,13 +162,20 @@ final class StokOpnameService
             ];
         });
 
+        $isCurrentPeriod = $periode === self::defaultPeriod();
+        $isEditable = $opname !== null
+            ? in_array($opname->status, ['draft', 'ditolak'], true)
+            : $isCurrentPeriod;
+
         return [
             'opname' => $opname,
             'items' => $items,
             'metrics' => $this->metrics($opname, $unit),
             'period' => $periode,
             'periodLabel' => $periodStart->locale('id')->translatedFormat('F Y'),
-            'periodOptions' => $this->periodOptionLabels(),
+            'periodOptions' => $this->selectablePeriodOptions($unit, $periode),
+            'isCurrentPeriod' => $isCurrentPeriod,
+            'isEditable' => $isEditable,
             'pageSizes' => self::PAGE_SIZES,
             'filters' => [
                 'status' => $status,
@@ -180,6 +189,7 @@ final class StokOpnameService
     {
         $unit = $this->unitFor($user);
         $drafts = StokOpname::query()
+            ->with('unitBisnis:id,nama')
             ->withCount([
                 'details',
                 'details as counted_details_count' => static fn (Builder $query): Builder => $query
@@ -191,7 +201,10 @@ final class StokOpnameService
             ->orderByDesc('updated_at')
             ->paginate(15);
 
-        return ['drafts' => $drafts];
+        return [
+            'drafts' => $drafts,
+            'activeUnit' => $unit,
+        ];
     }
 
     public function getReviewPageData(User $user): array
@@ -200,15 +213,237 @@ final class StokOpnameService
         $opnames = StokOpname::query()
             ->with([
                 'dibuatOleh:id,name',
-                'details.barang:id,kode,nama',
+                'keputusanOleh:id,name',
+                'approvedBy:id,name',
+            ])
+            ->withCount([
+                'details',
+                'details as selisih_count' => static fn (Builder $query): Builder => $query
+                    ->whereRaw('ABS(selisih_qty) > 0.0001'),
             ])
             ->where('unit_bisnis_id', $unit->getKey())
-            ->where('status', 'diajukan')
-            ->orderByDesc('diajukan_at')
+            ->whereIn('status', ['diajukan', 'selesai', 'ditolak'])
+            ->orderByRaw("CASE WHEN status = 'diajukan' THEN 0 ELSE 1 END")
+            ->orderByDesc('periode')
             ->orderByDesc('id')
             ->paginate(15);
 
+        $pendingIds = $opnames->getCollection()
+            ->where('status', 'diajukan')
+            ->pluck('id')
+            ->all();
+
+        $driftedByOpname = [];
+        if ($pendingIds !== []) {
+            $driftedRows = DB::table('detail_stok_opname as d')
+                ->leftJoin('stoks as s', static function (JoinClause $join) use ($unit): void {
+                    $join->on('s.barang_id', '=', 'd.barang_id')
+                        ->where('s.unit_bisnis_id', '=', $unit->getKey());
+                })
+                ->whereIn('d.stok_opname_id', $pendingIds)
+                ->whereRaw('ABS(COALESCE(s.qty, 0) - d.qty_sistem) > 0.0001')
+                ->groupBy('d.stok_opname_id')
+                ->selectRaw('d.stok_opname_id, COUNT(*) as drifted_count')
+                ->get();
+
+            foreach ($driftedRows as $row) {
+                $driftedByOpname[(int) $row->stok_opname_id] = (int) $row->drifted_count;
+            }
+        }
+
+        $opnames->getCollection()->each(static function (StokOpname $opname) use ($driftedByOpname): void {
+            $opname->setAttribute('drifted_count', $driftedByOpname[(int) $opname->getKey()] ?? 0);
+        });
+
         return ['opnames' => $opnames];
+    }
+
+    public function getReviewShowPageData(User $user, StokOpname $targetOpname, array $filters = []): array
+    {
+        $unit = $this->unitFor($user);
+        $opname = StokOpname::query()
+            ->with([
+                'unitBisnis:id,nama',
+                'dibuatOleh:id,name',
+                'keputusanOleh:id,name',
+                'approvedBy:id,name',
+            ])
+            ->withCount([
+                'details',
+                'details as selisih_count' => static fn (Builder $query): Builder => $query
+                    ->whereRaw('ABS(selisih_qty) > 0.0001'),
+            ])
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->whereIn('status', ['diajukan', 'disetujui', 'selesai', 'ditolak'])
+            ->findOrFail($targetOpname->getKey());
+
+        $isPending = $opname->status === 'diajukan';
+        $driftedCount = 0;
+        if ($isPending) {
+            $driftedCount = (int) DB::table('detail_stok_opname as d')
+                ->leftJoin('stoks as s', static function (JoinClause $join) use ($unit): void {
+                    $join->on('s.barang_id', '=', 'd.barang_id')
+                        ->where('s.unit_bisnis_id', '=', $unit->getKey());
+                })
+                ->where('d.stok_opname_id', $opname->getKey())
+                ->whereRaw('ABS(COALESCE(s.qty, 0) - d.qty_sistem) > 0.0001')
+                ->count();
+        }
+
+        $selisihCount = (int) ($opname->selisih_count ?? 0);
+        $defaultScope = $selisihCount > 0 ? 'selisih' : 'semua';
+        $scope = in_array($filters['scope'] ?? null, ['selisih', 'semua'], true)
+            ? (string) $filters['scope']
+            : $defaultScope;
+        $search = trim((string) ($filters['q'] ?? ''));
+        $perPage = in_array((int) ($filters['per_page'] ?? 25), [25, 50], true)
+            ? (int) ($filters['per_page'] ?? 25)
+            : 25;
+
+        $query = DetailStokOpname::query()
+            ->join('barangs', 'barangs.id', '=', 'detail_stok_opname.barang_id')
+            ->leftJoin('stoks as live_stok', static function (JoinClause $join) use ($unit): void {
+                $join->on('live_stok.barang_id', '=', 'detail_stok_opname.barang_id')
+                    ->where('live_stok.unit_bisnis_id', '=', $unit->getKey());
+            })
+            ->where('detail_stok_opname.stok_opname_id', $opname->getKey())
+            ->select([
+                'detail_stok_opname.id',
+                'detail_stok_opname.barang_id',
+                'barangs.kode as barang_kode',
+                'barangs.nama as barang_nama',
+                'detail_stok_opname.qty_sistem',
+                'detail_stok_opname.qty_fisik',
+                'detail_stok_opname.selisih_qty',
+                'detail_stok_opname.hpp_referensi',
+                'detail_stok_opname.alasan_selisih',
+                DB::raw('COALESCE(live_stok.qty, 0) as qty_terkini'),
+            ]);
+
+        if ($scope === 'selisih') {
+            $query->where(static function (Builder $builder) use ($isPending): void {
+                $builder->whereRaw('ABS(detail_stok_opname.selisih_qty) > 0.0001');
+                if ($isPending) {
+                    $builder->orWhereRaw('ABS(COALESCE(live_stok.qty, 0) - detail_stok_opname.qty_sistem) > 0.0001');
+                }
+            });
+        }
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($query, $search, ['barangs.kode', 'barangs.nama']);
+        }
+
+        $details = $query
+            ->orderBy('barangs.nama')
+            ->orderBy('detail_stok_opname.id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return [
+            'opname' => $opname,
+            'details' => $details,
+            'driftedCount' => $driftedCount,
+            'filters' => [
+                'q' => $search,
+                'scope' => $scope,
+                'per_page' => $perPage,
+            ],
+        ];
+    }
+
+    public function getReviewDetails(User $user, StokOpname $submittedOpname, array $filters = []): array
+    {
+        $unit = $this->unitFor($user);
+        $opname = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->whereIn('status', ['diajukan', 'disetujui', 'selesai', 'ditolak'])
+            ->findOrFail($submittedOpname->getKey());
+
+        $isPending = $opname->status === 'diajukan';
+        $search = trim((string) ($filters['q'] ?? ''));
+        $scope = ($filters['scope'] ?? 'selisih') === 'semua' ? 'semua' : 'selisih';
+        $perPage = min(100, max(10, (int) ($filters['per_page'] ?? 25)));
+
+        $query = DetailStokOpname::query()
+            ->join('barangs', 'barangs.id', '=', 'detail_stok_opname.barang_id')
+            ->leftJoin('stoks as live_stok', static function (JoinClause $join) use ($unit): void {
+                $join->on('live_stok.barang_id', '=', 'detail_stok_opname.barang_id')
+                    ->where('live_stok.unit_bisnis_id', '=', $unit->getKey());
+            })
+            ->where('detail_stok_opname.stok_opname_id', $opname->getKey())
+            ->select([
+                'detail_stok_opname.id',
+                'detail_stok_opname.barang_id',
+                'barangs.kode as barang_kode',
+                'barangs.nama as barang_nama',
+                'detail_stok_opname.qty_sistem',
+                'detail_stok_opname.qty_fisik',
+                'detail_stok_opname.selisih_qty',
+                'detail_stok_opname.hpp_referensi',
+                'detail_stok_opname.alasan_selisih',
+                DB::raw('COALESCE(live_stok.qty, 0) as qty_terkini'),
+            ]);
+
+        if ($scope === 'selisih') {
+            $query->where(static function (Builder $builder) use ($isPending): void {
+                $builder->whereRaw('ABS(detail_stok_opname.selisih_qty) > 0.0001');
+                if ($isPending) {
+                    $builder->orWhereRaw('ABS(COALESCE(live_stok.qty, 0) - detail_stok_opname.qty_sistem) > 0.0001');
+                }
+            });
+        }
+
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($query, $search, ['barangs.kode', 'barangs.nama']);
+        }
+
+        $paginator = $query
+            ->orderBy('barangs.nama')
+            ->orderBy('detail_stok_opname.id')
+            ->paginate($perPage);
+
+        $rows = [];
+        foreach ($paginator->items() as $idx => $detail) {
+            $qtySistem = round((float) $detail->qty_sistem, 4);
+            $qtyTerkini = round((float) $detail->qty_terkini, 4);
+            $hasDrift = $isPending && abs($qtyTerkini - $qtySistem) > 0.0001;
+            $rows[] = [
+                'no' => ($paginator->firstItem() ?? 1) + $idx,
+                'kode' => (string) $detail->barang_kode,
+                'nama' => (string) $detail->barang_nama,
+                'qty_sistem' => $qtySistem,
+                'qty_fisik' => $detail->qty_fisik !== null ? round((float) $detail->qty_fisik, 4) : null,
+                'selisih_qty' => round((float) $detail->selisih_qty, 4),
+                'qty_terkini' => $qtyTerkini,
+                'has_saldo_drift' => $hasDrift,
+                'alasan' => (string) ($detail->alasan_selisih ?? ''),
+            ];
+        }
+
+        return [
+            'rows' => $rows,
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem() ?? 0,
+                'to' => $paginator->lastItem() ?? 0,
+                'per_page' => $paginator->perPage(),
+            ],
+        ];
+    }
+
+    public function opnameForExport(User $user, StokOpname $targetOpname): StokOpname
+    {
+        $unit = $this->unitFor($user);
+
+        return StokOpname::query()
+            ->with(['unitBisnis:id,nama'])
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->whereIn('status', ['diajukan', 'disetujui', 'selesai', 'ditolak'])
+            ->findOrFail($targetOpname->getKey());
     }
 
     public function getAdjustmentsPageData(User $user): array
@@ -284,8 +519,30 @@ final class StokOpnameService
                 }
             }
 
+            $hasDiscrepancy = $details->contains(
+                static fn (DetailStokOpname $detail): bool => abs((float) $detail->qty_fisik - (float) $detail->qty_sistem) > 0.0001,
+            );
+
+            if (! $hasDiscrepancy) {
+                $opname->details()->update(['status_tindak_lanjut' => 'sesuai']);
+                $opname->update([
+                    'status' => 'selesai',
+                    'tanggal_opname' => now(),
+                    'diajukan_at' => now(),
+                    'dihitung_oleh' => $user->getKey(),
+                    'keputusan_oleh' => $user->getKey(),
+                    'keputusan_at' => now(),
+                    'catatan_keputusan' => 'Otomatis selesai: seluruh hitungan fisik sesuai dengan saldo sistem (selisih 0).',
+                    'posted_by' => $user->getKey(),
+                    'posted_at' => now(),
+                ]);
+
+                return $opname->fresh();
+            }
+
             $opname->update([
                 'status' => 'diajukan',
+                'tanggal_opname' => now(),
                 'diajukan_at' => now(),
                 'dihitung_oleh' => $user->getKey(),
             ]);
@@ -298,7 +555,7 @@ final class StokOpnameService
     {
         $unit = $this->unitFor($user);
 
-        return DB::transaction(function () use ($user, $unit, $submittedOpname, $decisionNote): StokOpname {
+        $approved = DB::transaction(function () use ($user, $unit, $submittedOpname, $decisionNote): StokOpname {
             $opname = StokOpname::query()
                 ->where('unit_bisnis_id', $unit->getKey())
                 ->lockForUpdate()
@@ -307,6 +564,15 @@ final class StokOpnameService
             if ($opname->status !== 'diajukan') {
                 throw ValidationException::withMessages([
                     'opname' => 'Hanya pengajuan opname yang menunggu keputusan yang dapat disetujui.',
+                ]);
+            }
+
+            if (
+                ((int) ($opname->dihitung_oleh ?? 0) === (int) $user->getKey())
+                || ((int) ($opname->dicatat_oleh ?? 0) === (int) $user->getKey())
+            ) {
+                throw ValidationException::withMessages([
+                    'opname' => 'Pembuat atau petugas hitung opname tidak dapat menyetujui penyesuaiannya sendiri (prinsip pemisahan tugas).',
                 ]);
             }
 
@@ -325,10 +591,36 @@ final class StokOpnameService
                 }
             }
 
-            $tanggalOpname = Carbon::parse($opname->tanggal_opname ?? now())->toDateString();
+            $tanggalOpname = Carbon::parse($opname->diajukan_at ?? $opname->tanggal_opname ?? now())->toDateString();
             $hppService = $this->dailyHppService ?? app(DailyHppCalculationService::class);
             $ledgerService = $this->stockLedgerService ?? app(StockLedgerService::class);
             $hppService->assertPeriodOpen($unit->id, $tanggalOpname);
+
+            $barangIds = $details->pluck('barang_id')->map(static fn (mixed $id): int => (int) $id)->unique()->all();
+            $lockedStocks = Stok::query()
+                ->where('unit_bisnis_id', $unit->id)
+                ->whereIn('barang_id', $barangIds)
+                ->lockForUpdate()
+                ->get(['barang_id', 'qty'])
+                ->keyBy('barang_id');
+
+            $drifted = [];
+            foreach ($details as $detail) {
+                $snapshotQty = round((float) $detail->qty_sistem, 4);
+                $currentQty = round((float) ($lockedStocks->get($detail->barang_id)?->qty ?? 0), 4);
+                if (abs($currentQty - $snapshotQty) > 0.0001) {
+                    $code = $detail->barang?->kode ?? "#{$detail->barang_id}";
+                    $drifted[] = "{$code} (snapshot {$snapshotQty} → saldo terkini {$currentQty})";
+                }
+            }
+
+            if ($drifted !== []) {
+                $preview = implode(', ', array_slice($drifted, 0, 5));
+                $suffix = count($drifted) > 5 ? ' dan '.(count($drifted) - 5).' barang lainnya' : '';
+                throw ValidationException::withMessages([
+                    'opname' => "Saldo stok berubah sejak snapshot opname untuk: {$preview}{$suffix}. Tolak pengajuan ini dan lakukan hitung ulang agar transaksi berjalan tidak tertimpa.",
+                ]);
+            }
 
             $adjustedBarangIds = [];
 
@@ -360,6 +652,7 @@ final class StokOpnameService
 
             $opname->update([
                 'status' => 'selesai',
+                'tanggal_opname' => $tanggalOpname,
                 'keputusan_oleh' => $user->getKey(),
                 'keputusan_at' => now(),
                 'catatan_keputusan' => trim((string) $decisionNote) ?: null,
@@ -373,6 +666,10 @@ final class StokOpnameService
 
             return $opname->fresh();
         }, attempts: 3);
+
+        ($this->reportCache ?? app(ReportCache::class))->forgetForUnit((int) $unit->id);
+
+        return $approved;
     }
 
     public function reject(User $user, StokOpname $submittedOpname, string $reason): StokOpname
@@ -410,7 +707,7 @@ final class StokOpnameService
         DB::transaction(function () use ($periodStart, $unit): void {
             $opname = StokOpname::query()
                 ->where('unit_bisnis_id', $unit->id)
-                ->where('periode', $periodStart->toDateString())
+                ->whereDate('periode', $periodStart->toDateString())
                 ->lockForUpdate()
                 ->first();
 
@@ -427,6 +724,30 @@ final class StokOpnameService
         }, attempts: 3);
     }
 
+    public function deleteDraft(User $user, StokOpname $draftOpname): StokOpname
+    {
+        $unit = $this->unitFor($user);
+
+        return DB::transaction(function () use ($unit, $draftOpname): StokOpname {
+            $opname = StokOpname::query()
+                ->where('unit_bisnis_id', $unit->getKey())
+                ->lockForUpdate()
+                ->findOrFail($draftOpname->getKey());
+
+            if ($opname->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'opname' => 'Hanya draf opname yang dapat dihapus.',
+                ]);
+            }
+
+            $snapshot = clone $opname;
+            $opname->details()->delete();
+            $opname->delete();
+
+            return $snapshot;
+        }, attempts: 3);
+    }
+
     public function appliedOpname(string $periode, User $user): StokOpname
     {
         $periodStart = $this->periodStart($periode);
@@ -434,11 +755,11 @@ final class StokOpnameService
         $opname = StokOpname::query()
             ->with(['unitBisnis:id,nama', 'details.barang:id,kode,nama,satuan_id', 'details.barang.satuan:id_satuan,nama'])
             ->where('unit_bisnis_id', $unit->id)
-            ->where('periode', $periodStart->toDateString())
-            ->whereIn('status', ['disetujui', 'selesai'])
+            ->whereDate('periode', $periodStart->toDateString())
+            ->whereIn('status', ['diajukan', 'disetujui', 'selesai'])
             ->first();
 
-        abort_if($opname === null, 404, 'Berita acara tersedia setelah penyesuaian diterapkan.');
+        abort_if($opname === null, 404, 'Dokumen PDF tersedia untuk opname yang sudah diajukan atau selesai.');
 
         return $opname;
     }
@@ -454,7 +775,7 @@ final class StokOpnameService
     {
         $opname = StokOpname::query()
             ->where('unit_bisnis_id', $unit->id)
-            ->where('periode', $periodStart->toDateString())
+            ->whereDate('periode', $periodStart->toDateString())
             ->lockForUpdate()
             ->first();
 
@@ -468,6 +789,12 @@ final class StokOpnameService
             $this->ensureDraft($opname);
 
             return $opname;
+        }
+
+        if ($periodStart->format('Y-m') !== self::defaultPeriod()) {
+            throw ValidationException::withMessages([
+                'periode' => 'Draf opname baru hanya dapat dibuat untuk periode bulan berjalan.',
+            ]);
         }
 
         $barangs = Barang::query()
@@ -607,15 +934,18 @@ final class StokOpnameService
     private function metrics(?StokOpname $opname, UnitBisnis $unit): array
     {
         if ($opname === null) {
+            $total = Stok::query()
+                ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
+                ->where('stoks.unit_bisnis_id', $unit->id)
+                ->where('stoks.is_aktif', true)
+                ->where('barangs.is_aktif', true)
+                ->whereNull('barangs.deleted_at')
+                ->count();
+
             return [
                 ...$this->emptyMetrics(),
-                'total' => Stok::query()
-                    ->join('barangs', 'barangs.id', '=', 'stoks.barang_id')
-                    ->where('stoks.unit_bisnis_id', $unit->id)
-                    ->where('stoks.is_aktif', true)
-                    ->where('barangs.is_aktif', true)
-                    ->whereNull('barangs.deleted_at')
-                    ->count(),
+                'total' => $total,
+                'belum' => $total,
             ];
         }
 
@@ -683,6 +1013,30 @@ final class StokOpnameService
     private function periodOptionLabels(): array
     {
         return collect($this->availablePeriods())
+            ->mapWithKeys(static function (string $period): array {
+                $date = Carbon::createFromFormat('Y-m-d', $period.'-01');
+
+                return [$period => $date->locale('id')->translatedFormat('F Y')];
+            })
+            ->all();
+    }
+
+    private function selectablePeriodOptions(UnitBisnis $unit, string $selectedPeriod): array
+    {
+        $existingPeriods = StokOpname::query()
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->pluck('periode')
+            ->filter()
+            ->map(static fn (mixed $date): string => Carbon::parse($date)->format('Y-m'))
+            ->all();
+
+        $allowed = collect([self::defaultPeriod(), $selectedPeriod, ...$existingPeriods])
+            ->unique()
+            ->filter(fn (string $period): bool => in_array($period, $this->availablePeriods(), true))
+            ->sortDesc()
+            ->values();
+
+        return $allowed
             ->mapWithKeys(static function (string $period): array {
                 $date = Carbon::createFromFormat('Y-m-d', $period.'-01');
 

@@ -23,11 +23,13 @@ use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnis
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KoreksiReversalController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\MenuPageController as AdminGUMenuPageController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PemindahanController as AdminGUPemindahanController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KwhController as AdminGUKwhController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PersetujuanController as AdminGUPersetujuanController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PrintExportSettingsController as AdminGUPrintExportSettingsController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekomendasiPengadaanController as AdminGURekomendasiController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
 use App\Http\Controllers\UnitBisnis\DailyHppController;
@@ -198,7 +200,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('unit-bisnis')->name('unit-bisnis.')->group(function () {
         Route::prefix('operasional-gu')->name('operasional-gu.')->group(function (): void {
             Route::get('/', [OperasionalGudangUmumController::class, 'index'])
-                ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create|recording_gu.operasional.read|recording_gu.operasional.report|recording_gu.penerimaan.read|recording_gu.pengeluaran.read|recording_gu.pengembalian.read')
+                ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create|recording_gu.operasional.read|recording_gu.operasional.report|recording_gu.penerimaan.read|recording_gu.pengeluaran.read|recording_gu.pengeluaran.create|recording_gu.pengembalian.read|recording_gu.pengembalian.create')
                 ->name('index');
             Route::post('/bukti', [OperasionalGudangUmumController::class, 'store'])
                 ->middleware('permission:recording_gu.operasional.report|recording_gu.pengeluaran.create|recording_gu.pengembalian.create')
@@ -230,6 +232,10 @@ Route::middleware('auth')->group(function () {
                     Route::post('/antrean-store/{pengeluaran}/terima', [AdminGUPenerimaanController::class, 'receiveStore'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->name('store-queue.receive');
+                    Route::get('/{penerimaan}', [AdminGUPenerimaanController::class, 'show'])
+                        ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
+                        ->whereNumber('penerimaan')
+                        ->name('show');
                     Route::post('/{penerimaan}/post', [AdminGUPenerimaanController::class, 'post'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->name('post');
@@ -245,6 +251,10 @@ Route::middleware('auth')->group(function () {
                     Route::post('/', [AdminGUPengeluaranController::class, 'store'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->name('store');
+                    Route::get('/{pengeluaran}', [AdminGUPengeluaranController::class, 'show'])
+                        ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
+                        ->whereNumber('pengeluaran')
+                        ->name('show');
                     Route::post('/{pengeluaran}/post', [AdminGUPengeluaranController::class, 'post'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->name('post');
@@ -293,6 +303,12 @@ Route::middleware('auth')->group(function () {
                     Route::get('/', [AdminGUReportController::class, 'index'])
                         ->middleware('permission:admin_gu.laporan.read|admin_gu.laporan.export')
                         ->name('index');
+                    Route::get('/pengeluaran-drilldown', [AdminGUReportController::class, 'pengeluaranDrilldown'])
+                        ->middleware('permission:admin_gu.laporan.read')
+                        ->name('pengeluaran-drilldown');
+                    Route::get('/pusat-ekspor', [AdminGUReportController::class, 'exportCenter'])
+                        ->middleware('permission:admin_gu.laporan.export')
+                        ->name('export-center');
                     Route::get('/export-excel', [AdminGUReportController::class, 'exportExcel'])
                         ->middleware('permission:admin_gu.laporan.export')
                         ->name('export-excel');
@@ -300,11 +316,6 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.laporan.export')
                         ->name('export-pdf');
                 });
-
-            Route::get('/menu', AdminGUMenuPageController::class)
-                ->middleware('permission:admin_gu.laporan.read|admin_gu.laporan.export|admin_gu.stok_opname.read|admin_gu.koreksi.read|admin_gu.pengembalian.read')
-                ->middleware(LogReadActivity::class)
-                ->name('menu');
 
             Route::prefix('stok-opname')
                 ->name('stok-opname.')
@@ -317,6 +328,16 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.stok_opname.read')
                         ->middleware(LogReadActivity::class)
                         ->name('review');
+                    Route::get('/pengajuan/{opname}', [AdminGUStokOpnameController::class, 'reviewShow'])
+                        ->middleware('permission:admin_gu.stok_opname.read')
+                        ->middleware(LogReadActivity::class)
+                        ->name('review-show');
+                    Route::get('/{opname}/detail', [AdminGUStokOpnameController::class, 'reviewDetail'])
+                        ->middleware('permission:admin_gu.stok_opname.read')
+                        ->name('review-detail');
+                    Route::get('/{opname}/export.xlsx', [AdminGUStokOpnameController::class, 'exportExcel'])
+                        ->middleware('permission:admin_gu.stok_opname.read')
+                        ->name('export-excel');
                     Route::get('/penyesuaian', [AdminGUStokOpnameController::class, 'adjustments'])
                         ->middleware('permission:opname.adjust.approve')
                         ->middleware(LogReadActivity::class)
@@ -334,6 +355,9 @@ Route::middleware('auth')->group(function () {
                     Route::post('/reset', [AdminGUStokOpnameController::class, 'reset'])
                         ->middleware('permission:admin_gu.stok_opname.update')
                         ->name('reset');
+                    Route::delete('/{opname}/draf', [AdminGUStokOpnameController::class, 'destroyDraft'])
+                        ->middleware('permission:admin_gu.stok_opname.update')
+                        ->name('destroy-draft');
                     Route::post('/{opname}/setujui', [AdminGUStokOpnameController::class, 'approve'])
                         ->middleware('permission:opname.adjust.approve')
                         ->name('approve');
@@ -345,16 +369,67 @@ Route::middleware('auth')->group(function () {
                         ->name('pdf');
                 });
 
-            Route::get('/pemindahan', [AdminGUPemindahanController::class, 'index'])
-                ->middleware('permission:admin_gu.pemindahan.read')
-                ->name('pemindahan.index');
+            Route::prefix('rekomendasi')
+                ->name('rekomendasi.')
+                ->group(function (): void {
+                    Route::get('/', [AdminGURekomendasiController::class, 'index'])
+                        ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
+                        ->name('index');
+                    Route::post('/', [AdminGURekomendasiController::class, 'store'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->name('store');
+                    Route::get('/{rekomendasi}', [AdminGURekomendasiController::class, 'show'])
+                        ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
+                        ->whereNumber('rekomendasi')
+                        ->name('show');
+                    Route::put('/{rekomendasi}', [AdminGURekomendasiController::class, 'update'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('rekomendasi')
+                        ->name('update');
+                    Route::post('/{rekomendasi}/finalisasi', [AdminGURekomendasiController::class, 'finalize'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('rekomendasi')
+                        ->name('finalize');
+                    Route::patch('/{rekomendasi}/referensi', [AdminGURekomendasiController::class, 'updateRefs'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('rekomendasi')
+                        ->name('refs');
+                    Route::get('/{rekomendasi}/export-excel', [AdminGURekomendasiController::class, 'exportExcel'])
+                        ->middleware('permission:admin_gu.stok.read|admin_gu.laporan.export')
+                        ->whereNumber('rekomendasi')
+                        ->name('export-excel');
+                    Route::get('/{rekomendasi}/export-pdf', [AdminGURekomendasiController::class, 'exportPdf'])
+                        ->middleware('permission:admin_gu.stok.read|admin_gu.laporan.export')
+                        ->whereNumber('rekomendasi')
+                        ->name('export-pdf');
+                });
 
-            Route::prefix('pengembalian')->name('pengembalian.')->middleware('permission:admin_gu.pengembalian.read|admin_gu.pengembalian.create')->group(function (): void {
-                Route::get('/', [PengembalianController::class, 'adminIndex'])->name('index');
-                Route::post('/', [PengembalianController::class, 'store'])
-                    ->middleware('permission:admin_gu.pengembalian.create')
-                    ->name('store');
-            });
+            Route::prefix('kwh')
+                ->name('kwh.')
+                ->group(function (): void {
+                    Route::get('/', [AdminGUKwhController::class, 'index'])
+                        ->middleware('permission:admin_gu.laporan.read|admin_gu.lembar_kerja.create')
+                        ->name('index');
+                    Route::post('/', [AdminGUKwhController::class, 'store'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->name('store');
+                    Route::post('/{record}/post', [AdminGUKwhController::class, 'post'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('record')
+                        ->name('post');
+                });
+
+            Route::get('/persetujuan', [AdminGUPersetujuanController::class, 'index'])
+                ->middleware('permission:admin_gu.stok_opname.read|admin_gu.koreksi.read|admin_gu.pengembalian.read')
+                ->name('persetujuan.index');
+
+            Route::prefix('pengaturan-cetak')
+                ->name('print-export-settings.')
+                ->middleware('permission:admin_gu.laporan.export')
+                ->group(function (): void {
+                    Route::get('/', [AdminGUPrintExportSettingsController::class, 'index'])->name('index');
+                    Route::put('/', [AdminGUPrintExportSettingsController::class, 'update'])->name('update');
+                });
 
             Route::prefix('periode')->name('periode.')->middleware('permission:admin_gu.periode.read|admin_gu.periode.close')->group(function (): void {
                 Route::get('/', [AdminGUPeriodeStokController::class, 'index'])->name('index');
@@ -399,9 +474,21 @@ Route::middleware('auth')->group(function () {
             Route::get('/stok/hpp-harian', [DailyHppController::class, 'index'])
                 ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
                 ->name('stok.hpp-harian');
+            Route::get('/stok/hpp-harian/search', [DailyHppController::class, 'search'])
+                ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
+                ->name('stok.hpp-harian.search');
+            Route::get('/stok/hpp-harian/export-excel', [DailyHppController::class, 'exportExcel'])
+                ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
+                ->name('stok.hpp-harian.export-excel');
+            Route::get('/stok/hpp-harian/export-pdf', [DailyHppController::class, 'exportPdf'])
+                ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
+                ->name('stok.hpp-harian.export-pdf');
             Route::post('/stok/hpp-harian/rekalkulasi', [DailyHppController::class, 'recalculate'])
                 ->middleware('permission:admin_gu.stok.update')
                 ->name('stok.hpp-harian.recalculate');
+            Route::post('/stok/hpp-harian/sinkronkan', [DailyHppController::class, 'syncMissing'])
+                ->middleware('permission:admin_gu.stok.update')
+                ->name('stok.hpp-harian.sync');
             Route::get('/stok/{barang}/kartu', [UnitBisnisStokController::class, 'kartuStok'])->name('stok.kartu');
             Route::get('/stok/{barang}/edit', [UnitBisnisStokController::class, 'edit'])->middleware('permission:admin_gu.stok.update')->name('stok.edit');
             Route::put('/stok/{barang}', [UnitBisnisStokController::class, 'update'])->middleware('permission:admin_gu.stok.update')->name('stok.update');
@@ -418,9 +505,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('transaksi')->name('transaksi.')->group(function () {
-        Route::get('/pemindahan-unit', [AdminGUPemindahanController::class, 'index'])
-            ->middleware('permission:admin_gu.pemindahan.read')
-            ->name('pemindahan-unit.index');
         Route::get('/penerimaan', [RecordingGUPenerimaanController::class, 'index'])
             ->middleware('permission:recording_gu.penerimaan.read')
             ->name('penerimaan.index');

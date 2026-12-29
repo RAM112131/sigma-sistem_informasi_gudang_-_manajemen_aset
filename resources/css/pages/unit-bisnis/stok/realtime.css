@@ -61,6 +61,7 @@
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
+            margin-bottom: 14px;
         }
 
         .physical-stock-metric {
@@ -894,6 +895,7 @@
             .physical-stock-metrics {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 8px;
+                margin-bottom: 12px;
             }
 
             .physical-stock-metric {

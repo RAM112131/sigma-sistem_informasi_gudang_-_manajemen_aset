@@ -9,10 +9,12 @@ use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
 use App\Models\HppHistory;
 use App\Models\MutasiStok;
+use App\Models\Pengeluaran;
 use App\Models\PeriodeStok;
 use App\Models\Stok;
 use App\Models\UnitBisnis;
 use App\Models\User;
+use App\Services\Inventory\StockLedgerService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 final class DailyHppCalculationService
 {
+    public function __construct(
+        private readonly ?StockLedgerService $stockLedgerService = null,
+    ) {}
+
     public function assertPeriodOpen(int $unitBisnisId, Carbon|string $tanggal): void
     {
         $dateString = Carbon::parse($tanggal)->toDateString();
@@ -69,10 +75,14 @@ final class DailyHppCalculationService
                     ->where('unit_bisnis_id', $unitId)
                     ->where('barang_id', $barangId)
                     ->update([
+                        'qty' => $latestHistory->qty_akhir,
                         'hpp_terakhir' => $latestHistory->hpp_harian,
                         'nilai_persediaan' => $latestHistory->nilai_akhir,
                     ]);
             }
+
+            ($this->stockLedgerService ?? app(StockLedgerService::class))
+                ->replayRunningBalances($unitId, $barangId, $targetDate, syncStock: false);
 
             return $primaryHistory ?? $this->computeSingleBucket($unitId, $barangId, $targetDate, $actorId);
         });
@@ -86,6 +96,70 @@ final class DailyHppCalculationService
         $actorId = isset($input['calculated_by']) ? (int) $input['calculated_by'] : null;
 
         return $this->recalculateDailyBucket($unitBisnisId, $barangId, $tanggal, $actorId);
+    }
+
+    /**
+     * Backfill hpp_histories for active unit stock rows that already have posted mutations
+     * but have never been calculated (for example legacy/seeded opening balances).
+     *
+     * @return array{synced: int, skipped: int, errors: array<int, string>}
+     */
+    public function syncMissingHistories(UnitBisnis|int $unit, ?int $actorId = null): array
+    {
+        $unitId = $unit instanceof UnitBisnis ? (int) $unit->getKey() : $unit;
+
+        $candidates = DB::table('stoks as s')
+            ->join('barangs as b', 'b.id', '=', 's.barang_id')
+            ->where('s.unit_bisnis_id', $unitId)
+            ->where('s.is_aktif', true)
+            ->whereNotExists(static function ($query): void {
+                $query->selectRaw('1')
+                    ->from('hpp_histories as hh')
+                    ->whereColumn('hh.unit_bisnis_id', 's.unit_bisnis_id')
+                    ->whereColumn('hh.barang_id', 's.barang_id');
+            })
+            ->select([
+                's.barang_id',
+                'b.kode',
+                'b.nama',
+            ])
+            ->selectSub(
+                DB::table('mutasi_stoks as m')
+                    ->selectRaw('MIN(m.tanggal)')
+                    ->whereColumn('m.unit_bisnis_id', 's.unit_bisnis_id')
+                    ->whereColumn('m.barang_id', 's.barang_id')
+                    ->where('m.status', 'posted'),
+                'first_mutation_date',
+            )
+            ->orderBy('b.kode')
+            ->get();
+
+        $synced = 0;
+        $skipped = 0;
+        $errors = [];
+
+        foreach ($candidates as $candidate) {
+            if ($candidate->first_mutation_date === null) {
+                $skipped++;
+
+                continue;
+            }
+
+            try {
+                $earliestDate = Carbon::parse((string) $candidate->first_mutation_date)->toDateString();
+                $this->recalculateDailyBucket($unitId, (int) $candidate->barang_id, $earliestDate, $actorId);
+                $synced++;
+            } catch (ValidationException $exception) {
+                $message = collect($exception->errors())->flatten()->first() ?? $exception->getMessage();
+                $errors[] = "{$candidate->kode} ({$candidate->nama}): {$message}";
+            }
+        }
+
+        return [
+            'synced' => $synced,
+            'skipped' => $skipped,
+            'errors' => $errors,
+        ];
     }
 
     private function collectAffectedDates(int $unitId, int $barangId, string $fromDate): Collection
@@ -147,7 +221,7 @@ final class DailyHppCalculationService
         [$qtyAwal, $hppAwal, $nilaiAwal] = $this->resolveOpeningBalance($unitId, $barangId, $tanggal);
 
         $inboundDetails = DetailPenerimaan::query()
-            ->select('detail_penerimaans.*')
+            ->select('detail_penerimaans.*', 'penerimaans.status as penerimaan_status')
             ->join('penerimaans', 'penerimaans.id', '=', 'detail_penerimaans.penerimaan_id')
             ->where('penerimaans.unit_bisnis_id', $unitId)
             ->where('detail_penerimaans.barang_id', $barangId)
@@ -159,19 +233,38 @@ final class DailyHppCalculationService
             ->orderBy('detail_penerimaans.id')
             ->get();
 
+        $activeInboundDetails = $inboundDetails
+            ->filter(static fn (DetailPenerimaan $detail): bool => strtolower((string) $detail->getAttribute('penerimaan_status')) === 'posted')
+            ->values();
+        $reversedInboundDetails = $inboundDetails
+            ->filter(static fn (DetailPenerimaan $detail): bool => strtolower((string) $detail->getAttribute('penerimaan_status')) === 'reversed')
+            ->values();
+
         $qtyBeli = round((float) $inboundDetails->sum(static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real), 4);
-        $firstCostRow = $inboundDetails->first();
+        $activeQtyBeli = round((float) $activeInboundDetails->sum(static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real), 4);
+        $firstCostRow = $activeInboundDetails->first();
 
         $costVlookup = $firstCostRow instanceof DetailPenerimaan ? round((float) $firstCostRow->cost, 6) : null;
         $costSourceDetailId = $firstCostRow instanceof DetailPenerimaan ? (int) $firstCostRow->getKey() : null;
 
-        $distinctCosts = $inboundDetails
+        $distinctCosts = $activeInboundDetails
             ->map(static fn (DetailPenerimaan $detail): string => number_format((float) $detail->cost, 6, '.', ''))
             ->unique()
             ->count();
 
         $hasMultiCostWarning = $distinctCosts > 1;
-        $nilaiBeli = $costVlookup !== null ? round($qtyBeli * $costVlookup, 4) : 0.0;
+        // Daily weighted average purchase value: always reconciles 100% with posted receipt documents.
+        $activeNilaiBeli = round((float) $activeInboundDetails->sum(
+            static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real * (float) $detail->cost,
+        ), 4);
+        $costVlookup = $activeQtyBeli > 0
+            ? round($activeNilaiBeli / $activeQtyBeli, 6)
+            : $costVlookup;
+        // Keep reversed receipt value at its own cost so chronological reversal on day T cancels it exactly without driving day T negative.
+        $reversedNilaiBeli = round((float) $reversedInboundDetails->sum(
+            static fn (DetailPenerimaan $detail): float => (float) $detail->qty_real * (float) $detail->cost,
+        ), 4);
+        $nilaiBeli = round($activeNilaiBeli + $reversedNilaiBeli, 4);
 
         $adjustmentMovements = MutasiStok::query()
             ->where('unit_bisnis_id', $unitId)
@@ -241,6 +334,18 @@ final class DailyHppCalculationService
                 'hpp_unit_saat_transaksi' => $hppHarian,
                 'nilai_pengeluaran' => $newNilai,
             ]);
+
+            MutasiStok::query()
+                ->where('unit_bisnis_id', $unitId)
+                ->where('barang_id', $barangId)
+                ->where('referensi_type', Pengeluaran::class)
+                ->where('referensi_detail_id', $outboundDetail->getKey())
+                ->where('jenis_mutasi', MutasiStok::JENIS_KELUAR)
+                ->where('status', 'posted')
+                ->update([
+                    'harga_satuan' => $hppHarian,
+                    'nilai_mutasi' => -$newNilai,
+                ]);
         }
 
         if ($changedSnapshots !== []) {
