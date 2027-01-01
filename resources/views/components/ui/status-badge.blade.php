@@ -20,7 +20,17 @@
         'DITOLAK', 'BATAL', 'DIBATALKAN', 'DITUTUP', 'CRITICAL', 'HABIS' => 'sigma-badge-danger',
         default => '',
     };
-    $displayLabel = $label ?? ($normalized !== '' ? str_replace('_', ' ', $normalized) : '-');
+    $defaultLabel = match ($normalized) {
+        'POSTED' => 'Selesai',
+        'DRAFT' => 'Konsep',
+        'MENUNGGU_REKONSILIASI' => 'Menunggu Cek',
+        'DIPERIKSA' => 'Sudah Dicek',
+        'REVERSED' => 'Dibatalkan (riwayat)',
+        'DIBATALKAN' => 'Dibatalkan',
+        '' => '-',
+        default => str_replace('_', ' ', $normalized),
+    };
+    $displayLabel = $label ?? $defaultLabel;
 @endphp
 
 <span {{ $attributes->merge(['class' => trim("sigma-badge {$tone}")]) }}>

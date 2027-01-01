@@ -19,6 +19,10 @@
     $canQuickAddBarang = $canImportStok && \App\Support\Authorization\PermissionAccess::allows($u, 'barang.create');
     $canEditStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.update');
     $canDeleteStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.delete');
+    $canAccessPengajuan = \App\Support\Authorization\PermissionAccess::allows($u, [
+        'admin_gu.stok.read',
+        'admin_gu.stok.update',
+    ]);
     $requestedTab = $activeTab ?? 'stok_saat_ini';
     $resolvedTab =
         !$canReadStok && $canImportStok
@@ -51,27 +55,38 @@
         @quick-add-closed.window="handleQuickAddClosed($event.detail)">
         <x-ui.page-header title="Stok Saat Ini" subtitle="Saldo fisik, HPP berlaku, dan nilai persediaan pada unit ini."
             :badge="$activeUnit?->nama">
-            @if ($canImportStok && $canReadStok)
+            @if (($canImportStok || $canAccessPengajuan) && $canReadStok)
                 <x-slot:actions>
                     <div class="unit-stock-page-actions" x-show="currentTab === 'stok_saat_ini'" x-cloak>
-                        <button type="button" class="sigma-btn sigma-btn-primary" @click="openInitialStockModal()">
-                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2.2">
-                                <line x1="12" y1="5" x2="12" y2="19" />
-                                <line x1="5" y1="12" x2="19" y2="12" />
-                            </svg>
-                            Tambah Stok Awal
-                        </button>
-                        <button type="button" class="sigma-btn sigma-btn-secondary"
-                            @click="currentTab = 'import_data_awal'">
-                            Impor Stok Awal
-                        </button>
+                        @if ($canAccessPengajuan)
+                            <a href="{{ route('unit-bisnis.admin-gu.rekomendasi.index') }}"
+                                class="sigma-btn sigma-btn-secondary">
+                                Pengajuan Barang
+                            </a>
+                        @endif
+                        @if ($canImportStok)
+                            <button type="button" class="sigma-btn sigma-btn-primary" @click="openInitialStockModal()">
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="2.2">
+                                    <line x1="12" y1="5" x2="12" y2="19" />
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                </svg>
+                                Tambah Stok Awal
+                            </button>
+                            <button type="button" class="sigma-btn sigma-btn-secondary"
+                                @click="currentTab = 'import_data_awal'">
+                                Impor Stok Awal
+                            </button>
+                        @endif
                     </div>
-                    <div class="unit-stock-page-actions" x-show="currentTab === 'import_data_awal'" x-cloak>
-                        <button type="button" class="sigma-btn sigma-btn-secondary" @click="currentTab = 'stok_saat_ini'">
-                            Kembali ke Stok Saat Ini
-                        </button>
-                    </div>
+                    @if ($canImportStok)
+                        <div class="unit-stock-page-actions" x-show="currentTab === 'import_data_awal'" x-cloak>
+                            <button type="button" class="sigma-btn sigma-btn-secondary"
+                                @click="currentTab = 'stok_saat_ini'">
+                                Kembali ke Stok Saat Ini
+                            </button>
+                        </div>
+                    @endif
                 </x-slot:actions>
             @endif
         </x-ui.page-header>

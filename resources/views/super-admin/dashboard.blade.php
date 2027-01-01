@@ -226,9 +226,16 @@
                         <div>
                             <span class="sa-eyebrow">Jejak Audit</span>
                             <h2>Aktivitas Terbaru</h2>
-                            <p>Ketuk baris untuk melihat detail ringkas.</p>
+                            <p>Pantau akses dan perubahan terbaru di sistem.</p>
                         </div>
-                        <a class="sa-card-link" href="{{ route('admin.activity-log.index') }}">Lihat semua</a>
+                        <div class="sa-activity-heading-actions">
+                            <span class="sa-activity-count">
+                                {{ $recent_activity->count() }} terbaru
+                            </span>
+                            <a class="sa-card-link" href="{{ route('admin.activity-log.index') }}">
+                                Lihat semua <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
                     </header>
                     <ol class="sa-recent-activity">
                         @forelse ($recent_activity as $activity)
@@ -244,17 +251,16 @@
                             <li>
                                 <button type="button" class="sa-activity-item"
                                     @click="openActivity(@js($activityPayload))"
-                                    aria-label="Lihat detail aktivitas {{ $activity->action }}">
+                                    aria-label="Lihat aktivitas {{ $activity->action }}: {{ $activity->description ?? 'Aktivitas sistem' }} oleh {{ $activity->causer?->name ?? 'Sistem' }}, {{ $activity->created_at?->format('d M Y, H:i') ?? '' }}">
                                     <span class="sa-activity-marker" aria-hidden="true"></span>
                                     <div class="sa-activity-copy">
-                                        <div class="sa-activity-title">
-                                            <strong>{{ $activity->action }}</strong>
-                                            <time datetime="{{ $activity->created_at?->toIso8601String() }}">
-                                                {{ $activity->created_at?->format('d M, H:i') }}
-                                            </time>
-                                        </div>
+                                        <strong class="sa-activity-action">{{ $activity->action }}</strong>
                                         <p>{{ $activity->description ?? 'Aktivitas sistem' }}</p>
-                                        <small>{{ $activity->causer?->name ?? 'Sistem' }}</small>
+                                        <small
+                                            class="sa-activity-actor">{{ $activity->causer?->name ?? 'Sistem' }}</small>
+                                        <time datetime="{{ $activity->created_at?->toIso8601String() }}">
+                                            {{ $activity->created_at?->format('d M, H:i') }}
+                                        </time>
                                     </div>
                                     <span class="sa-activity-chevron" aria-hidden="true">&rsaquo;</span>
                                 </button>

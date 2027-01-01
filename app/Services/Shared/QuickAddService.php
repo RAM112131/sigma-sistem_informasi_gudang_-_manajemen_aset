@@ -7,6 +7,7 @@ namespace App\Services\Shared;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
 use App\Models\Satuan;
+use App\Models\Supplier;
 use App\Services\MasterData\KategoriService;
 use App\Services\MasterData\MasterBarangService;
 use App\Services\MasterData\SatuanService;
@@ -122,6 +123,34 @@ final readonly class QuickAddService
             return $this->satuanService->create([
                 'nama' => $names['nama'],
                 'nama_panjang' => $names['nama_panjang'],
+                'is_aktif' => true,
+            ]);
+        });
+    }
+
+    public function findOrCreateSupplier(string $nama): Supplier
+    {
+        $trimmed = trim($nama);
+        $normalized = mb_strtolower($trimmed);
+
+        return DB::transaction(function () use ($trimmed, $normalized): Supplier {
+            $existing = Supplier::withTrashed()
+                ->whereRaw('LOWER(TRIM(nama)) = ?', [$normalized])
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing instanceof Supplier) {
+                if ($existing->trashed() || ! $existing->is_aktif) {
+                    throw ValidationException::withMessages([
+                        'nama' => "Supplier “{$existing->nama}” sedang nonaktif. Aktifkan kembali di Master Supplier.",
+                    ]);
+                }
+
+                return $existing;
+            }
+
+            return Supplier::query()->create([
+                'nama' => $trimmed,
                 'is_aktif' => true,
             ]);
         });

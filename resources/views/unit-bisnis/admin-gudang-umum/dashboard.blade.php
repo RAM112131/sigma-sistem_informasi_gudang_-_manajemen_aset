@@ -555,30 +555,6 @@
                     </div>
                 </article>
             @endcanany
-
-            @canany(['admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create'])
-                <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-evidence-title">
-                    <header class="gu-card-heading">
-                        <div class="gu-card-heading-copy">
-                            <h2 id="gu-operational-evidence-title">Bukti fisik Recording GU</h2>
-                        </div>
-                    </header>
-                    <div class="gu-operational-status">
-                        <span
-                            class="gu-operational-value {{ ($stats['open_physical_report_count'] ?? 0) > 0 ? 'is-pending' : 'is-complete' }}">
-                            @if (($stats['open_physical_report_count'] ?? 0) > 0)
-                                {{ number_format((int) $stats['open_physical_report_count']) }} menunggu tindak lanjut
-                            @else
-                                Tidak ada antrean
-                            @endif
-                        </span>
-                    </div>
-                    <a class="gu-text-link" href="{{ route('unit-bisnis.operasional-gu.index') }}">
-                        <span>Buka bukti fisik</span>
-                        <span class="gu-link-arrow" aria-hidden="true">→</span>
-                    </a>
-                </article>
-            @endcanany
         </section>
 
     </main>

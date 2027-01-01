@@ -34,9 +34,7 @@ class DivisionMatrixReportService
                 ])
                 ->all();
 
-            $netQuantity = 'CASE WHEN d.qty > 0 THEN d.qty ELSE 0 END';
-            $unitCost = 'COALESCE(NULLIF(d.hpp_unit_saat_transaksi, 0), s.hpp_terakhir, 0)';
-            $aggregates = DB::table('detail_pengeluarans as d')
+            $outboundRows = DB::table('detail_pengeluarans as d')
                 ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
                 ->leftJoin('stoks as s', static function ($join) use ($unitBisnisId): void {
                     $join->on('s.barang_id', '=', 'd.barang_id')
@@ -44,24 +42,53 @@ class DivisionMatrixReportService
                 })
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_pengeluaran', [$start, $end])
+                ->whereBetween('h.tanggal_pengeluaran', [$start.' 00:00:00', $end.' 23:59:59'])
                 ->whereNotNull('d.barang_id')
+                ->where('d.qty', '>', 0)
+                ->select([
+                    'd.barang_id',
+                    'd.divisi_peminta_id',
+                    DB::raw('d.qty as net_qty'),
+                    DB::raw('d.qty * COALESCE(NULLIF(d.hpp_unit_saat_transaksi, 0), s.hpp_terakhir, 0) as net_value'),
+                ]);
+
+            // Deduct usable ('layak') returns per division so reports reflect net consumption
+            $returnRows = DB::table('detail_pengembalians as dp')
+                ->join('pengembalians as r', 'r.id', '=', 'dp.pengembalian_id')
+                ->leftJoin('stoks as s', static function ($join) use ($unitBisnisId): void {
+                    $join->on('s.barang_id', '=', 'dp.barang_id')
+                        ->where('s.unit_bisnis_id', '=', $unitBisnisId);
+                })
+                ->where('r.unit_bisnis_id', $unitBisnisId)
+                ->where('r.status', 'posted')
+                ->whereNotNull('r.divisi_peminta_id')
+                ->whereBetween('r.tanggal_pengembalian', [$start.' 00:00:00', $end.' 23:59:59'])
+                ->where('dp.qty_layak_pakai', '>', 0)
+                ->select([
+                    'dp.barang_id',
+                    'r.divisi_peminta_id',
+                    DB::raw('(-1 * dp.qty_layak_pakai) as net_qty'),
+                    DB::raw('(-1 * dp.qty_layak_pakai * COALESCE(NULLIF(dp.nilai_unit_referensi, 0), s.hpp_terakhir, 0)) as net_value'),
+                ]);
+
+            $aggregates = DB::query()
+                ->fromSub($outboundRows->unionAll($returnRows), 'd')
                 ->select('d.barang_id');
 
             foreach ($divisions as $division) {
                 $id = $division['id'];
                 $divisionMatch = 'd.divisi_peminta_id = ?';
                 $aggregates->selectRaw(
-                    "COALESCE(SUM(CASE WHEN {$divisionMatch} THEN {$netQuantity} ELSE 0 END), 0) AS division_{$id}_qty",
+                    "COALESCE(SUM(CASE WHEN {$divisionMatch} THEN d.net_qty ELSE 0 END), 0) AS division_{$id}_qty",
                     [$id],
                 )->selectRaw(
-                    "COALESCE(SUM(CASE WHEN {$divisionMatch} THEN ({$netQuantity}) * ({$unitCost}) ELSE 0 END), 0) AS division_{$id}_value",
+                    "COALESCE(SUM(CASE WHEN {$divisionMatch} THEN d.net_value ELSE 0 END), 0) AS division_{$id}_value",
                     [$id],
                 );
             }
 
-            $aggregates->selectRaw("COALESCE(SUM({$netQuantity}), 0) AS total_qty")
-                ->selectRaw("COALESCE(SUM(({$netQuantity}) * ({$unitCost})), 0) AS total_value")
+            $aggregates->selectRaw('COALESCE(SUM(d.net_qty), 0) AS total_qty')
+                ->selectRaw('COALESCE(SUM(d.net_value), 0) AS total_value')
                 ->groupBy('d.barang_id');
 
             $itemsQuery = DB::table('barangs as b')

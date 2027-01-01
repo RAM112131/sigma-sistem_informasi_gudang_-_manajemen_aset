@@ -22,7 +22,6 @@ use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnisController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KoreksiReversalController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KwhController as AdminGUKwhController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
@@ -239,6 +238,10 @@ Route::middleware('auth')->group(function () {
                     Route::post('/{penerimaan}/post', [AdminGUPenerimaanController::class, 'post'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->name('post');
+                    Route::delete('/{penerimaan}', [AdminGUPenerimaanController::class, 'destroy'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('penerimaan')
+                        ->name('destroy');
                 });
 
                 Route::prefix('pengeluaran')->name('pengeluaran.')->group(function (): void {
@@ -281,20 +284,6 @@ Route::middleware('auth')->group(function () {
                         ->name('post');
                 });
 
-                Route::prefix('koreksi')->name('koreksi.')->group(function (): void {
-                    Route::get('/', [KoreksiReversalController::class, 'index'])
-                        ->middleware('permission:admin_gu.koreksi.read')
-                        ->name('index');
-                    Route::get('/buat', [KoreksiReversalController::class, 'create'])
-                        ->middleware('permission:admin_gu.koreksi.reverse')
-                        ->name('create');
-                    Route::post('/', [KoreksiReversalController::class, 'store'])
-                        ->middleware('permission:admin_gu.koreksi.reverse')
-                        ->name('store');
-                    Route::get('/riwayat', [KoreksiReversalController::class, 'history'])
-                        ->middleware('permission:admin_gu.koreksi.read')
-                        ->name('history');
-                });
             });
 
             Route::prefix('laporan')
@@ -386,22 +375,26 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('update');
+                    Route::delete('/{rekomendasi}', [AdminGURekomendasiController::class, 'destroy'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('rekomendasi')
+                        ->name('destroy');
                     Route::post('/{rekomendasi}/finalisasi', [AdminGURekomendasiController::class, 'finalize'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('finalize');
+                    Route::post('/{rekomendasi}/batal', [AdminGURekomendasiController::class, 'cancel'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->whereNumber('rekomendasi')
+                        ->name('cancel');
                     Route::patch('/{rekomendasi}/referensi', [AdminGURekomendasiController::class, 'updateRefs'])
                         ->middleware('permission:admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('refs');
                     Route::get('/{rekomendasi}/export-excel', [AdminGURekomendasiController::class, 'exportExcel'])
-                        ->middleware('permission:admin_gu.stok.read|admin_gu.laporan.export')
+                        ->middleware('permission:admin_gu.laporan.export')
                         ->whereNumber('rekomendasi')
                         ->name('export-excel');
-                    Route::get('/{rekomendasi}/export-pdf', [AdminGURekomendasiController::class, 'exportPdf'])
-                        ->middleware('permission:admin_gu.stok.read|admin_gu.laporan.export')
-                        ->whereNumber('rekomendasi')
-                        ->name('export-pdf');
                 });
 
             Route::prefix('kwh')
@@ -420,7 +413,7 @@ Route::middleware('auth')->group(function () {
                 });
 
             Route::get('/persetujuan', [AdminGUPersetujuanController::class, 'index'])
-                ->middleware('permission:admin_gu.stok_opname.read|admin_gu.koreksi.read|admin_gu.pengembalian.read')
+                ->middleware('permission:admin_gu.stok_opname.read|admin_gu.pengembalian.read')
                 ->name('persetujuan.index');
 
             Route::prefix('pengaturan-cetak')
@@ -610,6 +603,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('permission:barang.create')->post('/barang', [QuickAddController::class, 'storeBarang']);
         Route::middleware('permission:kategori.create')->post('/kategori', [QuickAddController::class, 'storeKategori']);
         Route::middleware('permission:satuan.create')->post('/satuan', [QuickAddController::class, 'storeSatuan']);
+        Route::middleware('permission:supplier.create')->post('/supplier', [QuickAddController::class, 'storeSupplier']);
     });
 
     Route::prefix('quick-add')->group(function () {
@@ -617,5 +611,6 @@ Route::middleware('auth')->group(function () {
         Route::middleware('permission:barang.create')->post('/barang', [QuickAddController::class, 'storeBarang']);
         Route::middleware('permission:kategori.create')->post('/kategori', [QuickAddController::class, 'storeKategori']);
         Route::middleware('permission:satuan.create')->post('/satuan', [QuickAddController::class, 'storeSatuan']);
+        Route::middleware('permission:supplier.create')->post('/supplier', [QuickAddController::class, 'storeSupplier']);
     });
 });

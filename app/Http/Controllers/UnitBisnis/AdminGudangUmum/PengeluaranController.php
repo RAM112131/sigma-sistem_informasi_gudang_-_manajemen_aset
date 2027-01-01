@@ -30,23 +30,44 @@ final class PengeluaranController extends Controller
     {
         $unit = $this->unit($request);
         $filters = $request->validated();
+        $canCreate = Gate::forUser($request->user())->allows('create', Pengeluaran::class);
+        $rawTab = (string) ($filters['tab'] ?? '');
+
+        if ($rawTab === 'pengeluaran_baru') {
+            $activeTab = $canCreate ? 'pengeluaran_baru' : 'riwayat';
+        } elseif ($rawTab === 'daftar' || $rawTab === 'riwayat') {
+            $activeTab = 'riwayat';
+        } else {
+            $hasHistoryFilter = filled($filters['q'] ?? null)
+                || filled($filters['status'] ?? null)
+                || filled($filters['divisi_id'] ?? null)
+                || filled($filters['dari'] ?? null)
+                || filled($filters['sampai'] ?? null)
+                || $request->has('page');
+            $activeTab = $canCreate && ! $hasHistoryFilter ? 'pengeluaran_baru' : 'riwayat';
+        }
+
+        $formData = $this->queryService->issueFormData($unit);
 
         return view('unit-bisnis.admin-gudang-umum.transaksi.pengeluaran.index', [
             'unit' => $unit,
+            'activeTab' => $activeTab,
+            'canCreate' => $canCreate,
+            'tanggal' => now()->toDateString(),
+            'nomorPengeluaranPreview' => $this->transaksiService->previewNomorPengeluaran($unit),
             'pengeluarans' => $this->queryService->pengeluaranList($unit, $filters),
             'filters' => $filters,
+            ...$formData,
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): RedirectResponse
     {
         Gate::authorize('create', Pengeluaran::class);
-        $unit = $this->unit($request);
+        $this->unit($request);
 
-        return view('unit-bisnis.admin-gudang-umum.transaksi.pengeluaran.create', [
-            'unit' => $unit,
-            'tanggal' => now()->toDateString(),
-            ...$this->queryService->issueFormData($unit),
+        return redirect()->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index', [
+            'tab' => 'pengeluaran_baru',
         ]);
     }
 
@@ -57,7 +78,7 @@ final class PengeluaranController extends Controller
         abort_if($user === null || $unit === null, 403);
 
         $validated = $request->validated();
-        $validated['status'] = 'draft';
+        $validated['status'] = 'posted';
 
         try {
             $pengeluaran = $this->transaksiService->recordPengeluaran($unit, $user, $validated);
@@ -66,8 +87,8 @@ final class PengeluaranController extends Controller
         }
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index')
-            ->with('success', "Draft pengeluaran {$pengeluaran->nomor_pengeluaran} berhasil disimpan; stok belum berubah.");
+            ->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index', ['tab' => 'riwayat'])
+            ->with('success', "Pengeluaran {$pengeluaran->nomor_pengeluaran} berhasil disimpan dan stok telah diperbarui.");
     }
 
     public function show(Request $request, Pengeluaran $pengeluaran): View
@@ -81,7 +102,8 @@ final class PengeluaranController extends Controller
             'pelaksanaFisik:id,name',
             'pencatat:id,name',
             'postedBy:id,name',
-            'details.barang:id,kode,nama,satuan_id',
+            'details.barang:id,kode,nama,satuan_id,kategori_id',
+            'details.barang.kategori:id_kategori,nama',
             'details.barang.satuan:id_satuan,nama',
             'details.satuan:id_satuan,nama',
             'details.divisiPeminta:id_divisi_peminta,nama',
@@ -107,7 +129,7 @@ final class PengeluaranController extends Controller
         }
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index')
+            ->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index', ['tab' => 'riwayat'])
             ->with('success', "Pengeluaran {$posted->nomor_pengeluaran} berhasil diposting.");
     }
 
@@ -134,7 +156,7 @@ final class PengeluaranController extends Controller
         }
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index')
+            ->route('unit-bisnis.admin-gu.transaksi.pengeluaran.index', ['tab' => 'riwayat'])
             ->with('success', "Draft pengeluaran {$rejected->nomor_pengeluaran} dibatalkan.");
     }
 

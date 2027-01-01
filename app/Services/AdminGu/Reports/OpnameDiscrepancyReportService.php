@@ -76,6 +76,7 @@ class OpnameDiscrepancyReportService
 
             $damagedQuery = DB::table('detail_pengembalians as dp')
                 ->join('pengembalians as p', 'p.id', '=', 'dp.pengembalian_id')
+                ->leftJoin('divisi_pemintas as dv', 'dv.id_divisi_peminta', '=', 'p.divisi_peminta_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'dp.barang_id')
                 ->leftJoin('stoks as s', static function ($join) use ($unitBisnisId): void {
                     $join->on('s.barang_id', '=', 'dp.barang_id')
@@ -91,7 +92,7 @@ class OpnameDiscrepancyReportService
                 ->select([
                     'p.tanggal_pengembalian as verified_at',
                     'p.nomor_pengembalian as document_number',
-                    DB::raw("COALESCE(p.dikembalikan_oleh_nama, 'Pengembalian Unit') as source_name"),
+                    DB::raw("COALESCE(dv.nama, p.dikembalikan_oleh_nama, 'Pengembalian Unit') as source_name"),
                     'b.kode',
                     'b.nama',
                     'u.nama as satuan',
@@ -157,6 +158,15 @@ class OpnameDiscrepancyReportService
 
     private function formatDamagedItem(object $row): array
     {
+        $statusLabel = match (strtolower((string) ($row->handling_status ?? ''))) {
+            'posted' => 'Selesai',
+            'draft' => 'Konsep',
+            'diperiksa' => 'Sudah Dicek',
+            'reversed' => 'Dibatalkan (Koreksi)',
+            'dibatalkan' => 'Dibatalkan',
+            default => (string) ($row->handling_status ?? '—'),
+        };
+
         return [
             'document_number' => $row->document_number,
             'source_name' => $row->source_name,
@@ -166,7 +176,7 @@ class OpnameDiscrepancyReportService
             'damaged_qty' => (float) $row->damaged_qty,
             'hpp' => (float) $row->hpp,
             'impact_value' => (float) $row->impact_value,
-            'handling_status' => $row->handling_status,
+            'handling_status' => $statusLabel,
             'note' => $row->note,
             'source_type' => $row->source_type,
         ];

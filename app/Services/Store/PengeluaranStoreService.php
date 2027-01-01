@@ -220,46 +220,83 @@ final readonly class PengeluaranStoreService
     public function attachReceivingProgress(Collection $pengeluarans): Collection
     {
         $pengeluaranIds = $pengeluarans->pluck('id')->filter()->values();
-        $receivedByDetail = $pengeluaranIds->isEmpty()
+        $rows = $pengeluaranIds->isEmpty()
             ? collect()
             : DetailPenerimaan::query()
                 ->join('penerimaans as p', 'p.id', '=', 'detail_penerimaans.penerimaan_id')
                 ->whereIn('p.pengeluaran_store_id', $pengeluaranIds)
                 ->whereIn('p.status', ['draft', 'posted'])
                 ->whereNotNull('detail_penerimaans.detail_pengeluaran_id')
-                ->selectRaw('detail_penerimaans.detail_pengeluaran_id, SUM(detail_penerimaans.qty_real) AS total')
-                ->groupBy('detail_penerimaans.detail_pengeluaran_id')
-                ->pluck('total', 'detail_pengeluaran_id');
+                ->selectRaw('detail_penerimaans.detail_pengeluaran_id, p.status, SUM(detail_penerimaans.qty_real) AS total_real, SUM(detail_penerimaans.qty_return) AS total_return')
+                ->groupBy('detail_penerimaans.detail_pengeluaran_id', 'p.status')
+                ->get();
 
-        return $pengeluarans->each(static function (Pengeluaran $pengeluaran) use ($receivedByDetail): void {
+        $postedRealByDetail = [];
+        $draftRealByDetail = [];
+        $postedReturnByDetail = [];
+        $draftReturnByDetail = [];
+
+        foreach ($rows as $row) {
+            $detailId = (int) $row->detail_pengeluaran_id;
+
+            if ($row->status === 'posted') {
+                $postedRealByDetail[$detailId] = ($postedRealByDetail[$detailId] ?? 0.0) + (float) ($row->total_real ?? 0);
+                $postedReturnByDetail[$detailId] = ($postedReturnByDetail[$detailId] ?? 0.0) + (float) ($row->total_return ?? 0);
+            } elseif ($row->status === 'draft') {
+                $draftRealByDetail[$detailId] = ($draftRealByDetail[$detailId] ?? 0.0) + (float) ($row->total_real ?? 0);
+                $draftReturnByDetail[$detailId] = ($draftReturnByDetail[$detailId] ?? 0.0) + (float) ($row->total_return ?? 0);
+            }
+        }
+
+        return $pengeluarans->each(static function (Pengeluaran $pengeluaran) use ($postedRealByDetail, $draftRealByDetail, $postedReturnByDetail, $draftReturnByDetail): void {
             $totalQty = 0.0;
-            $totalReceived = 0.0;
-            $details = $pengeluaran->relationLoaded('details') ? $pengeluaran->details : collect();
+            $totalPosted = 0.0;
+            $totalDraft = 0.0;
+            $totalPostedReturn = 0.0;
+            $totalDraftReturn = 0.0;
+            $pengeluaran->loadMissing('details:id,pengeluaran_id,qty');
+            $details = $pengeluaran->details;
 
             foreach ($details as $detail) {
                 $qty = (float) $detail->qty;
-                $received = max(0.0, (float) ($receivedByDetail[$detail->id] ?? 0));
-                $remaining = max(0.0, round($qty - $received, 4));
-                $detail->setAttribute('qty_diterima', $received);
+                $detailId = (int) $detail->id;
+                $posted = max(0.0, (float) ($postedRealByDetail[$detailId] ?? 0));
+                $draft = max(0.0, (float) ($draftRealByDetail[$detailId] ?? 0));
+                $postedReturned = max(0.0, (float) ($postedReturnByDetail[$detailId] ?? 0));
+                $draftReturned = max(0.0, (float) ($draftReturnByDetail[$detailId] ?? 0));
+                $remaining = max(0.0, round($qty - $posted - $draft - $postedReturned - $draftReturned, 4));
+
+                $detail->setAttribute('qty_diterima', $posted);
+                $detail->setAttribute('qty_draft', $draft);
+                $detail->setAttribute('qty_return', $postedReturned + $draftReturned);
                 $detail->setAttribute('qty_sisa', $remaining);
+
                 $totalQty += $qty;
-                $totalReceived += min($qty, $received);
+                $totalPosted += $posted;
+                $totalDraft += $draft;
+                $totalPostedReturn += $postedReturned;
+                $totalDraftReturn += $draftReturned;
             }
 
             $receivingStatus = null;
             if ($pengeluaran->jenis_penerima === 'unit_bisnis' && $pengeluaran->status === 'posted') {
-                if ($totalQty <= 0 || $totalReceived <= 0) {
-                    $receivingStatus = 'belum_diterima';
-                } elseif ($totalReceived + 0.0001 >= $totalQty) {
+                $totalAccounted = $totalPosted + $totalPostedReturn;
+                if ($totalQty > 0 && $totalAccounted + 0.0001 >= $totalQty) {
                     $receivingStatus = 'diterima_lengkap';
-                } else {
+                } elseif ($totalAccounted > 0) {
                     $receivingStatus = 'diterima_sebagian';
+                } elseif ($totalDraft > 0 || $totalDraftReturn > 0) {
+                    $receivingStatus = 'menunggu_posting';
+                } else {
+                    $receivingStatus = 'belum_diterima';
                 }
             }
 
             $pengeluaran->setAttribute('total_qty', round($totalQty, 4));
-            $pengeluaran->setAttribute('total_diterima', round($totalReceived, 4));
-            $pengeluaran->setAttribute('sisa_belum_diterima', max(0.0, round($totalQty - $totalReceived, 4)));
+            $pengeluaran->setAttribute('total_diterima', round($totalPosted, 4));
+            $pengeluaran->setAttribute('total_draft', round($totalDraft, 4));
+            $pengeluaran->setAttribute('total_return', round($totalPostedReturn + $totalDraftReturn, 4));
+            $pengeluaran->setAttribute('sisa_belum_diterima', max(0.0, round($totalQty - $totalPosted - $totalDraft - $totalPostedReturn - $totalDraftReturn, 4)));
             $pengeluaran->setAttribute('receiving_status', $receivingStatus);
         });
     }

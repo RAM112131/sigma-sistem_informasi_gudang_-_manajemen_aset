@@ -89,6 +89,24 @@ final class QuickAddController extends Controller
         ]);
     }
 
+    public function storeSupplier(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'min:2', 'max:150'],
+        ]);
+
+        $supplier = $this->quickAddService->findOrCreateSupplier($validated['nama']);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Supplier '{$supplier->nama}' berhasil didaftarkan.",
+            'supplier' => [
+                'id_supplier' => $supplier->getKey(),
+                'nama' => $supplier->nama,
+            ],
+        ]);
+    }
+
     /**
      * @return array<int, int>
      */

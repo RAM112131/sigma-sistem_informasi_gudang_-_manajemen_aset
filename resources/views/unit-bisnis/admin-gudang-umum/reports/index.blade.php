@@ -1,95 +1,108 @@
 @extends('layouts.app')
 
 @php
-    $tabs = [
-        'mutasi' => 'Rekap Persediaan & HPP',
-        'pengeluaran_matrix' => 'Rekap Pengeluaran Matrix',
-        'matriks' => 'Rekap per Area / Pemakai',
-        'pemasukan' => 'Rekap Pembelian & Penerimaan',
-        'selisih' => 'Rekap Opname & Selisih',
+    $webTabs = [
+        'mutasi' => 'Stok & HPP',
+        'pembelian' => 'Pembelian / Masuk',
+        'pengeluaran' => 'Pengeluaran / Keluar',
     ];
-    $pageTitle = $tabs[$filters['tab']] ?? $tabs['mutasi'];
-    $tabDescriptions = [
-        'mutasi' => 'Saldo, pergerakan barang, HPP unit, dan nilai persediaan per periode.',
-        'pengeluaran_matrix' =>
-            'Matriks pengeluaran harian (01–31) per barang lengkap dengan drill-down dokumen sumber.',
-        'matriks' => 'Ringkasan pemakaian barang menurut area atau divisi pada periode terpilih.',
-        'pemasukan' => 'Penerimaan dari Store dan supplier: daftar dokumen, rekap supplier, dan matrix 01–31.',
-        'selisih' => 'Selisih opname yang diterapkan serta catatan barang rusak dari penerimaan.',
-    ];
-    $pageDescription = $tabDescriptions[$filters['tab']] ?? $tabDescriptions['mutasi'];
+    $activeTab = array_key_exists($filters['tab'], $webTabs) ? $filters['tab'] : 'mutasi';
 @endphp
 
-@section('title', $pageTitle . ' — ' . config('app.name', 'SIGMA'))
+@section('title', 'Rekap & Laporan — ' . config('app.name', 'SIGMA'))
 @section('mobile_title', 'Rekap GU')
+
+@push('styles')
+    @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/reports/index.css')
+@endpush
 
 @section('content')
     @php
-        $queryFilters = array_filter($filters, static fn(mixed $value): bool => $value !== null && $value !== '');
+        $tabBaseFilters = array_filter([
+            'period' => $filters['period'] ?? null,
+            'search' => $filters['search'] ?? null,
+            'category_id' => $filters['category_id'] ?? null,
+        ], static fn(mixed $value): bool => $value !== null && $value !== '');
+
         $formatQty = static fn(mixed $value): string => rtrim(
             rtrim(number_format((float) $value, 3, ',', '.'), '0'),
             ',',
         );
         $formatMoney = static fn(mixed $value): string => ((float) $value < 0 ? '-Rp ' : 'Rp ') .
             number_format(abs((float) $value), 0, ',', '.');
-        $numberClass = static fn(mixed $value): string => 'tabular-nums text-right ' .
-            ((float) $value === 0.0 ? 'text-slate-400' : 'text-slate-700');
+        $numClass = static fn(mixed $value): string => 'is-num' . ((float) $value === 0.0 ? ' is-zero' : '');
+        $signedClass = static function (mixed $value): string {
+            $num = (float) $value;
+            if ($num > 0) {
+                return 'is-num is-pos';
+            }
+            if ($num < 0) {
+                return 'is-num is-neg';
+            }
+            return 'is-num is-zero';
+        };
     @endphp
 
-    @push('styles')
-        @vite('resources/css/pages/unit-bisnis/admin-gudang-umum/reports/index.css')
-    @endpush
-
-    <div class="report-dashboard mx-auto max-w-[1600px] pb-10">
-        <header
-            class="report-surface report-page-header flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 xl:flex-row xl:items-end xl:justify-between">
-            <div class="min-w-0">
-                <div class="mb-2 flex flex-wrap items-center gap-2">
-                    <span
-                        class="report-context-badge rounded-full bg-[#145C54]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#145C54]">Gudang
-                        Umum · Rekap &amp; Laporan</span>
-                    <span
-                        class="report-status-badge rounded-full px-3 py-1 text-xs font-semibold {{ ($isClosedPeriod ?? false) ? 'is-closed' : '' }}">{{ $reportStatus }}</span>
+    <div class="rp-page">
+        <header class="rp-header">
+            <div class="rp-header-copy">
+                <div class="rp-header-meta">
+                    <span class="rp-badge rp-badge--unit">{{ $activeUnit->nama ?? 'Gudang Umum' }} · {{ $periodLabel }}</span>
+                    <span class="rp-badge {{ ($isClosedPeriod ?? false) ? 'rp-badge--closed' : 'rp-badge--open' }}">
+                        {{ $reportStatus }}
+                    </span>
                 </div>
-                <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{{ $pageTitle }}</h1>
-                <p class="report-location mt-1 text-sm text-slate-600">
-                    {{ $activeUnit->nama ?? 'Unit Bisnis' }} <span class="mx-1 text-slate-300">·</span>
-                    {{ $periodLabel }}
-                </p>
-                <p class="report-description mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
-                    {{ $pageDescription }} Ringkasan hanya membaca transaksi terverifikasi dan penyesuaian opname
-                    yang sudah diterapkan.
-                </p>
+                <h1 class="rp-header-title">Rekap &amp; Laporan Gudang</h1>
+                <p class="rp-header-sub">Ringkasan stok, pembelian, dan pengeluaran dari transaksi selesai.</p>
             </div>
-            <div class="report-actions flex flex-wrap gap-2">
+            <div class="rp-header-actions">
                 @can('admin_gu.laporan.export')
-                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-center') }}"
-                        class="report-action report-action-secondary inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
-                        Pusat Ekspor
-                    </a>
-                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', $queryFilters) }}"
-                        class="report-action report-action-secondary inline-flex min-h-11 items-center justify-center rounded-lg border border-[#145C54] bg-white px-4 text-sm font-semibold text-[#145C54] transition hover:bg-[#145C54]/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
-                        Unduh Excel
-                    </a>
-                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-pdf', $queryFilters) }}"
-                        class="report-action report-action-primary inline-flex min-h-11 items-center justify-center rounded-lg bg-[#145C54] px-4 text-sm font-semibold text-white transition hover:bg-[#0F4740] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40">
-                        Cetak PDF Resmi
+                    <div class="rp-dropdown" x-data="{ open: false }" @click.outside="open = false"
+                        @keydown.escape.window="open = false">
+                        <button type="button" class="rp-btn rp-btn--outline" @click="open = !open"
+                            :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu">
+                            Unduh Excel <span aria-hidden="true">▾</span>
+                        </button>
+                        <div class="rp-dropdown-menu" x-show="open" x-cloak x-transition.opacity.duration.120ms role="menu">
+                            <a role="menuitem"
+                                href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'mutasi']) }}">
+                                <strong>Stok Bulanan</strong>
+                                <span>Awal, masuk, keluar, retur, opname &amp; HPP</span>
+                            </a>
+                            <a role="menuitem"
+                                href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'pengeluaran_matrix', 'matrix_mode' => 'qty']) }}">
+                                <strong>Rekap Pengeluaran Matrix (01–31)</strong>
+                                <span>Format Excel harian per barang</span>
+                            </a>
+                            <a role="menuitem"
+                                href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'pemasukan', 'view' => 'matrix', 'matrix_mode' => 'qty']) }}">
+                                <strong>Rekap Pembelian Matrix (01–31)</strong>
+                                <span>Barang masuk Store &amp; supplier</span>
+                            </a>
+                            <a role="menuitem"
+                                href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'matriks', 'matrix_mode' => 'qty']) }}">
+                                <strong>Pemakaian per Divisi</strong>
+                                <span>Bersih (keluar − retur layak)</span>
+                            </a>
+                            <a role="menuitem"
+                                href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'selisih']) }}">
+                                <strong>Opname &amp; Barang Rusak</strong>
+                                <span>Selisih opname &amp; retur status rusak</span>
+                            </a>
+                        </div>
+                    </div>
+                    <a href="{{ route('unit-bisnis.admin-gu.laporan.export-pdf', [...$tabBaseFilters, 'tab' => 'mutasi']) }}"
+                        class="rp-btn rp-btn--primary">
+                        Cetak PDF
                     </a>
                 @endcan
             </div>
         </header>
 
         <x-search.filter-bar :action="route('unit-bisnis.admin-gu.laporan.index')" target="#gu-reports-results" :search-value="$filters['search']"
-            placeholder="Cari kode / nama SKU..." aria-label="Cari kode atau nama SKU" :reset-url="route('unit-bisnis.admin-gu.laporan.index', [
-                'tab' => $filters['tab'],
-                'period' => $filters['period'],
-                'matrix_mode' => $filters['matrix_mode'],
-            ])" :hidden="array_filter([
-                'tab' => $filters['tab'],
-                'view' => $filters['view'] ?? null,
-                'matrix_mode' => $filters['matrix_mode'],
-                'source_type' => $filters['source_type'],
-            ])">
+            placeholder="Cari kode / nama barang..." aria-label="Cari kode atau nama barang"
+            :reset-url="route('unit-bisnis.admin-gu.laporan.index', ['tab' => $activeTab, 'period' => $filters['period']])"
+            :hidden="['tab' => $activeTab]">
             <label class="sr-only" for="report-period-filter">Periode laporan</label>
             <input id="report-period-filter" type="month" name="period" value="{{ $filters['period'] }}" required
                 data-filter-label="Periode" aria-label="Periode laporan">
@@ -99,16 +112,27 @@
                 aria-label="Kategori barang">
                 <option value="">Semua kategori</option>
                 @foreach ($categories as $category)
-                    <option value="{{ $category->getKey() }}" @selected($filters['category_id'] === (int) $category->getKey())>{{ $category->nama }}
+                    <option value="{{ $category->getKey() }}" @selected($filters['category_id'] === (int) $category->getKey())>
+                        {{ $category->nama }}
                     </option>
                 @endforeach
             </select>
 
-            @if ($filters['tab'] === 'pengeluaran_matrix' && isset($divisions) && $divisions->isNotEmpty())
-                <label class="sr-only" for="report-division-filter">Area / Pemakai</label>
-                <select id="report-division-filter" name="division_id" data-filter-label="Area"
-                    aria-label="Area atau pemakai">
-                    <option value="">Semua area</option>
+            @if ($activeTab === 'pembelian')
+                <label class="sr-only" for="report-source-filter">Sumber penerimaan</label>
+                <select id="report-source-filter" name="source_type" data-filter-label="Sumber"
+                    aria-label="Sumber penerimaan">
+                    <option value="">Semua sumber</option>
+                    <option value="store" @selected(($filters['source_type'] ?? null) === 'store')>Tamanhati Store</option>
+                    <option value="direct_purchase" @selected(($filters['source_type'] ?? null) === 'direct_purchase')>Supplier Umum</option>
+                </select>
+            @endif
+
+            @if ($activeTab === 'pengeluaran' && isset($divisions) && $divisions->isNotEmpty())
+                <label class="sr-only" for="report-division-filter">Divisi penerima</label>
+                <select id="report-division-filter" name="division_id" data-filter-label="Divisi"
+                    aria-label="Divisi penerima">
+                    <option value="">Semua divisi</option>
                     @foreach ($divisions as $division)
                         <option value="{{ $division->id_divisi_peminta }}" @selected(($filters['division_id'] ?? null) === (int) $division->id_divisi_peminta)>
                             {{ $division->nama }}
@@ -119,34 +143,46 @@
         </x-search.filter-bar>
 
         <div id="gu-reports-results">
-            @if (isset($usageBreakdown) && $usageBreakdown->isNotEmpty())
-                <section class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-                    @foreach ($usageBreakdown as $usage)
-                        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-                            <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                                {{ str_replace('_', ' ', $usage->kategori) }}</p>
-                            <p class="mt-1 text-base font-bold text-slate-900">{{ $formatMoney($usage->total_nilai) }}</p>
-                            <p class="text-xs text-slate-500">Qty: {{ $formatQty($usage->total_qty) }}</p>
-                        </div>
-                    @endforeach
-                </section>
+            @if (isset($periodHasTransactions) && !$periodHasTransactions)
+                <div class="rp-alert" role="status">
+                    <span>
+                        Belum ada transaksi di <strong>{{ $periodLabel }}</strong> untuk
+                        <strong>{{ $activeUnit->nama ?? 'unit ini' }}</strong>.
+                        @if (!empty($latestActivePeriodLabel))
+                            Data terakhir tercatat pada <strong>{{ $latestActivePeriodLabel }}</strong>.
+                        @endif
+                    </span>
+                    @if (!empty($latestActivePeriod))
+                        <a class="rp-alert-link"
+                            href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$tabBaseFilters, 'tab' => $activeTab, 'period' => $latestActivePeriod]) }}">
+                            Lihat {{ $latestActivePeriodLabel }} →
+                        </a>
+                    @endif
+                </div>
             @endif
 
-            <nav class="report-tabs overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm"
-                aria-label="Tab laporan">
-                <div class="report-tabs-list flex min-w-max gap-1 p-1.5" role="tablist">
-                    @foreach ($tabs as $tab => $label)
-                        <a href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$queryFilters, 'tab' => $tab]) }}"
-                            role="tab" aria-selected="{{ $filters['tab'] === $tab ? 'true' : 'false' }}"
-                            class="report-tab inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#145C54]/40 {{ $filters['tab'] === $tab ? 'bg-[#145C54] text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-[#145C54]' }}">
-                            {{ $label }}
+            <nav class="rp-tabs" aria-label="Tab laporan">
+                <div class="rp-tabs-list" role="tablist">
+                    @foreach ($webTabs as $tabKey => $tabLabel)
+                        <a href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$tabBaseFilters, 'tab' => $tabKey]) }}"
+                            role="tab" aria-selected="{{ $activeTab === $tabKey ? 'true' : 'false' }}"
+                            class="rp-tab">
+                            {{ $tabLabel }}
                         </a>
                     @endforeach
                 </div>
             </nav>
 
-            <main class="report-main min-w-0">
+            <main class="rp-main">
                 @switch($filters['tab'])
+                    @case('pembelian')
+                        @include('unit-bisnis.admin-gudang-umum.reports._tab-pembelian')
+                    @break
+
+                    @case('pengeluaran')
+                        @include('unit-bisnis.admin-gudang-umum.reports._tab-pengeluaran')
+                    @break
+
                     @case('pengeluaran_matrix')
                         @include('unit-bisnis.admin-gudang-umum.reports._tab-pengeluaran-matrix')
                     @break

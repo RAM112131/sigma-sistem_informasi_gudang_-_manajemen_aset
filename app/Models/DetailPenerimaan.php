@@ -23,6 +23,8 @@ final class DetailPenerimaan extends Model
         'qty_receipt',
         'qty_real',
         'qty_return',
+        'tindak_lanjut_return',
+        'alasan_return',
         'kondisi',
         'qty_rusak',
         'qty_kurang',

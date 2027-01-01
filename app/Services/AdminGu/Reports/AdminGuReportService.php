@@ -18,6 +18,8 @@ class AdminGuReportService
         private readonly InboundSourceReportService $inboundSourceReportService,
         private readonly OpnameDiscrepancyReportService $opnameDiscrepancyReportService,
         private readonly OutboundDailyMatrixReportService $outboundDailyMatrixReportService,
+        private readonly InboundDetailReportService $inboundDetailReportService,
+        private readonly OutboundDetailReportService $outboundDetailReportService,
     ) {}
 
     public function pageData(UnitBisnis $unit, array $filters): array
@@ -30,7 +32,7 @@ class AdminGuReportService
             ->where('is_aktif', true)
             ->orderBy('nama')
             ->get(['id_kategori', 'nama']);
-        $divisions = $normalized['tab'] === 'pengeluaran_matrix'
+        $divisions = in_array($normalized['tab'], ['pengeluaran', 'pengeluaran_matrix'], true)
             ? DivisiPeminta::query()
                 ->where('unit_bisnis_id', $unitId)
                 ->where('is_aktif', true)
@@ -41,24 +43,12 @@ class AdminGuReportService
         $startDate = $period->copy()->toDateString();
         $endDate = $period->copy()->endOfMonth()->toDateString();
 
-        $usageBreakdown = DB::table('detail_pengeluarans as d')
-            ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
-            ->where('h.unit_bisnis_id', $unitId)
-            ->whereBetween('h.tanggal_pengeluaran', [$startDate, $endDate])
-            ->where('h.status', 'posted')
-            ->groupBy('d.kategori_penggunaan')
-            ->selectRaw("COALESCE(NULLIF(d.kategori_penggunaan, ''), 'belum_diklasifikasikan') as kategori")
-            ->selectRaw('COALESCE(SUM(d.qty), 0) as total_qty')
-            ->selectRaw('COALESCE(SUM(d.nilai_pengeluaran), 0) as total_nilai')
-            ->get();
-
-        $dailyHppTotal = DB::table('hpp_histories')
-            ->where('unit_bisnis_id', $unitId)
-            ->whereBetween('tanggal_efektif', [$startDate, $endDate])
-            ->selectRaw('COUNT(DISTINCT barang_id) as sku_count, COALESCE(SUM(nilai_keluar), 0) as total_nilai_keluar')
-            ->first();
-
         $isClosedPeriod = $this->isPeriodClosed($unitId, $startDate, $endDate);
+        $periodHasTransactions = $this->hasTransactionsInRange($unitId, $startDate.' 00:00:00', $endDate.' 23:59:59');
+        $latestActivePeriod = $periodHasTransactions ? $normalized['period'] : $this->findLatestActivePeriod($unitId);
+        $latestActivePeriodLabel = $latestActivePeriod !== null
+            ? Carbon::createFromFormat('Y-m-d', $latestActivePeriod.'-01')->locale('id')->translatedFormat('F Y')
+            : null;
 
         return [
             'activeUnit' => $unit,
@@ -67,12 +57,13 @@ class AdminGuReportService
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
             'isClosedPeriod' => $isClosedPeriod,
+            'periodHasTransactions' => $periodHasTransactions,
+            'latestActivePeriod' => $latestActivePeriod,
+            'latestActivePeriodLabel' => $latestActivePeriodLabel,
             'reportStatus' => $isClosedPeriod
-                ? 'Periode Ditutup (Snapshot Resmi)'
-                : 'Laporan Berjalan (Belum Tutup Buku)',
+                ? 'Periode Ditutup'
+                : 'Laporan Berjalan',
             'report' => $report,
-            'usageBreakdown' => $usageBreakdown,
-            'dailyHppTotal' => $dailyHppTotal,
         ];
     }
 
@@ -99,6 +90,54 @@ class AdminGuReportService
         ];
     }
 
+    private function hasTransactionsInRange(int $unitId, string $startDateTime, string $endDateTime): bool
+    {
+        return DB::table('penerimaans')
+            ->where('unit_bisnis_id', $unitId)
+            ->where('status', 'posted')
+            ->whereBetween('tanggal_penerimaan', [$startDateTime, $endDateTime])
+            ->exists()
+            || DB::table('pengeluarans')
+                ->where('unit_bisnis_id', $unitId)
+                ->where('status', 'posted')
+                ->whereBetween('tanggal_pengeluaran', [$startDateTime, $endDateTime])
+                ->exists()
+            || DB::table('pengembalians')
+                ->where('unit_bisnis_id', $unitId)
+                ->where('status', 'posted')
+                ->whereBetween('tanggal_pengembalian', [$startDateTime, $endDateTime])
+                ->exists()
+            || DB::table('stok_opnames')
+                ->where('unit_bisnis_id', $unitId)
+                ->whereIn('status', ['disetujui', 'selesai'])
+                ->whereBetween('tanggal_opname', [$startDateTime, $endDateTime])
+                ->exists()
+            || DB::table('mutasi_stoks')
+                ->where('unit_bisnis_id', $unitId)
+                ->where('status', 'posted')
+                ->whereBetween('tanggal', [$startDateTime, $endDateTime])
+                ->exists();
+    }
+
+    private function findLatestActivePeriod(int $unitId): ?string
+    {
+        $candidates = array_filter([
+            DB::table('penerimaans')->where('unit_bisnis_id', $unitId)->where('status', 'posted')->max('tanggal_penerimaan'),
+            DB::table('pengeluarans')->where('unit_bisnis_id', $unitId)->where('status', 'posted')->max('tanggal_pengeluaran'),
+            DB::table('pengembalians')->where('unit_bisnis_id', $unitId)->where('status', 'posted')->max('tanggal_pengembalian'),
+            DB::table('stok_opnames')->where('unit_bisnis_id', $unitId)->whereIn('status', ['disetujui', 'selesai'])->max('tanggal_opname'),
+            DB::table('mutasi_stoks')->where('unit_bisnis_id', $unitId)->where('status', 'posted')->max('tanggal'),
+        ]);
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        $latest = max(array_map(static fn (mixed $v): string => (string) $v, $candidates));
+
+        return Carbon::parse($latest)->format('Y-m');
+    }
+
     private function isPeriodClosed(int $unitId, string $startDate, string $endDate): bool
     {
         return DB::table('periode_stoks')
@@ -112,6 +151,8 @@ class AdminGuReportService
     private function report(int $unitId, array $filters, bool $paginate): array
     {
         return match ($filters['tab']) {
+            'pembelian' => $this->inboundDetailReportService->report($unitId, $filters['period'], $filters, $paginate),
+            'pengeluaran' => $this->outboundDetailReportService->report($unitId, $filters['period'], $filters, $paginate),
             'matriks' => $this->divisionMatrixReportService->report($unitId, $filters['period'], $filters, $paginate),
             'pengeluaran_matrix' => $this->outboundDailyMatrixReportService->report($unitId, $filters['period'], $filters, $paginate),
             'pemasukan' => $this->inboundSourceReportService->report($unitId, $filters['period'], $filters, $paginate),

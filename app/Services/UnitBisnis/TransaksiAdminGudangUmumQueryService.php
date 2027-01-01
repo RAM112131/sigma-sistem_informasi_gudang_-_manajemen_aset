@@ -27,11 +27,16 @@ final class TransaksiAdminGudangUmumQueryService
     {
         return Penerimaan::query()
             ->with([
+                'unitBisnis:id,nama',
                 'supplier:id_supplier,nama',
+                'pengeluaranStore:id,nomor_pengeluaran,tanggal_pengeluaran',
+                'pelaksanaFisik:id,name',
                 'pencatat:id,name',
                 'postedBy:id,name',
-                'details.barang:id,kode,nama,satuan_id',
+                'details.barang:id,kode,nama,satuan_id,kategori_id',
+                'details.barang.kategori:id_kategori,nama',
                 'details.barang.satuan:id_satuan,nama',
+                'details.satuan:id_satuan,nama',
             ])
             ->where('unit_bisnis_id', $unit->getKey())
             ->when($filters['q'] ?? null, function (Builder $query, string $search): void {
@@ -58,10 +63,14 @@ final class TransaksiAdminGudangUmumQueryService
     {
         return Pengeluaran::query()
             ->with([
+                'unitBisnis:id,nama',
                 'pencatat:id,name',
                 'postedBy:id,name',
-                'details.barang:id,kode,nama,satuan_id',
+                'pelaksanaFisik:id,name',
+                'details.barang:id,kode,nama,satuan_id,kategori_id',
+                'details.barang.kategori:id_kategori,nama',
                 'details.barang.satuan:id_satuan,nama',
+                'details.satuan:id_satuan,nama',
                 'details.divisiPeminta:id_divisi_peminta,nama',
             ])
             ->where('unit_bisnis_id', $unit->getKey())
@@ -69,6 +78,7 @@ final class TransaksiAdminGudangUmumQueryService
                 $query->where(function (Builder $nested) use ($search): void {
                     $nested->where('nomor_pengeluaran', 'like', "%{$search}%")
                         ->orWhere('nomor_bukti_asal', 'like', "%{$search}%")
+                        ->orWhere('catatan', 'like', "%{$search}%")
                         ->orWhereHas('details.barang', fn (Builder $barang) => $barang
                             ->where('kode', 'like', "%{$search}%")
                             ->orWhere('nama', 'like', "%{$search}%"))
@@ -77,6 +87,8 @@ final class TransaksiAdminGudangUmumQueryService
                 });
             })
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['divisi_id'] ?? null, fn (Builder $query, mixed $divisiId) => $query
+                ->whereHas('details', fn (Builder $detail) => $detail->where('divisi_peminta_id', (int) $divisiId)))
             ->when($filters['dari'] ?? null, fn (Builder $query, string $date) => $query->whereDate('tanggal_pengeluaran', '>=', $date))
             ->when($filters['sampai'] ?? null, fn (Builder $query, string $date) => $query->whereDate('tanggal_pengeluaran', '<=', $date))
             ->orderByDesc('tanggal_pengeluaran')
@@ -104,8 +116,19 @@ final class TransaksiAdminGudangUmumQueryService
 
     public function issueFormData(UnitBisnis $unit): array
     {
+        $barangs = $this->activeUnitItems($unit);
+        $stockByBarang = DB::table('stoks')
+            ->where('unit_bisnis_id', $unit->getKey())
+            ->where('is_aktif', true)
+            ->whereIn('barang_id', $barangs->modelKeys())
+            ->pluck('qty', 'barang_id');
+
+        $barangs->each(static function (Barang $barang) use ($stockByBarang): void {
+            $barang->setAttribute('stok_tersedia', max(0.0, (float) ($stockByBarang[$barang->id] ?? 0)));
+        });
+
         return [
-            'barangs' => $this->activeUnitItems($unit),
+            'barangs' => $barangs,
             'divisis' => DivisiPeminta::query()
                 ->where('unit_bisnis_id', $unit->getKey())
                 ->where('is_aktif', true)
@@ -118,13 +141,13 @@ final class TransaksiAdminGudangUmumQueryService
     private function activeUnitItems(UnitBisnis $unit)
     {
         return Barang::query()
-            ->with('satuan:id_satuan,nama')
+            ->with(['satuan:id_satuan,nama', 'kategori:id_kategori,nama'])
             ->where('is_aktif', true)
             ->whereHas('stoks', fn (Builder $query) => $query
                 ->where('unit_bisnis_id', $unit->getKey())
                 ->where('is_aktif', true))
             ->orderBy('nama')
-            ->get(['id', 'kode', 'nama', 'satuan_id', 'harga_satuan']);
+            ->get(['id', 'kode', 'nama', 'satuan_id', 'kategori_id', 'harga_satuan']);
     }
 
     private function physicalOperators(UnitBisnis $unit)

@@ -106,7 +106,7 @@ class InboundSourceReportService
             ->leftJoin('suppliers as s', 's.id_supplier', '=', 'h.supplier_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
-            ->whereBetween('h.tanggal_penerimaan', [$start, $end]);
+            ->whereBetween('h.tanggal_penerimaan', [$start.' 00:00:00', $end.' 23:59:59']);
 
         if (! empty($filters['source_type'])) {
             $source = $filters['source_type'] === 'store' ? 'store' : 'supplier';
@@ -178,7 +178,7 @@ class InboundSourceReportService
             ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
-            ->whereBetween('h.tanggal_penerimaan', [$start, $end]);
+            ->whereBetween('h.tanggal_penerimaan', [$start.' 00:00:00', $end.' 23:59:59']);
 
         if (! empty($filters['source_type'])) {
             $source = $filters['source_type'] === 'store' ? 'store' : 'supplier';
@@ -293,7 +293,7 @@ class InboundSourceReportService
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
             ->whereIn('h.sumber_penerimaan', $sources)
-            ->whereBetween('h.tanggal_penerimaan', [$start, $end]);
+            ->whereBetween('h.tanggal_penerimaan', [$start.' 00:00:00', $end.' 23:59:59']);
 
         $this->applyDetailFilters($query, $filters);
 

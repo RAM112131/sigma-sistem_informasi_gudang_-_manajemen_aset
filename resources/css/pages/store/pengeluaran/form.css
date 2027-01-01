@@ -645,6 +645,8 @@
    Floating Autocomplete Dropdown (Desktop)
    ========================================================================== */
 .expense-floating-dropdown {
+    position: fixed;
+    z-index: 100000;
     overflow-y: auto;
     background: var(--surface-card);
     border: 1px solid var(--surface-border);

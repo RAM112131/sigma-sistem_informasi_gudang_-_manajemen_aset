@@ -48,7 +48,7 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
                     'cost' => 125.5,
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index', ['tab' => 'riwayat']));
 
         $receipt = Penerimaan::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
         $this->assertSame('draft', $receipt->status);
@@ -82,7 +82,7 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
                     'cost' => 125.5,
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index', ['tab' => 'riwayat']));
         $receipt = Penerimaan::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
 
         $otherUser = $this->adminGudangUser($otherUnit, ['admin_gu.lembar_kerja.create']);
@@ -92,7 +92,7 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $receipt))
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index', ['tab' => 'riwayat']));
 
         $this->assertSame('posted', $receipt->fresh()->status);
         $this->assertSame('4.0000', Stok::query()
@@ -114,7 +114,7 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
             ->value('qty'));
     }
 
-    public function test_create_request_saves_an_issue_as_draft_without_changing_stock(): void
+    public function test_create_request_posts_an_issue_directly_and_reduces_unit_stock(): void
     {
         $unit = $this->createUnitBisnis();
         $barang = $this->createBarang('LEMBAR-ISS-001');
@@ -134,26 +134,31 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
         $this->actingAs($user)
             ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.store'), [
                 'tanggal_pengeluaran' => '2026-12-16',
-                'status' => 'draft',
                 'items' => [[
                     'barang_id' => $barang->id,
                     'qty' => 2,
                     'divisi_peminta_id' => $divisi->id_divisi_peminta,
-                    'kategori_penggunaan' => 'operasional',
+                    'catatan' => 'Pengambilan pagi',
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index', ['tab' => 'riwayat']));
 
         $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
-        $this->assertSame('draft', $issue->status);
-        $this->assertSame('10.0000', Stok::query()
+        $this->assertSame('posted', $issue->status);
+        $this->assertSame($user->id, $issue->posted_by);
+        $this->assertSame('Pengambilan pagi', $issue->details()->first()->keterangan_detail);
+        $this->assertSame('8.0000', Stok::query()
             ->where('unit_bisnis_id', $unit->id)
             ->where('barang_id', $barang->id)
             ->value('qty'));
 
+        // Duplicate post on already-posted issue is forbidden
+        $this->actingAs($user)
+            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $issue))
+            ->assertForbidden();
     }
 
-    public function test_reconcile_request_posts_an_issue_and_reduces_unit_stock(): void
+    public function test_reconcile_request_posts_a_legacy_draft_issue_and_reduces_unit_stock(): void
     {
         $unit = $this->createUnitBisnis();
         $barang = $this->createBarang('LEMBAR-ISS-RECONCILE-001');
@@ -169,23 +174,23 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
             userId: $user->id,
         );
 
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.store'), [
-                'tanggal_pengeluaran' => '2026-12-16',
-                'status' => 'draft',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 2,
-                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
-                    'kategori_penggunaan' => 'operasional',
-                ]],
-            ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'));
-        $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
+        $issue = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-TEST-16122026-001',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_pengeluaran' => '2026-12-16',
+            'status' => 'draft',
+            'dicatat_oleh' => $user->id,
+        ]);
+        $issue->details()->create([
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'satuan_id' => $barang->satuan_id,
+            'divisi_peminta_id' => $divisi->id_divisi_peminta,
+        ]);
 
         $this->actingAs($user)
             ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $issue), [])
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.pengeluaran.index', ['tab' => 'riwayat']));
 
         $this->assertSame('posted', $issue->fresh()->status);
         $this->assertSame('8.0000', Stok::query()
@@ -235,7 +240,7 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
                     'cost' => 1000,
                 ]],
             ])
-            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index'));
+            ->assertRedirect(route('unit-bisnis.admin-gu.transaksi.penerimaan.index', ['tab' => 'riwayat']));
 
         $this->assertDatabaseHas('penerimaans', [
             'unit_bisnis_id' => $unit->id,
@@ -300,21 +305,20 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
 
         $this->assertSame('draft', $emptyReceipt->fresh()->status);
 
-        // Issue created by $creator, posted by $poster -> dicatat_oleh stays $creator
-        $this->actingAs($creator)
-            ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.store'), [
-                'tanggal_pengeluaran' => '2026-12-16',
-                'status' => 'draft',
-                'items' => [[
-                    'barang_id' => $barang->id,
-                    'qty' => 2,
-                    'divisi_peminta_id' => $divisi->id_divisi_peminta,
-                    'kategori_penggunaan' => 'operasional',
-                ]],
-            ])
-            ->assertRedirect();
-
-        $issue = Pengeluaran::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
+        // Legacy draft issue created by $creator, posted by $poster -> dicatat_oleh stays $creator
+        $issue = Pengeluaran::query()->create([
+            'nomor_pengeluaran' => 'OUT-AUD-16122026-001',
+            'unit_bisnis_id' => $unit->id,
+            'tanggal_pengeluaran' => '2026-12-16',
+            'status' => 'draft',
+            'dicatat_oleh' => $creator->id,
+        ]);
+        $issue->details()->create([
+            'barang_id' => $barang->id,
+            'qty' => 2,
+            'satuan_id' => $barang->satuan_id,
+            'divisi_peminta_id' => $divisi->id_divisi_peminta,
+        ]);
 
         $this->actingAs($poster)
             ->post(route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $issue))

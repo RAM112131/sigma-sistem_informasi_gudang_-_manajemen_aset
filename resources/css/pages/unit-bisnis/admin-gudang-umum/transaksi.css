@@ -227,6 +227,76 @@
     display: none;
 }
 
+.gu-transaction-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--surface-border);
+    padding-bottom: 8px;
+}
+
+.gu-transaction-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    background: transparent;
+}
+
+.gu-transaction-tab:hover {
+    color: var(--text-primary);
+    background: var(--surface-card);
+}
+
+.gu-transaction-tab.is-active {
+    color: var(--brand-primary);
+    border-color: var(--surface-border);
+    background: var(--surface-card);
+}
+
+.gu-transaction-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--brand-primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.gu-transaction-warning {
+    padding: 10px 14px;
+    border-left: 3px solid #d97706;
+    border-radius: var(--radius);
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.gu-store-queue-grid {
+    display: grid;
+    gap: 12px;
+}
+
+@media (min-width: 720px) {
+    .gu-store-queue-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 @media print {
     .gu-no-print,
     .sigma-sidebar,

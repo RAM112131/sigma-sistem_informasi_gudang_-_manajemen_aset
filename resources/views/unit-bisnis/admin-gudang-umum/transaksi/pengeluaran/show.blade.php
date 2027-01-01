@@ -29,22 +29,16 @@
                         href="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.index') }}">← Kembali</a>
                     <button class="sigma-btn sigma-btn-secondary" type="button" onclick="window.print()">Cetak
                         Bukti</button>
-                    @can('admin_gu.lembar_kerja.create')
-                        @if (in_array($pengeluaran->status, ['draft', 'menunggu_rekonsiliasi'], true))
-                            <form method="POST"
-                                action="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $pengeluaran) }}">
-                                @csrf
-                                <button class="sigma-btn sigma-btn-primary" type="submit">Posting Pengeluaran</button>
-                            </form>
-                        @endif
-                    @endcan
-                    @can('admin_gu.koreksi.reverse')
-                        @if ($pengeluaran->status === 'posted')
-                            <a class="sigma-btn sigma-btn-ghost-danger"
-                                href="{{ route('unit-bisnis.admin-gu.transaksi.koreksi.create', ['jenis' => 'pengeluaran', 'id' => $pengeluaran->id]) }}">
-                                Reversal Dokumen
-                            </a>
-                        @endif
+                    @can('post', $pengeluaran)
+                        <form method="POST"
+                            action="{{ route('unit-bisnis.admin-gu.transaksi.pengeluaran.post', $pengeluaran) }}"
+                            x-data="{ isPosting: false }"
+                            @submit="if (isPosting) { $event.preventDefault(); return; } isPosting = true;">
+                            @csrf
+                            <button class="sigma-btn sigma-btn-primary" type="submit" :disabled="isPosting">
+                                <span x-text="isPosting ? 'Memposting...' : 'Posting Pengeluaran'"></span>
+                            </button>
+                        </form>
                     @endcan
                 </div>
             </x-slot:actions>
@@ -65,28 +59,16 @@
                     <dd>{{ $pengeluaran->tanggal_pengeluaran?->locale('id')->translatedFormat('d F Y') ?? '—' }}</dd>
                 </div>
                 <div>
-                    <dt>No. Bukti Asal</dt>
-                    <dd>{{ $pengeluaran->nomor_bukti_asal ?: '—' }}</dd>
-                </div>
-                <div>
-                    <dt>Sumber Pencatatan</dt>
-                    <dd>{{ $pengeluaran->sumber_pencatatan ?: '—' }}</dd>
-                </div>
-                <div>
                     <dt>Pencatat Sistem</dt>
                     <dd>{{ $pengeluaran->pencatat?->name ?? '—' }}</dd>
                 </div>
                 <div>
-                    <dt>Pelaksana Fisik</dt>
-                    <dd>{{ $pengeluaran->pelaksanaFisik?->name ?? '—' }}</dd>
-                </div>
-                <div>
-                    <dt>Diposting Oleh / Waktu</dt>
+                    <dt>Diselesaikan Oleh / Waktu</dt>
                     <dd>
                         @if ($pengeluaran->postedBy)
                             {{ $pengeluaran->postedBy->name }} · {{ $pengeluaran->posted_at?->format('d/m/Y H:i') }}
                         @else
-                            Belum diposting
+                            Belum selesai
                         @endif
                     </dd>
                 </div>
@@ -96,7 +78,7 @@
                         @if (in_array($pengeluaran->status, ['posted', 'reversed'], true))
                             Rp {{ $fmtMoney($totalNilai) }}
                         @else
-                            Dihitung saat posting
+                            Dihitung saat selesai
                         @endif
                     </dd>
                 </div>
@@ -107,9 +89,9 @@
             @endif
 
             @if ($pengeluaran->status === 'reversed')
-                <p class="gu-transaction-note"><strong>Direversal
-                        {{ $pengeluaran->reversed_at?->format('d/m/Y H:i') }}:</strong>
-                    {{ $pengeluaran->reversal_reason }}</p>
+                <p class="gu-transaction-note"><strong>Dibatalkan pada
+                        {{ $pengeluaran->reversed_at?->format('d/m/Y H:i') }}.</strong>
+                    Alasan: {{ $pengeluaran->reversal_reason }}</p>
             @endif
         </section>
 
@@ -120,8 +102,8 @@
                     <thead>
                         <tr>
                             <th>Kode / Barang</th>
-                            <th>Area / Pemakai</th>
-                            <th>Kategori Penggunaan</th>
+                            <th>Divisi Penerima</th>
+                            <th>Kategori Barang</th>
                             <th class="sigma-text-right">Qty</th>
                             <th>Satuan</th>
                             <th class="sigma-text-right">HPP Harian</th>
@@ -137,8 +119,7 @@
                                     <div class="text-xs text-slate-600">{{ $detail->barang?->nama ?? '—' }}</div>
                                 </td>
                                 <td>{{ $detail->divisiPeminta?->nama ?? '—' }}</td>
-                                <td>{{ $detail->kategori_penggunaan ? ucfirst(str_replace('_', ' ', $detail->kategori_penggunaan)) : '—' }}
-                                </td>
+                                <td>{{ $detail->barang?->kategori?->nama ?? '—' }}</td>
                                 <td class="sigma-text-right tabular-nums font-bold">{{ $fmtQty($detail->qty) }}</td>
                                 <td>{{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}</td>
                                 <td class="sigma-text-right tabular-nums">
@@ -165,7 +146,6 @@
 
         <div class="gu-print-only gu-print-signatures">
             <div>Dibuat Oleh (Admin GU)<br><br><br>( {{ $pengeluaran->pencatat?->name ?? '________________' }} )</div>
-            <div>Pelaksana Fisik<br><br><br>( {{ $pengeluaran->pelaksanaFisik?->name ?? '________________' }} )</div>
             <div>Penerima<br><br><br>( ________________ )</div>
         </div>
     </div>

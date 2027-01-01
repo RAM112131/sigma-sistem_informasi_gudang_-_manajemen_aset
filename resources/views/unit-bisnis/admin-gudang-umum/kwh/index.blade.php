@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Pencatatan & Rekap KWH — ' . $unit->nama)
-@section('mobile_title', 'Rekap KWH')
+@section('title', 'Meter KWH — ' . $unit->nama)
+@section('mobile_title', 'Meter KWH')
 
 @section('content')
     @php
@@ -9,23 +9,23 @@
     @endphp
 
     <div class="sigma-stack">
-        <x-ui.page-header title="Pencatatan &amp; Rekap KWH" :subtitle="'Unit: ' .
+        <x-ui.page-header title="Meter KWH" :subtitle="'Unit: ' .
             $unit->nama .
             ' · Periode: ' .
             $periodLabel .
             ' · Pencatatan angka bacaan meter LWBP &amp; WBP.'" :badge="$unit->nama" />
 
-        <x-ui.alert type="warning" title="Release Gate RG-05 Aktif — Perhitungan Biaya Otomatis Dikunci">
+        <x-ui.alert type="warning" title="Perhitungan Biaya Otomatis Belum Aktif">
             Sistem hanya mencatat angka bacaan meter dan menghitung <strong>selisih pemakaian LWBP/WBP</strong> dari
             bacaan sebelumnya. Perhitungan tarif, faktor kali golongan VA (197 VA / 164 VA), pajak 3%, dan materai
-            <strong>belum diaktifkan</strong> sampai rumus sheet <code>KWH</code> asli diverifikasi.
+            akan diaktifkan setelah rumus resmi diverifikasi.
         </x-ui.alert>
 
         <section class="sigma-grid-4" aria-label="Ringkasan KWH bulan ini">
             <x-ui.card title="Jumlah Catatan">
                 <strong class="text-2xl font-bold">{{ number_format($summary['record_count']) }}</strong>
             </x-ui.card>
-            <x-ui.card title="Sudah Posted">
+            <x-ui.card title="Sudah Selesai">
                 <strong class="text-2xl font-bold">{{ number_format($summary['posted_count']) }}</strong>
             </x-ui.card>
             <x-ui.card title="Total Selisih LWBP">
@@ -74,7 +74,7 @@
                             <input id="kwh-ket" class="sigma-input" type="text" name="keterangan" maxlength="1000"
                                 value="{{ old('keterangan') }}" placeholder="Catatan bacaan meter / kondisi panel...">
                         </div>
-                        <button class="sigma-btn sigma-btn-primary" type="submit">Simpan Draft</button>
+                        <button class="sigma-btn sigma-btn-primary" type="submit">Simpan Catatan</button>
                     </div>
                 </form>
             </x-ui.card>

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\UnitBisnis;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\FilterTransaksiAdminGURequest;
+use App\Http\Requests\UnitBisnis\AdminGudangUmum\StorePengembalianRequest;
 use App\Models\Pengembalian;
 use App\Models\UnitBisnis;
 use App\Models\User;
@@ -14,7 +15,6 @@ use App\Services\UnitBisnis\PengembalianGudangUmumService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 final class PengembalianController extends Controller
@@ -28,56 +28,58 @@ final class PengembalianController extends Controller
     {
         $unit = $this->unit($request);
         $filters = $request->validated();
+        $canCreate = Gate::forUser($request->user())->allows('create', Pengembalian::class);
+        $rawTab = (string) ($filters['tab'] ?? '');
+
+        if ($rawTab === 'pengembalian_baru') {
+            $activeTab = $canCreate ? 'pengembalian_baru' : 'riwayat';
+        } elseif ($rawTab === 'daftar' || $rawTab === 'riwayat') {
+            $activeTab = 'riwayat';
+        } else {
+            $hasHistoryFilter = filled($filters['q'] ?? null)
+                || filled($filters['status'] ?? null)
+                || filled($filters['divisi_id'] ?? null)
+                || filled($filters['dari'] ?? null)
+                || filled($filters['sampai'] ?? null)
+                || $request->has('page');
+            $activeTab = $canCreate && ! $hasHistoryFilter ? 'pengembalian_baru' : 'riwayat';
+        }
 
         return view('unit-bisnis.admin-gudang-umum.transaksi.pengembalian.index', [
             'unit' => $unit,
+            'activeTab' => $activeTab,
+            'canCreate' => $canCreate,
+            'tanggal' => now()->toDateString(),
             'pengembalians' => $this->pengembalianService->paginate($unit, $filters),
             'filters' => $filters,
-        ]);
-    }
-
-    public function create(Request $request): View
-    {
-        Gate::authorize('create', Pengembalian::class);
-        $unit = $this->unit($request);
-
-        return view('unit-bisnis.admin-gudang-umum.transaksi.pengembalian.create', [
-            'unit' => $unit,
-            'tanggal' => now()->toDateString(),
             ...$this->pengembalianService->formData($unit),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function create(Request $request): RedirectResponse
     {
         Gate::authorize('create', Pengembalian::class);
+        $this->unit($request);
+
+        $params = ['tab' => 'pengembalian_baru'];
+        if ($request->filled('pengeluaran_asal_id')) {
+            $params['pengeluaran_asal_id'] = (int) $request->input('pengeluaran_asal_id');
+        }
+
+        return redirect()->route('unit-bisnis.admin-gu.transaksi.pengembalian.index', $params);
+    }
+
+    public function store(StorePengembalianRequest $request): RedirectResponse
+    {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
         $unit = $this->unit($request);
 
-        $validated = $request->validate([
-            'pengeluaran_asal_id' => [
-                'required',
-                'integer',
-                Rule::exists('pengeluarans', 'id')->where('unit_bisnis_id', $unit->getKey())->where('status', 'posted'),
-            ],
-            'tanggal_pengembalian' => ['required', 'date'],
-            'dikembalikan_oleh_nama' => ['nullable', 'string', 'max:150'],
-            'catatan' => ['nullable', 'string', 'max:1000'],
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.barang_id' => ['required', 'integer', Rule::exists('barangs', 'id')],
-            'items.*.qty_dikembalikan' => ['required', 'numeric', 'gt:0', 'decimal:0,4'],
-            'items.*.qty_layak_pakai' => ['nullable', 'numeric', 'min:0', 'decimal:0,4'],
-            'items.*.qty_rusak' => ['nullable', 'numeric', 'min:0', 'decimal:0,4'],
-            'items.*.kondisi' => ['required', 'string', Rule::in(['layak', 'rusak', 'karantina'])],
-            'items.*.catatan' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $pengembalian = $this->pengembalianService->createDraft($unit, $user, $validated);
+        $pengembalian = $this->pengembalianService->createAndPost($unit, $user, $request->validated());
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
-            ->with('success', "Draft pengembalian {$pengembalian->nomor_pengembalian} berhasil disimpan untuk diperiksa.");
+            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index', ['tab' => 'riwayat'])
+            ->with('success', "Pengembalian {$pengembalian->nomor_pengembalian} berhasil disimpan dan diposting. Hanya qty layak pakai yang menambah stok.");
     }
 
     public function inspect(Request $request, Pengembalian $pengembalian): RedirectResponse
@@ -89,7 +91,7 @@ final class PengembalianController extends Controller
         $inspected = $this->pengembalianService->inspect($unit, $user, $pengembalian);
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
+            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index', ['tab' => 'riwayat'])
             ->with('success', "Pengembalian {$inspected->nomor_pengembalian} sudah diperiksa dan menunggu permission khusus untuk posting.");
     }
 
@@ -102,7 +104,7 @@ final class PengembalianController extends Controller
         $posted = $this->pengembalianService->post($unit, $user, $pengembalian);
 
         return redirect()
-            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index')
+            ->route('unit-bisnis.admin-gu.transaksi.pengembalian.index', ['tab' => 'riwayat'])
             ->with('success', "Pengembalian {$posted->nomor_pengembalian} diposting. Hanya barang layak pakai yang menambah stok.");
     }
 

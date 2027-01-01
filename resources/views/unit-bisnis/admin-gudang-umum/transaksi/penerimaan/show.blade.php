@@ -15,6 +15,12 @@
                 ? $d->total_netto
                 : (float) $d->qty_real * (float) $d->cost),
         );
+        $hasZeroCost =
+            $penerimaan->status === 'draft' &&
+            $penerimaan->sumber_penerimaan === 'store' &&
+            $penerimaan->details->contains(
+                static fn($d): bool => (float) $d->qty_real > 0 && (float) ($d->cost ?? 0) <= 0,
+            );
     @endphp
 
     <div class="gu-transaction-page gu-transaction-detail-page">
@@ -32,19 +38,15 @@
                         Bukti</button>
                     @can('admin_gu.lembar_kerja.create')
                         @if ($penerimaan->status === 'draft')
+                            <button class="sigma-btn sigma-btn-primary" type="submit" form="gu-show-post-form">Posting ke
+                                Stok</button>
                             <form method="POST"
-                                action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $penerimaan) }}">
+                                action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.destroy', $penerimaan) }}"
+                                onsubmit="return confirm('Hapus draft penerimaan ini? Jika berasal dari kiriman Store, qty akan kembali ke antrean.');">
                                 @csrf
-                                <button class="sigma-btn sigma-btn-primary" type="submit">Posting ke Stok</button>
+                                @method('DELETE')
+                                <button class="sigma-btn sigma-btn-ghost-danger" type="submit">Hapus Draft</button>
                             </form>
-                        @endif
-                    @endcan
-                    @can('admin_gu.koreksi.reverse')
-                        @if ($penerimaan->status === 'posted')
-                            <a class="sigma-btn sigma-btn-ghost-danger"
-                                href="{{ route('unit-bisnis.admin-gu.transaksi.koreksi.create', ['jenis' => 'penerimaan', 'id' => $penerimaan->id]) }}">
-                                Reversal Dokumen
-                            </a>
                         @endif
                     @endcan
                 </div>
@@ -62,9 +64,16 @@
                     <dd>{{ $penerimaan->nomor_penerimaan }}</dd>
                 </div>
                 <div>
-                    <dt>Tanggal Penerimaan</dt>
+                    <dt>Tanggal Terima GU</dt>
                     <dd>{{ $penerimaan->tanggal_penerimaan?->locale('id')->translatedFormat('d F Y') ?? '—' }}</dd>
                 </div>
+                @if ($penerimaan->pengeluaranStore?->tanggal_pengeluaran)
+                    <div>
+                        <dt>Tanggal Kirim Store</dt>
+                        <dd>{{ $penerimaan->pengeluaranStore->tanggal_pengeluaran->locale('id')->translatedFormat('d F Y') }}
+                        </dd>
+                    </div>
+                @endif
                 <div>
                     <dt>Sumber Penerimaan</dt>
                     <dd>{{ ucfirst($penerimaan->sumber_penerimaan ?? 'lainnya') }}</dd>
@@ -94,10 +103,6 @@
                     <dd>{{ $penerimaan->pencatat?->name ?? '—' }}</dd>
                 </div>
                 <div>
-                    <dt>Pelaksana Fisik</dt>
-                    <dd>{{ $penerimaan->pelaksanaFisik?->name ?? '—' }}</dd>
-                </div>
-                <div>
                     <dt>Diposting Oleh / Waktu</dt>
                     <dd>
                         @if ($penerimaan->postedBy)
@@ -108,7 +113,7 @@
                     </dd>
                 </div>
                 <div>
-                    <dt>Total Nilai Netto</dt>
+                    <dt>Total Harga</dt>
                     <dd>Rp {{ $fmtMoney($totalNetto) }}</dd>
                 </div>
             </dl>
@@ -117,72 +122,114 @@
                 <p class="gu-transaction-note"><strong>Catatan:</strong> {{ $penerimaan->catatan }}</p>
             @endif
 
+            @if ($penerimaan->zero_cost_confirmed_at)
+                <p class="gu-transaction-note"><strong>Konfirmasi Barang Bonus / HPP Rp 0:</strong> Dikonfirmasi pada
+                    {{ $penerimaan->zero_cost_confirmed_at->format('d/m/Y H:i') }}.</p>
+            @endif
+
             @if ($penerimaan->status === 'reversed')
-                <p class="gu-transaction-note"><strong>Direversal
-                        {{ $penerimaan->reversed_at?->format('d/m/Y H:i') }}:</strong>
-                    {{ $penerimaan->reversal_reason }}</p>
+                <p class="gu-transaction-note"><strong>Dibatalkan pada
+                        {{ $penerimaan->reversed_at?->format('d/m/Y H:i') }}.</strong>
+                    Alasan: {{ $penerimaan->reversal_reason }}</p>
             @endif
         </section>
 
         <section class="gu-transaction-card">
             <h3>Rincian Barang Diterima ({{ $penerimaan->details->count() }} baris)</h3>
-            <div class="gu-detail-table-wrap">
-                <table class="sigma-table">
-                    <thead>
-                        <tr>
-                            <th>Kode / Barang</th>
-                            <th>Satuan</th>
-                            <th class="sigma-text-right">Qty Receipt</th>
-                            <th class="sigma-text-right">Qty Real</th>
-                            <th class="sigma-text-right">Qty Return</th>
-                            <th class="sigma-text-right">Cost</th>
-                            <th class="sigma-text-right">Total Netto</th>
-                            <th>Sumber Baris</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($penerimaan->details as $detail)
+
+            @if ($hasZeroCost)
+                <div class="gu-transaction-warning gu-no-print">
+                    <strong>Verifikasi HPP Rp 0 sebelum Posting:</strong> Sebagian barang dari Store belum memiliki nilai
+                    HPP. Isi <strong>Harga Acuan</strong> pada kolom Cost atau centang konfirmasi barang bonus/gratis di
+                    bawah sebelum klik <strong>Posting ke Stok</strong>.
+                </div>
+            @endif
+
+            <form id="gu-show-post-form" method="POST"
+                action="{{ route('unit-bisnis.admin-gu.transaksi.penerimaan.post', $penerimaan) }}">
+                @csrf
+                <div class="gu-detail-table-wrap">
+                    <table class="sigma-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <strong>{{ $detail->barang?->kode ?? '—' }}</strong>
-                                    <div class="text-xs text-slate-600">
-                                        {{ $detail->barang?->nama ?? $detail->deskripsi_barang }}</div>
-                                </td>
-                                <td>{{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}</td>
-                                <td class="sigma-text-right tabular-nums">
-                                    {{ $fmtQty($detail->qty_receipt ?? $detail->qty_real) }}</td>
-                                <td class="sigma-text-right tabular-nums font-bold">{{ $fmtQty($detail->qty_real) }}
-                                </td>
-                                <td class="sigma-text-right tabular-nums">{{ $fmtQty($detail->qty_return ?? 0) }}</td>
-                                <td class="sigma-text-right tabular-nums">Rp {{ $fmtMoney($detail->cost ?? 0, 2) }}
-                                </td>
-                                <td class="sigma-text-right tabular-nums font-bold">
-                                    Rp
-                                    {{ $fmtMoney((float) ($detail->total_netto ?? 0) > 0 ? $detail->total_netto : (float) $detail->qty_real * (float) $detail->cost) }}
-                                </td>
-                                <td class="text-xs text-slate-500">
-                                    @if ($detail->source_sheet || $detail->source_row_number)
-                                        {{ $detail->source_sheet ?? 'web' }}
-                                        @if ($detail->source_row_number)
-                                            baris {{ $detail->source_row_number }}
-                                        @endif
-                                    @else
-                                        web
-                                    @endif
-                                    @if ($detail->user_create_text)
-                                        <div>User Create: {{ $detail->user_create_text }}</div>
-                                    @endif
-                                </td>
+                                <th>Kode / Barang</th>
+                                <th>Satuan</th>
+                                <th class="sigma-text-right">Qty Receipt</th>
+                                <th class="sigma-text-right">Qty Real</th>
+                                <th class="sigma-text-right">Qty Return</th>
+                                <th class="sigma-text-right">Cost</th>
+                                <th class="sigma-text-right">Total Harga</th>
+                                <th>Tindak Lanjut / Sumber</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach ($penerimaan->details as $detail)
+                                <tr>
+                                    <td>
+                                        <strong>{{ $detail->barang?->kode ?? '—' }}</strong>
+                                        <div class="text-xs text-slate-600">
+                                            {{ $detail->barang?->nama ?? $detail->deskripsi_barang }}</div>
+                                    </td>
+                                    <td>{{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}</td>
+                                    <td class="sigma-text-right tabular-nums">
+                                        {{ $fmtQty($detail->qty_receipt ?? $detail->qty_real) }}</td>
+                                    <td class="sigma-text-right tabular-nums font-bold">{{ $fmtQty($detail->qty_real) }}
+                                    </td>
+                                    <td class="sigma-text-right tabular-nums">{{ $fmtQty($detail->qty_return ?? 0) }}</td>
+                                    <td class="sigma-text-right tabular-nums">
+                                        @if ($hasZeroCost && (float) $detail->qty_real > 0 && (float) ($detail->cost ?? 0) <= 0)
+                                            <input type="number" min="0" step="0.01"
+                                                name="override_costs[{{ $detail->id }}]"
+                                                class="sigma-input gu-no-print"
+                                                style="min-width:110px;text-align:right;"
+                                                placeholder="Harga acuan">
+                                            <span class="gu-print-only">Rp 0,00</span>
+                                        @else
+                                            Rp {{ $fmtMoney($detail->cost ?? 0, 2) }}
+                                        @endif
+                                    </td>
+                                    <td class="sigma-text-right tabular-nums font-bold">
+                                        Rp
+                                        {{ $fmtMoney((float) ($detail->total_netto ?? 0) > 0 ? $detail->total_netto : (float) $detail->qty_real * (float) $detail->cost) }}
+                                    </td>
+                                    <td class="text-xs text-slate-500">
+                                        @if ((float) ($detail->qty_return ?? 0) > 0 && $detail->tindak_lanjut_return)
+                                            <div style="color:#92400e;font-weight:700;">
+                                                {{ $detail->tindak_lanjut_return === 'retur_store' ? 'Retur ke Store' : 'Berita Acara' }}
+                                            </div>
+                                            @if ($detail->alasan_return)
+                                                <div>{{ $detail->alasan_return }}</div>
+                                            @endif
+                                        @elseif ($detail->source_sheet || $detail->source_row_number)
+                                            {{ $detail->source_sheet ?? 'web' }}
+                                            @if ($detail->source_row_number)
+                                                baris {{ $detail->source_row_number }}
+                                            @endif
+                                        @else
+                                            web
+                                        @endif
+                                        @if ($detail->user_create_text)
+                                            <div>User Create: {{ $detail->user_create_text }}</div>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if ($hasZeroCost)
+                    <label class="gu-no-print"
+                        style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.875rem;cursor:pointer;">
+                        <input type="checkbox" name="confirm_zero_cost" value="1">
+                        Saya konfirmasi barang dengan HPP Rp 0 memang bonus/gratis.
+                    </label>
+                @endif
+            </form>
         </section>
 
         <div class="gu-print-only gu-print-signatures">
             <div>Dibuat Oleh (Admin GU)<br><br><br>( {{ $penerimaan->pencatat?->name ?? '________________' }} )</div>
-            <div>Pelaksana Fisik<br><br><br>( {{ $penerimaan->pelaksanaFisik?->name ?? '________________' }} )</div>
             <div>Disetujui Oleh<br><br><br>( ________________ )</div>
         </div>
     </div>

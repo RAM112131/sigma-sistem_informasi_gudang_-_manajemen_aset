@@ -193,6 +193,18 @@
                             </td>
                             <td>
                                 <div class="physical-stock-actions">
+                                    @if ($canAccessPengajuan && in_array($statusCode, ['habis', 'menipis'], true))
+                                        <a class="physical-stock-action"
+                                            href="{{ route('unit-bisnis.admin-gu.rekomendasi.index', ['barang_id' => $brg->id]) }}"
+                                            aria-label="Ajukan pengadaan {{ $brg->nama }}"
+                                            title="Ajukan kebutuhan barang ini">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor" stroke-width="2">
+                                                <path d="M12 5v14M5 12h14" />
+                                            </svg>
+                                            <span class="sr-only">Ajukan</span>
+                                        </a>
+                                    @endif
                                     <button class="physical-stock-action" type="button" title="Lihat Kartu Stok"
                                         aria-label="Lihat kartu stok {{ $brg->nama }}"
                                         @click="openStockHistory('{{ route('unit-bisnis.stok.kartu', ['barang' => $brg->id]) }}', $event.currentTarget)">

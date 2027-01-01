@@ -86,11 +86,11 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function mutationRows(array $report): array
     {
-        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar Bersih', 'Selisih Opname', 'Koreksi / Retur / Awal', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
+        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar', 'Retur Layak', 'Selisih Opname', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
         $rows = array_map(static fn (array $item): array => [
             $item['kode'], $item['nama'], $item['satuan'], $item['kategori'], $item['saldo_awal'],
-            $item['masuk_store'], $item['masuk_beli_umum'], $item['keluar_bersih'], $item['selisih_opname'],
-            $item['koreksi_lain'], $item['saldo_akhir'], $item['hpp'], $item['nilai_stok'],
+            $item['masuk_store'], $item['masuk_beli_umum'], $item['keluar_bersih'], $item['retur_layak'] ?? 0,
+            $item['selisih_opname'], $item['saldo_akhir'], $item['hpp'], $item['nilai_stok'],
         ], $report['items']);
 
         return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11, 12, 13], [12, 13], [5, 6, 7, 8, 9, 10, 11, 13]];
@@ -202,22 +202,22 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function discrepancyRows(array $report): array
     {
-        $headings = ['Jenis Data', 'Kode SKU', 'Nama Barang', 'Satuan', 'Saldo Sistem', 'Stok Fisik / Qty Rusak', 'Selisih Qty', 'HPP Satuan (Rp)', 'Nilai Dampak (Rp)', 'Catatan'];
+        $headings = ['Jenis Data', 'No. Dokumen', 'Divisi Pengembali', 'Kode SKU', 'Nama Barang', 'Satuan', 'Saldo Sistem', 'Stok Fisik / Qty Rusak', 'Selisih Qty', 'HPP Satuan (Rp)', 'Nilai Dampak (Rp)', 'Status', 'Keterangan'];
         $rows = [];
         foreach ($report['opname_items'] as $item) {
             $rows[] = [
-                'Selisih Opname', $item['kode'], $item['nama'], $item['satuan'], $item['saldo_sistem'],
-                $item['stok_fisik'], $item['selisih_qty'], $item['hpp'], $item['selisih_nilai'], $item['catatan'],
+                'Selisih Opname', '-', '-', $item['kode'], $item['nama'], $item['satuan'], $item['saldo_sistem'],
+                $item['stok_fisik'], $item['selisih_qty'], $item['hpp'], $item['selisih_nilai'], 'Selesai', $item['catatan'],
             ];
         }
         foreach ($report['damaged_items'] as $item) {
             $rows[] = [
-                $item['source_type'], $item['kode'], $item['nama'], $item['satuan'], null,
-                $item['damaged_qty'], null, $item['hpp'], $item['impact_value'], $item['note'],
+                'Pengembalian Barang Rusak', $item['document_number'], $item['source_name'], $item['kode'], $item['nama'], $item['satuan'], null,
+                $item['damaged_qty'], null, $item['hpp'], $item['impact_value'], trim(($item['handling_status'] ?? 'Selesai').' (Riwayat saja)'), $item['note'],
             ];
         }
 
-        return [$headings, $rows, [5, 6, 7, 8, 9], [8, 9], [5, 6, 7, 9]];
+        return [$headings, $rows, [7, 8, 9, 10, 11], [10, 11], [7, 8, 9, 11]];
     }
 
     private function withFormulaTotals(array $rows): array

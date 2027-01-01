@@ -72,7 +72,10 @@ export function createStorePengeluaranForm({
 
         openBarangDropdown(index, event) {
             this.dropdownRowIndex = index;
-            this.dropdownAnchor = event?.currentTarget || this.dropdownAnchor;
+            const anchor = event instanceof Element ? event : event?.currentTarget;
+            if (anchor) {
+                this.dropdownAnchor = anchor;
+            }
             this.dropdownOpen = true;
             this.$nextTick(() => this.refreshDropdownPosition());
         },

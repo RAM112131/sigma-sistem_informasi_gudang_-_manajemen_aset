@@ -16,9 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 final class AdminGudangUmumService
 {
-    public function __construct(
-        private readonly ?OperasionalGudangUmumService $operasionalService = null,
-    ) {}
+    public function __construct() {}
 
     public function getDashboardData(
         UnitBisnis $unit,
@@ -38,7 +36,6 @@ final class AdminGudangUmumService
             $pendingIssueCount = $this->getPendingIssueCount($unit);
             $pendingReturnCount = $this->getPendingReturnCount($unit);
             $pendingOpnameCount = $this->getPendingOpnameCount($unit);
-            $openPhysicalReportCount = ($this->operasionalService ?? app(OperasionalGudangUmumService::class))->countOpenReports($unit);
             $todaySummary = $this->getTodaySummary($unit);
 
             return [
@@ -49,7 +46,6 @@ final class AdminGudangUmumService
                     'pending_issue_count' => $pendingIssueCount,
                     'pending_return_count' => $pendingReturnCount,
                     'pending_opname_count' => $pendingOpnameCount,
-                    'open_physical_report_count' => $openPhysicalReportCount,
                     'pending_follow_up_count' => $pendingReceiptCount + $draftReceiptCount + $pendingIssueCount + $pendingReturnCount + $pendingOpnameCount,
                 ],
                 'todaySummary' => $todaySummary,

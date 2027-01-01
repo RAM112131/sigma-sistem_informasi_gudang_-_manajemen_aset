@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 
 use App\Http\Controllers\Controller;
-use App\Models\MutasiStok;
 use App\Models\Pengembalian;
 use App\Models\StokOpname;
 use App\Models\UnitBisnis;
@@ -47,21 +46,10 @@ final class PersetujuanController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $recentReversals = MutasiStok::query()
-            ->with(['barang:id,kode,nama', 'creator:id,name'])
-            ->where('unit_bisnis_id', $unitId)
-            ->where('jenis_mutasi', MutasiStok::JENIS_REVERSAL)
-            ->whereNotNull('reversal_of_id')
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id')
-            ->limit(15)
-            ->get();
-
         return view('unit-bisnis.admin-gudang-umum.persetujuan.index', [
             'unit' => $unit,
             'pendingOpnames' => $pendingOpnames,
             'pendingReturns' => $pendingReturns,
-            'recentReversals' => $recentReversals,
         ]);
     }
 }

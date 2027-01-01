@@ -38,6 +38,8 @@ final class Penerimaan extends Model
         'dicatat_oleh',
         'posted_by',
         'posted_at',
+        'zero_cost_confirmed_by',
+        'zero_cost_confirmed_at',
         'reversed_by',
         'reversed_at',
         'reversal_reason',
@@ -50,6 +52,7 @@ final class Penerimaan extends Model
             'tanggal_penerimaan' => 'date',
             'tanpa_surat_jalan' => 'boolean',
             'posted_at' => 'datetime',
+            'zero_cost_confirmed_at' => 'datetime',
             'reversed_at' => 'datetime',
         ];
     }

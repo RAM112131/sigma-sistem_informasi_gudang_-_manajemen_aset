@@ -28,6 +28,9 @@ final class OutboundDailyMatrixReportService
             $start = $startDate->toDateString();
             $end = $endDate->toDateString();
 
+            $startDateTime = $start.' 00:00:00';
+            $endDateTime = $end.' 23:59:59';
+
             $baseQuery = DB::table('detail_pengeluarans as d')
                 ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
                 ->join('barangs as b', 'b.id', '=', 'd.barang_id')
@@ -39,7 +42,7 @@ final class OutboundDailyMatrixReportService
                 })
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_pengeluaran', [$start, $end]);
+                ->whereBetween('h.tanggal_pengeluaran', [$startDateTime, $endDateTime]);
 
             $this->applyFilters($baseQuery, $filters);
 
@@ -158,7 +161,6 @@ final class OutboundDailyMatrixReportService
                 'h.id as pengeluaran_id',
                 'h.nomor_pengeluaran',
                 'h.tanggal_pengeluaran',
-                'h.nomor_bukti_asal',
                 'div.nama as area_nama',
                 'd.qty',
                 'u.nama as satuan',
@@ -172,8 +174,7 @@ final class OutboundDailyMatrixReportService
                 'pengeluaran_id' => (int) $row->pengeluaran_id,
                 'nomor_pengeluaran' => (string) $row->nomor_pengeluaran,
                 'tanggal' => Carbon::parse((string) $row->tanggal_pengeluaran)->format('d/m/Y'),
-                'nomor_bukti_asal' => $row->nomor_bukti_asal ?: '—',
-                'area' => $row->area_nama ?: 'Area belum dipilih',
+                'area' => $row->area_nama ?: 'Divisi belum dipilih',
                 'qty' => round((float) $row->qty, 4),
                 'satuan' => $row->satuan ?? '',
                 'hpp' => round((float) ($row->hpp_unit_saat_transaksi ?? 0), 2),

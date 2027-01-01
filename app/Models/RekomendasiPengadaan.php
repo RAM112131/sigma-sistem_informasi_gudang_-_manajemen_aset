@@ -17,6 +17,10 @@ final class RekomendasiPengadaan extends Model
 
     protected $table = 'rekomendasi_pengadaans';
 
+    public const string TUJUAN_STORE = 'store';
+
+    public const string TUJUAN_SUPPLIER_LUAR = 'supplier_luar';
+
     protected $fillable = [
         'nomor_rekomendasi',
         'unit_bisnis_id',
@@ -24,6 +28,7 @@ final class RekomendasiPengadaan extends Model
         'periode_awal',
         'periode_akhir',
         'status',
+        'tujuan',
         'catatan',
         'nomor_pr_eksternal',
         'nomor_po_eksternal',
@@ -31,6 +36,18 @@ final class RekomendasiPengadaan extends Model
         'finalized_by',
         'finalized_at',
     ];
+
+    public function tujuanLabel(): string
+    {
+        $value = trim((string) $this->tujuan);
+
+        return match ($value) {
+            '' => '—',
+            self::TUJUAN_SUPPLIER_LUAR => 'Supplier Luar',
+            self::TUJUAN_STORE => 'Store',
+            default => $value,
+        };
+    }
 
     protected function casts(): array
     {

@@ -201,6 +201,9 @@
                                         $doc->jenis_penerima === 'unit_bisnis' &&
                                             $receivingStatus === 'diterima_sebagian'
                                             => ['Diterima sebagian', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' &&
+                                            $receivingStatus === 'menunggu_posting'
+                                            => ['Menunggu posting GU', 'expense-history-badge-partial'],
                                         $doc->jenis_penerima === 'unit_bisnis' => [
                                             'Menunggu diterima',
                                             'expense-history-badge-dispatched',
@@ -271,6 +274,9 @@
                                         $doc->jenis_penerima === 'unit_bisnis' &&
                                             $receivingStatus === 'diterima_sebagian'
                                             => ['Diterima sebagian', 'expense-history-badge-partial'],
+                                        $doc->jenis_penerima === 'unit_bisnis' &&
+                                            $receivingStatus === 'menunggu_posting'
+                                            => ['Menunggu posting GU', 'expense-history-badge-partial'],
                                         $doc->jenis_penerima === 'unit_bisnis' => [
                                             'Menunggu diterima',
                                             'expense-history-badge-dispatched',
@@ -384,7 +390,7 @@
                         <div x-show="selectedDoc?.jenisRaw === 'unit_bisnis' && selectedDoc?.status === 'posted'">
                             <dt>Status Terima</dt>
                             <dd
-                                x-text="selectedDoc?.receivingStatus === 'diterima_lengkap' ? 'Diterima lengkap' : (selectedDoc?.receivingStatus === 'diterima_sebagian' ? 'Diterima sebagian' : 'Belum diterima')">
+                                x-text="selectedDoc?.receivingStatus === 'diterima_lengkap' ? 'Diterima lengkap' : (selectedDoc?.receivingStatus === 'diterima_sebagian' ? 'Diterima sebagian' : (selectedDoc?.receivingStatus === 'menunggu_posting' ? 'Menunggu posting GU' : 'Belum diterima'))">
                             </dd>
                         </div>
                     </dl>

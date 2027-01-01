@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dashboard;
 
+use App\Models\AuditLog;
 use App\Models\Barang;
 use App\Models\DetailPenerimaan;
 use App\Models\DetailPengeluaran;
@@ -14,6 +15,7 @@ use App\Models\Pengeluaran;
 use App\Models\Pengembalian;
 use App\Models\Satuan;
 use App\Models\Stok;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Concerns\CreatesMenuUsers;
@@ -26,12 +28,23 @@ final class DashboardMenuReadTest extends TestCase
 
     public function test_super_admin_dashboard_reads_summary_metrics(): void
     {
-        $user = $this->createUserWithPermissions(['admin.dashboard']);
+        $user = $this->createUserWithPermissions(['admin.dashboard', 'admin.activity-log.read']);
+        AuditLog::query()->create([
+            'causer_type' => User::class,
+            'causer_id' => $user->getKey(),
+            'action' => 'read',
+            'description' => 'Mengakses dashboard pengujian',
+        ]);
 
         $this->actingAs($user)
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertViewIs('super-admin.dashboard')
+            ->assertSeeText('Aktivitas Terbaru')
+            ->assertSeeText('Lihat semua')
+            ->assertSeeText('terbaru')
+            ->assertSeeText('Mengakses dashboard pengujian')
+            ->assertSeeText('Pelaku')
             ->assertViewHas('summary', static function (array $summary): bool {
                 return array_key_exists('active_users', $summary)
                     && array_key_exists('active_units', $summary)

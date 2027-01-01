@@ -107,7 +107,6 @@ class UserSeeder extends Seeder
             'Admin Gudang Umum' => [
                 'admin_gu.dashboard',
                 'admin_gu.lembar_kerja.read', 'admin_gu.lembar_kerja.create',
-                'admin_gu.koreksi.read', 'admin_gu.koreksi.reverse',
                 'admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.update', 'admin_gu.stok.delete',
                 'admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update',
                 'admin_gu.pengembalian.read', 'admin_gu.pengembalian.create',

@@ -48,12 +48,13 @@ final class MenuRouteAccessTest extends TestCase
     {
         $menuService = new MenuService;
         $menus = collect($menuService->definitions())->keyBy('key');
+        $this->assertArrayNotHasKey('unit.admin.koreksi', $menus);
+        $this->assertFalse(Route::has('unit-bisnis.admin-gu.transaksi.koreksi.index'));
 
         $this->assertEquals([
             'unit.admin.transaksi.penerimaan',
             'unit.admin.transaksi.pengeluaran',
             'unit.admin.pengembalian',
-            'unit.admin.koreksi',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_transaksi')
             ->keys()
@@ -62,7 +63,7 @@ final class MenuRouteAccessTest extends TestCase
         $this->assertEquals([
             'unit.admin.stok',
             'unit.admin.hpp-harian',
-            'unit.admin.saldo-awal',
+            'unit.admin.rekap.minimum',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_persediaan')
             ->keys()
@@ -81,26 +82,14 @@ final class MenuRouteAccessTest extends TestCase
             'admin.users',
             'admin.roles',
             'admin.activity-log',
-            'unit.admin.periode',
-            'unit.admin.persetujuan',
-            'admin.print-export-settings',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin')
             ->keys()
             ->all());
 
         $this->assertEquals([
-            'unit.admin.rekap.pengeluaran',
-            'unit.admin.rekap.pembelian',
-            'unit.admin.rekap.supplier',
-            'unit.admin.rekap.kontrol-total',
-            'unit.admin.rekap.kontrol-fisik',
             'unit.admin.rekap.persediaan',
-            'unit.admin.rekap.area',
-            'unit.admin.rekap.minimum',
             'unit.admin.rekap.kwh',
-            'unit.admin.rekap.opname',
-            'unit.admin.rekap.export',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_rekap')
             ->keys()
@@ -121,15 +110,9 @@ final class MenuRouteAccessTest extends TestCase
             'Transaksi Persediaan GU',
             $menuService->moduleMetadata()['admin_gu.lembar_kerja']['label'],
         );
-        $this->assertSame('unit-bisnis.admin-gu.menu', $menus['unit.admin.rekap.pengeluaran']['route_name']);
-        $this->assertSame(
-            ['menu' => 'unit.admin.rekap.pengeluaran'],
-            $menus['unit.admin.rekap.pengeluaran']['route_parameters'],
-        );
-        $this->assertSame(
-            ['tab' => 'matriks'],
-            $menus['unit.admin.rekap.area']['route_parameters'],
-        );
+        $this->assertSame('unit-bisnis.admin-gu.laporan.index', $menus['unit.admin.rekap.persediaan']['route_name']);
+        $this->assertSame('Rekap & Laporan', $menus['unit.admin.rekap.persediaan']['label']);
+        $this->assertSame('Meter KWH', $menus['unit.admin.rekap.kwh']['label']);
         $this->assertSame(
             ['tab' => 'stok_saat_ini'],
             $menus['unit.admin.stok']['route_parameters'],
@@ -139,23 +122,14 @@ final class MenuRouteAccessTest extends TestCase
             'unit-bisnis.stok.hpp-harian',
             $menus['unit.admin.hpp-harian']['route_name'],
         );
-        $this->assertSame(
-            ['tab' => 'saldo_awal'],
-            $menus['unit.admin.saldo-awal']['route_parameters'],
-        );
-        $this->assertSame(
-            ['status' => 'critical'],
-            $menus['unit.admin.rekap.minimum']['route_parameters'],
-        );
-        $this->assertSame(
-            ['tab' => 'pemasukan'],
-            $menus['unit.admin.rekap.pembelian']['route_parameters'],
-        );
         $this->assertSame('Pengguna', $menus['admin.users']['label']);
         $this->assertSame('Hak Akses', $menus['admin.roles']['label']);
         $this->assertSame('unit-bisnis.admin-gu.periode.index', $menus['unit.admin.periode']['route_name']);
-        $this->assertSame('unit-bisnis.admin-gu.menu', $menus['unit.admin.persetujuan']['route_name']);
-        $this->assertSame('unit-bisnis.admin-gu.menu', $menus['admin.print-export-settings']['route_name']);
+        $this->assertSame('unit-bisnis.admin-gu.persetujuan.index', $menus['unit.admin.persetujuan']['route_name']);
+        $this->assertSame(
+            'unit-bisnis.admin-gu.print-export-settings.index',
+            $menus['admin.print-export-settings']['route_name'],
+        );
     }
 
     public function test_new_report_menu_has_an_active_page_with_its_own_scope(): void

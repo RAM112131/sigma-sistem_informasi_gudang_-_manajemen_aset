@@ -29,7 +29,7 @@
             @foreach ([
             [
                 'title' => 'Rekap Persediaan & Mutasi Stok',
-                'desc' => 'Saldo awal, masuk Store/pembelian, keluar, selisih opname, koreksi, HPP unit, dan nilai akhir.',
+                'desc' => 'Saldo awal, masuk Store/pembelian, keluar, retur layak, selisih opname, HPP unit, dan nilai akhir.',
                 'tab' => 'mutasi',
                 'view' => null,
                 'mode' => 'qty',
@@ -43,7 +43,7 @@
             ],
             [
                 'title' => 'Rekap Pembelian — Daftar Dokumen',
-                'desc' => 'Seluruh dokumen penerimaan posted dari Store & supplier eksternal.',
+                'desc' => 'Seluruh dokumen penerimaan selesai dari Store & supplier eksternal.',
                 'tab' => 'pemasukan',
                 'view' => 'dokumen',
                 'mode' => 'qty',
@@ -57,21 +57,21 @@
             ],
             [
                 'title' => 'Rekap Pembelian — Matrix (01–31)',
-                'desc' => 'Matriks qty/nilai penerimaan posted barang × tanggal 01–31.',
+                'desc' => 'Matriks qty/nilai penerimaan selesai barang × tanggal 01–31.',
                 'tab' => 'pemasukan',
                 'view' => 'matrix',
                 'mode' => 'qty',
             ],
             [
-                'title' => 'Rekap per Area / Pemakai',
-                'desc' => 'Matriks pemakaian barang per divisi/area (Qty atau Rp).',
+                'title' => 'Rekap per Divisi',
+                'desc' => 'Matriks pemakaian bersih barang per divisi (Qty atau Rp).',
                 'tab' => 'matriks',
                 'view' => null,
                 'mode' => 'qty',
             ],
             [
                 'title' => 'Rekap Hasil Opname & Barang Rusak',
-                'desc' => 'Selisih fisik vs sistem yang disetujui beserta dampak nilai & catatan kerusakan.',
+                'desc' => 'Selisih opname yang diterapkan serta catatan pengembalian barang rusak dari divisi.',
                 'tab' => 'selisih',
                 'view' => null,
                 'mode' => 'qty',

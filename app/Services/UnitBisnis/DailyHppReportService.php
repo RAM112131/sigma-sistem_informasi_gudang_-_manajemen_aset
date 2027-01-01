@@ -289,7 +289,7 @@ final class DailyHppReportService
         $koreksiLabels = [
             'penyesuaian_opname' => 'Opname',
             'retur' => 'Retur',
-            'reversal' => 'Reversal',
+            'reversal' => 'Koreksi historis',
         ];
         $rincianKoreksi = [];
         foreach ($koreksiBreakdown as $jenis => $totals) {

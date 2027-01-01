@@ -33,7 +33,7 @@ final class ReportFilterRequest extends FormRequest
     {
         return [
             'period' => ['required', 'date_format:Y-m'],
-            'tab' => ['required', Rule::in(['mutasi', 'matriks', 'pengeluaran_matrix', 'pemasukan', 'selisih'])],
+            'tab' => ['required', Rule::in(['mutasi', 'pembelian', 'pengeluaran', 'matriks', 'pengeluaran_matrix', 'pemasukan', 'selisih'])],
             'view' => ['nullable', Rule::in(['dokumen', 'matrix', 'supplier'])],
             'category_id' => ['nullable', 'integer', 'min:1'],
             'division_id' => ['nullable', 'integer', 'min:1'],

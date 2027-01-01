@@ -5,19 +5,14 @@
 
 @section('content')
     <div class="sigma-stack">
-        <x-ui.page-header title="Persetujuan Terpadu" :subtitle="'Unit: ' .
-            $unit->nama .
-            ' · Antrean keputusan stok opname, pengembalian barang, serta pantauan reversal terbaru.'" :badge="$unit->nama" />
+        <x-ui.page-header title="Persetujuan Terpadu" :subtitle="'Unit: ' . $unit->nama . ' · Antrean keputusan stok opname dan pengembalian barang.'" :badge="$unit->nama" />
 
-        <section class="sigma-grid-4" aria-label="Ringkasan antrean persetujuan">
+        <section class="sigma-grid-3" aria-label="Ringkasan antrean persetujuan">
             <x-ui.card title="Opname Menunggu">
                 <strong class="text-2xl font-bold">{{ $pendingOpnames->count() }}</strong>
             </x-ui.card>
             <x-ui.card title="Pengembalian Menunggu">
                 <strong class="text-2xl font-bold">{{ $pendingReturns->count() }}</strong>
-            </x-ui.card>
-            <x-ui.card title="Reversal Terbaru">
-                <strong class="text-2xl font-bold">{{ $recentReversals->count() }}</strong>
             </x-ui.card>
             <x-ui.card title="Total Perlu Tindakan">
                 <strong class="text-2xl font-bold">{{ $pendingOpnames->count() + $pendingReturns->count() }}</strong>
@@ -100,46 +95,5 @@
             </div>
         </x-ui.card>
 
-        <x-ui.card title="3. Riwayat Reversal Terbaru (Audit Read-Only)" :flush="true">
-            <div class="overflow-x-auto">
-                <table class="sigma-table">
-                    <thead>
-                        <tr>
-                            <th>Tanggal</th>
-                            <th>Barang</th>
-                            <th class="sigma-text-right">Qty Perubahan</th>
-                            <th>Oleh</th>
-                            <th>Keterangan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($recentReversals as $rev)
-                            <tr>
-                                <td>{{ $rev->tanggal?->format('d/m/Y') ?? '—' }}</td>
-                                <td>
-                                    <strong>{{ $rev->barang?->kode ?? '—' }}</strong>
-                                    <div class="text-xs text-slate-600">{{ $rev->barang?->nama ?? '—' }}</div>
-                                </td>
-                                <td class="sigma-text-right tabular-nums font-bold">
-                                    {{ rtrim(rtrim(number_format((float) $rev->qty_perubahan, 4, ',', '.'), '0'), ',') }}
-                                </td>
-                                <td>{{ $rev->creator?->name ?? '—' }}</td>
-                                <td class="text-xs text-slate-600">{{ $rev->keterangan ?: '—' }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5">
-                                    <x-ui.empty-state title="Belum ada mutasi reversal tercatat" />
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <x-slot:footer>
-                <a class="sigma-btn sigma-btn-secondary sigma-btn-sm"
-                    href="{{ route('unit-bisnis.admin-gu.transaksi.koreksi.history') }}">Lihat Semua Riwayat Reversal</a>
-            </x-slot:footer>
-        </x-ui.card>
     </div>
 @endsection

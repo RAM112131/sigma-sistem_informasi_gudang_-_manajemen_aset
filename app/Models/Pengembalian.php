@@ -20,6 +20,7 @@ final class Pengembalian extends Model
     protected $fillable = [
         'nomor_pengembalian',
         'unit_bisnis_id',
+        'divisi_peminta_id',
         'pengeluaran_asal_id',
         'tanggal_pengembalian',
         'dikembalikan_oleh_nama',
@@ -31,7 +32,6 @@ final class Pengembalian extends Model
         'catatan',
     ];
 
-    
     protected function casts(): array
     {
         return [
@@ -43,6 +43,11 @@ final class Pengembalian extends Model
     public function unitBisnis(): BelongsTo
     {
         return $this->belongsTo(UnitBisnis::class, 'unit_bisnis_id');
+    }
+
+    public function divisiPeminta(): BelongsTo
+    {
+        return $this->belongsTo(DivisiPeminta::class, 'divisi_peminta_id', 'id_divisi_peminta');
     }
 
     public function pengeluaranAsal(): BelongsTo
