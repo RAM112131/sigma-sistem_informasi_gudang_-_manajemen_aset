@@ -40,6 +40,7 @@ final class ReportFilterRequest extends FormRequest
             'division_id' => ['nullable', 'integer', 'min:1'],
             'search' => ['nullable', 'string', 'max:255'],
             'source_type' => ['nullable', Rule::in(['store', 'direct_purchase'])],
+            'movement' => ['nullable', Rule::in(['moving', 'dead_stock'])],
             'matrix_mode' => ['required', Rule::in(['qty', 'rupiah'])],
             'page' => ['nullable', 'integer', 'min:1'],
             'opname_page' => ['nullable', 'integer', 'min:1'],

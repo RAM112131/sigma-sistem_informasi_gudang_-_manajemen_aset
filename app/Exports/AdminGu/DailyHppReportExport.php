@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Exports\AdminGu;
 
+use App\Exports\Concerns\AppliesExcelPrintSettings;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-final class DailyHppReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithStyles
+final class DailyHppReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithEvents, WithHeadings, WithStyles
 {
+    use AppliesExcelPrintSettings;
+
     private array $rows = [];
 
     private array $headings = [];
@@ -24,10 +29,15 @@ final class DailyHppReportExport implements FromArray, ShouldAutoSize, WithColum
 
     private array $moneyColumns = [];
 
+    private string $sheetTitle;
+
     public function __construct(
         string $mode,
         array $payload,
+        private readonly array $excelSettings = [],
     ) {
+        $this->sheetTitle = $mode === 'bulanan' ? 'HPP Bulanan' : 'HPP Harian';
+
         if ($mode === 'bulanan') {
             $this->buildMonthly($payload['days'] ?? [], $payload['totals'] ?? []);
         } else {
@@ -43,6 +53,21 @@ final class DailyHppReportExport implements FromArray, ShouldAutoSize, WithColum
     public function headings(): array
     {
         return $this->headings;
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function (AfterSheet $event): void {
+                $this->applyExcelPrintSettings(
+                    $event->sheet->getDelegate(),
+                    $this->excelSettings,
+                    1,
+                    1,
+                    $this->sheetTitle,
+                );
+            },
+        ];
     }
 
     public function columnFormats(): array

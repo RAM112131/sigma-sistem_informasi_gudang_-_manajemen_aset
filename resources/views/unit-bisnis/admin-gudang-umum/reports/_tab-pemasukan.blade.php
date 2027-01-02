@@ -21,11 +21,11 @@
     <nav class="gu-laporan-subtabs" aria-label="Mode rekap penerimaan">
         <a class="gu-laporan-subtab{{ $inboundView === 'supplier' ? ' is-active' : '' }}"
             href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$inboundBaseQuery, 'view' => 'supplier']) }}">
-            Per Barang
+            Ringkasan Barang
         </a>
         <a class="gu-laporan-subtab{{ $inboundView === 'matrix' ? ' is-active' : '' }}"
             href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$inboundBaseQuery, 'view' => 'matrix']) }}">
-            Matrix 01–{{ $daysInMonth }}
+            Rekap Harian (01–{{ $daysInMonth }})
         </a>
     </nav>
     <div class="gu-laporan-kpi-inline">
@@ -179,8 +179,8 @@
 @elseif ($inboundView === 'matrix')
     <div>
         <div class="gu-laporan-section-head">
-            <h3>Matrix Barang × Tanggal (01–{{ $daysInMonth }})</h3>
-            <span>Menampilkan qty per tanggal</span>
+            <h3>Penerimaan Harian per Barang (01–{{ $daysInMonth }})</h3>
+            <span>Menampilkan qty masuk stok per tanggal</span>
         </div>
         <div class="laporan-table-scroll">
             <table class="laporan-data-table gu-laporan-matrix-table">

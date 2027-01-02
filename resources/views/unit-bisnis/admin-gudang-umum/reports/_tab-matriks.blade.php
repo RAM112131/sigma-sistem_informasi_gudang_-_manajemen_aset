@@ -1,4 +1,8 @@
 @php
+    $monthCarbon = \Illuminate\Support\Carbon::parse($filters['period'] . '-01');
+    $visibleDays = (int) ($daysInMonth ?? $monthCarbon->daysInMonth);
+    $activeDay = $visibleDays > 0 ? min(max(1, (int) ($filters['day'] ?? $visibleDays)), $visibleDays) : null;
+    $visibleDaysLabel = $visibleDays > 0 ? '01–' . str_pad((string) $visibleDays, 2, '0', STR_PAD_LEFT) : '—';
     $outboundBaseQuery = array_filter([
         'period' => $filters['period'],
         'category_id' => $filters['category_id'],
@@ -14,14 +18,40 @@
     <div class="gu-laporan-subbar">
         <nav class="gu-laporan-subtabs" aria-label="Mode rekap pemakaian">
             <a class="gu-laporan-subtab is-active"
-                href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'matriks']) }}">
-                Per Divisi
+                href="{{ route('unit-bisnis.admin-gu.laporan.index', array_filter([...$outboundBaseQuery, 'tab' => 'matriks', 'day' => $activeDay])) }}">
+                Per Divisi ({{ $visibleDaysLabel }})
             </a>
             <a class="gu-laporan-subtab"
                 href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'pengeluaran_matrix']) }}">
-                Matrix 01–{{ \Illuminate\Support\Carbon::parse($filters['period'] . '-01')->daysInMonth }}
+                Ringkasan Total
             </a>
         </nav>
+    </div>
+
+    @if ($visibleDays > 0)
+        <div class="laporan-date-bar" aria-label="Pilih tanggal">
+            <div class="laporan-sheet-tabs" role="tablist" aria-label="Sheet tanggal 01 sampai {{ $visibleDays }}">
+                @for ($day = 1; $day <= $visibleDays; $day++)
+                    <a class="laporan-sheet-tab{{ $activeDay === $day ? ' is-active' : '' }}"
+                        role="tab"
+                        aria-selected="{{ $activeDay === $day ? 'true' : 'false' }}"
+                        href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'matriks', 'day' => $day]) }}">
+                        {{ str_pad((string) $day, 2, '0', STR_PAD_LEFT) }}
+                    </a>
+                @endfor
+            </div>
+        </div>
+    @endif
+
+    <div class="gu-laporan-section-head">
+        <h3>
+            @if ($activeDay !== null)
+                Pemakaian per Divisi — Tanggal {{ str_pad((string) $activeDay, 2, '0', STR_PAD_LEFT) }} {{ $monthCarbon->locale('id')->translatedFormat('F Y') }}
+            @else
+                Pemakaian per Divisi — {{ $monthCarbon->locale('id')->translatedFormat('F Y') }}
+            @endif
+        </h3>
+        <span>Pengeluaran dikurangi pengembalian layak pada tanggal terpilih</span>
     </div>
 
     <div class="laporan-table-scroll">

@@ -89,7 +89,6 @@ final class MenuRouteAccessTest extends TestCase
 
         $this->assertEquals([
             'unit.admin.rekap.persediaan',
-            'unit.admin.rekap.kwh',
         ], $menus
             ->filter(static fn (array $menu): bool => $menu['group_key'] === 'admin_gu_rekap')
             ->keys()
@@ -112,7 +111,6 @@ final class MenuRouteAccessTest extends TestCase
         );
         $this->assertSame('unit-bisnis.admin-gu.laporan.index', $menus['unit.admin.rekap.persediaan']['route_name']);
         $this->assertSame('Rekap & Laporan', $menus['unit.admin.rekap.persediaan']['label']);
-        $this->assertSame('Meter KWH', $menus['unit.admin.rekap.kwh']['label']);
         $this->assertSame(
             ['tab' => 'stok_saat_ini'],
             $menus['unit.admin.stok']['route_parameters'],

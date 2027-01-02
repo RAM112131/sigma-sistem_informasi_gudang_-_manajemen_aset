@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\UnitBisnis\AdminGudangUmum;
 
 use App\Exports\AdminGu\WarehouseMonthlyReportExport;
+use App\Exports\AdminGu\WarehouseMultiSheetReportExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminGu\ReportFilterRequest;
 use App\Models\AuditLog;
@@ -14,8 +15,11 @@ use App\Models\PrintExportProfile;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\AdminGu\Reports\AdminGuReportService;
+use App\Services\AdminGu\Reports\DivisionMatrixReportService;
+use App\Services\AdminGu\Reports\InboundSourceReportService;
 use App\Services\AdminGu\Reports\OutboundDailyMatrixReportService;
 use App\Services\Shared\UnitBisnisContextResolver;
+use App\Services\UnitBisnis\PrintExportSettingsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +33,10 @@ final class ReportController extends Controller
     public function __construct(
         private readonly AdminGuReportService $reportService,
         private readonly OutboundDailyMatrixReportService $outboundMatrixService,
+        private readonly InboundSourceReportService $inboundSourceService,
+        private readonly DivisionMatrixReportService $divisionMatrixService,
         private readonly UnitBisnisContextResolver $unitResolver,
+        private readonly PrintExportSettingsService $printExportSettings,
     ) {}
 
     public function index(ReportFilterRequest $request): Response
@@ -119,17 +126,80 @@ final class ReportController extends Controller
     public function exportExcel(ReportFilterRequest $request): BinaryFileResponse
     {
         $unit = $this->resolveUnit($request);
-        $data = $this->reportService->exportData(
-            $unit,
-            $request->validated(),
-        );
-        $tabSuffix = $data['filters']['tab'].($data['filters']['tab'] === 'pemasukan' && ($data['filters']['view'] ?? 'dokumen') !== 'dokumen' ? '-'.$data['filters']['view'] : '');
-        $filename = 'laporan-gudang-umum-'.$data['filters']['period'].'-'.$tabSuffix.'.xlsx';
+        $excelSettings = $this->printExportSettings->excelSettingsForUnitId((int) $unit->getKey());
+        $validated = $request->validated();
+        $tab = (string) ($validated['tab'] ?? 'mutasi');
+        $view = (string) ($validated['view'] ?? 'supplier');
+        $period = (string) ($validated['period'] ?? now()->format('Y-m'));
 
-        $this->recordExport($request, $unit, 'xlsx', $tabSuffix, $filename, $data['filters']);
+        $filename = $this->exportFilename($tab, $period, 'xlsx');
+
+        if ($tab === 'pemasukan' && $view !== 'dokumen') {
+            $summaryData = $this->reportService->exportData($unit, [...$validated, 'tab' => 'pemasukan', 'view' => 'supplier']);
+            $dailyData = $this->reportService->exportData($unit, [...$validated, 'tab' => 'pemasukan', 'view' => 'matrix']);
+            $byDay = $this->inboundSourceService->dailySheetsData((int) $unit->getKey(), $period, $summaryData['filters']);
+
+            $sheets = [
+                new WarehouseMonthlyReportExport($summaryData['report'], $summaryData['filters'], 'Ringkasan Barang', $excelSettings),
+                new WarehouseMonthlyReportExport($dailyData['report'], $dailyData['filters'], 'Penerimaan Harian', $excelSettings),
+            ];
+
+            foreach ($byDay as $day => $dayItems) {
+                $sheetName = str_pad((string) $day, 2, '0', STR_PAD_LEFT);
+                $sheets[] = new WarehouseMonthlyReportExport(
+                    ['items' => $dayItems],
+                    [...$summaryData['filters'], 'tab' => 'pemasukan', 'view' => 'supplier'],
+                    $sheetName,
+                    $excelSettings,
+                );
+            }
+
+            $this->recordExport($request, $unit, 'xlsx', 'rekap-penerimaan', $filename, $summaryData['filters']);
+
+            return Excel::download(
+                new WarehouseMultiSheetReportExport($sheets),
+                $filename,
+            );
+        }
+
+        if (in_array($tab, ['matriks', 'pengeluaran_matrix'], true)) {
+            $divisionData = $this->reportService->exportData($unit, [...$validated, 'tab' => 'matriks']);
+            $byDay = $this->divisionMatrixService->dailySheetsData(
+                (int) $unit->getKey(),
+                $period,
+                $divisionData['filters'],
+                $divisionData['report']['divisions'] ?? null,
+            );
+
+            $sheets = [
+                new WarehouseMonthlyReportExport($divisionData['report'], $divisionData['filters'], 'Ringkasan Rekap', $excelSettings),
+            ];
+
+            foreach ($byDay as $day => $dayReport) {
+                $sheetName = str_pad((string) $day, 2, '0', STR_PAD_LEFT);
+                $sheets[] = new WarehouseMonthlyReportExport(
+                    $dayReport,
+                    [...$divisionData['filters'], 'tab' => 'matriks'],
+                    $sheetName,
+                    $excelSettings,
+                );
+            }
+
+            $this->recordExport($request, $unit, 'xlsx', 'rekap-pemakaian', $filename, $divisionData['filters']);
+
+            return Excel::download(
+                new WarehouseMultiSheetReportExport($sheets),
+                $filename,
+            );
+        }
+
+        $data = $this->reportService->exportData($unit, $validated);
+        $reportKey = $tab === 'pemasukan' ? 'rekap-penerimaan-dokumen' : $tab;
+
+        $this->recordExport($request, $unit, 'xlsx', $reportKey, $filename, $data['filters']);
 
         return Excel::download(
-            new WarehouseMonthlyReportExport($data['report'], $data['filters']),
+            new WarehouseMonthlyReportExport($data['report'], $data['filters'], null, $excelSettings),
             $filename,
         );
     }
@@ -141,8 +211,8 @@ final class ReportController extends Controller
             $unit,
             $request->validated(),
         );
-        $tabSuffix = $data['filters']['tab'].($data['filters']['tab'] === 'pemasukan' && ($data['filters']['view'] ?? 'dokumen') !== 'dokumen' ? '-'.$data['filters']['view'] : '');
-        $filename = 'laporan-gudang-umum-'.$data['filters']['period'].'-'.$tabSuffix.'.pdf';
+        $tab = (string) $data['filters']['tab'];
+        $filename = $this->exportFilename($tab, (string) $data['filters']['period'], 'pdf');
 
         $printProfile = PrintExportProfile::query()
             ->where('unit_bisnis_id', $unit->getKey())
@@ -150,7 +220,7 @@ final class ReportController extends Controller
             ->first();
         $orientation = $printProfile?->orientasi === 'portrait' ? 'portrait' : 'landscape';
 
-        $this->recordExport($request, $unit, 'pdf', $tabSuffix, $filename, $data['filters']);
+        $this->recordExport($request, $unit, 'pdf', $tab, $filename, $data['filters']);
 
         return Pdf::loadView('unit-bisnis.admin-gudang-umum.reports.pdf.monthly-report', [
             ...$data,
@@ -158,6 +228,19 @@ final class ReportController extends Controller
         ])
             ->setPaper('a4', $orientation)
             ->download($filename);
+    }
+
+    private function exportFilename(string $tab, string $period, string $extension): string
+    {
+        $base = match ($tab) {
+            'mutasi' => 'laporan-persediaan',
+            'pemasukan' => 'rekap-penerimaan',
+            'matriks', 'pengeluaran_matrix' => 'rekap-pemakaian',
+            'selisih' => 'laporan-stok-opname',
+            default => 'laporan-gudang-umum-'.$tab,
+        };
+
+        return "{$base}-{$period}.{$extension}";
     }
 
     private function recordExport(Request $request, UnitBisnis $unit, string $format, string $reportKey, string $filename, array $filters): void

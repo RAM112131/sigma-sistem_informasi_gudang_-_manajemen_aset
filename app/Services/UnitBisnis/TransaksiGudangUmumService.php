@@ -1070,7 +1070,6 @@ final class TransaksiGudangUmumService
 
             $conditions[$detailId] = [
                 'kondisi' => (string) ($item['kondisi'] ?? 'Baik'),
-                'qty_fisik' => isset($item['qty_fisik']) && $item['qty_fisik'] !== '' ? max(0.0, (float) $item['qty_fisik']) : null,
                 'qty_rusak' => isset($item['qty_rusak']) && $item['qty_rusak'] !== '' ? max(0.0, (float) $item['qty_rusak']) : 0.0,
                 'qty_kurang' => isset($item['qty_kurang']) && $item['qty_kurang'] !== '' ? max(0.0, (float) $item['qty_kurang']) : 0.0,
                 'qty_lebih' => isset($item['qty_lebih']) && $item['qty_lebih'] !== '' ? max(0.0, (float) $item['qty_lebih']) : 0.0,

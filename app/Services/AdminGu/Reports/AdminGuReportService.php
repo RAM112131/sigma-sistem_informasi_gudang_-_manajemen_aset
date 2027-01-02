@@ -34,8 +34,15 @@ class AdminGuReportService
             $daysInMonth = $period->isSameMonth($bulanIni) ? now()->day : (int) $period->daysInMonth;
         }
 
-        // Summary/valuation tabs are monthly.
-        $normalized['day'] = null;
+        // 'matriks' (Per Divisi) is strictly daily up to the real-world calendar date; other web tabs are monthly totals.
+        if ($normalized['tab'] !== 'matriks') {
+            $normalized['day'] = null;
+        } elseif ($daysInMonth === 0) {
+            $normalized['day'] = null;
+        } else {
+            $selectedDay = $normalized['day'] !== null ? (int) $normalized['day'] : $daysInMonth;
+            $normalized['day'] = min(max(1, $selectedDay), $daysInMonth);
+        }
 
         $report = $this->report($unitId, $normalized, paginate: true);
         $categories = KategoriBarang::query()
@@ -178,7 +185,7 @@ class AdminGuReportService
             'pembelian' => $this->inboundDetailReportService->report($unitId, $filters['period'], $filters, $paginate),
             'pengeluaran' => $this->outboundDetailReportService->report($unitId, $filters['period'], $filters, $paginate),
             'matriks' => $this->divisionMatrixReportService->report($unitId, $filters['period'], $filters, $paginate),
-            'pengeluaran_matrix' => $this->outboundDailyMatrixReportService->report($unitId, $filters['period'], $filters, $paginate),
+            'pengeluaran_matrix' => $this->divisionMatrixReportService->report($unitId, $filters['period'], [...$filters, 'day' => null], $paginate),
             'pemasukan' => $this->inboundSourceReportService->report($unitId, $filters['period'], $filters, $paginate),
             'selisih' => $this->opnameDiscrepancyReportService->report($unitId, $filters['period'], $filters, $paginate),
             default => $this->stockMutationReportService->report($unitId, $filters['period'], $filters, $paginate),
@@ -202,6 +209,9 @@ class AdminGuReportService
                 : null,
             'search' => trim((string) ($filters['search'] ?? '')),
             'source_type' => $filters['source_type'] ?? null,
+            'movement' => isset($filters['movement']) && $filters['movement'] !== ''
+                ? (string) $filters['movement']
+                : null,
             'matrix_mode' => (string) ($filters['matrix_mode'] ?? 'qty'),
             'page' => max(1, (int) ($filters['page'] ?? 1)),
             'opname_page' => max(1, (int) ($filters['opname_page'] ?? 1)),

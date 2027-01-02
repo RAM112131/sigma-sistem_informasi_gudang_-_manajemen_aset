@@ -22,7 +22,6 @@ use App\Http\Controllers\SuperAdmin\RoleController as SuperAdminRoleController;
 use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnisController;
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KwhController as AdminGUKwhController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LaporanFisikController as AdminGULaporanFisikController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
@@ -391,21 +390,6 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.laporan.export')
                         ->whereNumber('rekomendasi')
                         ->name('export-excel');
-                });
-
-            Route::prefix('kwh')
-                ->name('kwh.')
-                ->group(function (): void {
-                    Route::get('/', [AdminGUKwhController::class, 'index'])
-                        ->middleware('permission:admin_gu.laporan.read|admin_gu.lembar_kerja.create')
-                        ->name('index');
-                    Route::post('/', [AdminGUKwhController::class, 'store'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->name('store');
-                    Route::post('/{record}/post', [AdminGUKwhController::class, 'post'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
-                        ->whereNumber('record')
-                        ->name('post');
                 });
 
             Route::get('/persetujuan', [AdminGUPersetujuanController::class, 'index'])

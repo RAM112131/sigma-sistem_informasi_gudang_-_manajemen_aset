@@ -66,31 +66,65 @@ final class Fase4ModulesTest extends TestCase
 
         $this->actingAs($unauthorized)
             ->put(route('unit-bisnis.admin-gu.print-export-settings.update'), [
-                'nama_perusahaan' => 'PT X',
-                'judul_header' => 'Judul X',
-                'orientasi' => 'landscape',
-                'penandatangan_kiri_label' => 'Admin',
-                'penandatangan_kanan_label' => 'Pimpinan',
+                'excel_nama_perusahaan' => 'PT X',
+                'excel_judul_header' => 'Judul X',
+                'excel_orientasi' => 'landscape',
             ])
             ->assertForbidden();
 
         $this->actingAs($authorized)
+            ->get(route('unit-bisnis.admin-gu.print-export-settings.index'))
+            ->assertOk()
+            ->assertSee('Pengaturan Ekspor Excel')
+            ->assertDontSee('PDF');
+
+        $this->actingAs($authorized)
             ->put(route('unit-bisnis.admin-gu.print-export-settings.update'), [
-                'nama_perusahaan' => 'PT Uji Nusantara',
-                'judul_header' => 'Laporan Bulanan GU',
-                'orientasi' => 'portrait',
-                'penandatangan_kiri_label' => 'Admin Gudang',
-                'penandatangan_kiri_nama' => 'Budi',
-                'penandatangan_kanan_label' => 'Kepala Gudang',
-                'penandatangan_kanan_nama' => 'Siti',
-                'footer_text' => 'Arsip resmi.',
+                'excel_nama_perusahaan' => 'PT Uji Nusantara',
+                'excel_judul_header' => 'Laporan Gudang Umum',
+                'excel_alamat' => 'Jl. Contoh 1',
+                'excel_orientasi' => 'portrait',
+                'excel_footer_text' => 'Arsip resmi.',
             ])
             ->assertRedirect(route('unit-bisnis.admin-gu.print-export-settings.index'));
+
+        $this->actingAs($authorized)
+            ->from(route('unit-bisnis.admin-gu.print-export-settings.index'))
+            ->put(route('unit-bisnis.admin-gu.print-export-settings.update'), [
+                'excel_nama_perusahaan' => 'PT Uji Nusantara',
+                'excel_judul_header' => 'Laporan Gudang Umum',
+                'excel_orientasi' => 'diagonal',
+            ])
+            ->assertSessionHasErrors('excel_orientasi');
 
         $profile = PrintExportProfile::query()->where('unit_bisnis_id', $unit->id)->firstOrFail();
         $this->assertSame('PT Uji Nusantara', $profile->nama_perusahaan);
         $this->assertSame('portrait', $profile->orientasi);
-        $this->assertSame('Budi', $profile->penandatangan_kiri_nama);
+        $this->assertSame('Arsip resmi.', $profile->footer_text);
+
+        $otherUnit = $this->createUnitBisnis('GU-PE-B', 'Gudang Umum Lain');
+        $otherUser = $this->createUserWithPermissions(
+            ['admin_gu.laporan.export'],
+            roleName: 'Admin GU Export Unit Lain',
+            unitBisnis: $otherUnit,
+        );
+
+        $this->actingAs($otherUser)
+            ->put(route('unit-bisnis.admin-gu.print-export-settings.update'), [
+                'excel_nama_perusahaan' => 'PT Unit Lain',
+                'excel_judul_header' => 'Laporan Unit Lain',
+                'excel_orientasi' => 'landscape',
+            ])
+            ->assertRedirect(route('unit-bisnis.admin-gu.print-export-settings.index'));
+
+        $this->assertSame(
+            'PT Uji Nusantara',
+            PrintExportProfile::query()->where('unit_bisnis_id', $unit->id)->value('nama_perusahaan'),
+        );
+        $this->assertSame(
+            'PT Unit Lain',
+            PrintExportProfile::query()->where('unit_bisnis_id', $otherUnit->id)->value('nama_perusahaan'),
+        );
     }
 
     public function test_closing_period_creates_reusable_snapshot_and_blocks_pending_opname(): void

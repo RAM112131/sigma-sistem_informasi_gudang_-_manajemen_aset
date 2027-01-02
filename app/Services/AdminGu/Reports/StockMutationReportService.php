@@ -64,6 +64,13 @@ class StockMutationReportService
             $this->applyItemFilters($query, $filters);
 
             $closingExpr = 'COALESCE(m.opening_qty, 0) + COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) - COALESCE(m.out_qty, 0) + COALESCE(m.retur_qty, 0) + COALESCE(m.opname_qty, 0)';
+            $movement = (string) ($filters['movement'] ?? '');
+            if ($movement === 'moving') {
+                $query->whereRaw('(COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) + COALESCE(m.out_qty, 0) + ABS(COALESCE(m.retur_qty, 0))) > 0');
+            } elseif ($movement === 'dead_stock') {
+                $query->whereRaw('(COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) + COALESCE(m.out_qty, 0) + ABS(COALESCE(m.retur_qty, 0))) = 0')
+                    ->whereRaw("({$closingExpr}) > 0");
+            }
             $historicalHppExpr = 'COALESCE(NULLIF(hh.hpp_harian, 0), NULLIF(ms.harga_satuan, 0), 0)';
             $hppExpr = $closedPeriodId !== null
                 ? "COALESCE(snap.hpp_akhir, {$historicalHppExpr})"

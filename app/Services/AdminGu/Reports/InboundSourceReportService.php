@@ -153,47 +153,46 @@ class InboundSourceReportService
             ->orderByDesc('total_value')
             ->get();
 
-        if ($summaries->isEmpty()) {
-            return [];
-        }
-
-        $outboundRows = (clone $baseQuery)
-            ->whereNotNull('ps.nomor_pengeluaran')
-            ->whereRaw("TRIM(ps.nomor_pengeluaran) <> ''")
-            ->selectRaw('b.id AS barang_id')
-            ->selectRaw('h.supplier_id AS supplier_id')
-            ->selectRaw("{$sourceTypeExpr} AS source_type")
-            ->addSelect('ps.nomor_pengeluaran')
-            ->distinct()
-            ->get();
-
         $outboundByKey = [];
-        foreach ($outboundRows as $outRow) {
-            $supplierKey = $outRow->supplier_id !== null ? (string) $outRow->supplier_id : 'none';
-            $key = $outRow->barang_id.'|'.$outRow->source_type.'|'.$supplierKey;
-            $outboundByKey[$key][] = trim((string) $outRow->nomor_pengeluaran);
-        }
-
-        $noteRows = (clone $baseQuery)
-            ->selectRaw('b.id AS barang_id')
-            ->selectRaw('h.supplier_id AS supplier_id')
-            ->selectRaw("{$sourceTypeExpr} AS source_type")
-            ->addSelect(['d.alasan_return', 'd.catatan'])
-            ->get();
-
         $notesByKey = [];
-        foreach ($noteRows as $noteRow) {
-            $supplierKey = $noteRow->supplier_id !== null ? (string) $noteRow->supplier_id : 'none';
-            $key = $noteRow->barang_id.'|'.$noteRow->source_type.'|'.$supplierKey;
-            foreach ([$noteRow->alasan_return, $noteRow->catatan] as $noteText) {
-                $trimmed = trim((string) $noteText);
-                if ($trimmed !== '') {
-                    $notesByKey[$key][] = $trimmed;
+
+        if ($summaries->isNotEmpty()) {
+            $outboundRows = (clone $baseQuery)
+                ->whereNotNull('ps.nomor_pengeluaran')
+                ->whereRaw("TRIM(ps.nomor_pengeluaran) <> ''")
+                ->selectRaw('b.id AS barang_id')
+                ->selectRaw('h.supplier_id AS supplier_id')
+                ->selectRaw("{$sourceTypeExpr} AS source_type")
+                ->addSelect('ps.nomor_pengeluaran')
+                ->distinct()
+                ->get();
+
+            foreach ($outboundRows as $outRow) {
+                $supplierKey = $outRow->supplier_id !== null ? (string) $outRow->supplier_id : 'none';
+                $key = $outRow->barang_id.'|'.$outRow->source_type.'|'.$supplierKey;
+                $outboundByKey[$key][] = trim((string) $outRow->nomor_pengeluaran);
+            }
+
+            $noteRows = (clone $baseQuery)
+                ->selectRaw('b.id AS barang_id')
+                ->selectRaw('h.supplier_id AS supplier_id')
+                ->selectRaw("{$sourceTypeExpr} AS source_type")
+                ->addSelect(['d.alasan_return', 'd.catatan'])
+                ->get();
+
+            foreach ($noteRows as $noteRow) {
+                $supplierKey = $noteRow->supplier_id !== null ? (string) $noteRow->supplier_id : 'none';
+                $key = $noteRow->barang_id.'|'.$noteRow->source_type.'|'.$supplierKey;
+                foreach ([$noteRow->alasan_return, $noteRow->catatan] as $noteText) {
+                    $trimmed = trim((string) $noteText);
+                    if ($trimmed !== '') {
+                        $notesByKey[$key][] = $trimmed;
+                    }
                 }
             }
         }
 
-        return $summaries
+        $result = $summaries
             ->map(static function (object $row) use ($outboundByKey, $notesByKey): array {
                 $qtyReal = round((float) $row->qty_real, 4);
                 $qtyRusak = round((float) $row->qty_rusak, 4);
@@ -231,6 +230,79 @@ class InboundSourceReportService
                 ];
             })
             ->all();
+
+        // Include all active unit items even when they have no posted receipt in this period.
+        $existingIds = array_fill_keys(array_column($result, 'barang_id'), true);
+        $missingQuery = DB::table('barangs as b')
+            ->join('stoks as st', static function ($join) use ($unitBisnisId): void {
+                $join->on('st.barang_id', '=', 'b.id')
+                    ->where('st.unit_bisnis_id', '=', $unitBisnisId)
+                    ->where('st.is_aktif', '=', true);
+            })
+            ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
+            ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
+            ->where('b.is_aktif', true)
+            ->whereNull('b.deleted_at');
+
+        if (! empty($filters['category_id'])) {
+            $missingQuery->where('b.kategori_id', (int) $filters['category_id']);
+        }
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($missingQuery, $search, ['b.kode', 'b.nama']);
+        }
+
+        $activeItems = $missingQuery
+            ->select([
+                'b.id as barang_id',
+                'b.kode',
+                'b.nama',
+                DB::raw("COALESCE(c.nama, 'Umum') AS kategori"),
+                DB::raw("COALESCE(u.nama, '—') AS satuan"),
+            ])
+            ->orderBy('b.kode')
+            ->get();
+
+        foreach ($activeItems as $item) {
+            if (isset($existingIds[(int) $item->barang_id])) {
+                continue;
+            }
+            $result[] = [
+                'barang_id' => (int) $item->barang_id,
+                'kode' => (string) $item->kode,
+                'nama' => (string) $item->nama,
+                'kategori' => (string) $item->kategori,
+                'satuan' => (string) $item->satuan,
+                'supplier_id' => null,
+                'supplier_name' => '—',
+                'source_type' => '',
+                'document_count' => 0,
+                'nomor_pengeluaran' => [],
+                'qty_receipt' => 0.0,
+                'qty_fisik' => 0.0,
+                'qty_baik' => 0.0,
+                'qty_real' => 0.0,
+                'qty_return' => 0.0,
+                'qty_kurang' => 0.0,
+                'qty_lebih' => 0.0,
+                'qty_rusak' => 0.0,
+                'qty_ditahan' => 0.0,
+                'qty_kurang_po' => 0.0,
+                'catatan' => '',
+                'harga_unit' => 0.0,
+                'total_qty' => 0.0,
+                'total_value' => 0.0,
+            ];
+        }
+
+        usort($result, static function (array $a, array $b): int {
+            $cmp = strcmp($a['kode'], $b['kode']);
+
+            return $cmp !== 0 ? $cmp : ($b['total_value'] <=> $a['total_value']);
+        });
+
+        return $result;
     }
 
     private function purchaseMatrix(int $unitBisnisId, string $start, string $end, int $daysInMonth, array $filters, bool $paginate): array
@@ -291,7 +363,34 @@ class InboundSourceReportService
             $grandValue += $val;
         }
 
-        $itemQuery = (clone $baseQuery)
+        $totalsSub = (clone $baseQuery)
+            ->select('d.barang_id')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_real, 0)), 0) AS total_qty')
+            ->selectRaw("COALESCE(SUM({$valueExpr}), 0) AS total_value")
+            ->groupBy('d.barang_id');
+
+        $itemQuery = DB::table('barangs as b')
+            ->join('stoks as st', static function ($join) use ($unitBisnisId): void {
+                $join->on('st.barang_id', '=', 'b.id')
+                    ->where('st.unit_bisnis_id', '=', $unitBisnisId)
+                    ->where('st.is_aktif', '=', true);
+            })
+            ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
+            ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
+            ->leftJoinSub($totalsSub, 'm', 'm.barang_id', '=', 'b.id')
+            ->where('b.is_aktif', true)
+            ->whereNull('b.deleted_at');
+
+        if (! empty($filters['category_id'])) {
+            $itemQuery->where('b.kategori_id', (int) $filters['category_id']);
+        }
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            ($this->semanticSearch ?? app(SemanticSearchService::class))
+                ->applyTextSearchColumns($itemQuery, $search, ['b.kode', 'b.nama']);
+        }
+
+        $itemQuery
             ->select([
                 'b.id',
                 'b.kode',
@@ -299,9 +398,8 @@ class InboundSourceReportService
                 'c.nama as kategori',
                 'u.nama as satuan',
             ])
-            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_real, 0)), 0) AS total_qty')
-            ->selectRaw("COALESCE(SUM({$valueExpr}), 0) AS total_value")
-            ->groupBy('b.id', 'b.kode', 'b.nama', 'c.nama', 'u.nama')
+            ->selectRaw('COALESCE(m.total_qty, 0) AS total_qty')
+            ->selectRaw('COALESCE(m.total_value, 0) AS total_value')
             ->orderBy('b.kode');
 
         $page = $paginate

@@ -5,19 +5,19 @@
         'mutasi' => 'Laporan Persediaan',
         'pemasukan' => 'Rekap Penerimaan',
         'matriks' => 'Rekap Pemakaian',
-        'selisih' => 'Selisih & Rusak',
+        'selisih' => 'Stok Opname',
     ];
     $tabTitles = [
         'mutasi' => 'Laporan Persediaan',
         'pemasukan' => 'Rekap Penerimaan',
         'matriks' => 'Rekap Pemakaian per Divisi',
-        'selisih' => 'Selisih Opname & Barang Rusak',
+        'selisih' => 'Laporan Stok Opname',
     ];
     $tabSubtitles = [
         'mutasi' => 'Saldo awal, masuk, keluar, qty kembali, HPP historis, dan nilai akhir persediaan',
-        'pemasukan' => 'Ringkasan belanja per Supplier/Store & matriks harian 01–31',
-        'matriks' => 'Pemakaian bersih per divisi & matriks harian 01–31 (dikurangi qty kembali)',
-        'selisih' => 'Audit selisih hitung fisik opname dan nilai kerugian barang rusak',
+        'pemasukan' => 'Ringkasan penerimaan per barang & rekap harian 01–31',
+        'matriks' => 'Pemakaian bersih per divisi & rekap pengeluaran harian 01–31',
+        'selisih' => 'Perbandingan stok sistem vs fisik, hasil selisih (Kurang / Lebih / Sesuai), nilai dampak, dan status persetujuan',
     ];
     $activeTab = array_key_exists($filters['tab'], $webTabs) ? $filters['tab'] : 'mutasi';
     if ($activeTab === 'pengeluaran_matrix') {
@@ -31,8 +31,15 @@
         'matriks' => 'matriks',
         'selisih' => 'selisih',
     ];
-    $currentExportTab = $exportTabMap[$activeTab] ?? 'mutasi';
+    $currentExportTab = $filters['tab'] === 'pengeluaran_matrix'
+        ? 'pengeluaran_matrix'
+        : ($exportTabMap[$activeTab] ?? 'mutasi');
     $currentExportView = $activeTab === 'pemasukan' ? ($filters['view'] ?? 'supplier') : null;
+    $excelHint = match ($activeTab) {
+        'pemasukan' => 'Ringkasan Barang, Penerimaan Harian & sheet per tanggal (01–31)',
+        'matriks' => 'Ringkasan Rekap & sheet Per Divisi per tanggal (01–31)',
+        default => $activeTitle,
+    };
 @endphp
 
 @section('title', 'Laporan Gudang Umum — ' . config('app.name', 'SIGMA'))
@@ -110,42 +117,20 @@
 
             <div class="laporan-toolbar-actions">
                 @can('admin_gu.laporan.export')
-                    <div class="laporan-export-area" @keydown.escape.window="exportOpen = false">
-                        <div class="laporan-export-menu" @click.outside="exportOpen = false">
-                            <button type="button" class="btn btn-primary laporan-export-toggle"
-                                :aria-expanded="exportOpen ? 'true' : 'false'" aria-haspopup="menu"
-                                @click="exportOpen = !exportOpen">
-                                <span>Export Excel</span>
-                                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="m6 9 6 6 6-6" />
-                                </svg>
-                            </button>
-                            <div class="laporan-export-dropdown" x-show="exportOpen" x-cloak
-                                x-transition.opacity.duration.120ms role="menu">
-                                <a class="laporan-export-option" role="menuitem"
-                                    href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', array_filter([...$tabBaseFilters, 'tab' => $currentExportTab, 'view' => $currentExportView, 'matrix_mode' => $filters['matrix_mode'] ?? 'qty'])) }}">
-                                    <strong>Export laporan ini</strong>
-                                    <span>{{ $activeTitle }}</span>
-                                </a>
-                                <a class="laporan-export-option" role="menuitem"
-                                    href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'pengeluaran_matrix', 'matrix_mode' => 'qty']) }}">
-                                    <strong>Matrix Pengeluaran (01–31)</strong>
-                                    <span>Format arsip Excel harian</span>
-                                </a>
-                                <a class="laporan-export-option" role="menuitem"
-                                    href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'pemasukan', 'view' => 'matrix', 'matrix_mode' => 'qty']) }}">
-                                    <strong>Matrix Penerimaan (01–31)</strong>
-                                    <span>Barang masuk Store &amp; supplier</span>
-                                </a>
-                                <a class="laporan-export-option" role="menuitem"
-                                    href="{{ route('unit-bisnis.admin-gu.laporan.export-pdf', array_filter([...$tabBaseFilters, 'tab' => $currentExportTab, 'view' => $currentExportView])) }}">
-                                    <strong>Cetak PDF</strong>
-                                    <span>{{ $activeTitle }}</span>
-                                </a>
-                            </div>
-                        </div>
+                    <div class="laporan-export-area">
+                        <a class="btn btn-primary laporan-export-toggle"
+                            data-turbo="false"
+                            title="{{ $excelHint }}"
+                            href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', array_filter([...$tabBaseFilters, 'tab' => $currentExportTab, 'view' => $currentExportView, 'movement' => $activeTab === 'mutasi' ? ($filters['movement'] ?? null) : null, 'matrix_mode' => $filters['matrix_mode'] ?? 'qty'])) }}">
+                            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <path d="m7 10 5 5 5-5" />
+                                <path d="M12 15V3" />
+                            </svg>
+                            <span>Export Excel</span>
+                        </a>
                     </div>
                 @endcan
             </div>
@@ -182,6 +167,16 @@
                             </option>
                         @endforeach
                     </select>
+
+                    @if ($activeTab === 'mutasi')
+                        <label class="sr-only" for="gu-report-movement">Status pergerakan barang</label>
+                        <select id="gu-report-movement" name="movement" data-filter-label="Pergerakan"
+                            aria-label="Status pergerakan barang">
+                            <option value="">Semua barang</option>
+                            <option value="moving" @selected(($filters['movement'] ?? null) === 'moving')>Ada pergerakan</option>
+                            <option value="dead_stock" @selected(($filters['movement'] ?? null) === 'dead_stock')>Tidak bergerak</option>
+                        </select>
+                    @endif
 
                     @if ($activeTab === 'pemasukan')
                         <label class="sr-only" for="gu-report-source">Sumber pemasukan</label>

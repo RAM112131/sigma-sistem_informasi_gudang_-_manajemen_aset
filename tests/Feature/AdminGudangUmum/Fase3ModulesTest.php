@@ -6,7 +6,6 @@ namespace Tests\Feature\AdminGudangUmum;
 
 use App\Models\Barang;
 use App\Models\KategoriBarang;
-use App\Models\KwhRecord;
 use App\Models\RekomendasiPengadaan;
 use App\Models\Satuan;
 use App\Models\Stok;
@@ -19,10 +18,9 @@ final class Fase3ModulesTest extends TestCase
     use CreatesMenuUsers;
     use RefreshDatabase;
 
-    public function test_guest_is_redirected_from_rekomendasi_and_kwh_pages(): void
+    public function test_guest_is_redirected_from_rekomendasi_page(): void
     {
         $this->get(route('unit-bisnis.admin-gu.rekomendasi.index'))->assertRedirectToRoute('login');
-        $this->get(route('unit-bisnis.admin-gu.kwh.index'))->assertRedirectToRoute('login');
     }
 
     public function test_rekomendasi_pengadaan_generates_finalizes_and_isolates_units_without_changing_stock(): void
@@ -108,69 +106,5 @@ final class Fase3ModulesTest extends TestCase
                 'catatan' => 'Coba ubah final',
             ])
             ->assertSessionHasErrors('status');
-    }
-
-    public function test_kwh_records_compute_meter_delta_without_unverified_billing_and_block_negative_delta(): void
-    {
-        $unit = $this->createUnitBisnis('GU-KWH', 'Gudang Umum KWH');
-        $user = $this->createUserWithPermissions(
-            ['admin_gu.laporan.read', 'admin_gu.lembar_kerja.create'],
-            roleName: 'Admin Gudang Umum',
-            unitBisnis: $unit,
-        );
-
-        // First reading
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.kwh.store'), [
-                'tanggal_catat' => '2026-12-01',
-                'meter_lwbp' => 1000,
-                'meter_wbp' => 200,
-                'ct_factor' => 1,
-            ])
-            ->assertRedirect();
-
-        // Second reading computes delta automatically and keeps billing null (RG-05)
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.kwh.store'), [
-                'tanggal_catat' => '2026-12-02',
-                'meter_lwbp' => 1150,
-                'meter_wbp' => 240,
-                'ct_factor' => 1,
-            ])
-            ->assertRedirect();
-
-        $day2 = KwhRecord::query()
-            ->where('unit_bisnis_id', $unit->id)
-            ->whereDate('tanggal_catat', '2026-12-02')
-            ->firstOrFail();
-
-        $this->assertSame('150.0000', $day2->selisih_lwbp);
-        $this->assertSame('40.0000', $day2->selisih_wbp);
-        $this->assertNull($day2->nominal_lwbp);
-        $this->assertNull($day2->total_biaya);
-        $this->assertSame('draft', $day2->status);
-
-        // Negative delta must fail
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.kwh.store'), [
-                'tanggal_catat' => '2026-12-03',
-                'meter_lwbp' => 900,
-                'meter_wbp' => 250,
-            ])
-            ->assertSessionHasErrors('meter_lwbp');
-
-        // Post locks record
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.kwh.post', $day2))
-            ->assertRedirect();
-
-        $this->assertSame('posted', $day2->fresh()->status);
-
-        $this->actingAs($user)
-            ->post(route('unit-bisnis.admin-gu.kwh.store'), [
-                'tanggal_catat' => '2026-12-02',
-                'meter_lwbp' => 1200,
-            ])
-            ->assertSessionHasErrors('tanggal_catat');
     }
 }

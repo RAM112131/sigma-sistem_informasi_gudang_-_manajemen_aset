@@ -56,7 +56,6 @@ final class AdminGudangUmumService
                 'pendingOpnameQueue' => $this->getPendingOpnameQueue($unit),
                 'lowStockItems' => $stockData['lowStockItems'],
                 'operationalStatus' => [
-                    'kwh' => $this->getKwhStatus($unit),
                     'opname' => $this->getOpnameStatus($unit),
                 ],
                 'chartData' => $this->getDashboardChartData(
@@ -386,29 +385,6 @@ final class AdminGudangUmumService
             'issue_qty' => round((float) ($issue->total_qty ?? 0), 4),
             'issue_value' => round((float) ($issue->total_value ?? 0), 2),
         ];
-    }
-
-    private function getKwhStatus(UnitBisnis $unit): array
-    {
-        $status = DB::table('kwh_records')
-            ->where('unit_bisnis_id', $unit->id)
-            ->where('tanggal_catat', today()->toDateString())
-            ->value('status');
-
-        return match ($status) {
-            'posted' => [
-                'state' => 'complete',
-                'label' => 'Sudah dicatat',
-            ],
-            'draft' => [
-                'state' => 'draft',
-                'label' => 'Perlu diselesaikan',
-            ],
-            default => [
-                'state' => 'missing',
-                'label' => 'Belum dicatat',
-            ],
-        };
     }
 
     private function getOpnameStatus(UnitBisnis $unit): array

@@ -150,6 +150,10 @@ final class OutboundDailyMatrixReportService
             ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
             ->leftJoin('divisi_pemintas as div', 'div.id_divisi_peminta', '=', 'd.divisi_peminta_id')
             ->leftJoin('satuans as u', 'u.id_satuan', '=', 'd.satuan_id')
+            ->leftJoin('stoks as s', static function ($join) use ($unitBisnisId): void {
+                $join->on('s.barang_id', '=', 'd.barang_id')
+                    ->where('s.unit_bisnis_id', '=', $unitBisnisId);
+            })
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
             ->where('d.barang_id', $barangId)
@@ -167,23 +171,34 @@ final class OutboundDailyMatrixReportService
                 'u.nama as satuan',
                 'd.hpp_unit_saat_transaksi',
                 'd.nilai_pengeluaran',
+                's.hpp_terakhir',
                 'd.kategori_penggunaan',
                 'd.keterangan_detail',
             ])
-            ->map(static fn (object $row): array => [
-                'detail_id' => (int) $row->detail_id,
-                'pengeluaran_id' => (int) $row->pengeluaran_id,
-                'nomor_pengeluaran' => (string) $row->nomor_pengeluaran,
-                'tanggal' => Carbon::parse((string) $row->tanggal_pengeluaran)->format('d/m/Y'),
-                'area' => $row->area_nama ?: 'Divisi belum dipilih',
-                'qty' => round((float) $row->qty, 4),
-                'satuan' => $row->satuan ?? '',
-                'hpp' => round((float) ($row->hpp_unit_saat_transaksi ?? 0), 2),
-                'nilai' => round((float) ($row->nilai_pengeluaran ?? 0), 2),
-                'kategori_penggunaan' => $row->kategori_penggunaan ? ucfirst(str_replace('_', ' ', (string) $row->kategori_penggunaan)) : '—',
-                'keterangan' => $row->keterangan_detail ?: '—',
-                'url' => route('unit-bisnis.admin-gu.transaksi.pengeluaran.show', (int) $row->pengeluaran_id),
-            ])
+            ->map(static function (object $row): array {
+                $qty = round((float) $row->qty, 4);
+                $hpp = (float) ($row->hpp_unit_saat_transaksi ?? 0) > 0
+                    ? (float) $row->hpp_unit_saat_transaksi
+                    : (float) ($row->hpp_terakhir ?? 0);
+                $nilai = (float) ($row->nilai_pengeluaran ?? 0) > 0
+                    ? (float) $row->nilai_pengeluaran
+                    : $qty * $hpp;
+
+                return [
+                    'detail_id' => (int) $row->detail_id,
+                    'pengeluaran_id' => (int) $row->pengeluaran_id,
+                    'nomor_pengeluaran' => (string) $row->nomor_pengeluaran,
+                    'tanggal' => Carbon::parse((string) $row->tanggal_pengeluaran)->format('d/m/Y'),
+                    'area' => $row->area_nama ?: 'Tanpa Divisi',
+                    'qty' => $qty,
+                    'satuan' => $row->satuan ?? '',
+                    'hpp' => round($hpp, 2),
+                    'nilai' => round($nilai, 2),
+                    'kategori_penggunaan' => $row->kategori_penggunaan ? ucfirst(str_replace('_', ' ', (string) $row->kategori_penggunaan)) : '—',
+                    'keterangan' => $row->keterangan_detail ?: '—',
+                    'url' => route('unit-bisnis.admin-gu.transaksi.pengeluaran.show', (int) $row->pengeluaran_id),
+                ];
+            })
             ->all();
     }
 

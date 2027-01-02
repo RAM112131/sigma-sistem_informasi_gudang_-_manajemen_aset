@@ -736,7 +736,6 @@ final class DashboardMenuReadTest extends TestCase
             ->assertSeeText($pendingIssue->nomor_pengeluaran)
             ->assertSeeText('Pengembalian perlu diproses')
             ->assertSeeText('RET-GU-DRAFT-TODAY')
-            ->assertSeeText('KWH hari ini')
             ->assertSeeText('Opname bulan ini')
             ->assertDontSeeText('Diposting')
             ->assertDontSeeText('Aktivitas hari ini')
@@ -753,8 +752,7 @@ final class DashboardMenuReadTest extends TestCase
                 && $queue[0]['document'] === $pendingIssue->nomor_pengeluaran)
             ->assertViewHas('pendingReturnQueue', static fn (array $queue): bool => count($queue) === 1
                 && $queue[0]['document'] === 'RET-GU-DRAFT-TODAY')
-            ->assertViewHas('operationalStatus', static fn (array $status): bool => $status['kwh']['state'] === 'missing'
-                && $status['opname']['state'] === 'missing')
+            ->assertViewHas('operationalStatus', static fn (array $status): bool => $status['opname']['state'] === 'missing')
             ->assertViewHas('chartData', static function (array $chartData): bool {
                 return $chartData['movements']['has_data'] === false;
             });

@@ -4,17 +4,25 @@ declare(strict_types=1);
 
 namespace App\Exports\AdminGu;
 
+use App\Exports\Concerns\AppliesExcelPrintSettings;
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithPreCalculateFormulas;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Events\AfterSheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithStyles
+final class WarehouseMonthlyReportExport implements FromArray, WithColumnFormatting, WithColumnWidths, WithEvents, WithHeadings, WithPreCalculateFormulas, WithStyles, WithTitle
 {
+    use AppliesExcelPrintSettings;
+
     private array $rows;
 
     private array $headings;
@@ -25,9 +33,16 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private array $formulaColumns;
 
-    public function __construct(array $report, array $filters)
-    {
-        [$this->headings, $rows, $this->numericColumns, $this->moneyColumns, $this->formulaColumns] = match ($filters['tab']) {
+    private string $sheetTitle;
+
+    public function __construct(
+        array $report,
+        array $filters,
+        ?string $sheetTitle = null,
+        private readonly array $excelSettings = [],
+    ) {
+        $this->sheetTitle = $this->resolveSheetTitle($filters, $sheetTitle);
+        [$headings, $rows, $numericColumns, $moneyColumns, $formulaColumns] = match ($filters['tab']) {
             'matriks' => $this->matrixRows($report, $filters['matrix_mode']),
             'pengeluaran_matrix' => $this->dailyMatrixRows($report, $filters['matrix_mode']),
             'pemasukan' => match ($filters['view'] ?? 'dokumen') {
@@ -38,7 +53,59 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
             'selisih' => $this->discrepancyRows($report),
             default => $this->mutationRows($report),
         };
-        $this->rows = $this->withFormulaTotals($rows);
+
+        // Prepend 'No' column across all exported sheets and shift column indices by +1
+        array_unshift($headings, 'No');
+        $numberedRows = [];
+        foreach ($rows as $index => $row) {
+            array_unshift($row, $index + 1);
+            $numberedRows[] = $row;
+        }
+
+        $this->headings = $headings;
+        $this->numericColumns = array_map(static fn (int $col): int => $col + 1, $numericColumns);
+        $this->moneyColumns = array_map(static fn (int $col): int => $col + 1, $moneyColumns);
+        $this->formulaColumns = array_map(static fn (int $col): int => $col + 1, $formulaColumns);
+        $this->rows = $this->withFormulaTotals($numberedRows);
+    }
+
+    public function title(): string
+    {
+        return mb_substr($this->sheetTitle, 0, 31);
+    }
+
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function (AfterSheet $event): void {
+                $this->applyExcelPrintSettings(
+                    $event->sheet->getDelegate(),
+                    $this->excelSettings,
+                    1,
+                    1,
+                    $this->sheetTitle,
+                );
+            },
+        ];
+    }
+
+    private function resolveSheetTitle(array $filters, ?string $override): string
+    {
+        if ($override !== null && trim($override) !== '') {
+            return trim($override);
+        }
+
+        return match ($filters['tab'] ?? 'mutasi') {
+            'matriks' => 'Per Divisi',
+            'pengeluaran_matrix' => 'Pengeluaran Harian',
+            'pemasukan' => match ($filters['view'] ?? 'supplier') {
+                'supplier' => 'Ringkasan Barang',
+                'matrix' => 'Penerimaan Harian',
+                default => 'Daftar Dokumen',
+            },
+            'selisih' => 'Laporan Stok Opname',
+            default => 'Laporan Persediaan',
+        };
     }
 
     public function array(): array
@@ -53,14 +120,62 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     public function columnFormats(): array
     {
-        $formats = [];
+        $formats = [
+            'A' => '0',
+        ];
         foreach ($this->numericColumns as $column) {
-            $formats[$this->columnLetter($column)] = in_array($column, $this->moneyColumns, true)
-                ? '#,##0;[Red]-#,##0'
-                : '#,##0.###;[Red]-#,##0.###';
+            $letter = $this->columnLetter($column);
+            if (in_array($column, $this->moneyColumns, true)) {
+                $formats[$letter] = '#,##0;[Red]-#,##0';
+
+                continue;
+            }
+
+            $hasDecimal = false;
+            foreach ($this->rows as $rowIndex => $row) {
+                if ($rowIndex === count($this->rows) - 1) {
+                    continue;
+                }
+                $value = $row[$column - 1] ?? null;
+                if (is_numeric($value) && abs((float) $value - round((float) $value)) > 0.00001) {
+                    $hasDecimal = true;
+                    break;
+                }
+            }
+
+            $formats[$letter] = $hasDecimal
+                ? '#,##0.###;[Red]-#,##0.###'
+                : '#,##0;[Red]-#,##0';
         }
 
         return $formats;
+    }
+
+    public function columnWidths(): array
+    {
+        $widths = [];
+        foreach ($this->headings as $index => $heading) {
+            $column = $index + 1;
+            $letter = $this->columnLetter($column);
+            $label = mb_strtolower((string) $heading);
+
+            $widths[$letter] = match (true) {
+                $column === 1 && $label === 'no' => 6,
+                str_contains($label, 'nama barang') => 36,
+                str_contains($label, 'catatan'), str_contains($label, 'keterangan') => 28,
+                str_contains($label, 'supplier'), str_contains($label, 'sumber') => 24,
+                str_contains($label, 'kategori') => 26,
+                str_contains($label, 'surat jalan'), str_contains($label, 'dokumen') => 20,
+                str_contains($label, 'kode') => 15,
+                str_contains($label, 'satuan') => 16,
+                in_array($column, $this->moneyColumns, true) => 17,
+                preg_match('/^\d{2}\s*\(/', $label) === 1 => 9,
+                in_array($column, $this->numericColumns, true) => 13,
+                default => max(14, min(26, mb_strlen((string) $heading) + 4)),
+            };
+        }
+
+        return $widths;
     }
 
     public function styles(Worksheet $sheet): array
@@ -75,6 +190,9 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
                     'startColor' => ['rgb' => '145C54'],
                 ],
             ],
+            'A' => [
+                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            ],
             $totalRow => [
                 'font' => ['bold' => true],
                 'borders' => [
@@ -86,19 +204,27 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function mutationRows(array $report): array
     {
-        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar', 'Qty Kembali', 'Selisih Opname', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
+        $headings = ['Kode SKU', 'Nama Barang', 'Kategori', 'Satuan', 'Qty Awal', 'Qty Masuk', 'Qty Keluar', 'Qty Kembali', 'Qty Akhir', 'HPP', 'Nilai Akhir'];
         $rows = array_map(static fn (array $item): array => [
-            $item['kode'], $item['nama'], $item['satuan'], $item['kategori'], $item['saldo_awal'],
-            $item['masuk_store'], $item['masuk_beli_umum'], $item['keluar_bersih'], $item['retur_layak'] ?? 0,
-            $item['selisih_opname'], $item['saldo_akhir'], $item['hpp'], $item['nilai_stok'],
+            $item['kode'],
+            $item['nama'],
+            $item['kategori'] ?? 'Umum',
+            $item['satuan'],
+            (float) ($item['saldo_awal'] ?? 0),
+            (float) ($item['masuk_store'] ?? 0) + (float) ($item['masuk_beli_umum'] ?? 0),
+            (float) ($item['keluar_bersih'] ?? 0),
+            (float) ($item['retur_layak'] ?? 0),
+            (float) ($item['saldo_akhir'] ?? 0),
+            (float) ($item['hpp'] ?? 0),
+            (float) ($item['nilai_stok'] ?? 0),
         ], $report['items']);
 
-        return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11, 12, 13], [12, 13], [5, 6, 7, 8, 9, 10, 11, 13]];
+        return [$headings, $rows, [5, 6, 7, 8, 9, 10, 11], [10, 11], [5, 6, 7, 8, 9, 11]];
     }
 
     private function matrixRows(array $report, string $mode): array
     {
-        $headings = ['Kode SKU', 'Nama Barang', 'Satuan'];
+        $headings = ['Kode SKU', 'Nama Barang', 'Kategori', 'Satuan'];
         $numericColumns = [];
         $moneyColumns = [];
         foreach ($report['divisions'] as $division) {
@@ -108,7 +234,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
                 $moneyColumns[] = count($headings);
             }
         }
-        $headings[] = 'Total Pemakaian';
+        $headings[] = 'Total Pemakaian Bersih';
         $numericColumns[] = count($headings);
         $formulaColumns = $numericColumns;
         $headings[] = 'Total Biaya (Rp)';
@@ -118,7 +244,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
         $rows = [];
         foreach ($report['items'] as $item) {
-            $row = [$item['kode'], $item['nama'], $item['satuan']];
+            $row = [$item['kode'], $item['nama'], $item['kategori'] ?? 'Umum', $item['satuan']];
             foreach ($report['divisions'] as $division) {
                 $row[] = $item['divisions'][$division['id']][$mode === 'qty' ? 'qty' : 'value'];
             }
@@ -212,28 +338,32 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function discrepancyRows(array $report): array
     {
-        $headings = ['Jenis Data', 'No. Dokumen', 'Divisi Pengembali', 'Kode SKU', 'Nama Barang', 'Satuan', 'Saldo Sistem', 'Stok Fisik / Qty Rusak', 'Selisih Qty', 'HPP Satuan (Rp)', 'Nilai Dampak (Rp)', 'Status', 'Keterangan'];
+        $headings = ['Kode SKU', 'Nama Barang', 'Kategori', 'Satuan', 'Qty Sistem', 'Qty Fisik', 'Selisih', 'Nilai Selisih (Rp)', 'Catatan', 'Status', 'Persetujuan'];
         $rows = [];
         foreach ($report['opname_items'] as $item) {
             $rows[] = [
-                'Selisih Opname', '-', '-', $item['kode'], $item['nama'], $item['satuan'], $item['saldo_sistem'],
-                $item['stok_fisik'], $item['selisih_qty'], $item['hpp'], $item['selisih_nilai'], 'Selesai', $item['catatan'],
-            ];
-        }
-        foreach ($report['damaged_items'] as $item) {
-            $rows[] = [
-                'Pengembalian Barang Rusak', $item['document_number'], $item['source_name'], $item['kode'], $item['nama'], $item['satuan'], null,
-                $item['damaged_qty'], null, $item['hpp'], $item['impact_value'], trim(($item['handling_status'] ?? 'Selesai').' (Riwayat saja)'), $item['note'],
+                $item['kode'],
+                $item['nama'],
+                $item['kategori'] ?? 'Umum',
+                $item['satuan'],
+                $item['saldo_sistem'],
+                $item['stok_fisik'],
+                $item['selisih_qty'],
+                $item['selisih_nilai'],
+                $item['catatan'],
+                $item['hasil'] ?? '-',
+                $item['status_label'] ?? 'Disetujui',
             ];
         }
 
-        return [$headings, $rows, [7, 8, 9, 10, 11], [10, 11], [7, 8, 9, 11]];
+        return [$headings, $rows, [5, 6, 7, 8], [8], [5, 6, 7, 8]];
     }
 
     private function withFormulaTotals(array $rows): array
     {
         $totalRow = array_fill(0, count($this->headings), null);
-        $totalRow[0] = 'GRAND TOTAL';
+        $totalRow[0] = '';
+        $totalRow[1] = 'TOTAL';
         $firstDataRow = 2;
         $lastDataRow = count($rows) + 1;
 

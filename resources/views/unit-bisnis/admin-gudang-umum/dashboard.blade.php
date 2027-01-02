@@ -522,25 +522,6 @@
         </section>
 
         <section class="gu-operational-grid" aria-label="Pantauan operasional">
-            <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-kwh-title">
-                <header class="gu-card-heading">
-                    <div class="gu-card-heading-copy">
-                        <h2 id="gu-operational-kwh-title">KWH hari ini</h2>
-                    </div>
-                </header>
-                <div class="gu-operational-status">
-                    <span class="gu-operational-value is-{{ $operationalStatus['kwh']['state'] }}">
-                        {{ $operationalStatus['kwh']['label'] }}
-                    </span>
-                </div>
-                @canany(['admin_gu.laporan.read', 'admin_gu.lembar_kerja.create'])
-                    <a class="gu-text-link" href="{{ route('unit-bisnis.admin-gu.kwh.index') }}">
-                        <span>Buka pencatatan KWH</span>
-                        <span class="gu-link-arrow" aria-hidden="true">→</span>
-                    </a>
-                @endcanany
-            </article>
-
             @canany(['admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update'])
                 <article class="gu-card gu-operational-card" aria-labelledby="gu-operational-opname-title">
                     <header class="gu-card-heading">

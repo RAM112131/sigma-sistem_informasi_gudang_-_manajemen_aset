@@ -10,7 +10,6 @@
             'unit.admin.transaksi.pengeluaran' => 'send',
             'unit.admin.pengembalian' => 'return',
             'unit.admin.rekap.persediaan' => 'stack-chart',
-            'unit.admin.rekap.kwh' => 'bolt',
             'unit.admin.persetujuan' => 'check-circle',
             'unit.admin.periode' => 'calendar',
             'admin.print-export-settings' => 'sliders',

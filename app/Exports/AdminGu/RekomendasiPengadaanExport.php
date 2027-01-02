@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Exports\AdminGu;
 
+use App\Exports\Concerns\AppliesExcelPrintSettings;
 use App\Models\RekomendasiPengadaan;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
@@ -19,6 +21,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 final class RekomendasiPengadaanExport implements FromArray, ShouldAutoSize, WithColumnFormatting, WithEvents, WithStyles, WithTitle
 {
+    use AppliesExcelPrintSettings;
+
     private const int HEADER_ROW = 7;
 
     private array $rows = [];
@@ -27,6 +31,7 @@ final class RekomendasiPengadaanExport implements FromArray, ShouldAutoSize, Wit
 
     public function __construct(
         private readonly RekomendasiPengadaan $rekomendasi,
+        private readonly array $excelSettings = [],
     ) {
         $rekomendasi->loadMissing([
             'unitBisnis:id,nama',
@@ -211,6 +216,14 @@ final class RekomendasiPengadaanExport implements FromArray, ShouldAutoSize, Wit
                 $sheet->getRowDimension(1)->setRowHeight(24);
                 $sheet->getRowDimension(self::HEADER_ROW)->setRowHeight(22);
                 $sheet->getRowDimension($this->totalRow)->setRowHeight(20);
+
+                $this->applyExcelPrintSettings(
+                    $sheet,
+                    $this->excelSettings,
+                    self::HEADER_ROW,
+                    self::HEADER_ROW,
+                    $this->title(),
+                );
             },
         ];
     }

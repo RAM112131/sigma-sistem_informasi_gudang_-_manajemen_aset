@@ -32,36 +32,53 @@ class OpnameDiscrepancyReportService
                 $end = $monthStart->copy()->endOfMonth()->toDateString();
             }
 
-            $opnameQuery = DB::table('detail_stok_opname as d')
+            $opnameDetailsSub = DB::table('detail_stok_opname as d')
                 ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
-                ->join('barangs as b', 'b.id', '=', 'd.barang_id')
-                ->leftJoin('stoks as s', static function ($join) use ($unitBisnisId): void {
-                    $join->on('s.barang_id', '=', 'd.barang_id')
-                        ->where('s.unit_bisnis_id', '=', $unitBisnisId);
-                })
-                ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
-                ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->whereIn('h.status', ['disetujui', 'selesai'])
                 ->whereDate('h.tanggal_opname', '>=', $start)
                 ->whereDate('h.tanggal_opname', '<=', $end)
                 ->whereNotNull('d.qty_fisik')
-                ->whereColumn('d.qty_fisik', '<>', 'd.qty_sistem');
+                ->select([
+                    'd.barang_id',
+                    'h.nomor_opname',
+                    'h.status as opname_status',
+                    'd.qty_sistem',
+                    'd.qty_fisik',
+                    'd.hpp_referensi',
+                    'd.alasan_selisih',
+                    'd.status_tindak_lanjut',
+                ]);
+
+            $opnameQuery = DB::table('barangs as b')
+                ->join('stoks as s', static function ($join) use ($unitBisnisId): void {
+                    $join->on('s.barang_id', '=', 'b.id')
+                        ->where('s.unit_bisnis_id', '=', $unitBisnisId)
+                        ->where('s.is_aktif', '=', true);
+                })
+                ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
+                ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
+                ->leftJoinSub($opnameDetailsSub, 'od', 'od.barang_id', '=', 'b.id')
+                ->where('b.is_aktif', true)
+                ->whereNull('b.deleted_at');
             $this->applyItemFilters($opnameQuery, $filters, 'b');
 
             $opnameRows = $opnameQuery
                 ->select([
+                    'od.nomor_opname',
+                    'od.opname_status',
                     'b.kode',
                     'b.nama',
                     'c.nama as kategori',
                     'u.nama as satuan',
-                    'd.qty_sistem',
-                    'd.qty_fisik',
-                    DB::raw('COALESCE(NULLIF(d.hpp_referensi, 0), s.hpp_terakhir, 0) as harga_satuan'),
-                    'd.alasan_selisih as catatan',
+                    DB::raw('COALESCE(od.qty_sistem, s.qty, 0) as qty_sistem'),
+                    'od.qty_fisik',
+                    DB::raw('COALESCE(NULLIF(od.hpp_referensi, 0), s.hpp_terakhir, 0) as harga_satuan'),
+                    'od.alasan_selisih as catatan',
+                    'od.status_tindak_lanjut',
                 ])
-                ->selectRaw('(d.qty_fisik - d.qty_sistem) AS selisih_qty')
-                ->selectRaw('((d.qty_fisik - d.qty_sistem) * COALESCE(NULLIF(d.hpp_referensi, 0), s.hpp_terakhir, 0)) AS selisih_nilai');
+                ->selectRaw('CASE WHEN od.qty_fisik IS NOT NULL THEN (od.qty_fisik - COALESCE(od.qty_sistem, s.qty, 0)) ELSE 0 END AS selisih_qty')
+                ->selectRaw('CASE WHEN od.qty_fisik IS NOT NULL THEN ((od.qty_fisik - COALESCE(od.qty_sistem, s.qty, 0)) * COALESCE(NULLIF(od.hpp_referensi, 0), s.hpp_terakhir, 0)) ELSE 0 END AS selisih_nilai');
 
             $opnameTotals = DB::query()
                 ->fromSub(clone $opnameRows, 'opname_rows')
@@ -158,16 +175,38 @@ class OpnameDiscrepancyReportService
 
     private function formatOpnameItem(object $row): array
     {
+        $hasCount = $row->qty_fisik !== null;
+        $selisih = $hasCount ? (float) $row->selisih_qty : 0.0;
+        $hasilLabel = ! $hasCount
+            ? 'Belum Dihitung'
+            : match (true) {
+                $selisih < -0.0001 => 'Kurang',
+                $selisih > 0.0001 => 'Lebih',
+                default => 'Sesuai',
+            };
+        $statusLabel = ! $hasCount
+            ? 'Belum Opname'
+            : match (strtolower((string) ($row->opname_status ?? ''))) {
+                'disetujui' => 'Disetujui',
+                'selesai' => 'Selesai',
+                'draft' => 'Konsep',
+                'diajukan' => 'Menunggu',
+                default => ucfirst((string) ($row->opname_status ?? '—')),
+            };
+
         return [
+            'document_number' => (string) ($row->nomor_opname ?? '—'),
             'kode' => $row->kode,
             'nama' => $row->nama,
             'kategori' => $row->kategori ?? 'Umum',
             'satuan' => $row->satuan ?? '—',
             'saldo_sistem' => (float) $row->qty_sistem,
-            'stok_fisik' => (float) $row->qty_fisik,
-            'selisih_qty' => (float) $row->selisih_qty,
+            'stok_fisik' => $hasCount ? (float) $row->qty_fisik : null,
+            'hasil' => $hasilLabel,
+            'selisih_qty' => $selisih,
             'hpp' => (float) $row->harga_satuan,
-            'selisih_nilai' => (float) $row->selisih_nilai,
+            'selisih_nilai' => $hasCount ? (float) $row->selisih_nilai : 0.0,
+            'status_label' => $statusLabel,
             'catatan' => $row->catatan,
         ];
     }
