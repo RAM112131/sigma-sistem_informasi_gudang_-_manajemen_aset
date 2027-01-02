@@ -18,7 +18,6 @@ use App\Services\AdminGu\Reports\ReportCache;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\UnitBisnis\DailyHppCalculationService;
 use App\Services\UnitBisnis\DailyHppReportService;
-use App\Services\UnitBisnis\PrintExportSettingsService;
 use App\Support\Authorization\PermissionAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +35,6 @@ final class DailyHppController extends Controller
         private readonly DailyHppReportService $reportService,
         private readonly UnitBisnisContextResolver $unitResolver,
         private readonly DailyHppCalculationService $calculationService,
-        private readonly PrintExportSettingsService $printExportSettings,
         private readonly ?ReportCache $reportCache = null,
     ) {}
 
@@ -103,11 +101,7 @@ final class DailyHppController extends Controller
         ]);
 
         return Excel::download(
-            new DailyHppReportExport(
-                $context['mode'],
-                $context['payload'],
-                $this->printExportSettings->excelSettingsForUnitId((int) $unit->getKey()),
-            ),
+            new DailyHppReportExport($context['mode'], $context['payload']),
             $filename,
         );
     }

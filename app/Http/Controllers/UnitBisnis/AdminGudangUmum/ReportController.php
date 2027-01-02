@@ -19,7 +19,6 @@ use App\Services\AdminGu\Reports\DivisionMatrixReportService;
 use App\Services\AdminGu\Reports\InboundSourceReportService;
 use App\Services\AdminGu\Reports\OutboundDailyMatrixReportService;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Services\UnitBisnis\PrintExportSettingsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +35,6 @@ final class ReportController extends Controller
         private readonly InboundSourceReportService $inboundSourceService,
         private readonly DivisionMatrixReportService $divisionMatrixService,
         private readonly UnitBisnisContextResolver $unitResolver,
-        private readonly PrintExportSettingsService $printExportSettings,
     ) {}
 
     public function index(ReportFilterRequest $request): Response
@@ -126,7 +124,6 @@ final class ReportController extends Controller
     public function exportExcel(ReportFilterRequest $request): BinaryFileResponse
     {
         $unit = $this->resolveUnit($request);
-        $excelSettings = $this->printExportSettings->excelSettingsForUnitId((int) $unit->getKey());
         $validated = $request->validated();
         $tab = (string) ($validated['tab'] ?? 'mutasi');
         $view = (string) ($validated['view'] ?? 'supplier');
@@ -140,8 +137,8 @@ final class ReportController extends Controller
             $byDay = $this->inboundSourceService->dailySheetsData((int) $unit->getKey(), $period, $summaryData['filters']);
 
             $sheets = [
-                new WarehouseMonthlyReportExport($summaryData['report'], $summaryData['filters'], 'Ringkasan Barang', $excelSettings),
-                new WarehouseMonthlyReportExport($dailyData['report'], $dailyData['filters'], 'Penerimaan Harian', $excelSettings),
+                new WarehouseMonthlyReportExport($summaryData['report'], $summaryData['filters'], 'Ringkasan Barang'),
+                new WarehouseMonthlyReportExport($dailyData['report'], $dailyData['filters'], 'Penerimaan Harian'),
             ];
 
             foreach ($byDay as $day => $dayItems) {
@@ -150,7 +147,6 @@ final class ReportController extends Controller
                     ['items' => $dayItems],
                     [...$summaryData['filters'], 'tab' => 'pemasukan', 'view' => 'supplier'],
                     $sheetName,
-                    $excelSettings,
                 );
             }
 
@@ -172,7 +168,7 @@ final class ReportController extends Controller
             );
 
             $sheets = [
-                new WarehouseMonthlyReportExport($divisionData['report'], $divisionData['filters'], 'Ringkasan Rekap', $excelSettings),
+                new WarehouseMonthlyReportExport($divisionData['report'], $divisionData['filters'], 'Ringkasan Rekap'),
             ];
 
             foreach ($byDay as $day => $dayReport) {
@@ -181,7 +177,6 @@ final class ReportController extends Controller
                     $dayReport,
                     [...$divisionData['filters'], 'tab' => 'matriks'],
                     $sheetName,
-                    $excelSettings,
                 );
             }
 
@@ -199,7 +194,7 @@ final class ReportController extends Controller
         $this->recordExport($request, $unit, 'xlsx', $reportKey, $filename, $data['filters']);
 
         return Excel::download(
-            new WarehouseMonthlyReportExport($data['report'], $data['filters'], null, $excelSettings),
+            new WarehouseMonthlyReportExport($data['report'], $data['filters']),
             $filename,
         );
     }

@@ -4,25 +4,20 @@ declare(strict_types=1);
 
 namespace App\Exports\AdminGu;
 
-use App\Exports\Concerns\AppliesExcelPrintSettings;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
-use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithPreCalculateFormulas;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
-use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-final class WarehouseMonthlyReportExport implements FromArray, WithColumnFormatting, WithColumnWidths, WithEvents, WithHeadings, WithPreCalculateFormulas, WithStyles, WithTitle
+final class WarehouseMonthlyReportExport implements FromArray, WithColumnFormatting, WithColumnWidths, WithHeadings, WithPreCalculateFormulas, WithStyles, WithTitle
 {
-    use AppliesExcelPrintSettings;
-
     private array $rows;
 
     private array $headings;
@@ -39,7 +34,6 @@ final class WarehouseMonthlyReportExport implements FromArray, WithColumnFormatt
         array $report,
         array $filters,
         ?string $sheetTitle = null,
-        private readonly array $excelSettings = [],
     ) {
         $this->sheetTitle = $this->resolveSheetTitle($filters, $sheetTitle);
         [$headings, $rows, $numericColumns, $moneyColumns, $formulaColumns] = match ($filters['tab']) {
@@ -72,21 +66,6 @@ final class WarehouseMonthlyReportExport implements FromArray, WithColumnFormatt
     public function title(): string
     {
         return mb_substr($this->sheetTitle, 0, 31);
-    }
-
-    public function registerEvents(): array
-    {
-        return [
-            AfterSheet::class => function (AfterSheet $event): void {
-                $this->applyExcelPrintSettings(
-                    $event->sheet->getDelegate(),
-                    $this->excelSettings,
-                    1,
-                    1,
-                    $this->sheetTitle,
-                );
-            },
-        ];
     }
 
     private function resolveSheetTitle(array $filters, ?string $override): string

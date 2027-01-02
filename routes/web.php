@@ -26,8 +26,6 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LaporanFisikController as Ad
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PersetujuanController as AdminGUPersetujuanController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PrintExportSettingsController as AdminGUPrintExportSettingsController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekomendasiPengadaanController as AdminGURekomendasiController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
@@ -390,18 +388,6 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.laporan.export')
                         ->whereNumber('rekomendasi')
                         ->name('export-excel');
-                });
-
-            Route::get('/persetujuan', [AdminGUPersetujuanController::class, 'index'])
-                ->middleware('permission:admin_gu.stok_opname.read|admin_gu.pengembalian.read')
-                ->name('persetujuan.index');
-
-            Route::prefix('pengaturan-cetak')
-                ->name('print-export-settings.')
-                ->middleware('permission:admin_gu.laporan.export')
-                ->group(function (): void {
-                    Route::get('/', [AdminGUPrintExportSettingsController::class, 'index'])->name('index');
-                    Route::put('/', [AdminGUPrintExportSettingsController::class, 'update'])->name('update');
                 });
 
             Route::prefix('periode')->name('periode.')->middleware('permission:admin_gu.periode.read|admin_gu.periode.close')->group(function (): void {

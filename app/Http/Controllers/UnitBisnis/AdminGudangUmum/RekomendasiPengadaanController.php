@@ -13,7 +13,6 @@ use App\Models\RekomendasiPengadaan;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\Shared\UnitBisnisContextResolver;
-use App\Services\UnitBisnis\PrintExportSettingsService;
 use App\Services\UnitBisnis\RekomendasiPengadaanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +25,6 @@ final class RekomendasiPengadaanController extends Controller
     public function __construct(
         private readonly RekomendasiPengadaanService $service,
         private readonly UnitBisnisContextResolver $unitResolver,
-        private readonly PrintExportSettingsService $printExportSettings,
     ) {}
 
     public function index(Request $request): View
@@ -160,10 +158,7 @@ final class RekomendasiPengadaanController extends Controller
         abort_if((int) $rekomendasi->unit_bisnis_id !== (int) $unit->getKey(), 404);
 
         return Excel::download(
-            new RekomendasiPengadaanExport(
-                $rekomendasi,
-                $this->printExportSettings->excelSettingsForUnitId((int) $unit->getKey()),
-            ),
+            new RekomendasiPengadaanExport($rekomendasi),
             strtolower($rekomendasi->nomor_rekomendasi).'.xlsx',
         );
     }

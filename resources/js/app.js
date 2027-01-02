@@ -16,7 +16,6 @@ import { createStoreLaporanPage } from './pages/store/laporan.js';
 import { createGuLaporanPage } from './pages/unit-bisnis/gu-laporan.js';
 import { createHppAuditPage } from './pages/unit-bisnis/hpp-audit.js';
 import { createStokOpnamePage, createStokOpnameReviewItem } from './pages/unit-bisnis/stok-opname.js';
-import { createExcelExportSettings } from './pages/unit-bisnis/excel-export-settings.js';
 
   window.Alpine = Alpine;
   window.Chart = Chart;
@@ -37,7 +36,6 @@ Alpine.data('guLaporanPage', createGuLaporanPage);
 Alpine.data('hppAuditPage', createHppAuditPage);
 Alpine.data('stokOpnamePage', createStokOpnamePage);
 Alpine.data('stokOpnameReviewItem', createStokOpnameReviewItem);
-Alpine.data('excelExportSettings', createExcelExportSettings);
   Alpine.start();
 
   document.addEventListener('turbo:before-cache', () => {

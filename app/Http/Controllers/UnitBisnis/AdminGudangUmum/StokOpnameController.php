@@ -10,7 +10,6 @@ use App\Http\Requests\UnitBisnis\AdminGudangUmum\IndexStokOpnameRequest;
 use App\Http\Requests\UnitBisnis\AdminGudangUmum\SaveStokOpnameRequest;
 use App\Models\StokOpname;
 use App\Models\User;
-use App\Services\UnitBisnis\PrintExportSettingsService;
 use App\Services\UnitBisnis\StokOpnameService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -24,10 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class StokOpnameController extends Controller
 {
-    public function __construct(
-        private readonly StokOpnameService $service,
-        private readonly PrintExportSettingsService $printExportSettings,
-    ) {}
+    public function __construct(private readonly StokOpnameService $service) {}
 
     public function index(IndexStokOpnameRequest $request): View
     {
@@ -88,13 +84,7 @@ final class StokOpnameController extends Controller
         $target = $this->service->opnameForExport($this->user($request), $opname);
         $fileName = 'stok-opname-'.$target->periode->format('Ym').'-'.$target->nomor_opname.'.xlsx';
 
-        return Excel::download(
-            new StokOpnameResultExport(
-                $target,
-                $this->printExportSettings->excelSettingsForUnitId((int) $target->unit_bisnis_id),
-            ),
-            $fileName,
-        );
+        return Excel::download(new StokOpnameResultExport($target), $fileName);
     }
 
     public function adjustments(Request $request): View

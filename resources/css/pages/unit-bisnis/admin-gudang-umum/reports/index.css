@@ -544,156 +544,29 @@
     margin-bottom: 0;
 }
 
-/* Mobile cards matching Store laporan */
+/* Mobile cards use the shared Store laporan card markup and styles */
 .gu-laporan-page .laporan-mobile-list {
-    display: grid;
-    gap: 0;
+    gap: 10px;
 }
 
-@media (min-width: 1024px) {
-    .gu-laporan-page .laporan-mobile-list {
-        display: none;
-    }
-
-    .gu-laporan-page .laporan-desktop-table {
-        display: block;
-    }
-}
-
-@media (max-width: 1023px) {
-    .gu-laporan-page .laporan-desktop-table {
-        display: none;
-    }
-
-    .gu-laporan-page .laporan-export-dropdown {
-        display: grid;
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: calc(100% + 6px);
-        z-index: 40;
-        gap: 2px;
-        padding: 6px;
-        border: 1px solid var(--surface-border);
-        border-radius: var(--radius-lg);
-        background: var(--surface-card);
-        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
-    }
-
-    .gu-laporan-page .laporan-export-option {
-        display: grid;
-        gap: 2px;
-        padding: 10px 12px;
-        border-radius: var(--radius);
-        text-decoration: none;
-        color: var(--text-primary);
-    }
-
-    .gu-laporan-page .laporan-export-option strong {
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: var(--brand-primary);
-    }
-
-    .gu-laporan-page .laporan-export-option span {
-        font-size: 0.75rem;
-        color: var(--text-muted);
-    }
-}
-
-.gu-laporan-mcard {
-    padding: 12px 14px;
-    border-bottom: 1px solid #edf0ec;
-    display: grid;
-    gap: 8px;
-}
-
-.gu-laporan-mcard:last-child {
-    border-bottom: 0;
-}
-
-.gu-laporan-mcard-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.gu-laporan-mcard-identity {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    min-width: 0;
-}
-
-.gu-laporan-mcard-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    padding: 0 5px;
-    border-radius: 6px;
-    background: var(--surface-base);
-    border: 1px solid var(--surface-border);
-    color: var(--text-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
-}
-
-.gu-laporan-mcard-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 5px;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    line-height: 1.3;
-}
-
-.gu-laporan-mcard-sub {
-    margin-top: 2px;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
-
-.gu-laporan-mcard-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    padding: 8px 10px;
-    border-radius: var(--radius);
-    background: var(--surface-base);
-}
-
-.gu-laporan-mcard-grid--2 {
+.gu-laporan-page .laporan-mobile-metrics--2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.gu-laporan-mcard-stat {
-    display: grid;
-    gap: 1px;
+.gu-laporan-page .laporan-export-sheet-option {
+    text-decoration: none;
 }
 
-.gu-laporan-mcard-stat span {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
+.gu-laporan-page .laporan-status-badge.is-neutral {
+    background: var(--surface-base);
     color: var(--text-muted);
 }
 
-.gu-laporan-mcard-stat strong {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
-}
-
-.gu-laporan-mcard-stat.is-accent strong {
-    color: var(--brand-primary);
+.gu-laporan-page .gu-laporan-detail-link {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    text-decoration: none;
 }
 
 .gu-laporan-pagination {

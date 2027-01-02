@@ -3,6 +3,7 @@ export function createGuLaporanPage(config = {}) {
         loading: false,
         errorMessage: '',
         exportOpen: false,
+        selectedRow: null,
         lastUrl: config.initialUrl || window.location.href,
 
         handleNavClick(event) {
@@ -19,6 +20,41 @@ export function createGuLaporanPage(config = {}) {
             }
             event.preventDefault();
             this.navigate(link.href);
+        },
+
+        handleResultClick(event) {
+            if (!window.matchMedia('(max-width: 1023px)').matches) {
+                return;
+            }
+            const trigger = event.target instanceof Element
+                ? event.target.closest('[data-gu-laporan-detail]')
+                : null;
+            if (!trigger) {
+                return;
+            }
+
+            let payload = null;
+            try {
+                payload = JSON.parse(trigger.dataset.guLaporanDetail || 'null');
+            } catch {
+                payload = null;
+            }
+            if (!payload) {
+                return;
+            }
+
+            event.preventDefault();
+            this.selectedRow = payload;
+            this.$dispatch('open-sheet', 'gu-laporan-row-detail');
+        },
+
+        openExportMenu() {
+            if (window.matchMedia('(max-width: 1023px)').matches) {
+                this.exportOpen = false;
+                this.$dispatch('open-sheet', 'gu-laporan-export-sheet');
+                return;
+            }
+            this.exportOpen = !this.exportOpen;
         },
 
         handlePeriodChange(event) {

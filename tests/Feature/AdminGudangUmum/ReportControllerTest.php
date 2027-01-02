@@ -87,6 +87,65 @@ final class ReportControllerTest extends TestCase
             ->assertSee('Barang Rusak (Pengembalian Divisi)');
     }
 
+    public function test_report_pages_expose_mobile_cards_and_bottom_sheets(): void
+    {
+        $unit = $this->createUnitBisnis();
+        $kategori = KategoriBarang::query()->create(['nama' => 'Kemasan Mobile', 'is_aktif' => true]);
+        $satuan = Satuan::query()->create(['nama' => 'Kg', 'nama_panjang' => 'Kilogram', 'is_aktif' => true]);
+        $barang = Barang::query()->create([
+            'kategori_id' => $kategori->getKey(),
+            'satuan_id' => $satuan->getKey(),
+            'kode' => 'MOB-001',
+            'nama' => 'Barang Mobile',
+            'minimum_stok' => 0,
+            'harga_satuan' => 1000,
+            'is_aktif' => true,
+        ]);
+        $user = $this->createUserWithPermissions(
+            ['admin_gu.laporan.read', 'admin_gu.laporan.export'],
+            roleName: 'Admin Gudang Umum',
+            unitBisnis: $unit,
+        );
+
+        app(StockLedgerService::class)->recordInitialStock(
+            unit: $unit,
+            barang: $barang,
+            qty: 5,
+            hargaAwal: 1000,
+            tanggalAcuan: '2026-12-01',
+            userId: $user->id,
+        );
+
+        foreach (['mutasi', 'pemasukan', 'matriks', 'pengeluaran_matrix', 'selisih'] as $tab) {
+            $this->actingAs($user)
+                ->get(route('unit-bisnis.admin-gu.laporan.index', ['period' => '2026-12', 'tab' => $tab]))
+                ->assertOk()
+                ->assertSee('laporan-desktop-table', false)
+                ->assertSee('laporan-mobile-list', false)
+                ->assertSee('gu-laporan-export-sheet')
+                ->assertSee('gu-laporan-row-detail')
+                ->assertSee('Export laporan ini')
+                ->assertSee('Pusat Ekspor Laporan');
+        }
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.laporan.index', ['period' => '2026-12', 'tab' => 'mutasi']))
+            ->assertOk()
+            ->assertSee('laporan-mobile-card gu-laporan-mcard', false)
+            ->assertSee('data-gu-laporan-detail', false)
+            ->assertSee('Barang Mobile');
+
+        $this->actingAs($user)
+            ->get(route('unit-bisnis.admin-gu.laporan.index', [
+                'period' => '2026-12',
+                'tab' => 'pemasukan',
+                'view' => 'matrix',
+            ]))
+            ->assertOk()
+            ->assertSee('laporan-desktop-table', false)
+            ->assertSee('laporan-mobile-list', false);
+    }
+
     public function test_export_request_downloads_the_selected_month_to_excel(): void
     {
         $unit = $this->createUnitBisnis();

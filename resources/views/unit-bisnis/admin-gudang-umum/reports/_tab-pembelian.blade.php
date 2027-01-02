@@ -22,7 +22,8 @@
                     <tr>
                         <td class="is-nowrap">{{ $item['tanggal'] }}</td>
                         <td>
-                            <a href="{{ $item['url'] }}" class="gu-laporan-doc-link">{{ $item['nomor_penerimaan'] }}</a>
+                            <a href="{{ $item['url'] }}"
+                                class="gu-laporan-doc-link">{{ $item['nomor_penerimaan'] }}</a>
                         </td>
                         <td>
                             <div class="gu-laporan-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
@@ -30,7 +31,8 @@
                         </td>
                         <td>
                             <div>{{ $item['source_name'] }}</div>
-                            <span class="gu-laporan-tag {{ $item['is_store'] ? 'gu-laporan-tag--store' : 'gu-laporan-tag--supplier' }}">
+                            <span
+                                class="gu-laporan-tag {{ $item['is_store'] ? 'gu-laporan-tag--store' : 'gu-laporan-tag--supplier' }}">
                                 {{ $item['is_store'] ? 'Store' : 'Supplier' }}
                             </span>
                         </td>
@@ -38,11 +40,13 @@
                         <td class="{{ $numClass($item['qty_real']) }}">
                             {{ $formatQty($item['qty_real']) }}
                             @if ((float) $item['qty_return'] > 0)
-                                <div><span class="gu-laporan-tag gu-laporan-tag--warn">Selisih {{ $formatQty($item['qty_return']) }}</span></div>
+                                <div><span class="gu-laporan-tag gu-laporan-tag--warn">Selisih
+                                        {{ $formatQty($item['qty_return']) }}</span></div>
                             @endif
                         </td>
                         <td class="{{ $numClass($item['harga_unit']) }}">{{ $formatMoney($item['harga_unit']) }}</td>
-                        <td class="{{ $numClass($item['total_nilai']) }} is-strong">{{ $formatMoney($item['total_nilai']) }}</td>
+                        <td class="{{ $numClass($item['total_nilai']) }} is-strong">
+                            {{ $formatMoney($item['total_nilai']) }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -66,32 +70,79 @@
 
 <div class="laporan-mobile-list">
     @forelse($report['items'] as $item)
-        <article class="gu-laporan-mcard">
-            <div class="gu-laporan-mcard-head">
-                <div>
-                    <div class="gu-laporan-mcard-title">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                    <div class="gu-laporan-mcard-sub">
-                        {{ $item['tanggal'] }} · <a href="{{ $item['url'] }}" class="gu-laporan-doc-link">{{ $item['nomor_penerimaan'] }}</a>
-                    </div>
+        @php
+            $pembelianTone = $item['is_store'] ? 'safe' : 'neutral';
+            $pembelianSubtitle = implode(
+                ' · ',
+                array_filter(
+                    [$item['kode'], $item['tanggal'], $item['nomor_penerimaan']],
+                    static fn(mixed $value): bool => $value !== null && $value !== '',
+                ),
+            );
+            $pembelianPayload = [
+                'title' => (string) $item['nama'],
+                'subtitle' => $pembelianSubtitle,
+                'badge' => $item['is_store'] ? 'Store' : 'Supplier',
+                'badgeTone' => $pembelianTone,
+                'fields' => [
+                    ['label' => 'Tanggal', 'value' => (string) $item['tanggal']],
+                    ['label' => 'No. Penerimaan', 'value' => (string) $item['nomor_penerimaan']],
+                    ['label' => 'Kode', 'value' => (string) $item['kode']],
+                    ['label' => 'Nama Barang', 'value' => (string) $item['nama']],
+                    ['label' => 'Satuan', 'value' => (string) ($item['satuan'] ?: '—')],
+                    ['label' => 'Sumber / Supplier', 'value' => (string) $item['source_name']],
+                    ['label' => 'Tipe Sumber', 'value' => $item['is_store'] ? 'Store' : 'Supplier'],
+                    ['label' => 'No. Surat Jalan', 'value' => (string) $item['nomor_po']],
+                    ['label' => 'Qty Real', 'value' => $formatQty($item['qty_real'])],
+                    [
+                        'label' => 'Selisih',
+                        'value' => (float) $item['qty_return'] > 0 ? $formatQty($item['qty_return']) : '—',
+                    ],
+                    ['label' => 'Harga Unit', 'value' => $formatMoney($item['harga_unit'])],
+                    ['label' => 'Total Nilai', 'value' => $formatMoney($item['total_nilai'])],
+                ],
+                'items' => [],
+                'itemsTitle' => null,
+                'url' => (string) $item['url'],
+                'urlLabel' => 'Buka dokumen penerimaan',
+            ];
+        @endphp
+        <button type="button" class="laporan-mobile-card gu-laporan-mcard"
+            data-gu-laporan-detail="{{ json_encode($pembelianPayload) }}"
+            aria-label="Lihat detail {{ $item['nama'] }}">
+            <div class="laporan-mobile-card-head">
+                <div class="laporan-mobile-card-copy">
+                    <h3 class="laporan-mobile-card-title">{{ $item['nama'] }}</h3>
+                    <span class="laporan-mobile-card-sub">{{ $pembelianSubtitle }}</span>
                 </div>
-                <span class="gu-laporan-tag {{ $item['is_store'] ? 'gu-laporan-tag--store' : 'gu-laporan-tag--supplier' }}">
+                <span class="laporan-status-badge {{ $pembelianTone === 'neutral' ? 'is-neutral' : 'is-safe' }}">
                     {{ $item['is_store'] ? 'Store' : 'Supplier' }}
                 </span>
             </div>
-            <div class="gu-laporan-mcard-sub">{{ $item['source_name'] }}@if ($item['nomor_po'] !== '—') · PO: {{ $item['nomor_po'] }}@endif</div>
-            <div class="gu-laporan-mcard-grid gu-laporan-mcard-grid--2">
-                <div class="gu-laporan-mcard-stat">
-                    <span>Qty Real ({{ $item['satuan'] }})</span>
-                    <strong>{{ $formatQty($item['qty_real']) }}</strong>
+            <dl class="laporan-mobile-metrics">
+                <div class="laporan-mobile-metric">
+                    <dt>Qty Real</dt>
+                    <dd>{{ $formatQty($item['qty_real']) }}</dd>
                 </div>
-                <div class="gu-laporan-mcard-stat is-accent">
-                    <span>Total Nilai</span>
-                    <strong>{{ $formatMoney($item['total_nilai']) }}</strong>
+                <div class="laporan-mobile-metric">
+                    <dt>Harga Unit</dt>
+                    <dd>{{ $formatMoney($item['harga_unit']) }}</dd>
                 </div>
-            </div>
-        </article>
+                <div class="laporan-mobile-metric">
+                    <dt>Total Nilai</dt>
+                    <dd>{{ $formatMoney($item['total_nilai']) }}</dd>
+                </div>
+            </dl>
+            <span class="laporan-mobile-card-foot">
+                <span>Ketuk untuk detail lengkap</span>
+                <span aria-hidden="true">&rsaquo;</span>
+            </span>
+        </button>
     @empty
-        <div class="gu-laporan-empty">Tidak ada data penerimaan untuk periode ini.</div>
+        <div class="laporan-mobile-empty">
+            <strong>Tidak ada data penerimaan</strong>
+            <p>Tidak ada data penerimaan untuk periode ini.</p>
+        </div>
     @endforelse
 </div>
 

@@ -4,9 +4,10 @@
     $totalKeluar = (float) ($totals['keluar_bersih'] ?? 0);
     $totalRetur = (float) ($totals['retur_layak'] ?? 0);
     $totalOpname = (float) ($totals['selisih_opname'] ?? 0);
-    $rowOffset = $report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator
-        ? ($report['items']->firstItem() ?? 1)
-        : 1;
+    $rowOffset =
+        $report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator
+            ? $report['items']->firstItem() ?? 1
+            : 1;
 @endphp
 
 <div class="laporan-desktop-table">
@@ -44,11 +45,15 @@
                         <td class="is-unit">{{ $item['satuan'] ?: '—' }}</td>
                         <td class="{{ $numClass($item['saldo_awal']) }}">{{ $formatQty($item['saldo_awal']) }}</td>
                         <td class="{{ $numClass($masuk) }}">{{ $formatQty($masuk) }}</td>
-                        <td class="{{ $numClass($item['keluar_bersih']) }}">{{ $formatQty($item['keluar_bersih']) }}</td>
-                        <td class="{{ $signedClass($retur) }}">{{ $retur > 0 ? '+' : '' }}{{ $formatQty($retur) }}</td>
-                        <td class="{{ $numClass($item['saldo_akhir']) }} is-strong">{{ $formatQty($item['saldo_akhir']) }}</td>
+                        <td class="{{ $numClass($item['keluar_bersih']) }}">{{ $formatQty($item['keluar_bersih']) }}
+                        </td>
+                        <td class="{{ $signedClass($retur) }}">{{ $retur > 0 ? '+' : '' }}{{ $formatQty($retur) }}
+                        </td>
+                        <td class="{{ $numClass($item['saldo_akhir']) }} is-strong">
+                            {{ $formatQty($item['saldo_akhir']) }}</td>
                         <td class="{{ $numClass($item['hpp']) }}">{{ $formatMoney($item['hpp']) }}</td>
-                        <td class="{{ $numClass($item['nilai_stok']) }} is-strong">{{ $formatMoney($item['nilai_stok']) }}</td>
+                        <td class="{{ $numClass($item['nilai_stok']) }} is-strong">
+                            {{ $formatMoney($item['nilai_stok']) }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -77,59 +82,69 @@
 <div class="laporan-mobile-list">
     @forelse($report['items'] as $item)
         @php
-            $rowNumber = $rowOffset + $loop->index;
             $masuk = (float) $item['masuk_store'] + (float) $item['masuk_beli_umum'];
             $retur = (float) $item['retur_layak'];
-            $opname = (float) $item['selisih_opname'];
+            $itemSubtitle = implode(
+                ' · ',
+                array_filter(
+                    [$item['kode'], $item['kategori'] ?? 'Umum', $item['satuan'] ?: '—'],
+                    static fn(mixed $value): bool => $value !== null && $value !== '',
+                ),
+            );
+            $itemPayload = [
+                'title' => (string) $item['nama'],
+                'subtitle' => $itemSubtitle,
+                'badge' => null,
+                'badgeTone' => 'safe',
+                'fields' => [
+                    ['label' => 'Kode', 'value' => (string) $item['kode']],
+                    ['label' => 'Nama Barang', 'value' => (string) $item['nama']],
+                    ['label' => 'Kategori', 'value' => (string) ($item['kategori'] ?? 'Umum')],
+                    ['label' => 'Satuan', 'value' => (string) ($item['satuan'] ?: '—')],
+                    ['label' => 'Qty Awal', 'value' => $formatQty($item['saldo_awal'])],
+                    ['label' => 'Qty Masuk', 'value' => $formatQty($masuk)],
+                    ['label' => 'Qty Keluar', 'value' => $formatQty($item['keluar_bersih'])],
+                    ['label' => 'Qty Kembali', 'value' => ($retur > 0 ? '+' : '') . $formatQty($retur)],
+                    ['label' => 'Qty Akhir', 'value' => $formatQty($item['saldo_akhir'])],
+                    ['label' => 'HPP', 'value' => $formatMoney($item['hpp'])],
+                    ['label' => 'Nilai Akhir', 'value' => $formatMoney($item['nilai_stok'])],
+                ],
+                'items' => [],
+                'itemsTitle' => null,
+            ];
         @endphp
-        <article class="gu-laporan-mcard">
-            <div class="gu-laporan-mcard-head">
-                <div class="gu-laporan-mcard-identity">
-                    <span class="gu-laporan-mcard-num">{{ $rowNumber }}</span>
-                    <div>
-                        <div class="gu-laporan-mcard-title">
-                            <span class="gu-laporan-item-code">{{ $item['kode'] }}</span>
-                            <span>{{ $item['nama'] }}</span>
-                        </div>
-                        <div class="gu-laporan-mcard-sub">{{ $item['satuan'] ?: '—' }} · {{ $item['kategori'] ?? 'Umum' }}</div>
-                    </div>
+        <button type="button" class="laporan-mobile-card gu-laporan-mcard"
+            data-gu-laporan-detail="{{ json_encode($itemPayload) }}" aria-label="Lihat detail {{ $item['nama'] }}">
+            <div class="laporan-mobile-card-head">
+                <div class="laporan-mobile-card-copy">
+                    <h3 class="laporan-mobile-card-title">{{ $item['nama'] }}</h3>
+                    <span class="laporan-mobile-card-sub">{{ $itemSubtitle }}</span>
                 </div>
             </div>
-            <div class="gu-laporan-mcard-grid">
-                <div class="gu-laporan-mcard-stat">
-                    <span>Qty Awal</span>
-                    <strong>{{ $formatQty($item['saldo_awal']) }}</strong>
+            <dl class="laporan-mobile-metrics">
+                <div class="laporan-mobile-metric">
+                    <dt>Qty Awal</dt>
+                    <dd>{{ $formatQty($item['saldo_awal']) }}</dd>
                 </div>
-                <div class="gu-laporan-mcard-stat">
-                    <span>Qty Masuk</span>
-                    <strong>{{ $formatQty($masuk) }}</strong>
+                <div class="laporan-mobile-metric">
+                    <dt>Qty Akhir</dt>
+                    <dd>{{ $formatQty($item['saldo_akhir']) }}</dd>
                 </div>
-                <div class="gu-laporan-mcard-stat">
-                    <span>Qty Keluar</span>
-                    <strong>{{ $formatQty($item['keluar_bersih']) }}</strong>
+                <div class="laporan-mobile-metric">
+                    <dt>Nilai Akhir</dt>
+                    <dd>{{ $formatMoney($item['nilai_stok']) }}</dd>
                 </div>
-                <div class="gu-laporan-mcard-stat">
-                    <span>Qty Kembali</span>
-                    <strong>{{ $retur > 0 ? '+' : '' }}{{ $formatQty($retur) }}</strong>
-                </div>
-                <div class="gu-laporan-mcard-stat is-accent">
-                    <span>Qty Akhir</span>
-                    <strong>{{ $formatQty($item['saldo_akhir']) }}</strong>
-                </div>
-            </div>
-            <div class="gu-laporan-mcard-grid gu-laporan-mcard-grid--2">
-                <div class="gu-laporan-mcard-stat">
-                    <span>HPP</span>
-                    <strong>{{ $formatMoney($item['hpp']) }}</strong>
-                </div>
-                <div class="gu-laporan-mcard-stat is-accent">
-                    <span>Nilai Akhir</span>
-                    <strong>{{ $formatMoney($item['nilai_stok']) }}</strong>
-                </div>
-            </div>
-        </article>
+            </dl>
+            <span class="laporan-mobile-card-foot">
+                <span>Ketuk untuk detail lengkap</span>
+                <span aria-hidden="true">&rsaquo;</span>
+            </span>
+        </button>
     @empty
-        <div class="gu-laporan-empty">Tidak ada data persediaan untuk periode ini.</div>
+        <div class="laporan-mobile-empty">
+            <strong>Tidak ada data persediaan</strong>
+            <p>Belum ada data persediaan untuk periode ini.</p>
+        </div>
     @endforelse
 </div>
 

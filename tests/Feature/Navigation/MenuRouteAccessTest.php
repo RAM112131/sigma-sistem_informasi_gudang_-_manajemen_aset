@@ -123,11 +123,10 @@ final class MenuRouteAccessTest extends TestCase
         $this->assertSame('Pengguna', $menus['admin.users']['label']);
         $this->assertSame('Hak Akses', $menus['admin.roles']['label']);
         $this->assertSame('unit-bisnis.admin-gu.periode.index', $menus['unit.admin.periode']['route_name']);
-        $this->assertSame('unit-bisnis.admin-gu.persetujuan.index', $menus['unit.admin.persetujuan']['route_name']);
-        $this->assertSame(
-            'unit-bisnis.admin-gu.print-export-settings.index',
-            $menus['admin.print-export-settings']['route_name'],
-        );
+        $this->assertArrayNotHasKey('unit.admin.persetujuan', $menus);
+        $this->assertFalse(Route::has('unit-bisnis.admin-gu.persetujuan.index'));
+        $this->assertArrayNotHasKey('admin.print-export-settings', $menus);
+        $this->assertFalse(Route::has('unit-bisnis.admin-gu.print-export-settings.index'));
     }
 
     public function test_new_report_menu_has_an_active_page_with_its_own_scope(): void
@@ -142,16 +141,6 @@ final class MenuRouteAccessTest extends TestCase
             ->assertSee('Menu aktif')
             ->assertSee('nilai pembanding workbook belum disahkan')
             ->assertDontSee('aria-disabled="true"', false);
-    }
-
-    public function test_user_without_menu_permission_cannot_open_that_menu_page(): void
-    {
-        $this->createDefaultUnits();
-        $user = $this->userWithMenuPermission('admin_gu.laporan.read');
-
-        $this->actingAs($user)
-            ->get(route('unit-bisnis.admin-gu.menu', ['menu' => 'admin.print-export-settings']))
-            ->assertForbidden();
     }
 
     public function test_unknown_menu_key_returns_not_found(): void
