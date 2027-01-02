@@ -17,6 +17,7 @@ use App\Services\SemanticSearchService;
 use App\Services\Shared\UnitBisnisContextResolver;
 use App\Services\Store\StokService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -497,7 +498,7 @@ final class StokOpnameService
         $periodStart = $this->periodStart($periode);
         $unit = $this->unitFor($user);
 
-        return DB::transaction(function () use ($user, $unit, $periodStart, $items): StokOpname {
+        $completed = DB::transaction(function () use ($user, $unit, $periodStart, $items): StokOpname {
             if (DB::connection()->getDriverName() === 'pgsql') {
                 DB::statement('SELECT pg_advisory_xact_lock(?)', [crc32('stok_opname_'.$unit->id.'_'.$periodStart->toDateString())]);
             }
@@ -507,7 +508,7 @@ final class StokOpnameService
             $details = $opname->details()->with('barang')->lockForUpdate()->get();
             if ($details->isEmpty() || $details->contains(static fn (DetailStokOpname $detail): bool => $detail->qty_fisik === null)) {
                 throw ValidationException::withMessages([
-                    'items' => 'Semua barang harus memiliki hitungan fisik sebelum opname diajukan.',
+                    'items' => 'Semua barang harus memiliki hitungan fisik sebelum opname diselesaikan.',
                 ]);
             }
 
@@ -523,32 +524,30 @@ final class StokOpnameService
                 static fn (DetailStokOpname $detail): bool => abs((float) $detail->qty_fisik - (float) $detail->qty_sistem) > 0.0001,
             );
 
-            if (! $hasDiscrepancy) {
-                $opname->details()->update(['status_tindak_lanjut' => 'sesuai']);
-                $opname->update([
-                    'status' => 'selesai',
-                    'tanggal_opname' => now(),
-                    'diajukan_at' => now(),
-                    'dihitung_oleh' => $user->getKey(),
-                    'keputusan_oleh' => $user->getKey(),
-                    'keputusan_at' => now(),
-                    'catatan_keputusan' => 'Otomatis selesai: seluruh hitungan fisik sesuai dengan saldo sistem (selisih 0).',
-                    'posted_by' => $user->getKey(),
-                    'posted_at' => now(),
-                ]);
-
-                return $opname->fresh();
-            }
-
+            $now = now();
             $opname->update([
-                'status' => 'diajukan',
-                'tanggal_opname' => now(),
-                'diajukan_at' => now(),
+                'diajukan_at' => $now,
                 'dihitung_oleh' => $user->getKey(),
             ]);
 
-            return $opname->fresh();
+            $note = $hasDiscrepancy
+                ? 'Diselesaikan langsung oleh Admin Gudang Umum.'
+                : 'Otomatis selesai: seluruh hitungan fisik sesuai dengan saldo sistem (selisih 0).';
+
+            return $this->postOpnameAdjustments(
+                unit: $unit,
+                opname: $opname,
+                details: $details,
+                user: $user,
+                tanggalOpname: $now->toDateString(),
+                decisionNote: $note,
+                errorKey: 'items',
+            );
         }, attempts: 3);
+
+        ($this->reportCache ?? app(ReportCache::class))->forgetForUnit((int) $unit->id);
+
+        return $completed;
     }
 
     public function approve(User $user, StokOpname $submittedOpname, ?string $decisionNote = null): StokOpname
@@ -592,84 +591,111 @@ final class StokOpnameService
             }
 
             $tanggalOpname = Carbon::parse($opname->diajukan_at ?? $opname->tanggal_opname ?? now())->toDateString();
-            $hppService = $this->dailyHppService ?? app(DailyHppCalculationService::class);
-            $ledgerService = $this->stockLedgerService ?? app(StockLedgerService::class);
-            $hppService->assertPeriodOpen($unit->id, $tanggalOpname);
 
-            $barangIds = $details->pluck('barang_id')->map(static fn (mixed $id): int => (int) $id)->unique()->all();
-            $lockedStocks = Stok::query()
-                ->where('unit_bisnis_id', $unit->id)
-                ->whereIn('barang_id', $barangIds)
-                ->lockForUpdate()
-                ->get(['barang_id', 'qty'])
-                ->keyBy('barang_id');
-
-            $drifted = [];
-            foreach ($details as $detail) {
-                $snapshotQty = round((float) $detail->qty_sistem, 4);
-                $currentQty = round((float) ($lockedStocks->get($detail->barang_id)?->qty ?? 0), 4);
-                if (abs($currentQty - $snapshotQty) > 0.0001) {
-                    $code = $detail->barang?->kode ?? "#{$detail->barang_id}";
-                    $drifted[] = "{$code} (snapshot {$snapshotQty} → saldo terkini {$currentQty})";
-                }
-            }
-
-            if ($drifted !== []) {
-                $preview = implode(', ', array_slice($drifted, 0, 5));
-                $suffix = count($drifted) > 5 ? ' dan '.(count($drifted) - 5).' barang lainnya' : '';
-                throw ValidationException::withMessages([
-                    'opname' => "Saldo stok berubah sejak snapshot opname untuk: {$preview}{$suffix}. Tolak pengajuan ini dan lakukan hitung ulang agar transaksi berjalan tidak tertimpa.",
-                ]);
-            }
-
-            $adjustedBarangIds = [];
-
-            foreach ($details as $detail) {
-                $selisih = round((float) $detail->qty_fisik - (float) $detail->qty_sistem, 4);
-
-                if (abs($selisih) > 0.0001 && $detail->barang instanceof Barang) {
-                    $ledgerService->recordAdjustment(
-                        unit: $unit,
-                        barang: $detail->barang,
-                        deltaQty: $selisih,
-                        jenisMutasi: MutasiStok::JENIS_OPNAME,
-                        tanggal: $tanggalOpname,
-                        referensiType: StokOpname::class,
-                        referensiId: (int) $opname->getKey(),
-                        referensiDetailId: (int) $detail->getKey(),
-                        catatan: $detail->alasan_selisih ?: "Penyesuaian opname {$opname->nomor_opname}",
-                        userId: (int) $user->getKey(),
-                    );
-                    $adjustedBarangIds[] = $detail->barang->id;
-                }
-
-                $detail->update(['status_tindak_lanjut' => 'disesuaikan']);
-            }
-
-            foreach (array_unique($adjustedBarangIds) as $barangId) {
-                $hppService->recalculateDailyBucket($unit, (int) $barangId, $tanggalOpname, (int) $user->getKey());
-            }
-
-            $opname->update([
-                'status' => 'selesai',
-                'tanggal_opname' => $tanggalOpname,
-                'keputusan_oleh' => $user->getKey(),
-                'keputusan_at' => now(),
-                'catatan_keputusan' => trim((string) $decisionNote) ?: null,
-                'approved_by' => $user->getKey(),
-                'approved_at' => now(),
-                'posted_by' => $user->getKey(),
-                'posted_at' => now(),
-            ]);
-
-            StokService::clearWarehouseCache('unit_bisnis', $unit->id);
-
-            return $opname->fresh();
+            return $this->postOpnameAdjustments(
+                unit: $unit,
+                opname: $opname,
+                details: $details,
+                user: $user,
+                tanggalOpname: $tanggalOpname,
+                decisionNote: $decisionNote,
+                errorKey: 'opname',
+            );
         }, attempts: 3);
 
         ($this->reportCache ?? app(ReportCache::class))->forgetForUnit((int) $unit->id);
 
         return $approved;
+    }
+
+    /**
+     * Post stock adjustments, recalculate daily HPP, and mark the opname session completed.
+     *
+     * @param  Collection<int, DetailStokOpname>  $details
+     */
+    private function postOpnameAdjustments(
+        UnitBisnis $unit,
+        StokOpname $opname,
+        Collection $details,
+        User $user,
+        string $tanggalOpname,
+        ?string $decisionNote = null,
+        string $errorKey = 'opname',
+    ): StokOpname {
+        $hppService = $this->dailyHppService ?? app(DailyHppCalculationService::class);
+        $ledgerService = $this->stockLedgerService ?? app(StockLedgerService::class);
+        $hppService->assertPeriodOpen($unit->id, $tanggalOpname);
+
+        $barangIds = $details->pluck('barang_id')->map(static fn (mixed $id): int => (int) $id)->unique()->all();
+        $lockedStocks = Stok::query()
+            ->where('unit_bisnis_id', $unit->id)
+            ->whereIn('barang_id', $barangIds)
+            ->lockForUpdate()
+            ->get(['barang_id', 'qty'])
+            ->keyBy('barang_id');
+
+        $drifted = [];
+        foreach ($details as $detail) {
+            $snapshotQty = round((float) $detail->qty_sistem, 4);
+            $currentQty = round((float) ($lockedStocks->get($detail->barang_id)?->qty ?? 0), 4);
+            if (abs($currentQty - $snapshotQty) > 0.0001) {
+                $code = $detail->barang?->kode ?? "#{$detail->barang_id}";
+                $drifted[] = "{$code} (snapshot {$snapshotQty} → saldo terkini {$currentQty})";
+            }
+        }
+
+        if ($drifted !== []) {
+            $preview = implode(', ', array_slice($drifted, 0, 5));
+            $suffix = count($drifted) > 5 ? ' dan '.(count($drifted) - 5).' barang lainnya' : '';
+            throw ValidationException::withMessages([
+                $errorKey => "Saldo stok berubah sejak snapshot opname untuk: {$preview}{$suffix}. Lakukan hitung ulang agar transaksi berjalan tidak tertimpa.",
+            ]);
+        }
+
+        $adjustedBarangIds = [];
+
+        foreach ($details as $detail) {
+            $selisih = round((float) $detail->qty_fisik - (float) $detail->qty_sistem, 4);
+
+            if (abs($selisih) > 0.0001 && $detail->barang instanceof Barang) {
+                $ledgerService->recordAdjustment(
+                    unit: $unit,
+                    barang: $detail->barang,
+                    deltaQty: $selisih,
+                    jenisMutasi: MutasiStok::JENIS_OPNAME,
+                    tanggal: $tanggalOpname,
+                    referensiType: StokOpname::class,
+                    referensiId: (int) $opname->getKey(),
+                    referensiDetailId: (int) $detail->getKey(),
+                    catatan: $detail->alasan_selisih ?: "Penyesuaian opname {$opname->nomor_opname}",
+                    userId: (int) $user->getKey(),
+                );
+                $adjustedBarangIds[] = $detail->barang->id;
+                $detail->update(['status_tindak_lanjut' => 'disesuaikan']);
+            } else {
+                $detail->update(['status_tindak_lanjut' => 'sesuai']);
+            }
+        }
+
+        foreach (array_unique($adjustedBarangIds) as $barangId) {
+            $hppService->recalculateDailyBucket($unit, (int) $barangId, $tanggalOpname, (int) $user->getKey());
+        }
+
+        $opname->update([
+            'status' => 'selesai',
+            'tanggal_opname' => $tanggalOpname,
+            'keputusan_oleh' => $user->getKey(),
+            'keputusan_at' => now(),
+            'catatan_keputusan' => trim((string) $decisionNote) ?: null,
+            'approved_by' => $user->getKey(),
+            'approved_at' => now(),
+            'posted_by' => $user->getKey(),
+            'posted_at' => now(),
+        ]);
+
+        StokService::clearWarehouseCache('unit_bisnis', $unit->id);
+
+        return $opname->fresh();
     }
 
     public function reject(User $user, StokOpname $submittedOpname, string $reason): StokOpname
