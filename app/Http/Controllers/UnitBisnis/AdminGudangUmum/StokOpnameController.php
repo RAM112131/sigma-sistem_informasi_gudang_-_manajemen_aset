@@ -120,7 +120,9 @@ final class StokOpnameController extends Controller
             $validated['items'],
         );
 
-        $message = 'Sesi opname selesai. Saldo stok berhasil disesuaikan.';
+        $message = $opname->status === 'selesai'
+            ? 'Seluruh barang sesuai (selisih 0). Sesi opname otomatis selesai tanpa perlu persetujuan terpisah.'
+            : 'Pengajuan opname tersimpan. Saldo belum berubah; keputusan akan diproses melalui antrean opname.';
 
         return $this->redirectToIndex($opname, $validated)
             ->with('success', $message);

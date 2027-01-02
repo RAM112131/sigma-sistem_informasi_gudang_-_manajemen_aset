@@ -122,7 +122,8 @@ final class MenuRouteAccessTest extends TestCase
         );
         $this->assertSame('Pengguna', $menus['admin.users']['label']);
         $this->assertSame('Hak Akses', $menus['admin.roles']['label']);
-        $this->assertSame('unit-bisnis.admin-gu.periode.index', $menus['unit.admin.periode']['route_name']);
+        $this->assertArrayNotHasKey('unit.admin.periode', $menus);
+        $this->assertFalse(Route::has('unit-bisnis.admin-gu.periode.index'));
         $this->assertArrayNotHasKey('unit.admin.persetujuan', $menus);
         $this->assertFalse(Route::has('unit-bisnis.admin-gu.persetujuan.index'));
         $this->assertArrayNotHasKey('admin.print-export-settings', $menus);

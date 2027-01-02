@@ -87,7 +87,6 @@ final readonly class PermissionService
             ...$this->menuService->permissionNames(),
             'opname.adjust.approve',
             'pengembalian.post',
-            'periode.reopen',
         ])
             ->unique()
             ->sort()
@@ -132,7 +131,6 @@ final readonly class PermissionService
                 'supplier' => 'Supplier',
                 'opname.adjust' => 'Release Gate: Persetujuan Opname',
                 'pengembalian' => 'Release Gate: Posting Pengembalian Sisa',
-                'periode' => 'Kontrol Periode Stok',
             ];
             $groups[$module] ??= [
                 'label' => $moduleLabels[$module] ?? $menu['label'] ?? Str::of($module)->replace(['.', '_', '-'], ' ')->title()->toString(),

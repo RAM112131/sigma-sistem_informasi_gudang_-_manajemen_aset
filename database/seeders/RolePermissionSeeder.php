@@ -45,7 +45,12 @@ class RolePermissionSeeder extends Seeder
 
         Permission::query()
             ->where('guard_name', 'web')
-            ->where('name', 'penerimaan.without_po')
+            ->whereIn('name', [
+                'penerimaan.without_po',
+                'admin_gu.periode.read',
+                'admin_gu.periode.close',
+                'periode.reopen',
+            ])
             ->delete();
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

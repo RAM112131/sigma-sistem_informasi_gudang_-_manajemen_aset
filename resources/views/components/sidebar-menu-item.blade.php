@@ -10,7 +10,6 @@
             'unit.admin.transaksi.pengeluaran' => 'send',
             'unit.admin.pengembalian' => 'return',
             'unit.admin.rekap.persediaan' => 'stack-chart',
-            'unit.admin.periode' => 'calendar',
         ];
         $icon = $iconOverrides[$menu['key']] ?? $menu['icon'];
         $isActiveMenu = $menuIsActive($menu);

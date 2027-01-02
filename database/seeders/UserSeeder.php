@@ -110,7 +110,6 @@ class UserSeeder extends Seeder
                 'admin_gu.stok.read', 'admin_gu.stok.import', 'admin_gu.stok.update', 'admin_gu.stok.delete',
                 'admin_gu.stok_opname.read', 'admin_gu.stok_opname.create', 'admin_gu.stok_opname.update',
                 'admin_gu.pengembalian.read', 'admin_gu.pengembalian.create',
-                'admin_gu.periode.read', 'admin_gu.periode.close',
                 'admin_gu.laporan.read', 'admin_gu.laporan.export',
                 'barang.read', 'barang.create', 'barang.update',
                 'area.read', 'area.create', 'area.update', 'area.delete',

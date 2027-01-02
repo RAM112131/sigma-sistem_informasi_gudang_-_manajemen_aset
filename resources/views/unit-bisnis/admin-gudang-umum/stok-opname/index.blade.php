@@ -346,7 +346,7 @@
                                 </button>
                                 <button class="btn btn-primary" type="submit"
                                     formaction="{{ route('unit-bisnis.admin-gu.stok-opname.submit') }}">
-                                    Selesaikan Opname
+                                    Selesaikan / Ajukan
                                 </button>
                             </div>
                         </div>

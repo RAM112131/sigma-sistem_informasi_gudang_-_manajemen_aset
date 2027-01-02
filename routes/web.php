@@ -25,7 +25,6 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as Admin
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LaporanFisikController as AdminGULaporanFisikController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
-use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekomendasiPengadaanController as AdminGURekomendasiController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
@@ -358,30 +357,30 @@ Route::middleware('auth')->group(function () {
                         ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
                         ->name('index');
                     Route::post('/', [AdminGURekomendasiController::class, 'store'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->middleware('permission:admin_gu.stok.update|admin_gu.lembar_kerja.create')
                         ->name('store');
                     Route::get('/{rekomendasi}', [AdminGURekomendasiController::class, 'show'])
                         ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
                         ->whereNumber('rekomendasi')
                         ->name('show');
                     Route::put('/{rekomendasi}', [AdminGURekomendasiController::class, 'update'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->middleware('permission:admin_gu.stok.update|admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('update');
                     Route::delete('/{rekomendasi}', [AdminGURekomendasiController::class, 'destroy'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->middleware('permission:admin_gu.stok.update|admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('destroy');
                     Route::post('/{rekomendasi}/finalisasi', [AdminGURekomendasiController::class, 'finalize'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->middleware('permission:admin_gu.stok.update|admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('finalize');
                     Route::post('/{rekomendasi}/batal', [AdminGURekomendasiController::class, 'cancel'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->middleware('permission:admin_gu.stok.update|admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('cancel');
                     Route::patch('/{rekomendasi}/referensi', [AdminGURekomendasiController::class, 'updateRefs'])
-                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->middleware('permission:admin_gu.stok.update|admin_gu.lembar_kerja.create')
                         ->whereNumber('rekomendasi')
                         ->name('refs');
                     Route::get('/{rekomendasi}/export-excel', [AdminGURekomendasiController::class, 'exportExcel'])
@@ -390,18 +389,6 @@ Route::middleware('auth')->group(function () {
                         ->name('export-excel');
                 });
 
-            Route::prefix('periode')->name('periode.')->middleware('permission:admin_gu.periode.read|admin_gu.periode.close')->group(function (): void {
-                Route::get('/', [AdminGUPeriodeStokController::class, 'index'])->name('index');
-                Route::post('/', [AdminGUPeriodeStokController::class, 'store'])
-                    ->middleware('permission:admin_gu.periode.close')
-                    ->name('store');
-                Route::post('/{periode}/close', [AdminGUPeriodeStokController::class, 'close'])
-                    ->middleware('permission:admin_gu.periode.close')
-                    ->name('close');
-                Route::post('/{periode}/reopen', [AdminGUPeriodeStokController::class, 'reopen'])
-                    ->middleware('permission:periode.reopen')
-                    ->name('reopen');
-            });
         });
 
         Route::middleware('permission:admin_gu.stok.read|admin_gu.stok.import|admin_gu.stok.update|admin_gu.stok.delete')->group(function () {
