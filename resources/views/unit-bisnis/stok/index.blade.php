@@ -13,7 +13,6 @@
         'admin_gu.stok.read',
         'admin_gu.stok.update',
         'admin_gu.stok.delete',
-        'recording_gu.stok.read',
     ]);
     $canImportStok = \App\Support\Authorization\PermissionAccess::allows($u, 'admin_gu.stok.import');
     $canQuickAddBarang = $canImportStok && \App\Support\Authorization\PermissionAccess::allows($u, 'barang.create');

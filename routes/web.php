@@ -23,6 +23,7 @@ use App\Http\Controllers\SuperAdmin\UnitBisnisController as SuperAdminUnitBisnis
 use App\Http\Controllers\SuperAdmin\UserController as SuperAdminUserController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\DashboardController as AdminGUDashboardController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\KwhController as AdminGUKwhController;
+use App\Http\Controllers\UnitBisnis\AdminGudangUmum\LaporanFisikController as AdminGULaporanFisikController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PenerimaanController as AdminGUPenerimaanController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PengeluaranController as AdminGUPengeluaranController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\PeriodeStokController as AdminGUPeriodeStokController;
@@ -32,12 +33,7 @@ use App\Http\Controllers\UnitBisnis\AdminGudangUmum\RekomendasiPengadaanControll
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\ReportController as AdminGUReportController;
 use App\Http\Controllers\UnitBisnis\AdminGudangUmum\StokOpnameController as AdminGUStokOpnameController;
 use App\Http\Controllers\UnitBisnis\DailyHppController;
-use App\Http\Controllers\UnitBisnis\OperasionalGudangUmumController;
 use App\Http\Controllers\UnitBisnis\PengembalianController;
-use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\DashboardController as RecordingGUDashboardController;
-use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\MonitoringController as RecordingGUMonitoringController;
-use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\PenerimaanController as RecordingGUPenerimaanController;
-use App\Http\Controllers\UnitBisnis\RecordingGudangUmum\PengeluaranController as RecordingGUPengeluaranController;
 use App\Http\Controllers\UnitBisnis\StokController as UnitBisnisStokController;
 use App\Http\Middleware\LogReadActivity;
 use Illuminate\Support\Facades\Route;
@@ -197,19 +193,19 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('unit-bisnis')->name('unit-bisnis.')->group(function () {
-        Route::prefix('operasional-gu')->name('operasional-gu.')->group(function (): void {
-            Route::get('/', [OperasionalGudangUmumController::class, 'index'])
-                ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create|recording_gu.operasional.read|recording_gu.operasional.report|recording_gu.penerimaan.read|recording_gu.pengeluaran.read|recording_gu.pengeluaran.create|recording_gu.pengembalian.read|recording_gu.pengembalian.create')
-                ->name('index');
-            Route::post('/bukti', [OperasionalGudangUmumController::class, 'store'])
-                ->middleware('permission:recording_gu.operasional.report|recording_gu.pengeluaran.create|recording_gu.pengembalian.create')
-                ->name('bukti.store');
-            Route::patch('/bukti/{reportId}/status', [OperasionalGudangUmumController::class, 'updateStatus'])
-                ->middleware('permission:admin_gu.lembar_kerja.create')
-                ->name('bukti.status');
-        });
-
         Route::prefix('admin-gu')->name('admin-gu.')->group(function () {
+            Route::prefix('laporan-fisik')
+                ->name('laporan-fisik.')
+                ->middleware('permission:admin_gu.lembar_kerja.read|admin_gu.lembar_kerja.create')
+                ->group(function (): void {
+                    Route::get('/', [AdminGULaporanFisikController::class, 'index'])
+                        ->middleware(LogReadActivity::class)
+                        ->name('index');
+                    Route::patch('/{reportId}/status', [AdminGULaporanFisikController::class, 'updateStatus'])
+                        ->middleware('permission:admin_gu.lembar_kerja.create')
+                        ->name('status');
+                });
+
             Route::get('/dashboard', AdminGUDashboardController::class)
                 ->middleware(['permission:admin_gu.dashboard', LogReadActivity::class])
                 ->name('dashboard');
@@ -438,31 +434,7 @@ Route::middleware('auth')->group(function () {
             });
         });
 
-        Route::prefix('recording-gu')->name('recording-gu.')->group(function () {
-            Route::get('/dashboard', RecordingGUDashboardController::class)
-                ->middleware(['permission:recording_gu.dashboard', LogReadActivity::class])
-                ->name('dashboard');
-
-            Route::get('/penerimaan', [RecordingGUPenerimaanController::class, 'index'])
-                ->middleware('permission:recording_gu.penerimaan.read')
-                ->name('penerimaan.index');
-
-            Route::get('/pengeluaran', [RecordingGUPengeluaranController::class, 'index'])
-                ->middleware('permission:recording_gu.pengeluaran.read')
-                ->name('pengeluaran.index');
-
-            Route::get('/monitoring', [RecordingGUMonitoringController::class, 'index'])
-                ->middleware('permission:recording_gu.penerimaan.read|recording_gu.pengeluaran.read')
-                ->middleware(LogReadActivity::class)
-                ->name('monitoring.index');
-
-            Route::get('/pengembalian', static fn () => redirect()->route('unit-bisnis.operasional-gu.index', [
-                'jenis' => 'pengembalian',
-            ]))
-                ->middleware('permission:recording_gu.pengembalian.read|recording_gu.operasional.read|recording_gu.operasional.report')
-                ->name('pengembalian.index');
-        });
-        Route::middleware('permission:admin_gu.stok.read|admin_gu.stok.import|admin_gu.stok.update|admin_gu.stok.delete|recording_gu.stok.read')->group(function () {
+        Route::middleware('permission:admin_gu.stok.read|admin_gu.stok.import|admin_gu.stok.update|admin_gu.stok.delete')->group(function () {
             Route::get('/stok', [UnitBisnisStokController::class, 'index'])->name('stok.index');
             Route::get('/stok/hpp-harian', [DailyHppController::class, 'index'])
                 ->middleware('permission:admin_gu.stok.read|admin_gu.stok.update')
@@ -495,15 +467,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/stok/import-analyze', [UnitBisnisStokController::class, 'analyzeImport'])->name('stok.import-analyze');
             Route::post('/stok/import-process', [UnitBisnisStokController::class, 'processImport'])->name('stok.import-process');
         });
-    });
-
-    Route::prefix('transaksi')->name('transaksi.')->group(function () {
-        Route::get('/penerimaan', [RecordingGUPenerimaanController::class, 'index'])
-            ->middleware('permission:recording_gu.penerimaan.read')
-            ->name('penerimaan.index');
-        Route::get('/pengeluaran', [RecordingGUPengeluaranController::class, 'index'])
-            ->middleware('permission:recording_gu.pengeluaran.read')
-            ->name('pengeluaran.index');
     });
 
     Route::prefix('master')->name('master.')->group(function () {

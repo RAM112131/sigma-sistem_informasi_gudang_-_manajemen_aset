@@ -13,6 +13,7 @@ import { createSuperAdminRoleForm } from './pages/super-admin/role-form.js';
 import { createStorePengeluaranForm } from './pages/store/pengeluaran-form.js';
 import { createHistoriPengeluaranApp } from './pages/store/pengeluaran-histori.js';
 import { createStoreLaporanPage } from './pages/store/laporan.js';
+import { createGuLaporanPage } from './pages/unit-bisnis/gu-laporan.js';
 import { createHppAuditPage } from './pages/unit-bisnis/hpp-audit.js';
 import { createStokOpnamePage, createStokOpnameReviewItem } from './pages/unit-bisnis/stok-opname.js';
 
@@ -31,6 +32,7 @@ Alpine.data('superAdminRoleForm', createSuperAdminRoleForm);
 Alpine.data('storePengeluaranForm', createStorePengeluaranForm);
 Alpine.data('historiPengeluaranApp', createHistoriPengeluaranApp);
 Alpine.data('storeLaporanPage', createStoreLaporanPage);
+Alpine.data('guLaporanPage', createGuLaporanPage);
 Alpine.data('hppAuditPage', createHppAuditPage);
 Alpine.data('stokOpnamePage', createStokOpnamePage);
 Alpine.data('stokOpnameReviewItem', createStokOpnameReviewItem);

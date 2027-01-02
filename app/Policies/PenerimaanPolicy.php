@@ -19,7 +19,6 @@ final readonly class PenerimaanPolicy
     {
         return PermissionAccess::allows($user, [
             'admin_gu.lembar_kerja.read',
-            'recording_gu.penerimaan.read',
             'store_penerimaan.read',
         ]);
     }

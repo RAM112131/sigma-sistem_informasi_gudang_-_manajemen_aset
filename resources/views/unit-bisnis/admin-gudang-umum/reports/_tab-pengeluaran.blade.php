@@ -2,43 +2,18 @@
     $totals = $report['totals'] ?? [];
 @endphp
 
-<section class="rp-kpi-grid" aria-label="Ringkasan pengeluaran {{ $periodLabel }}">
-    <article class="rp-kpi-card">
-        <p class="rp-kpi-label">Total Qty Keluar</p>
-        <p class="rp-kpi-value">{{ $formatQty($totals['total_qty'] ?? 0) }}</p>
-        <p class="rp-kpi-foot">{{ number_format((int) ($totals['total_docs'] ?? 0)) }} dokumen selesai</p>
-    </article>
-    <article class="rp-kpi-card">
-        <p class="rp-kpi-label">Divisi Penerima</p>
-        <p class="rp-kpi-value">{{ number_format((int) ($totals['total_divisions'] ?? 0)) }}</p>
-        <p class="rp-kpi-foot">Divisi aktif menerima barang</p>
-    </article>
-    <article class="rp-kpi-card rp-kpi-card--accent">
-        <p class="rp-kpi-label">Total Nilai Keluar</p>
-        <p class="rp-kpi-value">{{ $formatMoney($totals['total_value'] ?? 0) }}</p>
-        <p class="rp-kpi-foot">Berdasarkan HPP saat transaksi</p>
-    </article>
-</section>
-
-<section class="rp-panel">
-    <div class="rp-panel-head">
-        <div>
-            <h2 class="rp-panel-title">Pengeluaran / Barang Keluar ({{ $periodLabel }})</h2>
-            <p class="rp-panel-desc">Daftar pengeluaran selesai per divisi sesuai PRD 8.10.</p>
-        </div>
-    </div>
-
-    <div class="rp-table-wrap rp-desktop-table">
-        <table class="rp-table">
+<div class="laporan-desktop-table">
+    <div class="laporan-table-scroll">
+        <table class="laporan-data-table">
             <thead>
                 <tr>
-                    <th>Tanggal</th>
-                    <th>No. Dokumen</th>
-                    <th>Barang</th>
-                    <th>Divisi Penerima</th>
-                    <th class="is-num">Qty Keluar</th>
-                    <th class="is-num">HPP</th>
-                    <th class="is-num">Total Nilai</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">No. Dokumen</th>
+                    <th scope="col">Barang</th>
+                    <th scope="col">Divisi Penerima</th>
+                    <th scope="col" class="is-num">Qty Keluar</th>
+                    <th scope="col" class="is-num">HPP</th>
+                    <th scope="col" class="is-num">Total Nilai</th>
                 </tr>
             </thead>
             <tbody>
@@ -46,16 +21,16 @@
                     <tr>
                         <td class="is-nowrap">{{ $item['tanggal'] }}</td>
                         <td>
-                            <a href="{{ $item['url'] }}" class="rp-doc-link">{{ $item['nomor_pengeluaran'] }}</a>
+                            <a href="{{ $item['url'] }}" class="gu-laporan-doc-link">{{ $item['nomor_pengeluaran'] }}</a>
                         </td>
                         <td>
-                            <div class="rp-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                            <div class="rp-item-meta">{{ $item['satuan'] }} · {{ $item['kategori'] }}</div>
+                            <div class="gu-laporan-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
+                            <div class="gu-laporan-item-meta">{{ $item['satuan'] }} · {{ $item['kategori'] }}</div>
                         </td>
                         <td>
                             <div>{{ $item['divisi'] }}</div>
                             @if ($item['keterangan'] !== '')
-                                <div class="rp-item-meta">{{ $item['keterangan'] }}</div>
+                                <div class="gu-laporan-item-meta">{{ $item['keterangan'] }}</div>
                             @endif
                         </td>
                         <td class="{{ $numClass($item['qty']) }}">{{ $formatQty($item['qty']) }}</td>
@@ -64,7 +39,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="rp-empty">Belum ada pengeluaran selesai untuk filter ini.</td>
+                        <td colspan="7" class="gu-laporan-empty">Tidak ada data pengeluaran untuk periode ini.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -80,36 +55,36 @@
             @endif
         </table>
     </div>
+</div>
 
-    <div class="rp-mobile-list">
-        @forelse($report['items'] as $item)
-            <article class="rp-mcard">
-                <div class="rp-mcard-head">
-                    <div>
-                        <div class="rp-mcard-title">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                        <div class="rp-mcard-sub">
-                            {{ $item['tanggal'] }} · <a href="{{ $item['url'] }}" class="rp-doc-link">{{ $item['nomor_pengeluaran'] }}</a>
-                        </div>
+<div class="laporan-mobile-list">
+    @forelse($report['items'] as $item)
+        <article class="gu-laporan-mcard">
+            <div class="gu-laporan-mcard-head">
+                <div>
+                    <div class="gu-laporan-mcard-title">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
+                    <div class="gu-laporan-mcard-sub">
+                        {{ $item['tanggal'] }} · <a href="{{ $item['url'] }}" class="gu-laporan-doc-link">{{ $item['nomor_pengeluaran'] }}</a>
                     </div>
                 </div>
-                <p class="rp-mcard-note">Divisi: <strong>{{ $item['divisi'] }}</strong>@if ($item['keterangan'] !== '') · {{ $item['keterangan'] }}@endif</p>
-                <div class="rp-mcard-grid rp-mcard-grid--2">
-                    <div class="rp-mcard-stat">
-                        <span>Qty Keluar ({{ $item['satuan'] }})</span>
-                        <strong>{{ $formatQty($item['qty']) }}</strong>
-                    </div>
-                    <div class="rp-mcard-stat is-accent">
-                        <span>Total Nilai</span>
-                        <strong>{{ $formatMoney($item['total_nilai']) }}</strong>
-                    </div>
+            </div>
+            <div class="gu-laporan-mcard-sub">Divisi: <strong>{{ $item['divisi'] }}</strong>@if ($item['keterangan'] !== '') · {{ $item['keterangan'] }}@endif</div>
+            <div class="gu-laporan-mcard-grid gu-laporan-mcard-grid--2">
+                <div class="gu-laporan-mcard-stat">
+                    <span>Qty Keluar ({{ $item['satuan'] }})</span>
+                    <strong>{{ $formatQty($item['qty']) }}</strong>
                 </div>
-            </article>
-        @empty
-            <div class="rp-empty">Belum ada pengeluaran selesai untuk filter ini.</div>
-        @endforelse
-    </div>
+                <div class="gu-laporan-mcard-stat is-accent">
+                    <span>Total Nilai</span>
+                    <strong>{{ $formatMoney($item['total_nilai']) }}</strong>
+                </div>
+            </div>
+        </article>
+    @empty
+        <div class="gu-laporan-empty">Tidak ada data pengeluaran untuk periode ini.</div>
+    @endforelse
+</div>
 
-    @if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
-        <div class="rp-pagination">{{ $report['items']->links() }}</div>
-    @endif
-</section>
+@if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
+    <div class="gu-laporan-pagination">{{ $report['items']->links() }}</div>
+@endif

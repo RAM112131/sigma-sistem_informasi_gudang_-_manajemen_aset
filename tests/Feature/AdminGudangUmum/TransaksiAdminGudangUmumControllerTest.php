@@ -216,13 +216,13 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
             unitBisnis: $unit,
         );
         $recording = $this->createUserWithPermissions(
-            ['recording_gu.operasional.report'],
+            [],
             roleName: 'Recording Gudang Umum',
             unitBisnis: $unit,
         );
         $otherUnitRecording = $this->createUserWithPermissions(
-            ['recording_gu.operasional.report'],
-            roleName: 'Recording GU Lain',
+            [],
+            roleName: 'Recording Gudang Umum',
             unitBisnis: $otherUnit,
         );
 
@@ -340,7 +340,7 @@ final class TransaksiAdminGudangUmumControllerTest extends TestCase
         );
 
         $this->actingAs($admin)
-            ->get(route('unit-bisnis.operasional-gu.index'))
+            ->get(route('unit-bisnis.admin-gu.laporan-fisik.index'))
             ->assertOk()
             ->assertSee('Mode Tinjauan Admin GU')
             ->assertDontSee('Kirim Bukti ke Admin GU');

@@ -125,13 +125,6 @@
                                 })
                                 ->values()
                                 ->all();
-                            $scopeLabels = [];
-                            foreach ($user->allowedRecordingKategoriPenggunaan() as $katScope) {
-                                $scopeLabels[] = 'Cakupan: ' . ucfirst($katScope);
-                            }
-                            if ($user->allowedRecordingDivisiIds() !== []) {
-                                $scopeLabels[] = count($user->allowedRecordingDivisiIds()) . ' Divisi/Area Khusus';
-                            }
                             $unitLabels = $isSuperAdminUser
                                 ? ['Global — seluruh unit bisnis']
                                 : array_values($user->allowed_unit_names ?? []);
@@ -143,7 +136,6 @@
                                 'initial' => strtoupper(substr((string) $user->name, 0, 1)),
                                 'is_active' => (bool) $user->is_aktif,
                                 'roles' => $roleLabels,
-                                'scopes' => $scopeLabels,
                                 'units' => $unitLabels,
                                 'edit_url' => auth()->user()?->can('admin.users.update')
                                     ? route('admin.users.edit', $user)
@@ -248,13 +240,6 @@
                                             @empty
                                                 <span class="sa-users-empty">Belum ada role</span>
                                             @endforelse
-                                            @foreach ($user->allowedRecordingKategoriPenggunaan() as $katScope)
-                                                <span class="sa-users-role">Cakupan: {{ ucfirst($katScope) }}</span>
-                                            @endforeach
-                                            @if ($user->allowedRecordingDivisiIds() !== [])
-                                                <span class="sa-users-role">{{ count($user->allowedRecordingDivisiIds()) }}
-                                                    Divisi/Area Khusus</span>
-                                            @endif
                                         </div>
                                     </td>
                                     <td>

@@ -21,17 +21,28 @@ final class InboundDetailReportService
     public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'pembelian', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
-            $start = $period.'-01 00:00:00';
-            $end = Carbon::parse($period.'-01')->endOfMonth()->toDateString().' 23:59:59';
+            $monthStart = Carbon::parse($period.'-01');
+            $selectedDay = isset($filters['day']) && $filters['day'] !== '' ? (int) $filters['day'] : null;
+            if ($selectedDay !== null) {
+                $clampedDay = min(max(1, $selectedDay), (int) $monthStart->daysInMonth);
+                $dayDate = $monthStart->copy()->day($clampedDay)->toDateString();
+                $start = $dayDate.' 00:00:00';
+                $end = $dayDate.' 23:59:59';
+            } else {
+                $start = $monthStart->toDateString().' 00:00:00';
+                $end = $monthStart->copy()->endOfMonth()->toDateString().' 23:59:59';
+            }
 
             $query = DB::table('detail_penerimaans as d')
                 ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
                 ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', DB::raw('COALESCE(d.satuan_id, b.satuan_id)'))
                 ->leftJoin('suppliers as sup', 'sup.id_supplier', '=', 'h.supplier_id')
+                ->leftJoin('pengeluarans as ps', 'ps.id', '=', 'h.pengeluaran_store_id')
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_penerimaan', [$start, $end]);
+                ->whereDate('h.tanggal_penerimaan', '>=', substr($start, 0, 10))
+                ->whereDate('h.tanggal_penerimaan', '<=', substr($end, 0, 10));
 
             $this->applyFilters($query, $filters);
 
@@ -51,7 +62,7 @@ final class InboundDetailReportService
                     'h.nomor_penerimaan',
                     'h.tanggal_penerimaan',
                     'h.sumber_penerimaan',
-                    'h.nomor_po_eksternal',
+                    'ps.nomor_pengeluaran as nomor_pengeluaran_store',
                     'sup.nama as supplier_nama',
                     'b.kode as barang_kode',
                     'b.nama as barang_nama',
@@ -89,8 +100,8 @@ final class InboundDetailReportService
                     'is_store' => $isStore,
                     'source_name' => $isStore
                         ? 'Tamanhati Store'
-                        : (string) ($row->supplier_nama ?: 'Supplier Umum'),
-                    'nomor_po' => (string) ($row->nomor_po_eksternal ?: '—'),
+                        : (string) ($row->supplier_nama ?: '—'),
+                    'nomor_po' => (string) ($row->nomor_pengeluaran_store ?: '—'),
                     'qty_receipt' => (float) ($row->qty_receipt ?? 0),
                     'qty_real' => $qtyReal,
                     'qty_return' => (float) ($row->qty_return ?? 0),
@@ -135,7 +146,7 @@ final class InboundDetailReportService
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
             ($this->semanticSearch ?? app(SemanticSearchService::class))
-                ->applyTextSearchColumns($query, $search, ['b.kode', 'b.nama', 'h.nomor_penerimaan', 'h.nomor_po_eksternal', 'sup.nama']);
+                ->applyTextSearchColumns($query, $search, ['b.kode', 'b.nama', 'h.nomor_penerimaan', 'ps.nomor_pengeluaran', 'sup.nama']);
         }
     }
 }

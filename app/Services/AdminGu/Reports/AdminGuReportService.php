@@ -27,6 +27,16 @@ class AdminGuReportService
         $unitId = (int) $unit->getKey();
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
+        $bulanIni = now()->startOfMonth();
+        if ($period->greaterThan($bulanIni)) {
+            $daysInMonth = 0;
+        } else {
+            $daysInMonth = $period->isSameMonth($bulanIni) ? now()->day : (int) $period->daysInMonth;
+        }
+
+        // Summary/valuation tabs are monthly.
+        $normalized['day'] = null;
+
         $report = $this->report($unitId, $normalized, paginate: true);
         $categories = KategoriBarang::query()
             ->where('is_aktif', true)
@@ -56,6 +66,11 @@ class AdminGuReportService
             'divisions' => $divisions,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
+            'periodBadgeLabel' => $normalized['day'] !== null
+                ? sprintf('%02d %s', $normalized['day'], $period->locale('id')->translatedFormat('F Y'))
+                : $period->locale('id')->translatedFormat('F Y'),
+            'daysInMonth' => $daysInMonth,
+            'selectedDay' => $normalized['day'],
             'isClosedPeriod' => $isClosedPeriod,
             'periodHasTransactions' => $periodHasTransactions,
             'latestActivePeriod' => $latestActivePeriod,
@@ -72,6 +87,10 @@ class AdminGuReportService
         $unitId = (int) $unit->getKey();
         $normalized = $this->normalizeFilters($filters);
         $period = Carbon::createFromFormat('Y-m-d', $normalized['period'].'-01')->startOfDay();
+        $daysInMonth = (int) $period->daysInMonth;
+        if ($normalized['day'] !== null) {
+            $normalized['day'] = min(max(1, $normalized['day']), $daysInMonth);
+        }
         $isClosedPeriod = $this->isPeriodClosed(
             $unitId,
             $period->copy()->toDateString(),
@@ -82,6 +101,11 @@ class AdminGuReportService
             'activeUnit' => $unit,
             'filters' => $normalized,
             'periodLabel' => $period->locale('id')->translatedFormat('F Y'),
+            'periodBadgeLabel' => $normalized['day'] !== null
+                ? sprintf('%02d %s', $normalized['day'], $period->locale('id')->translatedFormat('F Y'))
+                : $period->locale('id')->translatedFormat('F Y'),
+            'daysInMonth' => $daysInMonth,
+            'selectedDay' => $normalized['day'],
             'isClosedPeriod' => $isClosedPeriod,
             'reportStatus' => $isClosedPeriod
                 ? 'Periode Ditutup (Snapshot Resmi)'
@@ -165,8 +189,11 @@ class AdminGuReportService
     {
         return [
             'period' => (string) ($filters['period'] ?? now()->format('Y-m')),
+            'day' => isset($filters['day']) && $filters['day'] !== ''
+                ? (int) $filters['day']
+                : null,
             'tab' => (string) ($filters['tab'] ?? 'mutasi'),
-            'view' => (string) ($filters['view'] ?? 'dokumen'),
+            'view' => (string) ($filters['view'] ?? 'supplier'),
             'category_id' => isset($filters['category_id']) && $filters['category_id'] !== ''
                 ? (int) $filters['category_id']
                 : null,

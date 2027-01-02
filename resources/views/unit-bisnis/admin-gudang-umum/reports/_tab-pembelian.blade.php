@@ -2,44 +2,19 @@
     $totals = $report['totals'] ?? [];
 @endphp
 
-<section class="rp-kpi-grid" aria-label="Ringkasan pembelian {{ $periodLabel }}">
-    <article class="rp-kpi-card">
-        <p class="rp-kpi-label">Dari Store</p>
-        <p class="rp-kpi-value">{{ $formatMoney($totals['store_value'] ?? 0) }}</p>
-        <p class="rp-kpi-foot">Kiriman Tamanhati Store</p>
-    </article>
-    <article class="rp-kpi-card">
-        <p class="rp-kpi-label">Dari Supplier</p>
-        <p class="rp-kpi-value">{{ $formatMoney($totals['supplier_value'] ?? 0) }}</p>
-        <p class="rp-kpi-foot">Pembelian langsung</p>
-    </article>
-    <article class="rp-kpi-card rp-kpi-card--accent">
-        <p class="rp-kpi-label">Total Pembelian / Masuk</p>
-        <p class="rp-kpi-value">{{ $formatMoney($totals['total_value'] ?? 0) }}</p>
-        <p class="rp-kpi-foot">{{ number_format((int) ($totals['total_docs'] ?? 0)) }} dokumen · Qty {{ $formatQty($totals['total_qty'] ?? 0) }}</p>
-    </article>
-</section>
-
-<section class="rp-panel">
-    <div class="rp-panel-head">
-        <div>
-            <h2 class="rp-panel-title">Pembelian / Barang Masuk ({{ $periodLabel }})</h2>
-            <p class="rp-panel-desc">Daftar penerimaan selesai dari Store dan supplier sesuai PRD 8.10.</p>
-        </div>
-    </div>
-
-    <div class="rp-table-wrap rp-desktop-table">
-        <table class="rp-table">
+<div class="laporan-desktop-table">
+    <div class="laporan-table-scroll">
+        <table class="laporan-data-table">
             <thead>
                 <tr>
-                    <th>Tanggal</th>
-                    <th>No. Dokumen</th>
-                    <th>Barang</th>
-                    <th>Sumber / Supplier</th>
-                    <th>No. PO / Ref</th>
-                    <th class="is-num">Qty Real</th>
-                    <th class="is-num">Harga Unit</th>
-                    <th class="is-num">Total Nilai</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">No. Dokumen</th>
+                    <th scope="col">Barang</th>
+                    <th scope="col">Sumber / Supplier</th>
+                    <th scope="col">No. Surat Jalan</th>
+                    <th scope="col" class="is-num">Qty Real</th>
+                    <th scope="col" class="is-num">Harga Unit</th>
+                    <th scope="col" class="is-num">Total Nilai</th>
                 </tr>
             </thead>
             <tbody>
@@ -47,15 +22,15 @@
                     <tr>
                         <td class="is-nowrap">{{ $item['tanggal'] }}</td>
                         <td>
-                            <a href="{{ $item['url'] }}" class="rp-doc-link">{{ $item['nomor_penerimaan'] }}</a>
+                            <a href="{{ $item['url'] }}" class="gu-laporan-doc-link">{{ $item['nomor_penerimaan'] }}</a>
                         </td>
                         <td>
-                            <div class="rp-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                            <div class="rp-item-meta">{{ $item['satuan'] }}</div>
+                            <div class="gu-laporan-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
+                            <div class="gu-laporan-item-meta">{{ $item['satuan'] }}</div>
                         </td>
                         <td>
                             <div>{{ $item['source_name'] }}</div>
-                            <span class="rp-tag {{ $item['is_store'] ? 'rp-tag--store' : 'rp-tag--supplier' }}">
+                            <span class="gu-laporan-tag {{ $item['is_store'] ? 'gu-laporan-tag--store' : 'gu-laporan-tag--supplier' }}">
                                 {{ $item['is_store'] ? 'Store' : 'Supplier' }}
                             </span>
                         </td>
@@ -63,7 +38,7 @@
                         <td class="{{ $numClass($item['qty_real']) }}">
                             {{ $formatQty($item['qty_real']) }}
                             @if ((float) $item['qty_return'] > 0)
-                                <div><span class="rp-tag rp-tag--warn">Retur {{ $formatQty($item['qty_return']) }}</span></div>
+                                <div><span class="gu-laporan-tag gu-laporan-tag--warn">Selisih {{ $formatQty($item['qty_return']) }}</span></div>
                             @endif
                         </td>
                         <td class="{{ $numClass($item['harga_unit']) }}">{{ $formatMoney($item['harga_unit']) }}</td>
@@ -71,7 +46,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="rp-empty">Belum ada pembelian / penerimaan selesai untuk filter ini.</td>
+                        <td colspan="8" class="gu-laporan-empty">Tidak ada data penerimaan untuk periode ini.</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -87,39 +62,39 @@
             @endif
         </table>
     </div>
+</div>
 
-    <div class="rp-mobile-list">
-        @forelse($report['items'] as $item)
-            <article class="rp-mcard">
-                <div class="rp-mcard-head">
-                    <div>
-                        <div class="rp-mcard-title">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                        <div class="rp-mcard-sub">
-                            {{ $item['tanggal'] }} · <a href="{{ $item['url'] }}" class="rp-doc-link">{{ $item['nomor_penerimaan'] }}</a>
-                        </div>
-                    </div>
-                    <span class="rp-tag {{ $item['is_store'] ? 'rp-tag--store' : 'rp-tag--supplier' }}">
-                        {{ $item['is_store'] ? 'Store' : 'Supplier' }}
-                    </span>
-                </div>
-                <p class="rp-mcard-note">{{ $item['source_name'] }}@if ($item['nomor_po'] !== '—') · PO: {{ $item['nomor_po'] }}@endif</p>
-                <div class="rp-mcard-grid rp-mcard-grid--2">
-                    <div class="rp-mcard-stat">
-                        <span>Qty Real ({{ $item['satuan'] }})</span>
-                        <strong>{{ $formatQty($item['qty_real']) }}</strong>
-                    </div>
-                    <div class="rp-mcard-stat is-accent">
-                        <span>Total Nilai</span>
-                        <strong>{{ $formatMoney($item['total_nilai']) }}</strong>
+<div class="laporan-mobile-list">
+    @forelse($report['items'] as $item)
+        <article class="gu-laporan-mcard">
+            <div class="gu-laporan-mcard-head">
+                <div>
+                    <div class="gu-laporan-mcard-title">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
+                    <div class="gu-laporan-mcard-sub">
+                        {{ $item['tanggal'] }} · <a href="{{ $item['url'] }}" class="gu-laporan-doc-link">{{ $item['nomor_penerimaan'] }}</a>
                     </div>
                 </div>
-            </article>
-        @empty
-            <div class="rp-empty">Belum ada pembelian / penerimaan selesai untuk filter ini.</div>
-        @endforelse
-    </div>
+                <span class="gu-laporan-tag {{ $item['is_store'] ? 'gu-laporan-tag--store' : 'gu-laporan-tag--supplier' }}">
+                    {{ $item['is_store'] ? 'Store' : 'Supplier' }}
+                </span>
+            </div>
+            <div class="gu-laporan-mcard-sub">{{ $item['source_name'] }}@if ($item['nomor_po'] !== '—') · PO: {{ $item['nomor_po'] }}@endif</div>
+            <div class="gu-laporan-mcard-grid gu-laporan-mcard-grid--2">
+                <div class="gu-laporan-mcard-stat">
+                    <span>Qty Real ({{ $item['satuan'] }})</span>
+                    <strong>{{ $formatQty($item['qty_real']) }}</strong>
+                </div>
+                <div class="gu-laporan-mcard-stat is-accent">
+                    <span>Total Nilai</span>
+                    <strong>{{ $formatMoney($item['total_nilai']) }}</strong>
+                </div>
+            </div>
+        </article>
+    @empty
+        <div class="gu-laporan-empty">Tidak ada data penerimaan untuk periode ini.</div>
+    @endforelse
+</div>
 
-    @if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
-        <div class="rp-pagination">{{ $report['items']->links() }}</div>
-    @endif
-</section>
+@if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
+    <div class="gu-laporan-pagination">{{ $report['items']->links() }}</div>
+@endif

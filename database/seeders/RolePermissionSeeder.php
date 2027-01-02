@@ -24,6 +24,8 @@ class RolePermissionSeeder extends Seeder
         foreach (['Super Admin', 'Admin Gudang Store', 'Admin Gudang Umum', 'Recording Gudang Umum'] as $roleName) {
             Role::findOrCreate($roleName, 'web');
         }
+        Role::findByName('Recording Gudang Umum', 'web')->syncPermissions([]);
+
         $superAdminRoles = Role::query()
             ->where('guard_name', 'web')
             ->whereIn('name', ['Super Admin', 'super_admin'])

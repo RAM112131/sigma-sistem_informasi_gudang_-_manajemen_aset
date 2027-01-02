@@ -58,11 +58,18 @@ final class MasterBarangRolePermissionTest extends TestCase
             );
         }
 
-        foreach (['area.read', 'supplier.read'] as $permission) {
-            $this->assertTrue($recordingGu->hasPermissionTo($permission), "Recording GU missing [{$permission}].");
-        }
-
         foreach ([
+            'area.read',
+            'supplier.read',
+            'recording_gu.dashboard',
+            'recording_gu.stok.read',
+            'recording_gu.operasional.read',
+            'recording_gu.operasional.report',
+            'recording_gu.penerimaan.read',
+            'recording_gu.pengeluaran.read',
+            'recording_gu.pengeluaran.create',
+            'recording_gu.pengembalian.read',
+            'recording_gu.pengembalian.create',
             'area.create',
             'area.update',
             'area.delete',
@@ -71,8 +78,8 @@ final class MasterBarangRolePermissionTest extends TestCase
             'supplier.delete',
         ] as $permission) {
             $this->assertFalse(
-                $recordingGu->hasPermissionTo($permission),
-                "Recording GU should only read, but has [{$permission}].",
+                $recordingGu->permissions()->where('name', $permission)->exists(),
+                "Recording GU should not retain application menu permission [{$permission}].",
             );
         }
     }

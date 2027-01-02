@@ -35,10 +35,6 @@ final readonly class UserService
             $userColumns[] = 'unit_bisnis_ids';
         }
 
-        if (Schema::hasColumn('users', 'recording_scopes')) {
-            $userColumns[] = 'recording_scopes';
-        }
-
         $query = $this->semanticSearch->apply(
             User::query()
                 ->select($userColumns)
@@ -210,10 +206,6 @@ final readonly class UserService
 
             if (Schema::hasColumn('users', 'unit_bisnis_ids')) {
                 $user->unit_bisnis_ids = $unitBisnisIds;
-            }
-
-            if (Schema::hasColumn('users', 'recording_scopes')) {
-                $user->recording_scopes = $this->normalizeRecordingScopes($attributes);
             }
 
             if (($attributes['password'] ?? '') !== '') {
@@ -414,29 +406,5 @@ final readonly class UserService
             ->orderBy('id')
             ->lockForUpdate()
             ->get(['id']);
-    }
-
-    private function normalizeRecordingScopes(array $attributes): ?array
-    {
-        $roles = $attributes['roles'] ?? [];
-        if (! in_array('Recording Gudang Umum', $roles, true)) {
-            return null;
-        }
-
-        $kategoris = array_values(array_unique(array_filter(
-            array_map('strval', (array) ($attributes['recording_kategori_penggunaan'] ?? []))
-        )));
-        $divisiIds = array_values(array_unique(array_filter(
-            array_map('intval', (array) ($attributes['recording_divisi_peminta_ids'] ?? []))
-        )));
-
-        if ($kategoris === [] && $divisiIds === []) {
-            return null;
-        }
-
-        return [
-            'kategori_penggunaan' => $kategoris,
-            'divisi_peminta_ids' => $divisiIds,
-        ];
     }
 }

@@ -3,7 +3,6 @@
         $iconOverrides = [
             'store.dashboard' => 'shop',
             'unit.admin.dashboard' => 'gauge',
-            'unit.recording.dashboard' => 'activity',
             'master.barang' => 'database',
             'store.laporan' => 'file-chart',
             'unit.admin.rekap.minimum' => 'lightbulb',
@@ -15,14 +14,6 @@
             'unit.admin.persetujuan' => 'check-circle',
             'unit.admin.periode' => 'calendar',
             'admin.print-export-settings' => 'sliders',
-            'unit.recording.transaksi' => 'timeline',
-            'unit.recording.stok' => 'package-search',
-            'unit.recording.bukti' => 'camera',
-            'unit.recording.opname' => 'scan',
-            'unit.recording.pengembalian' => 'reply',
-            'unit.recording.produksi' => 'factory',
-            'unit.recording.area' => 'map-pin',
-            'unit.recording.supplier' => 'tag',
         ];
         $icon = $iconOverrides[$menu['key']] ?? $menu['icon'];
         $isActiveMenu = $menuIsActive($menu);

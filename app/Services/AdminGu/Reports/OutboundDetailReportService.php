@@ -21,8 +21,17 @@ final class OutboundDetailReportService
     public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
         return $this->cache->remember($period, 'pengeluaran', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
-            $start = $period.'-01 00:00:00';
-            $end = Carbon::parse($period.'-01')->endOfMonth()->toDateString().' 23:59:59';
+            $monthStart = Carbon::parse($period.'-01');
+            $selectedDay = isset($filters['day']) && $filters['day'] !== '' ? (int) $filters['day'] : null;
+            if ($selectedDay !== null) {
+                $clampedDay = min(max(1, $selectedDay), (int) $monthStart->daysInMonth);
+                $dayDate = $monthStart->copy()->day($clampedDay)->toDateString();
+                $start = $dayDate.' 00:00:00';
+                $end = $dayDate.' 23:59:59';
+            } else {
+                $start = $monthStart->toDateString().' 00:00:00';
+                $end = $monthStart->copy()->endOfMonth()->toDateString().' 23:59:59';
+            }
 
             $query = DB::table('detail_pengeluarans as d')
                 ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
@@ -36,7 +45,8 @@ final class OutboundDetailReportService
                 })
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_pengeluaran', [$start, $end]);
+                ->whereDate('h.tanggal_pengeluaran', '>=', substr($start, 0, 10))
+                ->whereDate('h.tanggal_pengeluaran', '<=', substr($end, 0, 10));
 
             $this->applyFilters($query, $filters);
 

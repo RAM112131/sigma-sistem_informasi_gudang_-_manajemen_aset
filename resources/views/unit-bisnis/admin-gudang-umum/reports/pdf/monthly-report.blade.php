@@ -149,7 +149,7 @@
                     <th class="num">Masuk Store</th>
                     <th class="num">Masuk Beli Umum</th>
                     <th class="num">Keluar</th>
-                    <th class="num">Retur Layak</th>
+                    <th class="num">Qty Kembali</th>
                     <th class="num">Selisih Opname</th>
                     <th class="num">Saldo Akhir</th>
                     <th class="num">HPP Unit</th>
@@ -280,33 +280,39 @@
                 @endif
             </tbody>
         </table>
-    @elseif($filters['tab'] === 'pemasukan' && ($filters['view'] ?? 'dokumen') === 'supplier')
-        <h2>Rekap Pembelian per Supplier / Sumber</h2>
+    @elseif($filters['tab'] === 'pemasukan' && ($filters['view'] ?? 'supplier') === 'supplier')
+        <h2>Rekap Pembelian per Barang</h2>
         <p>Pengeluaran Store: {{ $formatMoney($report['kpi']['store_value']) }} · Pembelian Umum:
             {{ $formatMoney($report['kpi']['purchase_value']) }} · Total:
             {{ $formatMoney($report['kpi']['total_value']) }}</p>
         <table>
             <thead>
                 <tr>
-                    <th>Supplier / Sumber</th>
-                    <th>Tipe</th>
-                    <th class="num">Dokumen</th>
-                    <th class="num">SKU</th>
-                    <th>Referensi PO Eksternal</th>
-                    <th class="num">Total Qty</th>
+                    <th>Kode</th>
+                    <th>Nama Barang</th>
+                    <th>Satuan</th>
+                    <th>Supplier</th>
+                    <th>No. Surat Jalan</th>
+                    <th class="num">Qty Terima</th>
+                    <th class="num">Qty Real</th>
+                    <th class="num">Qty Selisih</th>
+                    <th class="num">Harga Unit</th>
                     <th class="num">Total Nilai</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($report['items'] ?? [] as $row)
                     <tr>
+                        <td>{{ $row['kode'] }}</td>
+                        <td>{{ $row['nama'] }}</td>
+                        <td>{{ $row['satuan'] }}</td>
                         <td>{{ $row['supplier_name'] }}</td>
-                        <td>{{ $row['source_type'] === 'store' ? 'Pengeluaran Store' : 'Supplier Eksternal' }}</td>
-                        <td class="num">{{ number_format($row['document_count']) }}</td>
-                        <td class="num">{{ number_format($row['sku_count']) }}</td>
-                        <td>{{ ($row['po_numbers'] ?? []) !== [] ? implode(', ', $row['po_numbers']) : '—' }}</td>
-                        <td class="num">{{ $formatQty($row['total_qty']) }}</td>
-                        <td class="num">{{ $formatMoney($row['total_value']) }}</td>
+                        <td>{{ ($row['nomor_pengeluaran'] ?? []) !== [] ? implode(', ', $row['nomor_pengeluaran']) : '—' }}</td>
+                        <td class="num">{{ $formatQty($row['qty_receipt'] ?? 0) }}</td>
+                        <td class="num">{{ $formatQty($row['qty_real'] ?? 0) }}</td>
+                        <td class="num">{{ $formatQty($row['qty_return'] ?? 0) }}</td>
+                        <td class="num">{{ $formatMoney($row['harga_unit'] ?? 0) }}</td>
+                        <td class="num">{{ $formatMoney($row['total_value'] ?? 0) }}</td>
                     </tr>
                 @endforeach
             </tbody>

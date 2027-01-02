@@ -21,8 +21,16 @@ class OpnameDiscrepancyReportService
     public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = false): array
     {
         return $this->cache->remember($period, 'selisih', $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate): array {
-            $start = $period.'-01';
-            $end = Carbon::parse($start)->endOfMonth()->toDateString();
+            $monthStart = Carbon::parse($period.'-01');
+            $selectedDay = isset($filters['day']) && $filters['day'] !== '' ? (int) $filters['day'] : null;
+            if ($selectedDay !== null) {
+                $clampedDay = min(max(1, $selectedDay), (int) $monthStart->daysInMonth);
+                $start = $monthStart->copy()->day($clampedDay)->toDateString();
+                $end = $start;
+            } else {
+                $start = $monthStart->toDateString();
+                $end = $monthStart->copy()->endOfMonth()->toDateString();
+            }
 
             $opnameQuery = DB::table('detail_stok_opname as d')
                 ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
@@ -31,10 +39,12 @@ class OpnameDiscrepancyReportService
                     $join->on('s.barang_id', '=', 'd.barang_id')
                         ->where('s.unit_bisnis_id', '=', $unitBisnisId);
                 })
+                ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->whereIn('h.status', ['disetujui', 'selesai'])
-                ->whereBetween('h.tanggal_opname', [$start.' 00:00:00', $end.' 23:59:59'])
+                ->whereDate('h.tanggal_opname', '>=', $start)
+                ->whereDate('h.tanggal_opname', '<=', $end)
                 ->whereNotNull('d.qty_fisik')
                 ->whereColumn('d.qty_fisik', '<>', 'd.qty_sistem');
             $this->applyItemFilters($opnameQuery, $filters, 'b');
@@ -43,6 +53,7 @@ class OpnameDiscrepancyReportService
                 ->select([
                     'b.kode',
                     'b.nama',
+                    'c.nama as kategori',
                     'u.nama as satuan',
                     'd.qty_sistem',
                     'd.qty_fisik',
@@ -82,9 +93,12 @@ class OpnameDiscrepancyReportService
                     $join->on('s.barang_id', '=', 'dp.barang_id')
                         ->where('s.unit_bisnis_id', '=', $unitBisnisId);
                 })
+                ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->where('p.unit_bisnis_id', $unitBisnisId)
-                ->whereBetween('p.tanggal_pengembalian', [$start.' 00:00:00', $end.' 23:59:59'])
+                ->where('p.status', 'posted')
+                ->whereDate('p.tanggal_pengembalian', '>=', $start)
+                ->whereDate('p.tanggal_pengembalian', '<=', $end)
                 ->where('dp.qty_rusak', '>', 0);
             $this->applyItemFilters($damagedQuery, $filters, 'b');
 
@@ -95,6 +109,7 @@ class OpnameDiscrepancyReportService
                     DB::raw("COALESCE(dv.nama, p.dikembalikan_oleh_nama, 'Pengembalian Unit') as source_name"),
                     'b.kode',
                     'b.nama',
+                    'c.nama as kategori',
                     'u.nama as satuan',
                     'p.status as handling_status',
                     'dp.qty_rusak as damaged_qty',
@@ -146,6 +161,7 @@ class OpnameDiscrepancyReportService
         return [
             'kode' => $row->kode,
             'nama' => $row->nama,
+            'kategori' => $row->kategori ?? 'Umum',
             'satuan' => $row->satuan ?? '—',
             'saldo_sistem' => (float) $row->qty_sistem,
             'stok_fisik' => (float) $row->qty_fisik,
@@ -172,6 +188,7 @@ class OpnameDiscrepancyReportService
             'source_name' => $row->source_name,
             'kode' => $row->kode ?? '—',
             'nama' => $row->nama ?? 'Barang tidak tersedia',
+            'kategori' => $row->kategori ?? 'Umum',
             'satuan' => $row->satuan ?? '—',
             'damaged_qty' => (float) $row->damaged_qty,
             'hpp' => (float) $row->hpp,

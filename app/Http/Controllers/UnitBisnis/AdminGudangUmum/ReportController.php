@@ -32,14 +32,16 @@ final class ReportController extends Controller
         private readonly UnitBisnisContextResolver $unitResolver,
     ) {}
 
-    public function index(ReportFilterRequest $request): View
+    public function index(ReportFilterRequest $request): Response
     {
         $unit = $this->resolveUnit($request);
 
-        return view('unit-bisnis.admin-gudang-umum.reports.index', $this->reportService->pageData(
-            $unit,
-            $request->validated(),
-        ));
+        return response()
+            ->view('unit-bisnis.admin-gudang-umum.reports.index', $this->reportService->pageData(
+                $unit,
+                $request->validated(),
+            ))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
 
     public function pengeluaranDrilldown(Request $request): JsonResponse

@@ -20,9 +20,18 @@ class StockMutationReportService
 
     public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
-        $start = $period.'-01';
-        $end = Carbon::parse($start)->endOfMonth()->toDateString();
-        $closedPeriodId = $this->findClosedPeriodId($unitBisnisId, $start, $end);
+        $monthStart = Carbon::parse($period.'-01');
+        $selectedDay = isset($filters['day']) && $filters['day'] !== '' ? (int) $filters['day'] : null;
+        if ($selectedDay !== null) {
+            $clampedDay = min(max(1, $selectedDay), (int) $monthStart->daysInMonth);
+            $start = $monthStart->copy()->day($clampedDay)->toDateString();
+            $end = $start;
+            $closedPeriodId = null;
+        } else {
+            $start = $monthStart->toDateString();
+            $end = $monthStart->copy()->endOfMonth()->toDateString();
+            $closedPeriodId = $this->findClosedPeriodId($unitBisnisId, $start, $end);
+        }
         $cacheFilters = [
             ...$filters,
             'paginated' => $paginate,
@@ -55,7 +64,7 @@ class StockMutationReportService
             $this->applyItemFilters($query, $filters);
 
             $closingExpr = 'COALESCE(m.opening_qty, 0) + COALESCE(m.store_qty, 0) + COALESCE(m.purchase_qty, 0) - COALESCE(m.out_qty, 0) + COALESCE(m.retur_qty, 0) + COALESCE(m.opname_qty, 0)';
-            $historicalHppExpr = 'COALESCE(NULLIF(hh.hpp_harian, 0), NULLIF(ms.harga_satuan, 0), NULLIF(s.hpp_terakhir, 0), 0)';
+            $historicalHppExpr = 'COALESCE(NULLIF(hh.hpp_harian, 0), NULLIF(ms.harga_satuan, 0), 0)';
             $hppExpr = $closedPeriodId !== null
                 ? "COALESCE(snap.hpp_akhir, {$historicalHppExpr})"
                 : $historicalHppExpr;
@@ -222,7 +231,7 @@ class StockMutationReportService
             ->where('unit_bisnis_id', $unitBisnisId)
             ->where('jenis_mutasi', 'stok_awal')
             ->where('status', 'posted')
-            ->where('tanggal', '<=', $endDateTime)
+            ->whereDate('tanggal', '<=', $end)
             ->select('barang_id')
             ->selectRaw("SUM(qty_perubahan) AS opening_qty, {$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS retur_qty, {$zero} AS opname_qty")
             ->groupBy('barang_id');
@@ -231,58 +240,58 @@ class StockMutationReportService
             ->where('unit_bisnis_id', $unitBisnisId)
             ->where('jenis_mutasi', 'retur')
             ->where('status', 'posted')
-            ->where('tanggal', '<=', $endDateTime)
+            ->whereDate('tanggal', '<=', $end)
             ->select('barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN tanggal < ? THEN qty_perubahan ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, ".
                 "SUM(CASE WHEN tanggal >= ? THEN qty_perubahan ELSE 0 END) AS retur_qty, {$zero} AS opname_qty",
-                [$startDateTime, $startDateTime],
+                [$start, $start],
             )
             ->groupBy('barang_id');
 
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
-            ->whereIn('h.status', ['posted', 'reversed'])
+            ->where('h.status', 'posted')
             ->where('h.sumber_penerimaan', '!=', 'store')
-            ->where('h.tanggal_penerimaan', '<=', $endDateTime)
+            ->whereDate('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, ".
                 'SUM(CASE WHEN h.tanggal_penerimaan >= ? THEN d.qty_real ELSE 0 END) AS purchase_qty, '.
                 "{$zero} AS out_qty, {$zero} AS retur_qty, {$zero} AS opname_qty",
-                [$startDateTime, $startDateTime],
+                [$start, $start],
             )
             ->groupBy('d.barang_id');
 
         $sources[] = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
-            ->whereIn('h.status', ['posted', 'reversed'])
+            ->where('h.status', 'posted')
             ->where('h.sumber_penerimaan', 'store')
-            ->where('h.tanggal_penerimaan', '<=', $endDateTime)
+            ->whereDate('h.tanggal_penerimaan', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_penerimaan < ? THEN d.qty_real ELSE 0 END) AS opening_qty, '.
                 'SUM(CASE WHEN h.tanggal_penerimaan >= ? THEN d.qty_real ELSE 0 END) AS store_qty, '.
                 "{$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS retur_qty, {$zero} AS opname_qty",
-                [$startDateTime, $startDateTime],
+                [$start, $start],
             )
             ->groupBy('d.barang_id');
 
         $sources[] = DB::table('detail_pengeluarans as d')
             ->join('pengeluarans as h', 'h.id', '=', 'd.pengeluaran_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
-            ->whereIn('h.status', ['posted', 'reversed'])
-            ->where('h.tanggal_pengeluaran', '<=', $endDateTime)
+            ->where('h.status', 'posted')
+            ->whereDate('h.tanggal_pengeluaran', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 'SUM(CASE WHEN h.tanggal_pengeluaran < ? THEN -(d.qty) ELSE 0 END) AS opening_qty, '.
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, ".
                 "SUM(CASE WHEN h.tanggal_pengeluaran >= ? THEN d.qty ELSE 0 END) AS out_qty, {$zero} AS retur_qty, {$zero} AS opname_qty",
-                [$startDateTime, $startDateTime],
+                [$start, $start],
             )
             ->groupBy('d.barang_id');
 
@@ -291,13 +300,13 @@ class StockMutationReportService
             ->join('stok_opnames as h', 'h.id', '=', 'd.stok_opname_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->whereIn('h.status', ['disetujui', 'selesai'])
-            ->where('h.tanggal_opname', '<=', $endDateTime)
+            ->whereDate('h.tanggal_opname', '<=', $end)
             ->select('d.barang_id')
             ->selectRaw(
                 "SUM(CASE WHEN h.tanggal_opname < ? THEN {$opnameDelta} ELSE 0 END) AS opening_qty, ".
                 "{$zero} AS store_qty, {$zero} AS purchase_qty, {$zero} AS out_qty, {$zero} AS retur_qty, ".
                 "SUM(CASE WHEN h.tanggal_opname >= ? THEN {$opnameDelta} ELSE 0 END) AS opname_qty",
-                [$startDateTime, $startDateTime],
+                [$start, $start],
             )
             ->groupBy('d.barang_id');
 

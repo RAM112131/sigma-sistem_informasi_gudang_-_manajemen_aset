@@ -86,7 +86,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function mutationRows(array $report): array
     {
-        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar', 'Retur Layak', 'Selisih Opname', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
+        $headings = ['Kode SKU', 'Nama Barang', 'Satuan', 'Kategori', 'Saldo Awal', 'Masuk Store', 'Masuk Beli Umum', 'Keluar', 'Qty Kembali', 'Selisih Opname', 'Saldo Akhir', 'HPP Unit', 'Nilai Stok'];
         $rows = array_map(static fn (array $item): array => [
             $item['kode'], $item['nama'], $item['satuan'], $item['kategori'], $item['saldo_awal'],
             $item['masuk_store'], $item['masuk_beli_umum'], $item['keluar_bersih'], $item['retur_layak'] ?? 0,
@@ -169,18 +169,25 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function supplierRows(array $report): array
     {
-        $headings = ['Supplier / Sumber', 'Tipe Sumber', 'Jumlah Dokumen', 'Jumlah SKU', 'Referensi PO Eksternal', 'Total Qty', 'Total Nilai (Rp)'];
+        $headings = ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Supplier / Sumber', 'No. Surat Jalan', 'Qty SJ', 'Qty Fisik', 'Kurang', 'Lebih', 'Rusak', 'Harga Unit (Rp)', 'Total Nilai (Rp)', 'Catatan'];
         $rows = array_map(static fn (array $item): array => [
+            $item['kode'],
+            $item['nama'],
+            $item['kategori'] ?? 'Umum',
+            $item['satuan'],
             $item['supplier_name'],
-            $item['source_type'] === 'store' ? 'Pengeluaran Store' : 'Supplier Eksternal',
-            (int) $item['document_count'],
-            (int) $item['sku_count'],
-            implode(', ', $item['po_numbers'] ?? []),
-            (float) $item['total_qty'],
+            implode(', ', $item['nomor_pengeluaran'] ?? []),
+            (float) ($item['qty_receipt'] ?? 0),
+            (float) ($item['qty_real'] ?? 0),
+            (float) ($item['qty_kurang'] ?? 0),
+            (float) ($item['qty_lebih'] ?? 0),
+            (float) ($item['qty_rusak'] ?? 0),
+            (float) ($item['harga_unit'] ?? 0),
             (float) $item['total_value'],
+            (string) ($item['catatan'] ?? ''),
         ], $report['items'] ?? []);
 
-        return [$headings, $rows, [3, 4, 6, 7], [7], [3, 6, 7]];
+        return [$headings, $rows, [7, 8, 9, 10, 11, 12, 13], [12, 13], [7, 8, 9, 10, 11, 13]];
     }
 
     private function inboundRows(array $report): array

@@ -42,7 +42,8 @@ class DivisionMatrixReportService
                 })
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_pengeluaran', [$start.' 00:00:00', $end.' 23:59:59'])
+                ->whereDate('h.tanggal_pengeluaran', '>=', $start)
+                ->whereDate('h.tanggal_pengeluaran', '<=', $end)
                 ->whereNotNull('d.barang_id')
                 ->where('d.qty', '>', 0)
                 ->select([
@@ -62,7 +63,8 @@ class DivisionMatrixReportService
                 ->where('r.unit_bisnis_id', $unitBisnisId)
                 ->where('r.status', 'posted')
                 ->whereNotNull('r.divisi_peminta_id')
-                ->whereBetween('r.tanggal_pengembalian', [$start.' 00:00:00', $end.' 23:59:59'])
+                ->whereDate('r.tanggal_pengembalian', '>=', $start)
+                ->whereDate('r.tanggal_pengembalian', '<=', $end)
                 ->where('dp.qty_layak_pakai', '>', 0)
                 ->select([
                     'dp.barang_id',
@@ -97,6 +99,7 @@ class DivisionMatrixReportService
                         ->where('st.unit_bisnis_id', '=', $unitBisnisId)
                         ->where('st.is_aktif', '=', true);
                 })
+                ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
                 ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
                 ->leftJoinSub($aggregates, 'm', 'm.barang_id', '=', 'b.id')
                 ->where('b.is_aktif', true)
@@ -112,7 +115,7 @@ class DivisionMatrixReportService
             }
             $totalsRow = $totalsQuery->first();
 
-            $itemsQuery->select(['b.id', 'b.kode', 'b.nama', 'u.nama as satuan'])
+            $itemsQuery->select(['b.id', 'b.kode', 'b.nama', 'c.nama as kategori', 'u.nama as satuan'])
                 ->selectRaw('COALESCE(m.total_qty, 0) AS total_qty')
                 ->selectRaw('COALESCE(m.total_value, 0) AS total_value');
 
@@ -155,6 +158,7 @@ class DivisionMatrixReportService
                 return [
                     'kode' => $row->kode,
                     'nama' => $row->nama,
+                    'kategori' => $row->kategori ?? 'Umum',
                     'satuan' => $row->satuan ?? '—',
                     'divisions' => $divisionValues,
                     'total_qty' => $qty,

@@ -20,14 +20,14 @@ class InboundSourceReportService
 
     public function report(int $unitBisnisId, string $period, array $filters, bool $paginate = true): array
     {
-        $view = (string) ($filters['view'] ?? 'dokumen');
+        $view = (string) ($filters['view'] ?? 'supplier');
 
         return $this->cache->remember($period, 'pemasukan_'.$view, $unitBisnisId, [...$filters, 'paginated' => $paginate], function () use ($unitBisnisId, $period, $filters, $paginate, $view): array {
             $start = $period.'-01';
             $endDate = Carbon::parse($start)->endOfMonth();
             $end = $endDate->toDateString();
 
-            $direct = $this->sourceQuery($unitBisnisId, $start, $end, $filters, 'supplier');
+            $direct = $this->sourceQuery($unitBisnisId, $start, $end, $filters, ['supplier', 'lainnya']);
             $storeReceipts = $this->sourceQuery($unitBisnisId, $start, $end, $filters, 'store');
             $storeSummary = $this->summarize($storeReceipts);
             $purchaseSummary = $this->summarize($direct);
@@ -100,34 +100,52 @@ class InboundSourceReportService
      */
     private function supplierSummary(int $unitBisnisId, string $start, string $end, array $filters): array
     {
-        $baseQuery = DB::table('penerimaans as h')
-            ->join('detail_penerimaans as d', 'd.penerimaan_id', '=', 'h.id')
+        $baseQuery = DB::table('detail_penerimaans as d')
+            ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
             ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
+            ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
+            ->leftJoin('satuans as u', 'u.id_satuan', '=', DB::raw('COALESCE(d.satuan_id, b.satuan_id)'))
             ->leftJoin('suppliers as s', 's.id_supplier', '=', 'h.supplier_id')
+            ->leftJoin('pengeluarans as ps', 'ps.id', '=', 'h.pengeluaran_store_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
-            ->whereBetween('h.tanggal_penerimaan', [$start.' 00:00:00', $end.' 23:59:59']);
+            ->whereDate('h.tanggal_penerimaan', '>=', $start)
+            ->whereDate('h.tanggal_penerimaan', '<=', $end);
 
         if (! empty($filters['source_type'])) {
-            $source = $filters['source_type'] === 'store' ? 'store' : 'supplier';
-            $baseQuery->where('h.sumber_penerimaan', $source);
+            if ($filters['source_type'] === 'store') {
+                $baseQuery->where('h.sumber_penerimaan', 'store');
+            } else {
+                $baseQuery->where('h.sumber_penerimaan', '!=', 'store');
+            }
         }
 
         $this->applyDetailFilters($baseQuery, $filters);
 
-        $supplierNameExpr = "COALESCE(s.nama, CASE WHEN h.sumber_penerimaan = 'store' THEN 'Tamanhati Store' ELSE 'Supplier Eksternal' END)";
+        $supplierNameExpr = "COALESCE(s.nama, CASE WHEN h.sumber_penerimaan = 'store' THEN 'Tamanhati Store' ELSE '—' END)";
         $sourceTypeExpr = "CASE WHEN h.sumber_penerimaan = 'store' THEN 'store' ELSE 'direct_purchase' END";
         $valueExpr = 'COALESCE(NULLIF(d.total_netto, 0), COALESCE(d.qty_real, 0) * COALESCE(d.cost, 0))';
 
         $summaries = (clone $baseQuery)
+            ->selectRaw('b.id AS barang_id')
+            ->selectRaw('b.kode AS kode')
+            ->selectRaw('b.nama AS nama')
+            ->selectRaw("COALESCE(c.nama, 'Umum') AS kategori")
+            ->selectRaw("COALESCE(u.nama, '—') AS satuan")
             ->selectRaw('h.supplier_id AS supplier_id')
             ->selectRaw("{$supplierNameExpr} AS supplier_name")
             ->selectRaw("{$sourceTypeExpr} AS source_type")
             ->selectRaw('COUNT(DISTINCT h.id) AS document_count')
-            ->selectRaw('COUNT(DISTINCT d.barang_id) AS sku_count')
-            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_real, 0)), 0) AS total_qty')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_receipt, 0)), 0) AS qty_receipt')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_real, 0)), 0) AS qty_real')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_return, 0)), 0) AS qty_return')
+            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(d.qty_kurang, 0) > 0 THEN d.qty_kurang WHEN (COALESCE(d.qty_receipt, 0) - COALESCE(d.qty_real, 0) - COALESCE(d.qty_rusak, 0)) > 0 THEN (COALESCE(d.qty_receipt, 0) - COALESCE(d.qty_real, 0) - COALESCE(d.qty_rusak, 0)) ELSE 0 END), 0) AS qty_kurang')
+            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(d.qty_lebih, 0) > 0 THEN d.qty_lebih WHEN COALESCE(d.qty_real, 0) > COALESCE(d.qty_receipt, 0) THEN d.qty_real - d.qty_receipt ELSE 0 END), 0) AS qty_lebih')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_rusak, 0)), 0) AS qty_rusak')
+            ->selectRaw('COALESCE(AVG(COALESCE(d.cost, 0)), 0) AS avg_cost')
             ->selectRaw("COALESCE(SUM({$valueExpr}), 0) AS total_value")
-            ->groupByRaw("h.supplier_id, {$supplierNameExpr}, {$sourceTypeExpr}")
+            ->groupByRaw("b.id, b.kode, b.nama, c.nama, u.nama, h.supplier_id, {$supplierNameExpr}, {$sourceTypeExpr}")
+            ->orderBy('b.kode')
             ->orderByDesc('total_value')
             ->get();
 
@@ -135,35 +153,73 @@ class InboundSourceReportService
             return [];
         }
 
-        $poRows = (clone $baseQuery)
-            ->whereNotNull('h.nomor_po_eksternal')
-            ->whereRaw("TRIM(h.nomor_po_eksternal) <> ''")
+        $outboundRows = (clone $baseQuery)
+            ->whereNotNull('ps.nomor_pengeluaran')
+            ->whereRaw("TRIM(ps.nomor_pengeluaran) <> ''")
+            ->selectRaw('b.id AS barang_id')
             ->selectRaw('h.supplier_id AS supplier_id')
             ->selectRaw("{$sourceTypeExpr} AS source_type")
-            ->select('h.nomor_po_eksternal')
+            ->addSelect('ps.nomor_pengeluaran')
             ->distinct()
             ->get();
 
-        $poByKey = [];
-        foreach ($poRows as $poRow) {
-            $supplierKey = $poRow->supplier_id !== null ? (string) $poRow->supplier_id : 'none';
-            $poByKey[$poRow->source_type.'|'.$supplierKey][] = trim((string) $poRow->nomor_po_eksternal);
+        $outboundByKey = [];
+        foreach ($outboundRows as $outRow) {
+            $supplierKey = $outRow->supplier_id !== null ? (string) $outRow->supplier_id : 'none';
+            $key = $outRow->barang_id.'|'.$outRow->source_type.'|'.$supplierKey;
+            $outboundByKey[$key][] = trim((string) $outRow->nomor_pengeluaran);
+        }
+
+        $noteRows = (clone $baseQuery)
+            ->selectRaw('b.id AS barang_id')
+            ->selectRaw('h.supplier_id AS supplier_id')
+            ->selectRaw("{$sourceTypeExpr} AS source_type")
+            ->addSelect(['d.alasan_return', 'd.catatan'])
+            ->get();
+
+        $notesByKey = [];
+        foreach ($noteRows as $noteRow) {
+            $supplierKey = $noteRow->supplier_id !== null ? (string) $noteRow->supplier_id : 'none';
+            $key = $noteRow->barang_id.'|'.$noteRow->source_type.'|'.$supplierKey;
+            foreach ([$noteRow->alasan_return, $noteRow->catatan] as $noteText) {
+                $trimmed = trim((string) $noteText);
+                if ($trimmed !== '') {
+                    $notesByKey[$key][] = $trimmed;
+                }
+            }
         }
 
         return $summaries
-            ->map(static function (object $row) use ($poByKey): array {
+            ->map(static function (object $row) use ($outboundByKey, $notesByKey): array {
+                $qtyReal = round((float) $row->qty_real, 4);
+                $qtyRusak = round((float) $row->qty_rusak, 4);
+                $totalValue = round((float) $row->total_value, 2);
+                $hargaUnit = $qtyReal > 0 ? round($totalValue / $qtyReal, 2) : round((float) $row->avg_cost, 2);
                 $supplierKey = $row->supplier_id !== null ? (string) $row->supplier_id : 'none';
-                $key = $row->source_type.'|'.$supplierKey;
+                $key = $row->barang_id.'|'.$row->source_type.'|'.$supplierKey;
+                $notes = array_values(array_unique($notesByKey[$key] ?? []));
 
                 return [
+                    'barang_id' => (int) $row->barang_id,
+                    'kode' => (string) $row->kode,
+                    'nama' => (string) $row->nama,
+                    'kategori' => (string) $row->kategori,
+                    'satuan' => (string) $row->satuan,
                     'supplier_id' => $row->supplier_id !== null ? (int) $row->supplier_id : null,
                     'supplier_name' => (string) $row->supplier_name,
                     'source_type' => (string) $row->source_type,
                     'document_count' => (int) $row->document_count,
-                    'sku_count' => (int) $row->sku_count,
-                    'po_numbers' => array_values(array_unique($poByKey[$key] ?? [])),
-                    'total_qty' => round((float) $row->total_qty, 4),
-                    'total_value' => round((float) $row->total_value, 2),
+                    'nomor_pengeluaran' => array_values(array_unique($outboundByKey[$key] ?? [])),
+                    'qty_receipt' => round((float) $row->qty_receipt, 4),
+                    'qty_real' => $qtyReal,
+                    'qty_return' => round((float) $row->qty_return, 4),
+                    'qty_kurang' => round((float) $row->qty_kurang, 4),
+                    'qty_lebih' => round((float) $row->qty_lebih, 4),
+                    'qty_rusak' => $qtyRusak,
+                    'catatan' => implode(' · ', $notes),
+                    'harga_unit' => $hargaUnit,
+                    'total_qty' => $qtyReal,
+                    'total_value' => $totalValue,
                 ];
             })
             ->all();
@@ -173,16 +229,20 @@ class InboundSourceReportService
     {
         $baseQuery = DB::table('detail_penerimaans as d')
             ->join('penerimaans as h', 'h.id', '=', 'd.penerimaan_id')
-            ->join('barangs as b', 'b.id', '=', 'd.barang_id')
+            ->leftJoin('barangs as b', 'b.id', '=', 'd.barang_id')
             ->leftJoin('kategori_barangs as c', 'c.id_kategori', '=', 'b.kategori_id')
-            ->leftJoin('satuans as u', 'u.id_satuan', '=', 'b.satuan_id')
+            ->leftJoin('satuans as u', 'u.id_satuan', '=', DB::raw('COALESCE(d.satuan_id, b.satuan_id)'))
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
-            ->whereBetween('h.tanggal_penerimaan', [$start.' 00:00:00', $end.' 23:59:59']);
+            ->whereDate('h.tanggal_penerimaan', '>=', $start)
+            ->whereDate('h.tanggal_penerimaan', '<=', $end);
 
         if (! empty($filters['source_type'])) {
-            $source = $filters['source_type'] === 'store' ? 'store' : 'supplier';
-            $baseQuery->where('h.sumber_penerimaan', $source);
+            if ($filters['source_type'] === 'store') {
+                $baseQuery->where('h.sumber_penerimaan', 'store');
+            } else {
+                $baseQuery->where('h.sumber_penerimaan', '!=', 'store');
+            }
         }
 
         $this->applyDetailFilters($baseQuery, $filters);
@@ -283,7 +343,7 @@ class InboundSourceReportService
         $sources = (array) $sumber;
         $isStore = in_array('store', $sources, true);
         $sourceType = $isStore ? 'store' : 'direct_purchase';
-        $defaultName = $isStore ? 'Tamanhati Store' : 'Supplier Eksternal';
+        $defaultName = $isStore ? 'Tamanhati Store' : '—';
 
         $query = DB::table('penerimaans as h')
             ->join('detail_penerimaans as d', 'd.penerimaan_id', '=', 'h.id')
@@ -292,8 +352,14 @@ class InboundSourceReportService
             ->leftJoin('pengeluarans as ps', 'ps.id', '=', 'h.pengeluaran_store_id')
             ->where('h.unit_bisnis_id', $unitBisnisId)
             ->where('h.status', 'posted')
-            ->whereIn('h.sumber_penerimaan', $sources)
-            ->whereBetween('h.tanggal_penerimaan', [$start.' 00:00:00', $end.' 23:59:59']);
+            ->whereDate('h.tanggal_penerimaan', '>=', $start)
+            ->whereDate('h.tanggal_penerimaan', '<=', $end);
+
+        if ($isStore) {
+            $query->where('h.sumber_penerimaan', 'store');
+        } else {
+            $query->where('h.sumber_penerimaan', '!=', 'store');
+        }
 
         $this->applyDetailFilters($query, $filters);
 
@@ -303,13 +369,13 @@ class InboundSourceReportService
                 'h.posted_at as verified_at',
             ])
             ->selectRaw('COALESCE(s.nama, ?) AS source_name', [$defaultName])
-            ->selectRaw("COALESCE(ps.nomor_pengeluaran, h.nomor_po_eksternal, h.nomor_pr_eksternal, '—') AS reference_number")
+            ->selectRaw("COALESCE(ps.nomor_pengeluaran, '—') AS reference_number")
             ->selectRaw('COUNT(DISTINCT d.barang_id) AS sku_count')
             ->selectRaw("CASE WHEN SUM(COALESCE(d.qty_return, 0)) > 0 THEN 'Retur' ELSE 'Sesuai' END AS physical_condition")
             ->selectRaw('COALESCE(SUM(COALESCE(NULLIF(d.total_netto, 0), d.qty_real * d.cost)), 0) AS total_value')
             ->selectRaw('h.catatan AS follow_up')
             ->selectRaw('? AS source_type', [$sourceType])
-            ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'ps.nomor_pengeluaran', 'h.nomor_po_eksternal', 'h.nomor_pr_eksternal', 'h.catatan');
+            ->groupBy('h.id', 'h.nomor_penerimaan', 'h.posted_at', 's.nama', 'ps.nomor_pengeluaran', 'h.catatan');
     }
 
     private function summarize(Builder $receipts): array

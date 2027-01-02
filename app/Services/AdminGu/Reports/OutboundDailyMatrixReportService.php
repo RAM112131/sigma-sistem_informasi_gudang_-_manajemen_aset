@@ -42,7 +42,8 @@ final class OutboundDailyMatrixReportService
                 })
                 ->where('h.unit_bisnis_id', $unitBisnisId)
                 ->where('h.status', 'posted')
-                ->whereBetween('h.tanggal_pengeluaran', [$startDateTime, $endDateTime]);
+                ->whereDate('h.tanggal_pengeluaran', '>=', $start)
+                ->whereDate('h.tanggal_pengeluaran', '<=', $end);
 
             $this->applyFilters($baseQuery, $filters);
 

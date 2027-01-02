@@ -6,11 +6,11 @@ namespace App\Http\Controllers\UnitBisnis;
 
 use App\Exports\UnitBisnis\UnitStockImportTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UnitBisnis\AnalyzeUnitStockImportRequest;
 use App\Http\Requests\UnitBisnis\FilterUnitStockRequest;
-use App\Http\Requests\UnitBisnis\RecordingGudangUmum\AnalyzeUnitStockImportRequest;
-use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ParseUnitStockExcelRequest;
-use App\Http\Requests\UnitBisnis\RecordingGudangUmum\ProcessUnitStockImportRequest;
-use App\Http\Requests\UnitBisnis\RecordingGudangUmum\SearchUnitStockImportRequest;
+use App\Http\Requests\UnitBisnis\ParseUnitStockExcelRequest;
+use App\Http\Requests\UnitBisnis\ProcessUnitStockImportRequest;
+use App\Http\Requests\UnitBisnis\SearchUnitStockImportRequest;
 use App\Http\Requests\UnitBisnis\StoreInitialUnitStockRequest;
 use App\Http\Requests\UnitBisnis\UpdateUnitStockRequest;
 use App\Models\Barang;

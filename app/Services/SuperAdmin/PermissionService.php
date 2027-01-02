@@ -101,6 +101,7 @@ final readonly class PermissionService
         $discoveredLookup = array_fill_keys($discoveredNames, true);
         $storedPermissions = Permission::query()
             ->where('guard_name', 'web')
+            ->where('name', 'not like', 'recording_gu.%')
             ->withCount([
                 'roles',
                 'users',

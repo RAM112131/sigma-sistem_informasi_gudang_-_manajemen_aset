@@ -29,7 +29,7 @@
             @foreach ([
             [
                 'title' => 'Rekap Persediaan & Mutasi Stok',
-                'desc' => 'Saldo awal, masuk Store/pembelian, keluar, retur layak, selisih opname, HPP unit, dan nilai akhir.',
+                'desc' => 'Saldo awal, masuk Store/pembelian, keluar, qty kembali, selisih opname, HPP unit, dan nilai akhir.',
                 'tab' => 'mutasi',
                 'view' => null,
                 'mode' => 'qty',
@@ -49,8 +49,8 @@
                 'mode' => 'qty',
             ],
             [
-                'title' => 'Rekap Pembelian — Per Supplier',
-                'desc' => 'Ringkasan nilai beli, jumlah dokumen/SKU, dan referensi nomor PO eksternal per supplier.',
+                'title' => 'Rekap Pembelian — Per Barang',
+                'desc' => 'Ringkasan pembelian per barang, supplier, nomor surat jalan, qty terima/real/selisih, harga unit, dan total nilai.',
                 'tab' => 'pemasukan',
                 'view' => 'supplier',
                 'mode' => 'qty',

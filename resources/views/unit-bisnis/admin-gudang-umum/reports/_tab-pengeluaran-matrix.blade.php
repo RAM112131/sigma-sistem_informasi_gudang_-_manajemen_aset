@@ -2,10 +2,18 @@
     $daysInMonth = (int) ($report['days_in_month'] ?? 31);
     $periodPrefix = (string) ($report['period'] ?? $filters['period']);
     $drilldownUrl = route('unit-bisnis.admin-gu.laporan.pengeluaran-drilldown');
+    $outboundBaseQuery = array_filter([
+        'period' => $filters['period'],
+        'category_id' => $filters['category_id'],
+        'search' => $filters['search'],
+        'matrix_mode' => $filters['matrix_mode'],
+    ], static fn(mixed $v): bool => $v !== null && $v !== '');
+    $rowOffset = $report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator
+        ? ($report['items']->firstItem() ?? 1)
+        : 1;
 @endphp
 
 <section x-data="{
-    mode: @js($filters['matrix_mode']),
     drillOpen: false,
     drillLoading: false,
     drillError: '',
@@ -38,90 +46,91 @@
         return new Intl.NumberFormat('id-ID', { maximumFractionDigits: decimals }).format(Number(val || 0));
     }
 }">
-    <div class="rp-panel">
-        <div class="rp-panel-head">
-            <div>
-                <h2 class="rp-panel-title">Rekap Pengeluaran Matrix (01–{{ $daysInMonth }})</h2>
-                <p class="rp-panel-desc">Format harian barang × tanggal transaksi selesai. Klik angka tanggal untuk
-                    melihat dokumen sumber.</p>
-            </div>
-            <div class="rp-mode" role="group" aria-label="Mode angka matrix pengeluaran">
-                <button type="button" @click="mode = 'qty'" :aria-pressed="mode === 'qty'">Qty</button>
-                <button type="button" @click="mode = 'rupiah'" :aria-pressed="mode === 'rupiah'">Rp</button>
-            </div>
-        </div>
-
-        <div class="rp-table-wrap">
-            <table class="rp-table rp-table--wide">
-                <thead>
-                    <tr>
-                        <th class="is-sticky">Barang</th>
-                        <th>Satuan</th>
-                        @for ($day = 1; $day <= $daysInMonth; $day++)
-                            <th class="is-num">{{ str_pad((string) $day, 2, '0', STR_PAD_LEFT) }}</th>
-                        @endfor
-                        <th class="is-num is-border-l">Total Qty</th>
-                        <th class="is-num is-border-l">Total Nilai (Rp)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($report['items'] as $item)
-                        <tr>
-                            <td class="is-sticky">
-                                <div class="rp-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                            </td>
-                            <td class="is-zero">{{ $item['satuan'] }}</td>
-                            @for ($day = 1; $day <= $daysInMonth; $day++)
-                                @php($cell = $item['days'][$day] ?? ['qty' => 0, 'value' => 0])
-                                <td class="is-num">
-                                    @if ((float) $cell['qty'] > 0)
-                                        <button type="button" class="report-drill-btn"
-                                            @click="openCell({{ (int) $item['barang_id'] }}, {{ $day }})"
-                                            title="Lihat transaksi sumber tanggal {{ str_pad((string) $day, 2, '0', STR_PAD_LEFT) }}">
-                                            <span x-show="mode === 'qty'">{{ $formatQty($cell['qty']) }}</span>
-                                            <span x-show="mode === 'rupiah'"
-                                                x-cloak>{{ $formatMoney($cell['value']) }}</span>
-                                        </button>
-                                    @else
-                                        <span class="is-zero">—</span>
-                                    @endif
-                                </td>
-                            @endfor
-                            <td class="is-num is-border-l is-strong">{{ $formatQty($item['total_qty']) }}</td>
-                            <td class="is-num is-border-l is-strong">{{ $formatMoney($item['total_value']) }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $daysInMonth + 4 }}" class="rp-empty">
-                                Belum ada pengeluaran selesai pada periode dan filter ini.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-                @if (count($report['items']) > 0)
-                    <tfoot>
-                        <tr>
-                            <td class="is-sticky">GRAND TOTAL</td>
-                            <td></td>
-                            @for ($day = 1; $day <= $daysInMonth; $day++)
-                                @php($col = $report['column_totals'][$day] ?? ['qty' => 0, 'value' => 0])
-                                <td class="is-num">
-                                    <span x-show="mode === 'qty'">{{ $formatQty($col['qty']) }}</span>
-                                    <span x-show="mode === 'rupiah'" x-cloak>{{ $formatMoney($col['value']) }}</span>
-                                </td>
-                            @endfor
-                            <td class="is-num is-border-l">{{ $formatQty($report['totals']['qty']) }}</td>
-                            <td class="is-num is-border-l">{{ $formatMoney($report['totals']['value']) }}</td>
-                        </tr>
-                    </tfoot>
-                @endif
-            </table>
-        </div>
-
-        @if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
-            <div class="rp-pagination">{{ $report['items']->links() }}</div>
-        @endif
+    <div class="gu-laporan-subbar">
+        <nav class="gu-laporan-subtabs" aria-label="Mode rekap pemakaian">
+            <a class="gu-laporan-subtab"
+                href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'matriks']) }}">
+                Per Divisi
+            </a>
+            <a class="gu-laporan-subtab is-active"
+                href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'pengeluaran_matrix']) }}">
+                Matrix 01–{{ $daysInMonth }}
+            </a>
+        </nav>
     </div>
+
+    <div class="laporan-table-scroll">
+        <table class="laporan-data-table gu-laporan-matrix-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="is-index is-sticky-index">No</th>
+                    <th scope="col" class="is-code">Kode</th>
+                    <th scope="col" class="is-sticky">Nama Barang</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col">Satuan</th>
+                    @for ($day = 1; $day <= $daysInMonth; $day++)
+                        <th scope="col" class="is-num">{{ str_pad((string) $day, 2, '0', STR_PAD_LEFT) }}</th>
+                    @endfor
+                    <th scope="col" class="is-num">Total Qty</th>
+                    <th scope="col" class="is-num">Total Nilai</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($report['items'] as $item)
+                    <tr>
+                        <td class="is-index is-sticky-index">{{ $rowOffset + $loop->index }}</td>
+                        <td class="is-code"><span class="gu-laporan-item-code">{{ $item['kode'] }}</span></td>
+                        <td class="is-sticky is-item-name">{{ $item['nama'] }}</td>
+                        <td class="is-category">{{ $item['kategori'] ?? 'Umum' }}</td>
+                        <td class="is-unit">{{ $item['satuan'] ?: '—' }}</td>
+                        @for ($day = 1; $day <= $daysInMonth; $day++)
+                            @php($cell = $item['days'][$day] ?? ['qty' => 0, 'value' => 0])
+                            <td class="is-num">
+                                @if ((float) $cell['qty'] > 0)
+                                    <button type="button" class="report-drill-btn"
+                                        @click="openCell({{ (int) $item['barang_id'] }}, {{ $day }})"
+                                        title="Lihat transaksi sumber tanggal {{ str_pad((string) $day, 2, '0', STR_PAD_LEFT) }}">
+                                        {{ $formatQty($cell['qty']) }}
+                                    </button>
+                                @else
+                                    <span class="is-zero">—</span>
+                                @endif
+                            </td>
+                        @endfor
+                        <td class="is-num is-strong">{{ $formatQty($item['total_qty']) }}</td>
+                        <td class="is-num is-strong">{{ $formatMoney($item['total_value']) }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ $daysInMonth + 7 }}" class="gu-laporan-empty">
+                            Belum ada pengeluaran selesai pada periode ini.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+            @if (count($report['items']) > 0)
+                <tfoot>
+                    <tr>
+                        <td class="is-sticky-index"></td>
+                        <td colspan="2" class="is-sticky">GRAND TOTAL</td>
+                        <td colspan="2"></td>
+                        @for ($day = 1; $day <= $daysInMonth; $day++)
+                            @php($col = $report['column_totals'][$day] ?? ['qty' => 0, 'value' => 0])
+                            <td class="is-num">
+                                {{ $formatQty($col['qty']) }}
+                            </td>
+                        @endfor
+                        <td class="is-num">{{ $formatQty($report['totals']['qty']) }}</td>
+                        <td class="is-num">{{ $formatMoney($report['totals']['value']) }}</td>
+                    </tr>
+                </tfoot>
+            @endif
+        </table>
+    </div>
+
+    @if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
+        <div class="gu-laporan-pagination">{{ $report['items']->links() }}</div>
+    @endif
 
     <div class="report-drill-backdrop" x-show="drillOpen" x-cloak @click.self="drillOpen = false"
         @keydown.escape.window="drillOpen = false" role="dialog" aria-modal="true"
@@ -140,11 +149,11 @@
                     aria-label="Tutup">&times;</button>
             </div>
             <div class="report-drill-modal-body">
-                <p x-show="drillLoading" class="rp-panel-desc">Memuat rincian transaksi...</p>
+                <p x-show="drillLoading" class="gu-laporan-item-meta">Memuat rincian transaksi...</p>
                 <p x-show="!drillLoading && drillError" style="color: #b91c1c; font-size: 13px;" x-text="drillError"></p>
                 <template x-if="!drillLoading && !drillError && drillData">
-                    <div class="rp-table-wrap">
-                        <table class="rp-table">
+                    <div class="laporan-table-scroll">
+                        <table class="laporan-data-table">
                             <thead>
                                 <tr>
                                     <th>No. Dokumen</th>
@@ -159,7 +168,7 @@
                                 <template x-for="row in drillData.rows" :key="row.detail_id">
                                     <tr>
                                         <td>
-                                            <a :href="row.url" style="color: var(--brand-primary); font-weight: 700; text-decoration: underline;"
+                                            <a :href="row.url" class="gu-laporan-doc-link"
                                                 x-text="row.nomor_pengeluaran"></a>
                                         </td>
                                         <td x-text="row.area"></td>
@@ -170,7 +179,7 @@
                                     </tr>
                                 </template>
                                 <tr x-show="drillData.rows.length === 0">
-                                    <td colspan="6" class="rp-empty">Tidak ada dokumen sumber.</td>
+                                    <td colspan="6" class="gu-laporan-empty">Tidak ada dokumen sumber.</td>
                                 </tr>
                             </tbody>
                         </table>

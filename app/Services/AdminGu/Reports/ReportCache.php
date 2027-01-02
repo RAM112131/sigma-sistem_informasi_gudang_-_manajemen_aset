@@ -13,7 +13,7 @@ use UnexpectedValueException;
 
 class ReportCache
 {
-    private const string CACHE_VERSION = 'v7';
+    private const string CACHE_VERSION = 'v21';
 
     public function remember(string $period, string $tab, int $warehouseId, array $filters, Closure $callback): array
     {

@@ -1,82 +1,97 @@
-<section x-data="{ mode: @js($filters['matrix_mode']) }">
-    <div class="rp-panel">
-        <div class="rp-panel-head">
-            <div>
-                <h2 class="rp-panel-title">Matriks Pemakaian Bersih per Divisi</h2>
-                <p class="rp-panel-desc">Netto = Pengeluaran Divisi − Pengembalian Layak (barang Rusak tidak mengurangi
-                    pemakaian).</p>
-            </div>
-            <div class="rp-mode" role="group" aria-label="Mode angka matriks">
-                <button type="button" @click="mode = 'qty'" :aria-pressed="mode === 'qty'">Qty</button>
-                <button type="button" @click="mode = 'rupiah'" :aria-pressed="mode === 'rupiah'">Rp</button>
-            </div>
-        </div>
+@php
+    $outboundBaseQuery = array_filter([
+        'period' => $filters['period'],
+        'category_id' => $filters['category_id'],
+        'search' => $filters['search'],
+        'matrix_mode' => $filters['matrix_mode'],
+    ], static fn(mixed $v): bool => $v !== null && $v !== '');
+    $rowOffset = $report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator
+        ? ($report['items']->firstItem() ?? 1)
+        : 1;
+@endphp
 
-        <div class="rp-table-wrap">
-            <table class="rp-table rp-table--wide">
-                <thead>
-                    <tr>
-                        <th class="is-sticky">Barang</th>
-                        <th>Satuan</th>
-                        @foreach ($report['divisions'] as $division)
-                            <th class="is-num">{{ $division['nama'] }}</th>
-                        @endforeach
-                        <th class="is-num is-border-l">Total Qty Bersih</th>
-                        <th class="is-num is-border-l">Total Biaya (Rp)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($report['items'] as $item)
-                        <tr>
-                            <td class="is-sticky">
-                                <div class="rp-item-name">{{ $item['kode'] }} · {{ $item['nama'] }}</div>
-                            </td>
-                            <td class="is-zero">{{ $item['satuan'] }}</td>
-                            @foreach ($report['divisions'] as $division)
-                                @php($cell = $item['divisions'][$division['id']])
-                                <td class="{{ $numClass($cell['qty']) }}">
-                                    <span x-show="mode === 'qty'">{{ $formatQty($cell['qty']) }}</span>
-                                    <span x-show="mode === 'rupiah'" x-cloak>{{ $formatMoney($cell['value']) }}</span>
-                                </td>
-                            @endforeach
-                            <td class="{{ $numClass($item['total_qty']) }} is-border-l is-strong">
-                                {{ $formatQty($item['total_qty']) }}
-                            </td>
-                            <td class="{{ $numClass($item['total_value']) }} is-border-l is-strong">
-                                {{ $formatMoney($item['total_value']) }}
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ count($report['divisions']) + 4 }}" class="rp-empty">
-                                Belum ada barang aktif atau pemakaian untuk filter ini.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-                @if (count($report['items']) > 0)
-                    <tfoot>
-                        <tr>
-                            <td class="is-sticky">GRAND TOTAL</td>
-                            <td></td>
-                            @foreach ($report['divisions'] as $division)
-                                @php($columnTotal = $report['totals']['divisions'][$division['id']])
-                                <td class="is-num">
-                                    <span x-show="mode === 'qty'">{{ $formatQty($columnTotal['qty']) }}</span>
-                                    <span x-show="mode === 'rupiah'"
-                                        x-cloak>{{ $formatMoney($columnTotal['value']) }}</span>
-                                </td>
-                            @endforeach
-                            <td class="is-num is-border-l">{{ $formatQty($report['totals']['qty']) }}</td>
-                            <td class="is-num is-border-l">{{ $formatMoney($report['totals']['value']) }}</td>
-                        </tr>
-                    </tfoot>
-                @endif
-            </table>
-        </div>
-
-        @if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
-            <div class="rp-pagination">{{ $report['items']->links() }}</div>
-        @endif
+<div>
+    <div class="gu-laporan-subbar">
+        <nav class="gu-laporan-subtabs" aria-label="Mode rekap pemakaian">
+            <a class="gu-laporan-subtab is-active"
+                href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'matriks']) }}">
+                Per Divisi
+            </a>
+            <a class="gu-laporan-subtab"
+                href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$outboundBaseQuery, 'tab' => 'pengeluaran_matrix']) }}">
+                Matrix 01–{{ \Illuminate\Support\Carbon::parse($filters['period'] . '-01')->daysInMonth }}
+            </a>
+        </nav>
     </div>
-</section>
+
+    <div class="laporan-table-scroll">
+        <table class="laporan-data-table gu-laporan-matrix-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="is-index is-sticky-index">No</th>
+                    <th scope="col" class="is-code">Kode</th>
+                    <th scope="col" class="is-sticky">Nama Barang</th>
+                    <th scope="col">Kategori</th>
+                    <th scope="col">Satuan</th>
+                    @foreach ($report['divisions'] as $division)
+                        <th scope="col" class="is-num">{{ $division['nama'] }}</th>
+                    @endforeach
+                    <th scope="col" class="is-num">Total Qty Bersih</th>
+                    <th scope="col" class="is-num">Total Biaya</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($report['items'] as $item)
+                    <tr>
+                        <td class="is-index is-sticky-index">{{ $rowOffset + $loop->index }}</td>
+                        <td class="is-code"><span class="gu-laporan-item-code">{{ $item['kode'] }}</span></td>
+                        <td class="is-sticky is-item-name">{{ $item['nama'] }}</td>
+                        <td class="is-category">{{ $item['kategori'] ?? 'Umum' }}</td>
+                        <td class="is-unit">{{ $item['satuan'] ?: '—' }}</td>
+                        @foreach ($report['divisions'] as $division)
+                            @php($cell = $item['divisions'][$division['id']])
+                            <td class="{{ $numClass($cell['qty']) }}">
+                                {{ $formatQty($cell['qty']) }}
+                            </td>
+                        @endforeach
+                        <td class="{{ $numClass($item['total_qty']) }} is-strong">
+                            {{ $formatQty($item['total_qty']) }}
+                        </td>
+                        <td class="{{ $numClass($item['total_value']) }} is-strong">
+                            {{ $formatMoney($item['total_value']) }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ count($report['divisions']) + 7 }}" class="gu-laporan-empty">
+                            Belum ada pemakaian divisi pada periode ini.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+            @if (count($report['items']) > 0)
+                <tfoot>
+                    <tr>
+                        <td class="is-sticky-index"></td>
+                        <td colspan="2" class="is-sticky">GRAND TOTAL</td>
+                        <td colspan="2"></td>
+                        @foreach ($report['divisions'] as $division)
+                            @php($columnTotal = $report['totals']['divisions'][$division['id']])
+                            <td class="is-num">
+                                {{ $formatQty($columnTotal['qty']) }}
+                            </td>
+                        @endforeach
+                        <td class="is-num">
+                            {{ $formatQty($report['totals']['qty']) }}
+                        </td>
+                        <td class="is-num">{{ $formatMoney($report['totals']['value']) }}</td>
+                    </tr>
+                </tfoot>
+            @endif
+        </table>
+    </div>
+
+    @if ($report['items'] instanceof \Illuminate\Pagination\LengthAwarePaginator)
+        <div class="gu-laporan-pagination">{{ $report['items']->links() }}</div>
+    @endif
+</div>

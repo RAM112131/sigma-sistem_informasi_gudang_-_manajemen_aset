@@ -760,26 +760,11 @@ final class DashboardMenuReadTest extends TestCase
             });
     }
 
-    public function test_recording_gu_dashboard_reads_only_the_assigned_unit_summary(): void
-    {
-        $unit = $this->createUnitBisnis('TEST-RECORDING', 'Gudang Umum Recording');
-        $user = $this->createUserWithPermissions(['recording_gu.dashboard'], unitBisnis: $unit);
-
-        $this->actingAs($user)
-            ->get(route('unit-bisnis.recording-gu.dashboard'))
-            ->assertOk()
-            ->assertViewIs('unit-bisnis.recording-gudang-umum.dashboard')
-            ->assertViewHas('unit', static fn ($dashboardUnit): bool => $dashboardUnit->is($unit))
-            ->assertViewHas('totalItems', 0)
-            ->assertViewHas('lowStockCount', 0);
-    }
-
     public function test_guest_cannot_read_dashboard_menus(): void
     {
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
         $this->get(route('store.dashboard'))->assertRedirect(route('login'));
         $this->get(route('unit-bisnis.admin-gu.dashboard'))->assertRedirect(route('login'));
-        $this->get(route('unit-bisnis.recording-gu.dashboard'))->assertRedirect(route('login'));
     }
 
     public function test_authenticated_user_without_dashboard_permission_cannot_read_dashboard(): void

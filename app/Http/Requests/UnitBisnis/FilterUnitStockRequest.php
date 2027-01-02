@@ -16,7 +16,6 @@ final class FilterUnitStockRequest extends FormRequest
             'admin_gu.stok.import',
             'admin_gu.stok.update',
             'admin_gu.stok.delete',
-            'recording_gu.stok.read',
         ]);
     }
 
