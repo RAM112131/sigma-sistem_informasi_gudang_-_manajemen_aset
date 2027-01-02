@@ -154,9 +154,11 @@
                             <tr>
                                 <th>Kode / Barang</th>
                                 <th>Satuan</th>
-                                <th class="sigma-text-right">Qty Receipt</th>
-                                <th class="sigma-text-right">Qty Real</th>
-                                <th class="sigma-text-right">Qty Return</th>
+                                <th class="sigma-text-right">Qty Surat Jalan</th>
+                                <th class="sigma-text-right">Qty Fisik</th>
+                                <th class="sigma-text-right">Rusak</th>
+                                <th class="sigma-text-right">Masuk Stok</th>
+                                <th class="sigma-text-right">Ditahan</th>
                                 <th class="sigma-text-right">Cost</th>
                                 <th class="sigma-text-right">Total Harga</th>
                                 <th>Tindak Lanjut / Sumber</th>
@@ -173,9 +175,12 @@
                                     <td>{{ $detail->satuan?->nama ?? ($detail->barang?->satuan?->nama ?? '—') }}</td>
                                     <td class="sigma-text-right tabular-nums">
                                         {{ $fmtQty($detail->qty_receipt ?? $detail->qty_real) }}</td>
-                                    <td class="sigma-text-right tabular-nums font-bold">{{ $fmtQty($detail->qty_real) }}
+                                    <td class="sigma-text-right tabular-nums">
+                                        {{ $fmtQty((float) ($detail->qty_fisik ?? 0) > 0 ? $detail->qty_fisik : ((float) $detail->qty_real + (float) ($detail->qty_rusak ?? 0))) }}
                                     </td>
-                                    <td class="sigma-text-right tabular-nums">{{ $fmtQty($detail->qty_return ?? 0) }}</td>
+                                    <td class="sigma-text-right tabular-nums">{{ $fmtQty($detail->qty_rusak ?? 0) }}</td>
+                                    <td class="sigma-text-right tabular-nums font-bold">{{ $fmtQty($detail->qty_real) }}</td>
+                                    <td class="sigma-text-right tabular-nums">{{ $fmtQty($detail->qty_ditahan ?? 0) }}</td>
                                     <td class="sigma-text-right tabular-nums">
                                         @if ($hasZeroCost && (float) $detail->qty_real > 0 && (float) ($detail->cost ?? 0) <= 0)
                                             <input type="number" min="0" step="0.01"

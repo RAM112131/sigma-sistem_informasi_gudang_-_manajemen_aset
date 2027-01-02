@@ -11,6 +11,7 @@ use App\Models\Penerimaan;
 use App\Models\Satuan;
 use App\Models\Supplier;
 use App\Models\UnitBisnis;
+use App\Services\Inventory\ReceiptQuantityCalculator;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\SemanticSearchService;
 use Carbon\Carbon;
@@ -25,6 +26,7 @@ final readonly class PenerimaanStoreService
     public function __construct(
         private SemanticSearchService $semanticSearch,
         private ?StockLedgerService $stockLedgerService = null,
+        private ?ReceiptQuantityCalculator $quantityCalculator = null,
     ) {}
 
     public function getListingData(array $filters, int $perPage = 20, ?int $unitBisnisId = null): array
@@ -101,7 +103,7 @@ final readonly class PenerimaanStoreService
                 'status',
             ])
             ->with([
-                'details:id,penerimaan_id,barang_id,qty_real,qty_return,kondisi,qty_rusak,qty_kurang,qty_lebih,pemakai,cost,total_netto',
+                'details:id,penerimaan_id,barang_id,qty_receipt,qty_fisik,qty_baik,qty_real,qty_return,kondisi,qty_rusak,qty_kurang,qty_lebih,qty_ditahan,qty_kurang_po,pemakai,cost,total_netto',
                 'details.barang:id,nama',
                 'supplier:id_supplier,nama',
                 'pencatat:id,name',
@@ -188,6 +190,7 @@ final readonly class PenerimaanStoreService
             $nomorPenerimaanList = [];
             $detailRows = [];
             $receiptsForEmbedding = [];
+            $receiptsWithCalc = [];
             $timestamp = $postingDate;
 
             foreach ($sourceGroups as $sourceGroup) {
@@ -228,24 +231,39 @@ final readonly class PenerimaanStoreService
                     'file_bukti_path' => $fotoPath,
                 ]);
 
+                $calculator = $this->quantityCalculator ?? app(ReceiptQuantityCalculator::class);
+                $calculatedItems = [];
+
                 foreach ($items as $idxItem => $item) {
-                    $qtyReal = (float) $item['qty_diterima'];
+                    $qtySj = isset($item['qty_sj']) && $item['qty_sj'] !== ''
+                        ? (float) $item['qty_sj']
+                        : (float) $item['qty_diterima'];
+                    $qtyFisik = isset($item['qty_fisik']) && $item['qty_fisik'] !== ''
+                        ? (float) $item['qty_fisik']
+                        : (float) $item['qty_diterima'];
+                    $qtyRusak = (float) ($item['qty_rusak'] ?? 0);
+                    $calc = $calculator->calculate($qtySj, $qtyFisik, $qtyRusak);
                     $cost = (float) ($item['harga_satuan'] ?? 0);
+                    $calculatedItems[] = ['item' => $item, 'calc' => $calc, 'cost' => $cost];
 
                     $detailRows[] = [
                         'penerimaan_id' => $penerimaanHeader->id,
                         'barang_id' => $item['barang_id'],
-                        'qty_receipt' => $qtyReal,
-                        'qty_real' => $qtyReal,
+                        'qty_receipt' => $calc['qty_sj'],
+                        'qty_fisik' => $calc['qty_fisik'],
+                        'qty_baik' => $calc['qty_baik'],
+                        'qty_real' => $calc['qty_masuk_stok'],
                         'qty_return' => 0,
-                        'kondisi' => filled($item['kondisi'] ?? null) ? $item['kondisi'] : 'Baik',
-                        'qty_rusak' => (float) ($item['qty_rusak'] ?? 0),
-                        'qty_kurang' => (float) ($item['qty_kurang'] ?? 0),
-                        'qty_lebih' => (float) ($item['qty_lebih'] ?? 0),
+                        'kondisi' => $calc['kondisi'],
+                        'qty_rusak' => $calc['qty_rusak'],
+                        'qty_kurang' => $calc['qty_kurang'],
+                        'qty_lebih' => $calc['qty_lebih'],
+                        'qty_ditahan' => $calc['qty_ditahan'],
+                        'qty_kurang_po' => $calc['qty_kurang_po'],
                         'pemakai' => filled($item['pemakai'] ?? null) ? $item['pemakai'] : null,
                         'satuan_id' => $item['satuan_id'],
                         'cost' => $cost,
-                        'total_netto' => round($qtyReal * $cost, 4),
+                        'total_netto' => round($calc['qty_masuk_stok'] * $cost, 4),
                         'urutan_sumber' => $idxItem + 1,
                         'catatan' => $item['catatan'] ?? null,
                         'created_at' => $timestamp,
@@ -254,6 +272,7 @@ final readonly class PenerimaanStoreService
                 }
 
                 $receiptsForEmbedding[] = $penerimaanHeader;
+                $receiptsWithCalc[] = ['header' => $penerimaanHeader, 'items' => $calculatedItems];
                 $nomorPenerimaanList[] = $nomorPenerimaan;
             }
 
@@ -269,9 +288,14 @@ final readonly class PenerimaanStoreService
                     ->values();
                 $barangMap = Barang::query()->whereIn('id', $barangIds)->get()->keyBy('id');
 
-                foreach ($receiptsForEmbedding as $idx => $receiptHeader) {
-                    $groupItems = $sourceGroups[$idx]['items'] ?? [];
-                    foreach ($groupItems as $item) {
+                foreach ($receiptsWithCalc as $entry) {
+                    $receiptHeader = $entry['header'];
+                    foreach ($entry['items'] as $itemEntry) {
+                        $item = $itemEntry['item'];
+                        $calc = $itemEntry['calc'];
+                        if ($calc['qty_masuk_stok'] <= 0) {
+                            continue;
+                        }
                         $barangModel = $barangMap->get((int) $item['barang_id']);
                         if (! $barangModel instanceof Barang) {
                             continue;
@@ -280,8 +304,8 @@ final readonly class PenerimaanStoreService
                         $ledger->recordIncomingReceipt(
                             unit: $storeUnit,
                             barang: $barangModel,
-                            qty: (float) $item['qty_diterima'],
-                            hargaSatuan: (float) ($item['harga_satuan'] ?? 0),
+                            qty: $calc['qty_masuk_stok'],
+                            hargaSatuan: $itemEntry['cost'],
                             tanggal: $postingDate->toDateString(),
                             lokasiId: isset($item['lokasi_id']) && $item['lokasi_id'] !== '' ? (int) $item['lokasi_id'] : null,
                             referensiType: Penerimaan::class,
@@ -414,7 +438,8 @@ final readonly class PenerimaanStoreService
                 }
 
                 $condition = $item['kondisi'] ?? 'Baik';
-                $quantity = max(0.0, (float) ($item['qty_diterima'] ?? 0));
+                $rawFisik = isset($item['qty_fisik']) && $item['qty_fisik'] !== '' ? (float) $item['qty_fisik'] : (float) ($item['qty_diterima'] ?? 0);
+                $quantity = max(0.0, $rawFisik);
 
                 if (in_array($condition, ['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'], true)) {
                     $rules["source_groups.{$groupIndex}.items.{$itemIndex}.qty_rusak"] = [
@@ -438,7 +463,6 @@ final readonly class PenerimaanStoreService
                         'required',
                         'numeric',
                         'gt:0',
-                        'max:'.$quantity,
                     ];
                 }
             }
@@ -452,6 +476,8 @@ final readonly class PenerimaanStoreService
         return array_map(function (array $group) use ($tanpaSj, $validated): array {
             $itemFields = [
                 'barang_id',
+                'qty_sj',
+                'qty_fisik',
                 'qty_diterima',
                 'qty_rusak',
                 'qty_kurang',

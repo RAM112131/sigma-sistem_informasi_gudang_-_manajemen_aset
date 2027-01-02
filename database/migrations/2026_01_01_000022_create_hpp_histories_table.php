@@ -23,6 +23,8 @@ return new class extends Migration
             $table->decimal('cost_vlookup', 20, 6)->nullable();
             $table->foreignId('cost_source_detail_id')->nullable()->constrained('detail_penerimaans')->nullOnDelete();
             $table->decimal('nilai_beli', 20, 4)->default(0);
+            $table->decimal('qty_koreksi', 18, 4)->default(0);
+            $table->decimal('nilai_koreksi', 20, 4)->default(0);
             $table->decimal('qty_tersedia', 18, 4)->default(0);
             $table->decimal('nilai_tersedia', 20, 4)->default(0);
             $table->decimal('hpp_harian', 20, 6)->default(0);

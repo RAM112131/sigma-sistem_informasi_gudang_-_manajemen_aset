@@ -137,11 +137,15 @@ class InboundSourceReportService
             ->selectRaw("{$sourceTypeExpr} AS source_type")
             ->selectRaw('COUNT(DISTINCT h.id) AS document_count')
             ->selectRaw('COALESCE(SUM(COALESCE(d.qty_receipt, 0)), 0) AS qty_receipt')
+            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(d.qty_fisik, 0) > 0 THEN d.qty_fisik ELSE COALESCE(d.qty_real, 0) + COALESCE(d.qty_rusak, 0) END), 0) AS qty_fisik')
+            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(d.qty_baik, 0) > 0 THEN d.qty_baik ELSE COALESCE(d.qty_real, 0) END), 0) AS qty_baik')
             ->selectRaw('COALESCE(SUM(COALESCE(d.qty_real, 0)), 0) AS qty_real')
             ->selectRaw('COALESCE(SUM(COALESCE(d.qty_return, 0)), 0) AS qty_return')
-            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(d.qty_kurang, 0) > 0 THEN d.qty_kurang WHEN (COALESCE(d.qty_receipt, 0) - COALESCE(d.qty_real, 0) - COALESCE(d.qty_rusak, 0)) > 0 THEN (COALESCE(d.qty_receipt, 0) - COALESCE(d.qty_real, 0) - COALESCE(d.qty_rusak, 0)) ELSE 0 END), 0) AS qty_kurang')
-            ->selectRaw('COALESCE(SUM(CASE WHEN COALESCE(d.qty_lebih, 0) > 0 THEN d.qty_lebih WHEN COALESCE(d.qty_real, 0) > COALESCE(d.qty_receipt, 0) THEN d.qty_real - d.qty_receipt ELSE 0 END), 0) AS qty_lebih')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_kurang, 0)), 0) AS qty_kurang')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_lebih, 0)), 0) AS qty_lebih')
             ->selectRaw('COALESCE(SUM(COALESCE(d.qty_rusak, 0)), 0) AS qty_rusak')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_ditahan, 0)), 0) AS qty_ditahan')
+            ->selectRaw('COALESCE(SUM(COALESCE(d.qty_kurang_po, 0)), 0) AS qty_kurang_po')
             ->selectRaw('COALESCE(AVG(COALESCE(d.cost, 0)), 0) AS avg_cost')
             ->selectRaw("COALESCE(SUM({$valueExpr}), 0) AS total_value")
             ->groupByRaw("b.id, b.kode, b.nama, c.nama, u.nama, h.supplier_id, {$supplierNameExpr}, {$sourceTypeExpr}")
@@ -211,11 +215,15 @@ class InboundSourceReportService
                     'document_count' => (int) $row->document_count,
                     'nomor_pengeluaran' => array_values(array_unique($outboundByKey[$key] ?? [])),
                     'qty_receipt' => round((float) $row->qty_receipt, 4),
+                    'qty_fisik' => round((float) $row->qty_fisik, 4),
+                    'qty_baik' => round((float) $row->qty_baik, 4),
                     'qty_real' => $qtyReal,
                     'qty_return' => round((float) $row->qty_return, 4),
                     'qty_kurang' => round((float) $row->qty_kurang, 4),
                     'qty_lebih' => round((float) $row->qty_lebih, 4),
                     'qty_rusak' => $qtyRusak,
+                    'qty_ditahan' => round((float) $row->qty_ditahan, 4),
+                    'qty_kurang_po' => round((float) $row->qty_kurang_po, 4),
                     'catatan' => implode(' · ', $notes),
                     'harga_unit' => $hargaUnit,
                     'total_qty' => $qtyReal,

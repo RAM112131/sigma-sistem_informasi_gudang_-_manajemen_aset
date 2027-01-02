@@ -18,7 +18,7 @@
 @endphp
 
 <div class="gu-laporan-subbar">
-    <nav class="gu-laporan-subtabs" aria-label="Mode rekap pembelian">
+    <nav class="gu-laporan-subtabs" aria-label="Mode rekap penerimaan">
         <a class="gu-laporan-subtab{{ $inboundView === 'supplier' ? ' is-active' : '' }}"
             href="{{ route('unit-bisnis.admin-gu.laporan.index', [...$inboundBaseQuery, 'view' => 'supplier']) }}">
             Per Barang
@@ -48,11 +48,13 @@
                         <th scope="col">Satuan</th>
                         <th scope="col">Supplier</th>
                         <th scope="col">No. Surat Jalan</th>
-                        <th scope="col" class="is-num">Qty SJ</th>
+                        <th scope="col" class="is-num">Qty Surat Jalan</th>
                         <th scope="col" class="is-num">Qty Fisik</th>
                         <th scope="col" class="is-num">Kurang</th>
                         <th scope="col" class="is-num">Lebih</th>
                         <th scope="col" class="is-num">Rusak</th>
+                        <th scope="col" class="is-num">Masuk Stok</th>
+                        <th scope="col" class="is-num">Ditahan</th>
                         <th scope="col" class="is-num">Harga Unit</th>
                         <th scope="col" class="is-num">Total Nilai</th>
                         <th scope="col">Catatan</th>
@@ -71,17 +73,19 @@
                             </td>
                             <td class="is-nowrap">{{ ($row['nomor_pengeluaran'] ?? []) !== [] ? implode(', ', $row['nomor_pengeluaran']) : '—' }}</td>
                             <td class="{{ $numClass($row['qty_receipt'] ?? 0) }}">{{ $formatQty($row['qty_receipt'] ?? 0) }}</td>
-                            <td class="{{ $numClass($row['qty_real'] ?? 0) }} is-strong">{{ $formatQty($row['qty_real'] ?? 0) }}</td>
+                            <td class="{{ $numClass($row['qty_fisik'] ?? $row['qty_real'] ?? 0) }}">{{ $formatQty($row['qty_fisik'] ?? $row['qty_real'] ?? 0) }}</td>
                             <td class="{{ (float) ($row['qty_kurang'] ?? 0) > 0 ? 'is-num is-neg' : 'is-num is-zero' }}">{{ $formatQty($row['qty_kurang'] ?? 0) }}</td>
                             <td class="{{ (float) ($row['qty_lebih'] ?? 0) > 0 ? 'is-num is-pos' : 'is-num is-zero' }}">{{ $formatQty($row['qty_lebih'] ?? 0) }}</td>
                             <td class="{{ (float) ($row['qty_rusak'] ?? 0) > 0 ? 'is-num is-neg' : 'is-num is-zero' }}">{{ $formatQty($row['qty_rusak'] ?? 0) }}</td>
+                            <td class="{{ $numClass($row['qty_real'] ?? 0) }} is-strong">{{ $formatQty($row['qty_real'] ?? 0) }}</td>
+                            <td class="{{ (float) ($row['qty_ditahan'] ?? 0) > 0 ? 'is-num is-neg' : 'is-num is-zero' }}">{{ $formatQty($row['qty_ditahan'] ?? 0) }}</td>
                             <td class="{{ $numClass($row['harga_unit'] ?? 0) }}">{{ $formatMoney($row['harga_unit'] ?? 0) }}</td>
                             <td class="{{ $numClass($row['total_value'] ?? 0) }} is-strong">{{ $formatMoney($row['total_value'] ?? 0) }}</td>
                             <td class="is-note">{{ !empty($row['catatan']) ? $row['catatan'] : '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="15" class="gu-laporan-empty">Belum ada pembelian selesai untuk periode ini.</td>
+                            <td colspan="17" class="gu-laporan-empty">Belum ada pembelian selesai untuk periode ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -93,10 +97,12 @@
                         <tr>
                             <td colspan="7">GRAND TOTAL</td>
                             <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_receipt')) }}</td>
-                            <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_real')) }}</td>
+                            <td class="is-num">{{ $formatQty($purchaseRows->sum(fn ($r) => (float) ($r['qty_fisik'] ?? $r['qty_real'] ?? 0))) }}</td>
                             <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_kurang')) }}</td>
                             <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_lebih')) }}</td>
                             <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_rusak')) }}</td>
+                            <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_real')) }}</td>
+                            <td class="is-num">{{ $formatQty($purchaseRows->sum('qty_ditahan')) }}</td>
                             <td class="is-num is-zero">—</td>
                             <td class="is-num">{{ $formatMoney($purchaseRows->sum('total_value')) }}</td>
                             <td></td>
@@ -122,14 +128,22 @@
                         </div>
                     </div>
                 </div>
-                <div class="gu-laporan-mcard-grid gu-laporan-mcard-grid--2">
+                <div class="gu-laporan-mcard-grid">
                     <div class="gu-laporan-mcard-stat">
-                        <span>Qty SJ</span>
+                        <span>Qty Surat Jalan</span>
                         <strong>{{ $formatQty($row['qty_receipt'] ?? 0) }}</strong>
                     </div>
-                    <div class="gu-laporan-mcard-stat is-accent">
+                    <div class="gu-laporan-mcard-stat">
                         <span>Qty Fisik</span>
+                        <strong>{{ $formatQty($row['qty_fisik'] ?? $row['qty_real'] ?? 0) }}</strong>
+                    </div>
+                    <div class="gu-laporan-mcard-stat is-accent">
+                        <span>Masuk Stok</span>
                         <strong>{{ $formatQty($row['qty_real'] ?? 0) }}</strong>
+                    </div>
+                    <div class="gu-laporan-mcard-stat">
+                        <span>Ditahan</span>
+                        <strong>{{ $formatQty($row['qty_ditahan'] ?? 0) }}</strong>
                     </div>
                     <div class="gu-laporan-mcard-stat">
                         <span>Kurang</span>

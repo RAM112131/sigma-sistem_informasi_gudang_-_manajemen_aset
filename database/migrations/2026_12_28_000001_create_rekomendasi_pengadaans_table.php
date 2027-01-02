@@ -18,6 +18,7 @@ return new class extends Migration
             $table->date('periode_awal')->nullable();
             $table->date('periode_akhir')->nullable();
             $table->string('status', 20)->default('draft');
+            $table->string('tujuan', 120)->default('Supplier Luar');
             $table->text('catatan')->nullable();
             $table->string('nomor_pr_eksternal', 80)->nullable();
             $table->string('nomor_po_eksternal', 80)->nullable();
@@ -27,6 +28,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['unit_bisnis_id', 'status', 'tanggal_laporan'], 'rekomendasi_unit_status_tgl_idx');
+            $table->index(['unit_bisnis_id', 'tujuan', 'status'], 'rekomendasi_unit_tujuan_status_idx');
         });
 
         Schema::create('detail_rekomendasi_pengadaans', function (Blueprint $table): void {

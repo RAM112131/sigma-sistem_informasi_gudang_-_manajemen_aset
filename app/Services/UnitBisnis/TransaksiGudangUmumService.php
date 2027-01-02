@@ -14,6 +14,7 @@ use App\Models\Pengeluaran;
 use App\Models\UnitBisnis;
 use App\Models\User;
 use App\Services\AdminGu\Reports\ReportCache;
+use App\Services\Inventory\ReceiptQuantityCalculator;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\Shared\UnitBisnisContextResolver;
 use Illuminate\Database\Eloquent\Builder;
@@ -280,26 +281,36 @@ final class TransaksiGudangUmumService
                     ]);
 
                     $affectedBarangIds = [];
+                    $calculator = app(ReceiptQuantityCalculator::class);
 
                     foreach ($validated['items'] as $index => $item) {
                         $barang = Barang::query()->whereKey((int) $item['barang_id'])->where('is_aktif', true)->firstOrFail();
-                        $qtyReal = (float) $item['qty_real'];
-                        $qtyReceipt = isset($item['qty_receipt']) ? (float) $item['qty_receipt'] : $qtyReal;
+                        $rawQtyReal = (float) ($item['qty_real'] ?? 0);
+                        $qtyReceipt = isset($item['qty_receipt']) && $item['qty_receipt'] !== '' ? (float) $item['qty_receipt'] : $rawQtyReal;
+                        $qtyFisik = isset($item['qty_fisik']) && $item['qty_fisik'] !== '' ? (float) $item['qty_fisik'] : $rawQtyReal;
+                        $qtyRusak = (float) ($item['qty_rusak'] ?? 0);
+                        $calc = $calculator->calculate($qtyReceipt, $qtyFisik, $qtyRusak);
+
+                        $qtyMasukStok = $calc['qty_masuk_stok'];
                         $qtyReturn = (float) ($item['qty_return'] ?? 0);
                         $cost = (float) $item['cost'];
-                        $totalNetto = isset($item['total_netto']) ? (float) $item['total_netto'] : round($qtyReal * $cost, 4);
+                        $totalNetto = isset($item['total_netto']) ? (float) $item['total_netto'] : round($qtyMasukStok * $cost, 4);
 
                         $detail = DetailPenerimaan::query()->create([
                             'penerimaan_id' => $header->id,
                             'barang_id' => $barang->id,
                             'deskripsi_barang' => $item['deskripsi_barang'] ?? $barang->nama,
-                            'qty_receipt' => $qtyReceipt,
-                            'qty_real' => $qtyReal,
+                            'qty_receipt' => $calc['qty_sj'],
+                            'qty_fisik' => $calc['qty_fisik'],
+                            'qty_baik' => $calc['qty_baik'],
+                            'qty_real' => $qtyMasukStok,
                             'qty_return' => $qtyReturn,
-                            'kondisi' => (string) ($item['kondisi'] ?? 'Baik'),
-                            'qty_rusak' => (float) ($item['qty_rusak'] ?? 0),
-                            'qty_kurang' => (float) ($item['qty_kurang'] ?? 0),
-                            'qty_lebih' => (float) ($item['qty_lebih'] ?? 0),
+                            'kondisi' => $calc['kondisi'],
+                            'qty_rusak' => $calc['qty_rusak'],
+                            'qty_kurang' => $calc['qty_kurang'],
+                            'qty_lebih' => $calc['qty_lebih'],
+                            'qty_ditahan' => $calc['qty_ditahan'],
+                            'qty_kurang_po' => $calc['qty_kurang_po'],
                             'satuan_id' => $item['satuan_id'] ?? $barang->satuan_id,
                             'cost' => $cost,
                             'total_netto' => $totalNetto,
@@ -309,11 +320,11 @@ final class TransaksiGudangUmumService
                             'urutan_sumber' => $index + 1,
                         ]);
 
-                        if ($shouldPost && $qtyReal > 0) {
+                        if ($shouldPost && $qtyMasukStok > 0) {
                             $this->stockLedgerService->recordIncomingReceipt(
                                 unit: $unit,
                                 barang: $barang,
-                                qty: $qtyReal,
+                                qty: $qtyMasukStok,
                                 hargaSatuan: $cost,
                                 tanggal: $tanggal,
                                 referensiType: Penerimaan::class,
@@ -475,8 +486,13 @@ final class TransaksiGudangUmumService
                         }
 
                         $condition = $conditionsByDetailId[$detail->id] ?? [];
+                        $rawFisik = isset($condition['qty_fisik']) && $condition['qty_fisik'] !== ''
+                            ? (float) $condition['qty_fisik']
+                            : $qtyToReceive;
                         $prepared[] = [
                             'detail' => $detail,
+                            'qty_sj' => $remaining,
+                            'qty_fisik' => $rawFisik,
                             'qty_real' => $qtyToReceive,
                             'qty_return' => $qtyReturn,
                             'kondisi' => (string) ($condition['kondisi'] ?? 'Baik'),
@@ -510,6 +526,8 @@ final class TransaksiGudangUmumService
                         'dicatat_oleh' => $adminGu->id,
                     ]);
 
+                    $calculator = app(ReceiptQuantityCalculator::class);
+
                     foreach ($prepared as $row) {
                         /** @var DetailPengeluaran $detail */
                         $detail = $row['detail'];
@@ -518,9 +536,13 @@ final class TransaksiGudangUmumService
                             continue;
                         }
 
-                        $qtyToReceive = (float) $row['qty_real'];
+                        $calc = $calculator->calculate(
+                            (float) ($row['qty_sj'] ?? $row['qty_real']),
+                            (float) ($row['qty_fisik'] ?? $row['qty_real']),
+                            (float) ($row['qty_rusak'] ?? 0),
+                        );
+                        $qtyMasukStok = $calc['qty_masuk_stok'];
                         $qtyReturn = (float) $row['qty_return'];
-                        $qtyReceipt = round($qtyToReceive + $qtyReturn, 4);
                         $cost = (float) ($detail->hpp_unit_snapshot ?? $detail->hpp_unit_saat_transaksi ?? 0);
 
                         DetailPenerimaan::query()->create([
@@ -528,18 +550,22 @@ final class TransaksiGudangUmumService
                             'detail_pengeluaran_id' => $detail->id,
                             'barang_id' => $barang->id,
                             'deskripsi_barang' => $barang->nama,
-                            'qty_receipt' => $qtyReceipt,
-                            'qty_real' => $qtyToReceive,
+                            'qty_receipt' => $calc['qty_sj'],
+                            'qty_fisik' => $calc['qty_fisik'],
+                            'qty_baik' => $calc['qty_baik'],
+                            'qty_real' => $qtyMasukStok,
                             'qty_return' => $qtyReturn,
-                            'kondisi' => $row['kondisi'],
-                            'qty_rusak' => $row['qty_rusak'],
-                            'qty_kurang' => $row['qty_kurang'],
-                            'qty_lebih' => $row['qty_lebih'],
+                            'kondisi' => $calc['kondisi'],
+                            'qty_rusak' => $calc['qty_rusak'],
+                            'qty_kurang' => $calc['qty_kurang'],
+                            'qty_lebih' => $calc['qty_lebih'],
+                            'qty_ditahan' => $calc['qty_ditahan'],
+                            'qty_kurang_po' => $calc['qty_kurang_po'],
                             'tindak_lanjut_return' => $row['tindak_lanjut_return'],
                             'alasan_return' => $row['alasan_return'],
                             'satuan_id' => $detail->satuan_id ?? $barang->satuan_id,
                             'cost' => $cost,
-                            'total_netto' => round($qtyToReceive * $cost, 4),
+                            'total_netto' => round($qtyMasukStok * $cost, 4),
                             'user_create_text' => $adminGu->name,
                             'date_create_source' => now(),
                             'catatan' => $row['catatan'],
@@ -1044,6 +1070,7 @@ final class TransaksiGudangUmumService
 
             $conditions[$detailId] = [
                 'kondisi' => (string) ($item['kondisi'] ?? 'Baik'),
+                'qty_fisik' => isset($item['qty_fisik']) && $item['qty_fisik'] !== '' ? max(0.0, (float) $item['qty_fisik']) : null,
                 'qty_rusak' => isset($item['qty_rusak']) && $item['qty_rusak'] !== '' ? max(0.0, (float) $item['qty_rusak']) : 0.0,
                 'qty_kurang' => isset($item['qty_kurang']) && $item['qty_kurang'] !== '' ? max(0.0, (float) $item['qty_kurang']) : 0.0,
                 'qty_lebih' => isset($item['qty_lebih']) && $item['qty_lebih'] !== '' ? max(0.0, (float) $item['qty_lebih']) : 0.0,

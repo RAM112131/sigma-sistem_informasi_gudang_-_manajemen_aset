@@ -39,7 +39,7 @@ final class StorePenerimaanStoreRequest extends FormRequest
                 if (! is_array($item)) {
                     continue;
                 }
-                foreach (['qty_diterima', 'qty_rusak', 'qty_kurang', 'qty_lebih'] as $field) {
+                foreach (['qty_sj', 'qty_fisik', 'qty_diterima', 'qty_rusak', 'qty_kurang', 'qty_lebih'] as $field) {
                     if (array_key_exists($field, $item)) {
                         $item[$field] = $this->normalizeDecimal($item[$field]);
                     }
@@ -106,6 +106,8 @@ final class StorePenerimaanStoreRequest extends FormRequest
                 'required',
                 $this->activeBarangRule(),
             ],
+            'source_groups.*.items.*.qty_sj' => ['nullable', 'numeric', 'min:0'],
+            'source_groups.*.items.*.qty_fisik' => ['nullable', 'numeric', 'min:0'],
             'source_groups.*.items.*.qty_diterima' => ['required', 'numeric', 'gt:0'],
             'source_groups.*.items.*.qty_rusak' => ['nullable', 'numeric', 'min:0'],
             'source_groups.*.items.*.qty_kurang' => ['nullable', 'numeric', 'min:0'],

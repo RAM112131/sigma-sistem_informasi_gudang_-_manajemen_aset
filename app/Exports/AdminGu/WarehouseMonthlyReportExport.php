@@ -169,7 +169,7 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
 
     private function supplierRows(array $report): array
     {
-        $headings = ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Supplier / Sumber', 'No. Surat Jalan', 'Qty SJ', 'Qty Fisik', 'Kurang', 'Lebih', 'Rusak', 'Harga Unit (Rp)', 'Total Nilai (Rp)', 'Catatan'];
+        $headings = ['Kode Barang', 'Nama Barang', 'Kategori', 'Satuan', 'Supplier / Sumber', 'No. Surat Jalan', 'Qty Surat Jalan', 'Qty Fisik', 'Qty Baik', 'Kurang', 'Lebih', 'Rusak', 'Masuk Stok', 'Ditahan (Overage)', 'Harga Unit (Rp)', 'Total Nilai (Rp)', 'Catatan'];
         $rows = array_map(static fn (array $item): array => [
             $item['kode'],
             $item['nama'],
@@ -178,16 +178,19 @@ final class WarehouseMonthlyReportExport implements FromArray, ShouldAutoSize, W
             $item['supplier_name'],
             implode(', ', $item['nomor_pengeluaran'] ?? []),
             (float) ($item['qty_receipt'] ?? 0),
-            (float) ($item['qty_real'] ?? 0),
+            (float) ($item['qty_fisik'] ?? $item['qty_real'] ?? 0),
+            (float) ($item['qty_baik'] ?? $item['qty_real'] ?? 0),
             (float) ($item['qty_kurang'] ?? 0),
             (float) ($item['qty_lebih'] ?? 0),
             (float) ($item['qty_rusak'] ?? 0),
+            (float) ($item['qty_real'] ?? 0),
+            (float) ($item['qty_ditahan'] ?? 0),
             (float) ($item['harga_unit'] ?? 0),
             (float) $item['total_value'],
             (string) ($item['catatan'] ?? ''),
         ], $report['items'] ?? []);
 
-        return [$headings, $rows, [7, 8, 9, 10, 11, 12, 13], [12, 13], [7, 8, 9, 10, 11, 13]];
+        return [$headings, $rows, [7, 8, 9, 10, 11, 12, 13, 14, 15, 16], [15, 16], [7, 8, 9, 10, 11, 12, 13, 14, 16]];
     }
 
     private function inboundRows(array $report): array

@@ -23,7 +23,12 @@
             'kategori_nama' => '-',
             'satuan_id' => '',
             'satuan_nama' => '-',
+            'qty_sj' => '',
+            'qty_fisik' => 0,
+            'qty_baik' => 0,
             'qty_diterima' => 0,
+            'qty_ditahan' => 0,
+            'qty_kurang_po' => 0,
             'kondisi' => 'Baik',
             'qty_rusak' => 0,
             'qty_kurang' => 0,
@@ -313,7 +318,12 @@
                             satuan_id: '',
                             satuan_nama: '-',
                             satuan_search: '',
+                            qty_sj: '',
+                            qty_fisik: 0,
+                            qty_baik: 0,
                             qty_diterima: 0,
+                            qty_ditahan: 0,
+                            qty_kurang_po: 0,
                             kondisi: 'Baik',
                             qty_rusak: 0,
                             qty_kurang: 0,
@@ -324,6 +334,48 @@
                             catatan: '',
                             showDropdown: false
                         };
+                    },
+
+                    syncReceiptQuantities(row) {
+                        const rawSj = row.qty_sj !== '' && row.qty_sj !== null && row.qty_sj !== undefined
+                            ? this.parseDecimal(row.qty_sj)
+                            : 0;
+                        const sj = Number.isFinite(rawSj) && rawSj > 0 ? rawSj : 0;
+                        const rawFisik = this.parseDecimal(row.qty_fisik);
+                        const fisik = Number.isFinite(rawFisik) && rawFisik > 0 ? rawFisik : 0;
+                        const rawRusak = this.parseDecimal(row.qty_rusak);
+                        const rusak = Math.min(fisik, Number.isFinite(rawRusak) && rawRusak > 0 ? rawRusak : 0);
+
+                        const baik = Math.max(0, Math.round((fisik - rusak) * 10000) / 10000);
+                        const kurang = sj > 0 ? Math.max(0, Math.round((sj - fisik) * 10000) / 10000) : 0;
+                        const lebih = sj > 0 ? Math.max(0, Math.round((fisik - sj) * 10000) / 10000) : 0;
+                        const masukStok = sj > 0 ? Math.min(baik, sj) : baik;
+                        const ditahan = sj > 0 ? Math.max(0, Math.round((baik - sj) * 10000) / 10000) : 0;
+                        const kurangPo = sj > 0 ? Math.max(0, Math.round((sj - baik) * 10000) / 10000) : 0;
+
+                        row.qty_baik = baik;
+                        row.qty_kurang = kurang;
+                        row.qty_lebih = lebih;
+                        row.qty_diterima = masukStok;
+                        row.qty_ditahan = ditahan;
+                        row.qty_kurang_po = kurangPo;
+
+                        const hasRusak = rusak > 0.0001;
+                        const hasKurang = kurang > 0.0001;
+                        const hasLebih = lebih > 0.0001;
+                        if (hasRusak && hasKurang) {
+                            row.kondisi = 'Rusak dan Kurang';
+                        } else if (hasRusak && hasLebih) {
+                            row.kondisi = 'Rusak dan Lebih';
+                        } else if (hasRusak) {
+                            row.kondisi = 'Rusak';
+                        } else if (hasKurang) {
+                            row.kondisi = 'Kurang';
+                        } else if (hasLebih) {
+                            row.kondisi = 'Lebih';
+                        } else {
+                            row.kondisi = 'Baik';
+                        }
                     },
 
                     defaultSourceGroup() {
@@ -446,9 +498,10 @@
                     },
 
                     stepQty(row, delta, groupIndex, itemIndex) {
-                        const current = this.parseDecimal(row.qty_diterima);
+                        const current = this.parseDecimal(row.qty_fisik);
                         const next = Math.max(0, (Number.isFinite(current) ? current : 0) + delta);
-                        row.qty_diterima = this.formatDecimalInput(next);
+                        row.qty_fisik = this.formatDecimalInput(next);
+                        this.syncReceiptQuantities(row);
                         this.clearError(`source_groups.${groupIndex}.items.${itemIndex}.qty_diterima`);
                     },
 
@@ -571,23 +624,25 @@
                                 } else {
                                     selectedBarangIds.add(String(row.barang_id));
                                 }
+                                this.syncReceiptQuantities(row);
+                                const qtyFisik = this.parseDecimal(row.qty_fisik);
                                 const qtyDiterima = this.parseDecimal(row.qty_diterima);
                                 const qtyRusak = this.parseDecimal(row.qty_rusak);
                                 const qtyKurang = this.parseDecimal(row.qty_kurang);
                                 const qtyLebih = this.parseDecimal(row.qty_lebih);
-                                if (!Number.isFinite(qtyDiterima) || qtyDiterima <= 0) {
+                                if (!Number.isFinite(qtyFisik) || qtyFisik <= 0) {
                                     errors[`${prefix}.qty_diterima`] =
-                                        'Qty diterima wajib diisi lebih dari 0.';
+                                        'Qty fisik wajib diisi lebih dari 0.';
                                 }
                                 if (!row.satuan_id) {
                                     errors[`${prefix}.satuan_id`] = 'Satuan barang wajib dipilih.';
                                 }
                                 if (['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row
                                         .kondisi) && (!Number
-                                        .isFinite(qtyRusak) || qtyRusak <= 0 || qtyRusak > qtyDiterima
+                                        .isFinite(qtyRusak) || qtyRusak <= 0 || qtyRusak > qtyFisik
                                         )) {
                                     errors[`${prefix}.qty_rusak`] =
-                                        'Qty rusak harus lebih dari 0 dan tidak melebihi qty diterima.';
+                                        'Qty rusak harus lebih dari 0 dan tidak melebihi qty fisik.';
                                 }
                                 if (['Kurang', 'Rusak dan Kurang'].includes(row.kondisi) && (!Number
                                         .isFinite(qtyKurang) || qtyKurang <= 0)) {
@@ -595,10 +650,9 @@
                                         'Isi jumlah barang yang kurang lebih dari 0.';
                                 }
                                 if (['Lebih', 'Rusak dan Lebih'].includes(row.kondisi) && (!Number
-                                        .isFinite(qtyLebih) || qtyLebih <= 0 || qtyLebih > qtyDiterima
-                                        )) {
+                                        .isFinite(qtyLebih) || qtyLebih <= 0)) {
                                     errors[`${prefix}.qty_lebih`] =
-                                        'Qty lebih harus lebih dari 0 dan tidak melebihi qty diterima.';
+                                        'Qty lebih harus lebih dari 0.';
                                 }
                             });
                         });
@@ -1362,23 +1416,34 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.satuan_id')"></span>
                                                 </td>
-                                                <td class="m-td-qty" data-label="Qty Diterima">
+                                                <td class="m-td-qty" data-label="Qty Fisik">
+                                                    <input type="hidden"
+                                                        :name="'source_groups[' + groupIndex + '][items][' + itemIndex + '][qty_diterima]'"
+                                                        :value="row.qty_diterima">
+                                                    <input type="text" inputmode="decimal"
+                                                        :name="'source_groups[' + groupIndex + '][items][' + itemIndex + '][qty_sj]'"
+                                                        x-model="row.qty_sj" class="form-control tabular"
+                                                        style="margin-bottom:4px;font-size:.72rem;"
+                                                        placeholder="Qty SJ (opsional)"
+                                                        @input="syncReceiptQuantities(row)">
                                                     <div class="m-qty-wrap">
                                                         <button type="button" class="m-qty-btn"
                                                             @click="stepQty(row, -1, groupIndex, itemIndex)"
                                                             aria-label="Kurangi qty">−</button>
                                                         <input type="text" inputmode="decimal"
                                                             :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
-                                                                '][qty_diterima]'"
-                                                            x-model="row.qty_diterima" class="form-control tabular"
+                                                                '][qty_fisik]'"
+                                                            x-model="row.qty_fisik" class="form-control tabular"
                                                             placeholder="0" required
                                                             :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                                 '.qty_diterima'"
-                                                            @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')">
+                                                            @input="syncReceiptQuantities(row); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')">
                                                         <button type="button" class="m-qty-btn"
                                                             @click="stepQty(row, 1, groupIndex, itemIndex)"
                                                             aria-label="Tambah qty">+</button>
                                                     </div>
+                                                    <small style="display:block;color:var(--text-muted);font-size:.66rem;margin-top:2px;"
+                                                        x-text="'Masuk stok: ' + row.qty_diterima + (Number(row.qty_ditahan) > 0 ? ' · Ditahan: ' + row.qty_ditahan : '')"></small>
                                                     <span
                                                         x-show="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_diterima')"
                                                         x-cloak
@@ -1390,7 +1455,7 @@
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][kondisi]'"
                                                         x-model="row.kondisi" class="form-control"
-                                                        @change="if (!['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_rusak = 0; if (!['Kurang', 'Rusak dan Kurang'].includes(row.kondisi)) row.qty_kurang = 0; if (!['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_lebih = 0; clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak'); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang'); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih');">
+                                                        @change="if (!['Rusak', 'Rusak dan Kurang', 'Rusak dan Lebih'].includes(row.kondisi)) row.qty_rusak = 0; syncReceiptQuantities(row); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak'); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang'); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih');">
                                                         <option value="Baik">Baik</option>
                                                         <option value="Rusak">Rusak</option>
                                                         <option value="Kurang">Kurang</option>
@@ -1404,7 +1469,7 @@
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_rusak]'"
                                                         x-model="row.qty_rusak"
-                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"
+                                                        @input="syncReceiptQuantities(row); clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"
                                                         placeholder="Qty rusak" class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_rusak'">
@@ -1414,12 +1479,11 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_rusak')"></span>
                                                     <input x-show="['Kurang', 'Rusak dan Kurang'].includes(row.kondisi)"
-                                                        x-cloak type="text" inputmode="decimal"
+                                                        x-cloak type="text" inputmode="decimal" readonly
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_kurang]'"
                                                         x-model="row.qty_kurang"
-                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang')"
-                                                        placeholder="Qty kurang"
+                                                        placeholder="Otomatis"
                                                         class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_kurang'">
@@ -1429,13 +1493,11 @@
                                                         style="display:block;color:var(--status-critical);font-size:.7rem;"
                                                         x-text="fieldError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_kurang')"></span>
                                                     <input x-show="['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)"
-                                                        x-cloak type="text" inputmode="decimal"
+                                                        x-cloak type="text" inputmode="decimal" readonly
                                                         :name="'source_groups[' + groupIndex + '][items][' + itemIndex +
                                                             '][qty_lebih]'"
                                                         x-model="row.qty_lebih"
-                                                        @input="clearError('source_groups.' + groupIndex + '.items.' + itemIndex + '.qty_lebih')"
-                                                        :required="['Lebih', 'Rusak dan Lebih'].includes(row.kondisi)"
-                                                        placeholder="Qty lebih" class="form-control receipt-condition-qty"
+                                                        placeholder="Otomatis" class="form-control receipt-condition-qty"
                                                         :data-field="'source_groups.' + groupIndex + '.items.' + itemIndex +
                                                             '.qty_lebih'">
                                                     <span

@@ -3,13 +3,13 @@
 @php
     $webTabs = [
         'mutasi' => 'Laporan Persediaan',
-        'pemasukan' => 'Rekap Pembelian',
+        'pemasukan' => 'Rekap Penerimaan',
         'matriks' => 'Rekap Pemakaian',
         'selisih' => 'Selisih & Rusak',
     ];
     $tabTitles = [
         'mutasi' => 'Laporan Persediaan',
-        'pemasukan' => 'Rekap Pembelian & Penerimaan',
+        'pemasukan' => 'Rekap Penerimaan',
         'matriks' => 'Rekap Pemakaian per Divisi',
         'selisih' => 'Selisih Opname & Barang Rusak',
     ];
@@ -136,7 +136,7 @@
                                 </a>
                                 <a class="laporan-export-option" role="menuitem"
                                     href="{{ route('unit-bisnis.admin-gu.laporan.export-excel', [...$tabBaseFilters, 'tab' => 'pemasukan', 'view' => 'matrix', 'matrix_mode' => 'qty']) }}">
-                                    <strong>Matrix Pembelian (01–31)</strong>
+                                    <strong>Matrix Penerimaan (01–31)</strong>
                                     <span>Barang masuk Store &amp; supplier</span>
                                 </a>
                                 <a class="laporan-export-option" role="menuitem"

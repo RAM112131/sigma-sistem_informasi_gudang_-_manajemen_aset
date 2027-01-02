@@ -39,7 +39,11 @@
                         'qty_return_prev' => (float) ($d->qty_return ?? 0),
                         'qty_sisa' => (float) $d->qty_sisa,
                         'cost_snapshot' => (float) ($d->cost_snapshot ?? 0),
+                        'qty_fisik' => 0,
+                        'qty_baik' => 0,
                         'qty_real' => 0,
+                        'qty_ditahan' => 0,
+                        'qty_kurang_po' => 0,
                         'kondisi' => 'Baik',
                         'qty_rusak' => '',
                         'qty_kurang' => '',
@@ -67,7 +71,11 @@
         'barang_search' => '',
         'satuan_nama' => '—',
         'qty_receipt' => '',
+        'qty_fisik' => 0,
+        'qty_baik' => 0,
         'qty_real' => 0,
+        'qty_ditahan' => 0,
+        'qty_kurang_po' => 0,
         'kondisi' => 'Baik',
         'qty_rusak' => '',
         'qty_kurang' => '',
@@ -90,7 +98,11 @@
         $oldRow['barang_search'] = $found ? $found['kode'] . ' — ' . $found['nama'] : '';
         $oldRow['satuan_nama'] = $found ? $found['satuan_nama'] : '—';
         $oldRow['qty_receipt'] = $oldRow['qty_receipt'] ?? '';
+        $oldRow['qty_fisik'] = $oldRow['qty_fisik'] ?? ($oldRow['qty_real'] ?? 0);
+        $oldRow['qty_baik'] = $oldRow['qty_baik'] ?? 0;
         $oldRow['qty_real'] = $oldRow['qty_real'] ?? 0;
+        $oldRow['qty_ditahan'] = $oldRow['qty_ditahan'] ?? 0;
+        $oldRow['qty_kurang_po'] = $oldRow['qty_kurang_po'] ?? 0;
         $oldRow['qty_return'] = $oldQtyReturn;
         $oldRow['kondisi'] = (string) ($oldRow['kondisi'] ?? 'Baik');
         $oldRow['qty_rusak'] = isset($oldRow['qty_rusak']) && (float) $oldRow['qty_rusak'] > 0 ? (float) $oldRow['qty_rusak'] : '';
@@ -282,7 +294,11 @@
                             barang_search: '',
                             satuan_nama: '—',
                             qty_receipt: '',
+                            qty_fisik: 0,
+                            qty_baik: 0,
                             qty_real: 0,
+                            qty_ditahan: 0,
+                            qty_kurang_po: 0,
                             kondisi: 'Baik',
                             qty_rusak: '',
                             qty_kurang: '',
@@ -328,33 +344,47 @@
 
                     syncConditionFromQty(row, isStore = false) {
                         const refRaw = isStore ? row.qty_sisa : row.qty_receipt;
-                        const hasRef = refRaw !== '' && refRaw !== null && Number.isFinite(Number(refRaw)) && Number(refRaw) > 0;
-                        const hasRusak = this.needsRusak(row) || (Number(row.qty_rusak) || 0) > 0;
+                        const sj = refRaw !== '' && refRaw !== null && Number.isFinite(Number(refRaw))
+                            ? Math.max(0, Number(refRaw))
+                            : 0;
+                        const fisikRaw = row.qty_fisik !== '' && row.qty_fisik !== undefined && row.qty_fisik !== null
+                            ? row.qty_fisik
+                            : row.qty_real;
+                        const fisik = Math.max(0, Number(fisikRaw) || 0);
+                        const rusak = Math.min(fisik, Math.max(0, Number(row.qty_rusak) || 0));
 
-                        if (!hasRef) {
-                            row.qty_kurang = '';
-                            row.qty_lebih = '';
-                            row.kondisi = hasRusak ? 'Rusak' : 'Baik';
-                            return;
-                        }
+                        const baik = Math.max(0, Math.round((fisik - rusak) * 10000) / 10000);
+                        const kurang = sj > 0 ? Math.max(0, Math.round((sj - fisik) * 10000) / 10000) : 0;
+                        const lebih = sj > 0 ? Math.max(0, Math.round((fisik - sj) * 10000) / 10000) : 0;
+                        const masukStok = sj > 0 ? Math.min(baik, sj) : baik;
+                        const ditahan = sj > 0 ? Math.max(0, Math.round((baik - sj) * 10000) / 10000) : 0;
+                        const kurangPo = sj > 0 ? Math.max(0, Math.round((sj - baik) * 10000) / 10000) : 0;
 
-                        const diff = Math.round(((Number(row.qty_real) || 0) - Number(refRaw)) * 10000) / 10000;
+                        row.qty_fisik = fisik;
+                        row.qty_baik = baik;
+                        row.qty_kurang = kurang > 0 ? kurang : '';
+                        row.qty_lebih = lebih > 0 ? lebih : '';
+                        row.qty_real = masukStok;
+                        row.qty_ditahan = ditahan;
+                        row.qty_kurang_po = kurangPo;
 
-                        if (diff < -0.0001) {
-                            row.qty_kurang = Math.abs(diff);
-                            row.qty_lebih = '';
-                            row.kondisi = hasRusak ? 'Rusak dan Kurang' : 'Kurang';
-                        } else if (diff > 0.0001) {
-                            row.qty_lebih = diff;
-                            row.qty_kurang = '';
-                            row.kondisi = hasRusak ? 'Rusak dan Lebih' : 'Lebih';
+                        const hasRusak = rusak > 0.0001;
+                        const hasKurang = kurang > 0.0001;
+                        const hasLebih = lebih > 0.0001;
+
+                        if (hasRusak && hasKurang) {
+                            row.kondisi = 'Rusak dan Kurang';
+                        } else if (hasRusak && hasLebih) {
+                            row.kondisi = 'Rusak dan Lebih';
+                        } else if (hasRusak) {
+                            row.kondisi = 'Rusak';
+                        } else if (hasKurang) {
+                            row.kondisi = 'Kurang';
+                        } else if (hasLebih) {
+                            row.kondisi = 'Lebih';
                         } else {
-                            row.qty_kurang = '';
-                            row.qty_lebih = '';
-                            row.kondisi = hasRusak ? 'Rusak' : 'Baik';
-                            if (!hasRusak) {
-                                row.qty_return = 0;
-                            }
+                            row.kondisi = 'Baik';
+                            row.qty_return = 0;
                         }
                     },
 
@@ -979,11 +1009,14 @@
                                                             </div>
                                                             <div class="gu-receipt-item-field">
                                                                 <label :for="'gu-manual-qty-real-' + index">Qty
-                                                                    diterima</label>
-                                                                <input :id="'gu-manual-qty-real-' + index" type="number"
-                                                                    min="0.0001" step="0.0001" inputmode="decimal"
+                                                                    fisik</label>
+                                                                <input type="hidden"
                                                                     :name="'items[' + index + '][qty_real]'"
-                                                                    x-model="row.qty_real"
+                                                                    :value="row.qty_real">
+                                                                <input :id="'gu-manual-qty-real-' + index" type="number"
+                                                                    min="0" step="0.0001" inputmode="decimal"
+                                                                    :name="'items[' + index + '][qty_fisik]'"
+                                                                    x-model="row.qty_fisik"
                                                                     @input="syncConditionFromQty(row, false)"
                                                                     class="form-control tabular">
                                                             </div>
@@ -1017,24 +1050,26 @@
                                                                         type="number" min="0" step="0.0001"
                                                                         inputmode="decimal"
                                                                         :name="'items[' + index + '][qty_rusak]'"
-                                                                        x-model="row.qty_rusak" class="form-control tabular"
+                                                                        x-model="row.qty_rusak"
+                                                                        @input="syncConditionFromQty(row, false)"
+                                                                        class="form-control tabular"
                                                                         placeholder="Isi rusak"
                                                                         aria-label="Qty rusak">
                                                                     <input x-show="needsKurang(row)" x-cloak
                                                                         :id="'gu-manual-qty-kurang-' + index"
                                                                         type="number" min="0" step="0.0001"
-                                                                        inputmode="decimal"
+                                                                        inputmode="decimal" readonly
                                                                         :name="'items[' + index + '][qty_kurang]'"
                                                                         x-model="row.qty_kurang" class="form-control tabular"
-                                                                        placeholder="Isi kurang"
+                                                                        placeholder="Otomatis"
                                                                         aria-label="Qty kurang">
                                                                     <input x-show="needsLebih(row)" x-cloak
                                                                         :id="'gu-manual-qty-lebih-' + index"
                                                                         type="number" min="0" step="0.0001"
-                                                                        inputmode="decimal"
+                                                                        inputmode="decimal" readonly
                                                                         :name="'items[' + index + '][qty_lebih]'"
                                                                         x-model="row.qty_lebih" class="form-control tabular"
-                                                                        placeholder="Isi lebih"
+                                                                        placeholder="Otomatis"
                                                                         aria-label="Qty lebih">
                                                                 </div>
                                                                 <div style="margin-top:4px;text-align:right;">
@@ -1120,11 +1155,14 @@
                                                                     class="form-control tabular"
                                                                     placeholder="Opsional">
                                                             </td>
-                                                            <td data-label="Qty Diterima" class="m-td-qty">
-                                                                <input type="number" min="0.0001" step="0.0001"
-                                                                    inputmode="decimal"
+                                                            <td data-label="Qty Fisik" class="m-td-qty">
+                                                                <input type="hidden"
                                                                     :name="'items[' + index + '][qty_real]'"
-                                                                    x-model="row.qty_real"
+                                                                    :value="row.qty_real">
+                                                                <input type="number" min="0" step="0.0001"
+                                                                    inputmode="decimal"
+                                                                    :name="'items[' + index + '][qty_fisik]'"
+                                                                    x-model="row.qty_fisik"
                                                                     @input="syncConditionFromQty(row, false)"
                                                                     class="form-control tabular">
                                                             </td>
@@ -1159,20 +1197,21 @@
                                                                         inputmode="decimal"
                                                                         :name="'items[' + index + '][qty_rusak]'"
                                                                         x-model="row.qty_rusak"
+                                                                        @input="syncConditionFromQty(row, false)"
                                                                         class="form-control tabular"
                                                                         placeholder="Isi rusak"
                                                                         aria-label="Qty rusak">
                                                                     <input x-show="needsKurang(row)" x-cloak
                                                                         type="number" min="0" step="0.0001"
-                                                                        inputmode="decimal"
+                                                                        inputmode="decimal" readonly
                                                                         :name="'items[' + index + '][qty_kurang]'"
                                                                         x-model="row.qty_kurang"
                                                                         class="form-control tabular"
-                                                                        placeholder="Isi kurang"
+                                                                        placeholder="Otomatis"
                                                                         aria-label="Qty kurang">
                                                                     <input x-show="needsLebih(row)" x-cloak
                                                                         type="number" min="0" step="0.0001"
-                                                                        inputmode="decimal"
+                                                                        inputmode="decimal" readonly
                                                                         :name="'items[' + index + '][qty_lebih]'"
                                                                         x-model="row.qty_lebih"
                                                                         class="form-control tabular"
@@ -1270,14 +1309,17 @@
                                                                     </div>
                                                                     <div class="gu-receipt-item-field">
                                                                         <label :for="'gu-store-qty-real-' + idx">Qty
-                                                                            diterima</label>
+                                                                            fisik</label>
+                                                                        <input type="hidden"
+                                                                            :name="'items[' + idx + '][qty_real]'"
+                                                                            :value="item.qty_real">
                                                                         <input :id="'gu-store-qty-real-' + idx"
                                                                             class="form-control tabular" type="number"
                                                                             inputmode="decimal"
-                                                                            :name="'items[' + idx + '][qty_real]'"
-                                                                            min="0" :max="item.qty_sisa"
+                                                                            :name="'items[' + idx + '][qty_fisik]'"
+                                                                            min="0"
                                                                             step="0.0001"
-                                                                            x-model.number="item.qty_real"
+                                                                            x-model="item.qty_fisik"
                                                                             @input="syncConditionFromQty(item, true)">
                                                                     </div>
                                                                     <div class="gu-receipt-item-field">
@@ -1317,28 +1359,29 @@
                                                                                 class="form-control tabular"
                                                                                 type="number" inputmode="decimal"
                                                                                 :name="'items[' + idx + '][qty_rusak]'"
-                                                                                min="0" :max="item.qty_sisa"
+                                                                                min="0" :max="item.qty_fisik"
                                                                                 step="0.0001"
-                                                                                x-model.number="item.qty_rusak"
+                                                                                x-model="item.qty_rusak"
+                                                                                @input="syncConditionFromQty(item, true)"
                                                                                 placeholder="Isi rusak"
                                                                                 aria-label="Qty rusak">
                                                                             <input x-show="needsKurang(item)" x-cloak
                                                                                 :id="'gu-store-qty-kurang-' + idx"
                                                                                 class="form-control tabular"
-                                                                                type="number" inputmode="decimal"
+                                                                                type="number" inputmode="decimal" readonly
                                                                                 :name="'items[' + idx + '][qty_kurang]'"
                                                                                 min="0" step="0.0001"
-                                                                                x-model.number="item.qty_kurang"
-                                                                                placeholder="Isi kurang"
+                                                                                x-model="item.qty_kurang"
+                                                                                placeholder="Otomatis"
                                                                                 aria-label="Qty kurang">
                                                                             <input x-show="needsLebih(item)" x-cloak
                                                                                 :id="'gu-store-qty-lebih-' + idx"
                                                                                 class="form-control tabular"
                                                                                 type="number" inputmode="decimal"
                                                                                 :name="'items[' + idx + '][qty_lebih]'"
-                                                                                min="0" step="0.0001"
-                                                                                x-model.number="item.qty_lebih"
-                                                                                placeholder="Isi lebih"
+                                                                                min="0" step="0.0001" readonly
+                                                                                x-model="item.qty_lebih"
+                                                                                placeholder="Otomatis"
                                                                                 aria-label="Qty lebih">
                                                                         </div>
                                                                     </div>
@@ -1399,13 +1442,16 @@
                                                                             x-text="formatQty(item.qty_sisa)"
                                                                             title="Sisa kiriman Store"></span>
                                                                     </td>
-                                                                    <td data-label="Qty Diterima" class="m-td-qty">
+                                                                    <td data-label="Qty Fisik" class="m-td-qty">
+                                                                        <input type="hidden"
+                                                                            :name="'items[' + idx + '][qty_real]'"
+                                                                            :value="item.qty_real">
                                                                         <input class="form-control tabular" type="number"
                                                                             inputmode="decimal"
-                                                                            :name="'items[' + idx + '][qty_real]'"
-                                                                            min="0" :max="item.qty_sisa"
+                                                                            :name="'items[' + idx + '][qty_fisik]'"
+                                                                            min="0"
                                                                             step="0.0001"
-                                                                            x-model.number="item.qty_real"
+                                                                            x-model="item.qty_fisik"
                                                                             @input="syncConditionFromQty(item, true)">
                                                                     </td>
                                                                     <td data-label="Harga Satuan"
@@ -1443,26 +1489,27 @@
                                                                                 class="form-control tabular"
                                                                                 type="number" inputmode="decimal"
                                                                                 :name="'items[' + idx + '][qty_rusak]'"
-                                                                                min="0" :max="item.qty_sisa"
+                                                                                min="0" :max="item.qty_fisik"
                                                                                 step="0.0001"
-                                                                                x-model.number="item.qty_rusak"
+                                                                                x-model="item.qty_rusak"
+                                                                                @input="syncConditionFromQty(item, true)"
                                                                                 placeholder="Isi rusak"
                                                                                 aria-label="Qty rusak">
                                                                             <input x-show="needsKurang(item)" x-cloak
                                                                                 class="form-control tabular"
-                                                                                type="number" inputmode="decimal"
+                                                                                type="number" inputmode="decimal" readonly
                                                                                 :name="'items[' + idx + '][qty_kurang]'"
                                                                                 min="0" step="0.0001"
-                                                                                x-model.number="item.qty_kurang"
-                                                                                placeholder="Isi kurang"
+                                                                                x-model="item.qty_kurang"
+                                                                                placeholder="Otomatis"
                                                                                 aria-label="Qty kurang">
                                                                             <input x-show="needsLebih(item)" x-cloak
                                                                                 class="form-control tabular"
                                                                                 type="number" inputmode="decimal"
                                                                                 :name="'items[' + idx + '][qty_lebih]'"
-                                                                                min="0" step="0.0001"
-                                                                                x-model.number="item.qty_lebih"
-                                                                                placeholder="Isi lebih"
+                                                                                min="0" step="0.0001" readonly
+                                                                                x-model="item.qty_lebih"
+                                                                                placeholder="Otomatis"
                                                                                 aria-label="Qty lebih">
                                                                         </div>
                                                                     </td>

@@ -281,7 +281,7 @@
             </tbody>
         </table>
     @elseif($filters['tab'] === 'pemasukan' && ($filters['view'] ?? 'supplier') === 'supplier')
-        <h2>Rekap Pembelian per Barang</h2>
+        <h2>Rekap Penerimaan per Barang</h2>
         <p>Pengeluaran Store: {{ $formatMoney($report['kpi']['store_value']) }} · Pembelian Umum:
             {{ $formatMoney($report['kpi']['purchase_value']) }} · Total:
             {{ $formatMoney($report['kpi']['total_value']) }}</p>

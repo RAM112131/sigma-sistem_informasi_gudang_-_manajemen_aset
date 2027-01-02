@@ -33,6 +33,11 @@ return new class extends Migration
             $table->foreignId('dicatat_oleh')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('posted_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('posted_at')->nullable();
+            $table->foreignId('zero_cost_confirmed_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('zero_cost_confirmed_at')->nullable();
+            $table->foreignId('reversed_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('reversed_at')->nullable();
+            $table->text('reversal_reason')->nullable();
             $table->string('file_bukti_path')->nullable();
             $table->timestamps();
 
